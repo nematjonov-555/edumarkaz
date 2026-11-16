@@ -74,7 +74,9 @@ export default function OwnerSettings() {
   const setPlan = (index, key, value) => {
     setForm((current) => ({
       ...current,
-      pricingPlans: current.pricingPlans.map((plan, planIndex) => planIndex === index ? { ...plan, [key]: value } : plan)
+      pricingPlans: current.pricingPlans.map((plan, planIndex) => planIndex === index
+        ? { ...plan, [key]: value, ...(key === 'studentPortal' && !value ? { educoin: false } : {}) }
+        : plan)
     }))
   }
   const removePlan = (index) => {
@@ -92,6 +94,9 @@ export default function OwnerSettings() {
         maxStudents: 0,
         maxTeachers: 0,
         maxBranches: 0,
+        faceAttendance: false,
+        studentPortal: false,
+        educoin: false,
         features: [],
         cta: 'Tanlash',
         popular: false,
@@ -169,6 +174,18 @@ export default function OwnerSettings() {
                     <Field label="Maksimal o‘quvchi soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxStudents ?? 0} onChange={(event) => setPlan(index, 'maxStudents', event.target.value)} required /></Field>
                     <Field label="Maksimal o‘qituvchi soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxTeachers ?? 0} onChange={(event) => setPlan(index, 'maxTeachers', event.target.value)} required /></Field>
                     <Field label="Maksimal filial soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxBranches ?? 0} onChange={(event) => setPlan(index, 'maxBranches', event.target.value)} required /></Field>
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
+                      <input type="checkbox" checked={Boolean(plan.faceAttendance)} onChange={(event) => setPlan(index, 'faceAttendance', event.target.checked)} />
+                      Face ID orqali davomat
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
+                      <input type="checkbox" checked={Boolean(plan.studentPortal)} onChange={(event) => setPlan(index, 'studentPortal', event.target.checked)} />
+                      Telegram Mini App o‘quvchi paneli
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
+                      <input type="checkbox" checked={Boolean(plan.educoin)} disabled={!plan.studentPortal} onChange={(event) => setPlan(index, 'educoin', event.target.checked)} />
+                      EduCoin va do‘kon
+                    </label>
                     <Field label="Tavsif" className="sm:col-span-2"><input className="input" value={plan.description} onChange={(event) => setPlan(index, 'description', event.target.value)} /></Field>
                     <Field label="Tugma matni"><input className="input" value={plan.cta} onChange={(event) => setPlan(index, 'cta', event.target.value)} /></Field>
                     <Field label="Tanlangan tarif belgisi"><input className="input" value={plan.badge} onChange={(event) => setPlan(index, 'badge', event.target.value)} /></Field>

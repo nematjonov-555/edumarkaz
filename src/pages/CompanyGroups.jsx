@@ -18,6 +18,7 @@ const emptyForm = {
   time: '',
   room: '',
   monthlyFee: '',
+  telegramGroupLink: '',
   capacity: 20,
   startDate: todayInput(),
   endDate: '',
@@ -43,6 +44,15 @@ export default function CompanyGroups() {
   const [saving, setSaving] = useState(false)
   const [remove, setRemove] = useState(null)
   const [removing, setRemoving] = useState(false)
+  const monthKey = todayInput().slice(0, 7)
+
+  const topicFor = (group) => {
+    if (group.currentPlan) return group.currentPlan
+    const dates = daysInMonth(monthKey).filter((d) => (group.days || []).includes(dayCode(new Date(`${d}T00:00:00`))))
+    const idx = Math.max(0, dates.filter((d) => d <= todayInput()).length - 1)
+    // topic derived by teacher plans count isn't in payload; show currentPlan if set
+    return null
+  }
 
   const load = async () => {
     setLoading(true)
@@ -96,6 +106,7 @@ export default function CompanyGroups() {
       time: group.time || '',
       room: group.room || '',
       monthlyFee: group.monthlyFee ?? '',
+      telegramGroupLink: group.telegramGroupLink || '',
       capacity: group.capacity ?? 20,
       startDate: group.startDate || todayInput(),
       endDate: group.endDate || '',
@@ -266,6 +277,7 @@ export default function CompanyGroups() {
           <Field label="Xona"><input className="input" placeholder="201-xona" value={form.room} onChange={set('room')} /></Field>
           <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30" value={form.time} onChange={set('time')} /></Field>
           <Field label="Oylik to‘lov (so‘m)"><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
+          <Field label="Telegram guruh havolasi" hint="Masalan: https://t.me/..."><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
           <Field label="Sig‘im"><input type="number" min="1" className="input" value={form.capacity} onChange={set('capacity')} /></Field>
           <Field label="Holat">
             <ButtonSelect value={form.status} onChange={set('status')} options={STATUSES} />

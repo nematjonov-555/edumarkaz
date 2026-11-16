@@ -1,10 +1,12 @@
 import express from 'express'
+import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import multer from 'multer'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR } from '../db.js'
+import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, subscriptionActive } from '../auth.js'
+import { queueStudentNotification } from '../student-notifications.js'
 import {
   cleanString,
   normalizeLogin,
@@ -67,6 +69,10 @@ const manageOnly = (req, res, next) => {
 const teacherOnly = (req, res, next) => {
   if (req.user.role !== 'xodim') return res.status(403).json({ error: "Bu bo‘lim faqat o‘qituvchilar uchun." })
   next()
+}
+const attendanceAccess = (req, res, next) => {
+  if (canManage(req) || req.user.role === 'xodim') return next()
+  return res.status(403).json({ error: 'Davomat uchun ruxsat yo‘q.' })
 }
 
 function activeStudents(db, companyId) {
@@ -251,7 +257,7 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')
-  if (req.user.role === 'xodim' && !req.path.startsWith('/teacher') && !profileRoute) {
+  if (req.user.role === 'xodim' && !req.path.startsWith('/teacher') && !req.path.startsWith('/attendance') && !profileRoute) {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
   }
   next()
@@ -480,12 +486,20 @@ router.get('/groups', async (req, res) => {
   const teachers = req.db.users.filter((u) => u.companyId === req.company.id && !u.deletedAt)
   const teacherMap = new Map(teachers.map((t) => [t.id, t.fullName]))
   const teacherOptions = teachers.filter((t) => t.role === 'xodim')
+  const planMap = new Map((req.db.teacherPlans || [])
+    .filter((plan) => plan.companyId === req.company.id)
+    .map((plan) => [plan.id, plan]))
   const groups = activeGroups(req.db, req.company.id)
-    .map((g) => ({
-      ...g,
-      studentCount: students.filter((s) => studentInGroup(s, g.id)).length,
-      teacherName: teacherMap.get(g.teacherId) || "Tayinlanmagan"
-    }))
+    .map((g) => {
+      const currentPlan = planMap.get(g.currentPlanId) || null
+      return {
+        ...g,
+        studentCount: students.filter((s) => studentInGroup(s, g.id)).length,
+        teacherName: teacherMap.get(g.teacherId) || "Tayinlanmagan",
+        currentPlanId: currentPlan?.id || '',
+        currentPlan
+      }
+    })
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
   res.json({
     groups,
@@ -505,10 +519,21 @@ function groupPayload(req) {
     time: cleanString(req.body.time, 40),
     room: cleanString(req.body.room, 60),
     monthlyFee: safeNumber(req.body.monthlyFee, 0),
+    telegramGroupLink: cleanString(req.body.telegramGroupLink, 200),
     capacity: Math.max(1, safeNumber(req.body.capacity, 20)),
     startDate: cleanString(req.body.startDate, 10) || todayISO(),
     endDate: cleanString(req.body.endDate, 10),
     status: String(req.body.status || 'faol')
+  }
+}
+
+function validTelegramGroupLink(value) {
+  if (!value) return true
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && ['t.me', 'telegram.me'].includes(url.hostname.toLowerCase())
+  } catch {
+    return false
   }
 }
 
@@ -518,6 +543,7 @@ router.post('/groups', manageOnly, async (req, res, next) => {
     if (data.name.length < 2) return res.status(400).json({ error: 'Guruh nomini kiriting.' })
     if (!data.course) return res.status(400).json({ error: "Kurs yo'nalishini kiriting." })
     if (data.monthlyFee < 0) return res.status(400).json({ error: "Oylik to'lov noto'g'ri." })
+    if (!validTelegramGroupLink(data.telegramGroupLink)) return res.status(400).json({ error: 'Telegram guruh havolasi noto‘g‘ri.' })
     if (!isValidISODate(data.startDate)) return res.status(400).json({ error: 'Boshlanish sanasi noto‘g‘ri.' })
     if (data.endDate && !isValidISODate(data.endDate)) return res.status(400).json({ error: 'Tugash sanasi noto‘g‘ri.' })
     if (!['faol', 'yakunlangan', 'kutilmoqda'].includes(data.status)) return res.status(400).json({ error: "Guruh holati noto'g'ri." })
@@ -554,6 +580,7 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
     const data = groupPayload(req)
     if (data.name.length < 2) return res.status(400).json({ error: 'Guruh nomini kiriting.' })
     if (!data.course) return res.status(400).json({ error: "Kurs yo'nalishini kiriting." })
+    if (!validTelegramGroupLink(data.telegramGroupLink)) return res.status(400).json({ error: 'Telegram guruh havolasi noto‘g‘ri.' })
     const group = await mutateDatabase((db) => {
       const target = db.groups.find((g) => g.id === req.params.id && g.companyId === req.company.id && !g.deletedAt)
       if (!target) {
@@ -606,15 +633,15 @@ router.delete('/groups/:id', manageOnly, async (req, res, next) => {
   }
 })
 
-router.get('/attendance', teacherOnly, async (req, res) => {
+router.get('/attendance', attendanceAccess, async (req, res) => {
   const groupId = String(req.query.groupId || '')
   const date = String(req.query.date || todayISO())
   if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
   if (!groupId) return res.status(400).json({ error: 'Guruhni tanlang.' })
-  const group = teacherGroup(req.db, req, groupId)
+  const group = teacherGroup(req.db, req, groupId) || (canManage(req) ? req.db.groups.find((g) => g.id === groupId && g.companyId === req.company.id && !g.deletedAt) : null)
   if (!group) return res.status(404).json({ error: 'Guruh topilmadi.' })
   const students = teacherStudents(req.db, req, groupId)
-    .map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone }))
+    .map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone, profilePhoto: s.profilePhoto || '' }))
   const doc = req.db.attendance.find((a) => a.companyId === req.company.id && a.groupId === groupId && a.date === date)
   res.json({
     group: { id: group.id, name: group.name },
@@ -625,16 +652,93 @@ router.get('/attendance', teacherOnly, async (req, res) => {
   })
 })
 
-router.post('/attendance', teacherOnly, async (req, res, next) => {
+router.post('/attendance/qr', attendanceAccess, async (req, res, next) => {
+  try {
+    if (!req.company.subscription?.studentPortal) {
+      return res.status(403).json({ error: 'QR davomat o‘quvchi paneli yoqilgan tarifda mavjud.' })
+    }
+    const qrCode = cleanString(req.body.qrCode, 300)
+    const date = cleanString(req.body.date, 10) || todayISO()
+    let groupId = cleanString(req.body.groupId, 80)
+    const match = /^EDU:([a-zA-Z0-9_-]+):([a-f0-9]{48})$/.exec(qrCode)
+    if (!match) return res.status(400).json({ error: 'QR kod noto‘g‘ri.' })
+    if (!isValidISODate(date)) return res.status(400).json({ error: 'Davomat sanasi noto‘g‘ri.' })
+    const student = req.db.students.find((entry) =>
+      entry.id === match[1] && entry.companyId === req.company.id && !entry.deletedAt && entry.status === 'faol'
+    )
+    if (!student || !/^[a-f0-9]{48}$/.test(String(student.qrToken || ''))) {
+      return res.status(404).json({ error: 'QR kodga mos faol o‘quvchi topilmadi.' })
+    }
+    const providedToken = Buffer.from(match[2], 'hex')
+    const savedToken = Buffer.from(student.qrToken, 'hex')
+    if (providedToken.length !== savedToken.length || !crypto.timingSafeEqual(providedToken, savedToken)) {
+      return res.status(404).json({ error: 'QR kod yaroqsiz.' })
+    }
+    const groupIds = studentGroupIds(student)
+    if (!groupId && groupIds.length === 1) groupId = groupIds[0]
+    if (!groupId || !groupIds.includes(groupId)) {
+      return res.status(400).json({ error: 'O‘quvchining guruhini tanlang.' })
+    }
+    const group = req.db.groups.find((entry) =>
+      entry.id === groupId && entry.companyId === req.company.id && !entry.deletedAt && entry.status === 'faol'
+    )
+    if (!group) return res.status(404).json({ error: 'Guruh faol emas yoki topilmadi.' })
+    if (req.user.role === 'xodim' && !teacherGroup(req.db, req, groupId)) {
+      return res.status(403).json({ error: 'Bu guruhga davomat kiritish huquqi yo‘q.' })
+    }
+    const attendance = await mutateDatabase((db) => {
+      let document = db.attendance.find((entry) =>
+        entry.companyId === req.company.id && entry.groupId === groupId && entry.date === date
+      )
+      if (!document) {
+        document = {
+          id: newId(),
+          companyId: req.company.id,
+          groupId,
+          date,
+          records: [],
+          updatedAt: new Date().toISOString(),
+          updatedBy: req.user.id
+        }
+        db.attendance.push(document)
+      }
+      const record = document.records.find((entry) => entry.studentId === student.id)
+      if (record) {
+        record.status = 'present'
+        record.updatedAt = new Date().toISOString()
+      } else {
+        document.records.push({ studentId: student.id, status: 'present', updatedAt: new Date().toISOString() })
+      }
+      document.updatedAt = new Date().toISOString()
+      document.updatedBy = req.user.id
+      return document
+    })
+    res.json({
+      message: 'Davomat saqlandi.',
+      attendance,
+      student: { id: student.id, fullName: student.fullName },
+      group: { id: group.id, name: group.name }
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/attendance', attendanceAccess, async (req, res, next) => {
   try {
     const groupId = cleanString(req.body.groupId, 80)
     const date = String(req.body.date || todayISO())
+    const source = cleanString(req.body.source, 20)
     const records = Array.isArray(req.body.records) ? req.body.records : []
+    if (source && source !== 'face') return res.status(400).json({ error: 'Davomat manbasi noto‘g‘ri.' })
+    if (source === 'face' && !req.company.subscription?.faceAttendance) {
+      return res.status(403).json({ error: 'Face ID davomat tanlangan tarifda mavjud emas.' })
+    }
     if (!groupId) return res.status(400).json({ error: 'Guruhni tanlang.' })
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
     if (!records.length) return res.status(400).json({ error: "Davomat uchun o'quvchilarni belgilang." })
     const result = await mutateDatabase((db) => {
-      const group = teacherGroup(db, req, groupId)
+      const group = teacherGroup(db, req, groupId) || (canManage(req) ? db.groups.find((g) => g.id === groupId && g.companyId === req.company.id && !g.deletedAt) : null)
       if (!group) {
         const error = new Error('Guruh topilmadi.')
         error.status = 404
@@ -1320,13 +1424,21 @@ router.post('/review', async (req, res, next) => {
 })
 
 function teacherGroups(db, req) {
-  return activeGroups(db, req.company.id)
+  const groups = activeGroups(db, req.company.id)
+  if (canManage(req)) return groups.sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  return groups
     .filter((g) => g.teacherId === req.user.id)
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
 }
 
 function teacherGroup(db, req, groupId) {
   return teacherGroups(db, req).find((g) => g.id === groupId) || null
+}
+
+function teacherPlanEntries(db, req) {
+  return (db.teacherPlans || [])
+    .filter((plan) => plan.companyId === req.company.id && plan.teacherId === req.user.id)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)))
 }
 
 function teacherStudents(db, req, groupId) {
@@ -1372,18 +1484,27 @@ function teacherPayrollSummary(db, companyId, teacher, month) {
 
 router.get('/teacher/groups', teacherOnly, (req, res) => {
   const students = activeStudents(req.db, req.company.id)
-  const groups = teacherGroups(req.db, req).map((g) => ({
-    id: g.id,
-    name: g.name,
-    course: g.course,
-    days: g.days || [],
-    time: g.time || '',
-    room: g.room || '',
-    startDate: g.startDate,
-    endDate: g.endDate,
-    status: g.status,
-    studentCount: students.filter((s) => studentInGroup(s, g.id) && s.status === 'faol').length
-  }))
+  const planEntries = teacherPlanEntries(req.db, req)
+  const planMap = new Map(planEntries.map((plan, index) => [plan.id, { ...plan, lessonNo: index + 1 }]))
+  const groups = teacherGroups(req.db, req).map((g) => {
+    const currentPlan = planMap.get(g.currentPlanId) || null
+    return {
+      id: g.id,
+      name: g.name,
+      course: g.course,
+      days: g.days || [],
+      time: g.time || '',
+      room: g.room || '',
+      telegramGroupLink: g.telegramGroupLink || '',
+      startDate: g.startDate,
+      endDate: g.endDate,
+      status: g.status,
+      studentCount: students.filter((s) => studentInGroup(s, g.id) && s.status === 'faol').length,
+      currentPlanId: currentPlan?.id || '',
+      currentPlan,
+      progress: { reached: currentPlan ? currentPlan.lessonNo : 0, total: planEntries.length }
+    }
+  })
   res.json({ groups })
 })
 
@@ -1395,20 +1516,37 @@ router.get('/teacher/payroll', teacherOnly, (req, res) => {
   res.json({ payroll: teacherPayrollSummary(req.db, req.company.id, req.user, month) })
 })
 
+router.patch('/teacher/groups/:id/telegram-link', teacherOnly, async (req, res, next) => {
+  try {
+    const telegramGroupLink = cleanString(req.body.telegramGroupLink, 200)
+    if (!validTelegramGroupLink(telegramGroupLink)) {
+      return res.status(400).json({ error: 'Faqat t.me yoki telegram.me havolasini kiriting.' })
+    }
+    const group = await mutateDatabase((db) => {
+      const target = teacherGroup(db, req, String(req.params.id))
+      if (!target) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      target.telegramGroupLink = telegramGroupLink
+      target.updatedAt = new Date().toISOString()
+      return target
+    })
+    res.json({ message: 'Telegram guruh havolasi saqlandi.', telegramGroupLink: group.telegramGroupLink })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/teacher/plans', teacherOnly, (req, res) => {
   const month = String(req.query.month || todayISO().slice(0, 7))
-  const groupId = String(req.query.groupId || '')
   if (!/^\d{4}-\d{2}$/.test(month) || Number(month.slice(5, 7)) < 1 || Number(month.slice(5, 7)) > 12) {
     return res.status(400).json({ error: 'Ish reja oyi noto‘g‘ri.' })
   }
-  if (groupId && !teacherGroup(req.db, req, groupId)) {
-    return res.status(404).json({ error: 'Guruh topilmadi yoki sizga biriktirilmagan.' })
-  }
-  const groupNames = new Map(teacherGroups(req.db, req).map((group) => [group.id, group.name]))
-  const plans = (req.db.teacherPlans || [])
-    .filter((plan) => plan.companyId === req.company.id && plan.teacherId === req.user.id && plan.date.startsWith(month) && (!groupId || plan.groupId === groupId))
-    .sort((a, b) => a.date.localeCompare(b.date) || String(a.createdAt).localeCompare(String(b.createdAt)))
-    .map((plan) => ({ ...plan, groupName: groupNames.get(plan.groupId) || '' }))
+  const plans = teacherPlanEntries(req.db, req)
+    .filter((plan) => plan.date.startsWith(month))
+    .map((plan, index) => ({ ...plan, lessonNo: index + 1, groupName: 'Barcha guruhlar' }))
   res.json({ plans })
 })
 
@@ -1443,6 +1581,11 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
     if (!gradesByDate.has(entry.date)) gradesByDate.set(entry.date, { date: entry.date, records: [] })
     gradesByDate.get(entry.date).records.push({ studentId: entry.studentId, grade: entry.grade, note: entry.note || '' })
   }
+  const planEntries = teacherPlanEntries(req.db, req)
+  const currentPlanEntry = planEntries.find((plan) => plan.id === group.currentPlanId) || null
+  const currentPlan = currentPlanEntry
+    ? { ...currentPlanEntry, lessonNo: planEntries.findIndex((plan) => plan.id === currentPlanEntry.id) + 1 }
+    : null
   res.json({
     group: {
       id: group.id,
@@ -1451,7 +1594,10 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
       days: group.days || [],
       time: group.time || '',
       room: group.room || '',
-      studentCount: students.length
+      studentCount: students.length,
+      currentPlanId: currentPlan?.id || '',
+      currentPlan,
+      progress: { reached: currentPlan ? currentPlan.lessonNo : 0, total: planEntries.length }
     },
     month,
     students,
@@ -1463,25 +1609,19 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
 
 router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
   try {
-    const groupId = cleanString(req.body.groupId, 80)
     const date = cleanString(req.body.date, 10)
     const title = cleanString(req.body.title, 120)
     const description = cleanString(req.body.description, 1000)
     if (!isValidISODate(date)) return res.status(400).json({ error: 'Ish reja sanasi noto‘g‘ri.' })
     if (title.length < 3) return res.status(400).json({ error: 'Ish reja nomini kiriting.' })
     const plan = await mutateDatabase((db) => {
-      const group = teacherGroup(db, req, groupId)
-      if (!group) {
-        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
-        error.status = 404
-        throw error
-      }
       const at = new Date().toISOString()
       const entry = {
         id: newId(),
         companyId: req.company.id,
         teacherId: req.user.id,
-        groupId,
+        groupId: '',
+        scope: 'all',
         date,
         title,
         description,
@@ -1490,10 +1630,42 @@ router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
       }
       db.teacherPlans = db.teacherPlans || []
       db.teacherPlans.push(entry)
-      logActivity(db, req.user.id, req.user.role, 'teacher-plan-created', `${group.name} — ${date} ish rejasi qo‘shildi`)
-      return { ...entry, groupName: group.name }
+      const lessonNo = teacherPlanEntries(db, req).filter((item) => item.date.startsWith(date.slice(0, 7))).findIndex((item) => item.id === entry.id) + 1
+      logActivity(db, req.user.id, req.user.role, 'teacher-plan-created', `${date} — barcha guruhlar uchun ish rejasi qo‘shildi`)
+      return { ...entry, lessonNo, groupName: 'Barcha guruhlar' }
     })
-    res.status(201).json({ message: 'Ish reja saqlandi.', plan })
+    res.status(201).json({ message: 'Ish reja barcha guruhlarga qo‘shildi.', plan })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/teacher/groups/:id/progress', teacherOnly, async (req, res, next) => {
+  try {
+    const groupId = String(req.params.id)
+    const planId = cleanString(req.body.planId, 80)
+    const plan = await mutateDatabase((db) => {
+      const group = teacherGroup(db, req, groupId)
+      if (!group) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      let nextPlan = null
+      if (planId) {
+        nextPlan = teacherPlanEntries(db, req).find((item) => item.id === planId) || null
+        if (!nextPlan) {
+          const error = new Error('Ish reja topilmadi.')
+          error.status = 404
+          throw error
+        }
+      }
+      group.currentPlanId = nextPlan ? nextPlan.id : ''
+      group.currentPlanSetAt = new Date().toISOString()
+      logActivity(db, req.user.id, req.user.role, 'teacher-plan-progress', `${group.name} — ${nextPlan ? nextPlan.title : 'mavzu tozalandi'}`)
+      return nextPlan
+    })
+    res.json({ message: plan ? 'Guruh mavzusi belgilandi.' : 'Guruh mavzusi tozalandi.', plan })
   } catch (error) {
     next(error)
   }
@@ -1511,6 +1683,9 @@ router.delete('/teacher/plans/:id', teacherOnly, async (req, res, next) => {
         throw error
       }
       const [plan] = db.teacherPlans.splice(index, 1)
+      for (const group of db.groups) {
+        if (group.companyId === req.company.id && group.currentPlanId === plan.id) group.currentPlanId = ''
+      }
       logActivity(db, req.user.id, req.user.role, 'teacher-plan-deleted', `${plan.date} ish rejasi o‘chirildi`)
     })
     res.json({ message: 'Ish reja o‘chirildi.' })
@@ -1701,6 +1876,16 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
         (h) => !(h.companyId === req.company.id && h.groupId === groupId && h.date === date)
       )
       db.homeworkChecks.push(...entries)
+      if (title) {
+        for (const student of studentMap.values()) {
+          queueStudentNotification(db, student, {
+            type: 'homework',
+            title: 'Yangi uyga vazifa',
+            text: `${title} — ${date}. Guruh: ${group.name}`,
+            dedupeKey: `homework:${req.company.id}:${groupId}:${student.id}:${date}:${title}`
+          })
+        }
+      }
       logActivity(db, req.user.id, req.user.role, 'homework-checked', `${group.name} — ${date} vazifalari tekshirildi`)
       return entries
     })
@@ -1734,8 +1919,8 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
             throw error
           }
           const grade = Number(record.grade)
-          if (!Number.isInteger(grade) || grade < 1 || grade > 5) {
-            const error = new Error('Baho 1 dan 5 gacha bo‘lishi kerak.')
+          if (!Number.isInteger(grade) || grade < 1 || grade > 10) {
+            const error = new Error('Baho 1 dan 10 gacha bo‘lishi kerak.')
             error.status = 400
             throw error
           }
@@ -1760,6 +1945,182 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
       return entries
     })
     res.json({ message: 'Baholar saqlandi.', records: saved })
+  } catch (error) {
+    next(error)
+  }
+})
+
+function requireEducoin(req, res, next) {
+  if (!req.company.subscription?.educoin) {
+    return res.status(403).json({ error: 'EduCoin va do‘kon ushbu markaz tarifida yoqilmagan.' })
+  }
+  next()
+}
+
+function storeProductPayload(body) {
+  const name = cleanString(body?.name, 80)
+  const description = cleanString(body?.description, 300)
+  const price = Number(body?.price)
+  const stock = body?.stock === '' || body?.stock === undefined || body?.stock === null
+    ? null
+    : Number(body.stock)
+  if (name.length < 2 || !Number.isSafeInteger(price) || price < 1 || price > 1_000_000 ||
+      (stock !== null && (!Number.isSafeInteger(stock) || stock < 0))) {
+    return { error: 'Mahsulot nomi, EduCoin narxi yoki qoldiq noto‘g‘ri.' }
+  }
+  return { name, description, price, stock }
+}
+
+router.get('/student-store', manageOnly, requireEducoin, (req, res) => {
+  const products = (req.db.studentStoreProducts || [])
+    .filter((entry) => entry.companyId === req.company.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  const students = new Map(req.db.students.map((student) => [student.id, student.fullName]))
+  const purchases = (req.db.studentPurchases || [])
+    .filter((entry) => entry.companyId === req.company.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((purchase) => ({ ...purchase, studentName: students.get(purchase.studentId) || 'O‘quvchi' }))
+  res.json({ products, purchases })
+})
+
+router.post('/student-store/products', manageOnly, requireEducoin, receiveProfilePhoto, async (req, res, next) => {
+  let filename
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Mahsulot rasmini yuklang.' })
+    const data = storeProductPayload(req.body)
+    if (data.error) return res.status(400).json({ error: data.error })
+    await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
+    filename = `${newId()}.${photoExtension(req.file.mimetype)}`
+    await fs.writeFile(path.join(PRODUCT_IMAGE_DIR, filename), req.file.buffer, { mode: 0o600 })
+    const product = await mutateDatabase((db) => {
+      db.studentStoreProducts = db.studentStoreProducts || []
+      const entry = {
+        id: newId(),
+        companyId: req.company.id,
+        ...data,
+        image: filename,
+        active: true,
+        createdAt: new Date().toISOString(),
+        createdBy: req.user.id
+      }
+      db.studentStoreProducts.push(entry)
+      return entry
+    })
+    res.status(201).json({ message: 'Mahsulot qo‘shildi.', product })
+  } catch (error) {
+    if (filename) await fs.unlink(path.join(PRODUCT_IMAGE_DIR, filename)).catch(() => {})
+    next(error)
+  }
+})
+
+router.patch('/student-store/products/:id', manageOnly, requireEducoin, receiveProfilePhoto, async (req, res, next) => {
+  let filename
+  let previousImage = ''
+  try {
+    const data = storeProductPayload(req.body)
+    if (data.error) return res.status(400).json({ error: data.error })
+    if (req.file) {
+      await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
+      filename = `${newId()}.${photoExtension(req.file.mimetype)}`
+      await fs.writeFile(path.join(PRODUCT_IMAGE_DIR, filename), req.file.buffer, { mode: 0o600 })
+    }
+    const product = await mutateDatabase((db) => {
+      const target = (db.studentStoreProducts || []).find((entry) =>
+        entry.id === req.params.id && entry.companyId === req.company.id
+      )
+      if (!target) {
+        const error = new Error('Mahsulot topilmadi.')
+        error.status = 404
+        throw error
+      }
+      previousImage = target.image || ''
+      Object.assign(target, data, {
+        ...(filename ? { image: filename } : {}),
+        updatedAt: new Date().toISOString()
+      })
+      return target
+    })
+    if (filename && previousImage) {
+      await fs.unlink(path.join(PRODUCT_IMAGE_DIR, previousImage)).catch((error) => {
+        if (error.code !== 'ENOENT') console.error('Mahsulot rasmini o‘chirishda xatolik:', error)
+      })
+    }
+    res.json({ message: 'Mahsulot yangilandi.', product })
+  } catch (error) {
+    if (filename) await fs.unlink(path.join(PRODUCT_IMAGE_DIR, filename)).catch(() => {})
+    next(error)
+  }
+})
+
+router.delete('/student-store/products/:id', manageOnly, requireEducoin, async (req, res, next) => {
+  try {
+    await mutateDatabase((db) => {
+      const target = (db.studentStoreProducts || []).find((entry) =>
+        entry.id === req.params.id && entry.companyId === req.company.id
+      )
+      if (!target) {
+        const error = new Error('Mahsulot topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.active = false
+      target.updatedAt = new Date().toISOString()
+    })
+    res.json({ message: 'Mahsulot do‘kondan yashirildi.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/student-store/purchases/:id', manageOnly, requireEducoin, async (req, res, next) => {
+  try {
+    const status = String(req.body.status || '')
+    if (!['ready', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Xarid holati noto‘g‘ri.' })
+    const purchase = await mutateDatabase((db) => {
+      const target = (db.studentPurchases || []).find((entry) =>
+        entry.id === req.params.id && entry.companyId === req.company.id
+      )
+      if (!target) {
+        const error = new Error('Xarid topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (target.status !== 'pending') {
+        const error = new Error('Bu xarid allaqachon ko‘rib chiqilgan.')
+        error.status = 409
+        throw error
+      }
+      target.status = status
+      target.reviewedAt = new Date().toISOString()
+      target.reviewedBy = req.user.id
+      if (status === 'cancelled') {
+        db.studentCoinTransactions = db.studentCoinTransactions || []
+        db.studentCoinTransactions.push({
+          id: newId(),
+          companyId: req.company.id,
+          studentId: target.studentId,
+          amount: Number(target.price || 0),
+          reason: `Bekor qilingan xarid qaytarimi: ${target.productName}`,
+          type: 'refund',
+          createdAt: target.reviewedAt
+        })
+        const product = (db.studentStoreProducts || []).find((entry) => entry.id === target.productId && entry.companyId === req.company.id)
+        if (product && Number.isInteger(product.stock)) product.stock += 1
+      }
+      const student = db.students.find((entry) => entry.id === target.studentId && entry.companyId === req.company.id)
+      if (student) {
+        queueStudentNotification(db, student, {
+          type: 'store',
+          title: status === 'ready' ? 'Do‘kon xaridingiz tayyor' : 'Xarid bekor qilindi',
+          text: status === 'ready'
+            ? `${target.productName} mahsulotini markazdan olishingiz mumkin.`
+            : `${target.productName} xaridi bekor qilindi. ${target.price} EduCoin hisobingizga qaytarildi.`,
+          dedupeKey: `store-purchase:${target.id}:${status}`
+        })
+      }
+      return target
+    })
+    res.json({ message: status === 'ready' ? 'Xarid tayyor deb belgilandi.' : 'Xarid bekor qilindi va EduCoin qaytarildi.', purchase })
   } catch (error) {
     next(error)
   }

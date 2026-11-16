@@ -1,6 +1,6 @@
 import express from 'express'
 import path from 'node:path'
-import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR } from '../db.js'
+import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
 import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
 
 const router = express.Router()
@@ -109,6 +109,21 @@ router.get('/reviews/photos/:filename', async (req, res, next) => {
     if (!isPublic) return res.status(404).json({ error: 'Rasm topilmadi.' })
     res.sendFile(path.join(PROFILE_IMAGE_DIR, filename), (error) => {
       if (error && !res.headersSent) next(error)
+    })
+
+    router.get('/student-store/photos/:filename', async (req, res, next) => {
+      try {
+        const filename = String(req.params.filename || '')
+        if (!/^[\da-f-]{36}\.(?:jpg|png|webp)$/.test(filename)) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
+        const db = await readDatabase()
+        const isUsed = (db.studentStoreProducts || []).some((product) => product.image === filename)
+        if (!isUsed) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
+        res.sendFile(path.join(PRODUCT_IMAGE_DIR, filename), (error) => {
+          if (error && !res.headersSent) next(error)
+        })
+      } catch (error) {
+        next(error)
+      }
     })
   } catch (error) {
     next(error)

@@ -13,7 +13,7 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 
@@ -21,6 +21,8 @@ const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
   { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers },
   { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck },
+  { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace },
+  { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
   { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget },
   { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard },
   { to: '/panel/moliya', label: 'Moliya', icon: LuWallet },
@@ -45,7 +47,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
       ? companyNav.filter((item) => item.to === '/tolov')
-      : companyNav
+      : companyNav.filter((item) => !item.feature || Boolean(subscription?.[item.feature]))
   return (
     <nav className="space-y-1">
       {items.map((item) => (

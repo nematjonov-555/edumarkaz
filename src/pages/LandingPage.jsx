@@ -57,9 +57,9 @@ const DEFAULT_SETTINGS = {
   pricingYearlyDiscount: 15,
   pricingFootnote: 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.',
   pricingPlans: [
-    { id: 'starter', name: 'Boshlang‘ich', monthlyPrice: 499000, description: 'Endi boshlayotgan kichik markazlar uchun.', features: ['50 tagacha o‘quvchi', '3 ta xodim hisobi', 'CRM va davomat', 'Asosiy moliya hisoboti', 'Telegram qo‘llab-quvvatlash'], cta: 'Boshlash', popular: false, badge: 'Eng ommabop' },
-    { id: 'standard', name: 'Standart', monthlyPrice: 899000, description: 'O‘sayotgan markazlar uchun eng ommabop tanlov.', features: ['200 tagacha o‘quvchi', '10 ta xodim hisobi', 'To‘liq CRM + ERP', 'Ota-ona eslatmalari', 'Kengaytirilgan hisobotlar', 'Ustuvor qo‘llab-quvvatlash'], cta: 'Tanlash', popular: true, badge: 'Eng ommabop' },
-    { id: 'premium', name: 'Premium', monthlyPrice: 1490000, description: 'Ko‘p filialli va yirik o‘quv markazlari uchun.', features: ['Cheksiz o‘quvchi', '30 ta xodim hisobi', 'Filiallar boshqaruvi', 'SMS integratsiyasi', 'Shaxsiy menejer', 'API va webhook'], cta: 'Bog‘lanish', popular: false, badge: 'Eng ommabop' }
+    { id: 'starter', name: 'Boshlang‘ich', monthlyPrice: 499000, description: 'Endi boshlayotgan kichik markazlar uchun.', features: ['50 tagacha o‘quvchi', '3 ta xodim hisobi', 'CRM va davomat', 'Asosiy moliya hisoboti', 'Telegram qo‘llab-quvvatlash'], studentPortal: false, educoin: false, cta: 'Boshlash', popular: false, badge: 'Eng ommabop' },
+    { id: 'standard', name: 'Standart', monthlyPrice: 899000, description: 'O‘sayotgan markazlar uchun eng ommabop tanlov.', features: ['200 tagacha o‘quvchi', '10 ta xodim hisobi', 'To‘liq CRM + ERP', 'Ota-ona eslatmalari', 'Kengaytirilgan hisobotlar', 'Ustuvor qo‘llab-quvvatlash'], studentPortal: true, educoin: false, cta: 'Tanlash', popular: true, badge: 'Eng ommabop' },
+    { id: 'premium', name: 'Premium', monthlyPrice: 1490000, description: 'Ko‘p filialli va yirik o‘quv markazlari uchun.', features: ['Cheksiz o‘quvchi', '30 ta xodim hisobi', 'Filiallar boshqaruvi', 'SMS integratsiyasi', 'Shaxsiy menejer', 'API va webhook'], studentPortal: true, educoin: true, cta: 'Bog‘lanish', popular: false, badge: 'Eng ommabop' }
   ]
 }
 
@@ -1264,6 +1264,10 @@ function PricingSection({ settings }) {
             const price = yearly
               ? Math.round((Number(plan.monthlyPrice) * 12 * (1 - discount / 100)) / 1000) * 1000
               : Number(plan.monthlyPrice)
+            const features = [...(plan.features || [])]
+            if (plan.faceAttendance && !features.includes('Face ID orqali davomat')) features.push('Face ID orqali davomat')
+            if (plan.studentPortal && !features.includes('Telegram Mini App o‘quvchi paneli')) features.push('Telegram Mini App o‘quvchi paneli')
+            if (plan.educoin && !features.includes('EduCoin va do‘kon')) features.push('EduCoin va do‘kon')
             return (
               <div key={plan.name} className={`relative rounded-[26px] border p-6 transition hover:-translate-y-1 sm:p-7 ${plan.popular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
                 {plan.popular && plan.badge && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white shadow-lg shadow-electric/30">{plan.badge}</span>}
@@ -1279,7 +1283,7 @@ function PricingSection({ settings }) {
                 </p>
                 <a href="#boglanish" className={`mt-6 w-full ${plan.popular ? 'btn-primary' : 'btn-ghost'}`}>{plan.cta} <LuArrowRight className="h-4 w-4" /></a>
                 <div className="mt-6 space-y-2.5 border-t border-white/10 pt-5">
-                  {plan.features.map((feature) => (
+                  {features.map((feature) => (
                     <div key={feature} className="flex items-center gap-2 text-xs text-white/55"><LuCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />{feature}</div>
                   ))}
                 </div>

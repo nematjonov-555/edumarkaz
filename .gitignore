@@ -7,3 +7,5 @@ server/uploads/receipts/*
 !server/uploads/receipts/.gitkeep
 server/uploads/profiles/*
 !server/uploads/profiles/.gitkeep
+server/uploads/products/*
+!server/uploads/products/.gitkeep

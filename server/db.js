@@ -8,6 +8,7 @@ export const ROOT_DIR = path.resolve(__dirname, '..')
 export const DATABASE_PATH = path.join(ROOT_DIR, 'database.json')
 export const RECEIPT_DIR = path.join(__dirname, 'uploads', 'receipts')
 export const PROFILE_IMAGE_DIR = path.join(__dirname, 'uploads', 'profiles')
+export const PRODUCT_IMAGE_DIR = path.join(__dirname, 'uploads', 'products')
 
 const now = () => new Date().toISOString()
 
@@ -44,6 +45,8 @@ export const DEFAULT_SETTINGS = {
       maxStudents: 50,
       maxTeachers: 3,
       maxBranches: 1,
+      studentPortal: false,
+      educoin: false,
       features: ['50 tagacha o‘quvchi', '3 ta xodim hisobi', 'CRM va davomat', 'Asosiy moliya hisoboti', 'Telegram qo‘llab-quvvatlash'],
       cta: 'Boshlash',
       popular: false,
@@ -57,6 +60,8 @@ export const DEFAULT_SETTINGS = {
       maxStudents: 200,
       maxTeachers: 10,
       maxBranches: 3,
+      studentPortal: true,
+      educoin: false,
       features: ['200 tagacha o‘quvchi', '10 ta xodim hisobi', 'To‘liq CRM + ERP', 'Ota-ona eslatmalari', 'Kengaytirilgan hisobotlar', 'Ustuvor qo‘llab-quvvatlash'],
       cta: 'Tanlash',
       popular: true,
@@ -70,6 +75,9 @@ export const DEFAULT_SETTINGS = {
       maxStudents: 0,
       maxTeachers: 30,
       maxBranches: 0,
+      studentPortal: true,
+      educoin: true,
+      faceAttendance: true,
       features: ['Cheksiz o‘quvchi', '30 ta xodim hisobi', 'Filiallar boshqaruvi', 'SMS integratsiyasi', 'Shaxsiy menejer', 'API va webhook'],
       cta: 'Bog‘lanish',
       popular: false,
@@ -101,7 +109,12 @@ export function defaultDatabase() {
     contactMessages: [],
     reviews: [],
     activity: [],
-    sessions: []
+    sessions: [],
+    studentStoreProducts: [],
+    studentCoinTransactions: [],
+    studentPurchases: [],
+    studentNotifications: [],
+    studentCoinAwards: []
   }
 }
 
@@ -110,6 +123,7 @@ let tail = Promise.resolve()
 export async function initDatabase() {
   await fs.mkdir(RECEIPT_DIR, { recursive: true })
   await fs.mkdir(PROFILE_IMAGE_DIR, { recursive: true })
+  await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
   let exists = true
   try {
     await fs.access(DATABASE_PATH)
@@ -161,9 +175,18 @@ export async function initDatabase() {
             : defaults?.maxTeachers ?? 0,
           maxBranches: Number.isSafeInteger(Number(plan.maxBranches)) && Number(plan.maxBranches) >= 0
             ? Number(plan.maxBranches)
-            : defaults?.maxBranches ?? 0
+            : defaults?.maxBranches ?? 0,
+          faceAttendance: typeof plan.faceAttendance === 'boolean'
+            ? plan.faceAttendance
+            : Boolean(defaults?.faceAttendance),
+          studentPortal: typeof plan.studentPortal === 'boolean'
+            ? plan.studentPortal
+            : Boolean(defaults?.studentPortal),
+          educoin: typeof plan.educoin === 'boolean'
+            ? plan.educoin
+            : Boolean(defaults?.educoin)
         }
-        if (migrated.maxStudents !== plan.maxStudents || migrated.maxTeachers !== plan.maxTeachers || migrated.maxBranches !== plan.maxBranches) changed = true
+        if (migrated.maxStudents !== plan.maxStudents || migrated.maxTeachers !== plan.maxTeachers || migrated.maxBranches !== plan.maxBranches || migrated.faceAttendance !== plan.faceAttendance || migrated.studentPortal !== plan.studentPortal || migrated.educoin !== plan.educoin) changed = true
         return migrated
       })
     }
@@ -182,6 +205,18 @@ export async function initDatabase() {
     }
     if (company.subscription.maxBranches === undefined) {
       company.subscription.maxBranches = Number(plan?.maxBranches ?? 0)
+      changed = true
+    }
+    if (company.subscription.faceAttendance === undefined) {
+      company.subscription.faceAttendance = Boolean(plan?.faceAttendance)
+      changed = true
+    }
+    if (company.subscription.studentPortal === undefined) {
+      company.subscription.studentPortal = Boolean(plan?.studentPortal)
+      changed = true
+    }
+    if (company.subscription.educoin === undefined) {
+      company.subscription.educoin = Boolean(plan?.educoin)
       changed = true
     }
   }
@@ -254,6 +289,9 @@ export function companySummary(db, company) {
       maxStudents: Number(company.subscription?.maxStudents ?? 0),
       maxTeachers: Number(company.subscription?.maxTeachers ?? 0),
       maxBranches: Number(company.subscription?.maxBranches ?? 0),
+      faceAttendance: Boolean(company.subscription?.faceAttendance),
+      studentPortal: Boolean(company.subscription?.studentPortal),
+      educoin: Boolean(company.subscription?.educoin),
       paidThrough,
       active,
       paymentDetails: company.subscription?.paymentDetails || {},

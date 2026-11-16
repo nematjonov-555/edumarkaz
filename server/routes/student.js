@@ -1,0 +1,353 @@
+import express from 'express'
+import path from 'node:path'
+import { mutateDatabase, newId, PROFILE_IMAGE_DIR, readDatabase } from '../db.js'
+import { subscriptionState } from '../utils.js'
+import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
+
+const router = express.Router()
+
+function studentGroups(student) {
+  const ids = Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]
+  return [...new Set(ids.filter(Boolean))]
+}
+
+function tashkentMonthKey() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${values.year}-${values.month}`
+}
+
+function featureAllowed(company, feature = 'studentPortal') {
+  if (!company || company.status === 'disabled') return false
+  const subscription = subscriptionState(company)
+  return subscription.active && Boolean(company.subscription?.[feature])
+}
+
+function loadStudent(db, initData, requestedId) {
+  const verified = telegramInitDataValid(initData)
+  if (!verified) return null
+  const telegramId = String(verified.user.id)
+  const student = db.students.find((entry) =>
+    !entry.deletedAt &&
+    entry.status === 'faol' &&
+    String(entry.telegramUserId || '') === telegramId &&
+    (!requestedId || entry.id === requestedId)
+  )
+  if (!student) return null
+  const company = db.companies.find((entry) => entry.id === student.companyId && !entry.deletedAt)
+  if (!featureAllowed(company)) return { student, company, user: verified.user, blocked: true }
+  return { student, company, user: verified.user }
+}
+
+function studentAuth(req, res, next) {
+  readDatabase().then((db) => {
+    const identity = loadStudent(db, req.get('x-telegram-init-data') || '', req.get('x-student-id') || '')
+    if (!identity) return res.status(401).json({ error: 'Telegram orqali bog‘langan faol o‘quvchi topilmadi. Botdan raqamingizni ulashing.' })
+    if (identity.blocked) return res.status(403).json({ error: 'O‘quvchi paneli ushbu markaz tarifida yoqilmagan yoki obuna faol emas.' })
+    req.db = db
+    req.student = identity.student
+    req.company = identity.company
+    req.telegramUser = identity.user
+    next()
+  }).catch(next)
+}
+
+function groupData(db, student, company, group) {
+  const teacher = db.users.find((entry) => entry.id === group.teacherId && !entry.deletedAt)
+  const grades = db.grades
+    .filter((entry) => entry.companyId === company.id && entry.groupId === group.id && entry.studentId === student.id)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+  const attendance = db.attendance
+    .filter((entry) => entry.companyId === company.id && entry.groupId === group.id)
+    .flatMap((entry) => (entry.records || [])
+      .filter((record) => record.studentId === student.id)
+      .map((record) => ({ date: entry.date, status: record.status })))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+  const homework = db.homeworkChecks
+    .filter((entry) => entry.companyId === company.id && entry.groupId === group.id && entry.studentId === student.id)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+  const plans = db.teacherPlans
+    .filter((entry) => entry.companyId === company.id &&
+      (entry.groupId === group.id || (!entry.groupId && entry.teacherId === group.teacherId)))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+  const month = tashkentMonthKey()
+  const ranking = db.students
+    .filter((entry) => entry.companyId === company.id && !entry.deletedAt && entry.status === 'faol' && studentGroups(entry).includes(group.id))
+    .map((entry) => {
+      const monthGrades = db.grades.filter((grade) =>
+        grade.companyId === company.id && grade.groupId === group.id &&
+        grade.studentId === entry.id && String(grade.date).startsWith(month)
+      )
+      const average = monthGrades.length
+        ? monthGrades.reduce((sum, grade) => sum + Number(grade.grade || 0), 0) / monthGrades.length
+        : null
+      return { id: entry.id, average }
+    })
+    .filter((entry) => entry.average !== null)
+    .sort((a, b) => b.average - a.average)
+  const groupSize = db.students.filter((entry) =>
+    entry.companyId === company.id && !entry.deletedAt && entry.status === 'faol' && studentGroups(entry).includes(group.id)
+  ).length
+  const rankIndex = ranking.findIndex((entry) => entry.id === student.id)
+  return {
+    id: group.id,
+    name: group.name,
+    course: group.course,
+    days: group.days || [],
+    time: group.time || '',
+    room: group.room || '',
+    teacherName: teacher?.fullName || '',
+    telegramGroupLink: group.telegramGroupLink || '',
+    rank: rankIndex < 0 ? 0 : rankIndex + 1,
+    groupSize,
+    grades: grades.slice(0, 100),
+    attendance: attendance.slice(0, 100),
+    homework: homework.slice(0, 100),
+    plans: plans.slice(-100).reverse()
+  }
+}
+
+router.post('/auth', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    const identity = loadStudent(db, String(req.body?.initData || ''), String(req.body?.studentId || ''))
+    if (!identity) return res.status(401).json({ error: 'O‘quvchi akkaunti topilmadi. Telegram botda telefon raqamingizni ulashing.' })
+    if (identity.blocked) return res.status(403).json({ error: 'O‘quvchi paneli ushbu markaz tarifida yoqilmagan yoki obuna faol emas.' })
+    res.json({
+      studentId: identity.student.id,
+      student: {
+        id: identity.student.id,
+        fullName: identity.student.fullName || [identity.student.firstName, identity.student.lastName].filter(Boolean).join(' '),
+        photo: identity.student.photo || identity.student.photoUrl || '',
+        companyName: identity.company.name
+      }
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.use(studentAuth)
+
+router.get('/photo', (req, res) => {
+  const filename = String(req.student.profilePhoto || '')
+  if (!/^[a-zA-Z0-9-]+\.(?:jpg|png|webp)$/.test(filename)) {
+    return res.status(404).json({ error: 'O‘quvchi rasmi topilmadi.' })
+  }
+  res.sendFile(path.resolve(PROFILE_IMAGE_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'O‘quvchi rasmi topilmadi.' })
+  })
+})
+
+router.get('/dashboard', (req, res) => {
+  const groups = studentGroups(req.student)
+    .map((id) => req.db.groups.find((entry) =>
+      entry.id === id && entry.companyId === req.company.id && !entry.deletedAt && entry.status === 'faol'
+    ))
+    .filter(Boolean)
+    .map((group) => groupData(req.db, req.student, req.company, group))
+  const gradeHistory = req.db.grades
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 20)
+  const attendance = req.db.attendance.flatMap((entry) => {
+    if (entry.companyId !== req.company.id || !groups.some((group) => group.id === entry.groupId)) return []
+    return (entry.records || [])
+      .filter((record) => record.studentId === req.student.id)
+      .map((record) => ({ date: entry.date, groupId: entry.groupId, status: record.status }))
+  }).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40)
+  const homework = req.db.homeworkChecks
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 30)
+  const coinTransactions = (req.db.studentCoinTransactions || [])
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  const studentGroupIdsList = studentGroups(req.student)
+  const presentCount = req.db.attendance.reduce((count, entry) =>
+    count + (entry.companyId === req.company.id && studentGroupIdsList.includes(entry.groupId)
+      ? (entry.records || []).filter((record) => record.studentId === req.student.id && record.status === 'present').length
+      : 0), 0)
+  const hasHighGrade = req.db.grades.some((entry) =>
+    entry.companyId === req.company.id && entry.studentId === req.student.id && Number(entry.grade) >= 9
+  )
+  const completedHomework = req.db.homeworkChecks.filter((entry) =>
+    entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status === 'topshirildi'
+  ).length
+  const achievements = []
+  if (presentCount >= 10) achievements.push({ id: 'attendance-10', title: 'Muntazam qatnashuvchi', description: '10 ta darsda qatnashdingiz.', icon: 'calendar' })
+  if (hasHighGrade) achievements.push({ id: 'grade-9', title: 'A’lochi', description: '9 yoki undan yuqori baho oldingiz.', icon: 'star' })
+  if (completedHomework >= 5) achievements.push({ id: 'homework-5', title: 'Vazifalar ustasi', description: '5 ta vazifani bajardingiz.', icon: 'book' })
+  res.json({
+    student: {
+      id: req.student.id,
+      fullName: req.student.fullName || [req.student.firstName, req.student.lastName].filter(Boolean).join(' '),
+      photo: req.student.photo || req.student.photoUrl || '',
+      phone: req.student.phone || '',
+      companyName: req.company.name,
+      coinBalance: coinTransactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0),
+      qrCode: req.student.qrToken ? `EDU:${req.student.id}:${req.student.qrToken}` : ''
+    },
+    company: { id: req.company.id, name: req.company.name },
+    groups,
+    grades: gradeHistory,
+    attendance,
+    homework,
+    achievements,
+    notifications: req.db.studentNotifications
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status !== 'failed')
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, 30)
+      .map(({ id, title, text, createdAt, type, status }) => ({ id, title, text, createdAt, type, status })),
+    preferences: req.student.notificationPreferences || {
+      homework: true, reminders: true, lessonSummary: true, achievements: true, store: true
+    },
+    subscription: {
+      studentPortal: Boolean(req.company.subscription?.studentPortal),
+      educoin: Boolean(req.company.subscription?.educoin)
+    }
+  })
+})
+
+router.get('/groups/:id', (req, res) => {
+  const group = req.db.groups.find((entry) =>
+    entry.id === req.params.id &&
+    entry.companyId === req.company.id &&
+    !entry.deletedAt &&
+    studentGroups(req.student).includes(entry.id)
+  )
+  if (!group) return res.status(404).json({ error: 'Guruh topilmadi.' })
+  res.json({ group: groupData(req.db, req.student, req.company, group) })
+})
+
+router.get('/store', (req, res) => {
+  if (!featureAllowed(req.company, 'educoin')) {
+    return res.status(403).json({ error: 'EduCoin va do‘kon ushbu markaz tarifida yoqilmagan.' })
+  }
+  const transactions = (req.db.studentCoinTransactions || []).filter((entry) =>
+    entry.companyId === req.company.id && entry.studentId === req.student.id
+  ).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  res.json({
+    balance: transactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0),
+    transactions: transactions.slice(0, 100),
+    products: (req.db.studentStoreProducts || [])
+      .filter((entry) => entry.companyId === req.company.id && entry.active !== false)
+      .sort((a, b) => String(a.name).localeCompare(String(b.name))),
+    purchases: (req.db.studentPurchases || [])
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, 50)
+  })
+})
+
+router.post('/store/:productId/purchase', async (req, res, next) => {
+  try {
+    if (!featureAllowed(req.company, 'educoin')) return res.status(403).json({ error: 'EduCoin ushbu markaz tarifida yoqilmagan.' })
+    const result = await mutateDatabase((db) => {
+      const product = (db.studentStoreProducts || []).find((entry) =>
+        entry.id === req.params.productId && entry.companyId === req.company.id && entry.active !== false
+      )
+      if (!product) {
+        const error = new Error('Mahsulot topilmadi yoki sotuvda yo‘q.')
+        error.status = 404
+        throw error
+      }
+      const balance = (db.studentCoinTransactions || [])
+        .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+        .reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+      if (balance < product.price) {
+        const error = new Error('EduCoin yetarli emas.')
+        error.status = 409
+        throw error
+      }
+      if (Number.isInteger(product.stock) && product.stock >= 0 && product.stock < 1) {
+        const error = new Error('Mahsulot qolmagan.')
+        error.status = 409
+        throw error
+      }
+      const at = new Date().toISOString()
+      const purchase = {
+        id: newId(),
+        companyId: req.company.id,
+        studentId: req.student.id,
+        productId: product.id,
+        productName: product.name,
+        price: product.price,
+        status: 'pending',
+        createdAt: at
+      }
+      db.studentPurchases = db.studentPurchases || []
+      db.studentPurchases.push(purchase)
+      db.studentCoinTransactions = db.studentCoinTransactions || []
+      db.studentCoinTransactions.push({
+        id: newId(),
+        companyId: req.company.id,
+        studentId: req.student.id,
+        amount: -product.price,
+        reason: `Do‘kon xaridi: ${product.name}`,
+        type: 'purchase',
+        createdAt: at
+      })
+      if (Number.isInteger(product.stock) && product.stock >= 0) product.stock -= 1
+      return { purchase, balance: balance - product.price }
+    })
+    res.status(201).json({ message: 'Xarid so‘rovi yuborildi.', ...result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/messages', (req, res) => {
+  const messages = req.db.studentNotifications
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, 100)
+    .map(({ id, title, text, type, createdAt, status }) => ({ id, title, text, type, createdAt, status }))
+  res.json({ messages })
+})
+
+router.patch('/settings', async (req, res, next) => {
+  try {
+    const allowed = ['homework', 'reminders', 'lessonSummary', 'achievements', 'store']
+    if (!req.body || typeof req.body !== 'object' || allowed.some((key) => typeof req.body[key] !== 'boolean')) {
+      return res.status(400).json({ error: 'Bildirishnoma sozlamalari noto‘g‘ri.' })
+    }
+    const preferences = await mutateDatabase((db) => {
+      const student = db.students.find((entry) =>
+        entry.id === req.student.id && entry.companyId === req.company.id && String(entry.telegramUserId) === String(req.telegramUser.id)
+      )
+      if (!student) {
+        const error = new Error('O‘quvchi profili topilmadi.')
+        error.status = 404
+        throw error
+      }
+      student.notificationPreferences = Object.fromEntries(allowed.map((key) => [key, req.body[key]]))
+      return student.notificationPreferences
+    })
+    res.json({ message: 'Sozlamalar saqlandi.', preferences })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/qr/send', async (req, res, next) => {
+  const chatId = req.student.telegramChatId
+  if (!chatId || !req.student.qrToken) return res.status(409).json({ error: 'QR karta tayyor emas yoki Telegram akkaunt bog‘lanmagan.' })
+  if (!telegramBotReady()) return res.status(503).json({ error: 'Telegram bot serverda sozlanmagan.' })
+  try {
+    await sendTelegramPhoto(
+      chatId,
+      req.body?.image,
+      `${req.student.fullName || 'O‘quvchi'} — QR davomat kartasi`
+    )
+    res.json({ message: 'QR karta rasmi Telegram botga yuborildi.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+export default router

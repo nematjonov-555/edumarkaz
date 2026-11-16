@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import test from 'node:test'
+
+const botToken = '123456:student-portal-test-token'
+process.env.TELEGRAM_BOT_TOKEN = botToken
+
+const { telegramInitDataValid } = await import('../telegram.js')
+const { queueStudentNotification } = await import('../student-notifications.js')
+
+function signedInitData(authDate, user) {
+  const params = new URLSearchParams({
+    auth_date: String(authDate),
+    query_id: 'test-query',
+    user: JSON.stringify(user)
+  })
+  const checkString = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`)
+    .join('\n')
+  const secret = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest()
+  params.set('hash', crypto.createHmac('sha256', secret).update(checkString).digest('hex'))
+  return params.toString()
+}
+
+test('Telegram Mini App initData accepts valid signatures and rejects tampering or stale data', () => {
+  const authDate = Math.floor(Date.now() / 1000)
+  const initData = signedInitData(authDate, { id: 98765, first_name: 'Student' })
+  assert.equal(telegramInitDataValid(initData)?.user.id, 98765)
+  assert.equal(telegramInitDataValid(initData.replace('Student', 'Attacker')), null)
+  assert.equal(telegramInitDataValid(signedInitData(authDate - 86401, { id: 98765 })), null)
+})
+
+test('student notification queue respects preferences and deduplicates events', () => {
+  const db = { studentNotifications: [] }
+  const student = {
+    id: 'student-1',
+    companyId: 'company-1',
+    telegramChatId: '98765',
+    notificationPreferences: { homework: false }
+  }
+  assert.equal(queueStudentNotification(db, student, {
+    type: 'homework',
+    title: 'Vazifa',
+    text: 'Yangi vazifa',
+    dedupeKey: 'homework:1'
+  }), null)
+  const notification = queueStudentNotification(db, student, {
+    type: 'lesson-reminder',
+    title: 'Eslatma',
+    text: 'Dars boshlanadi',
+    dedupeKey: 'lesson:1'
+  })
+  assert.equal(notification.status, 'queued')
+  assert.equal(queueStudentNotification(db, student, {
+    type: 'lesson-reminder',
+    title: 'Eslatma',
+    text: 'Dars boshlanadi',
+    dedupeKey: 'lesson:1'
+  }), null)
+  assert.equal(db.studentNotifications.length, 1)
+})

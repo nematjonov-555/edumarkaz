@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { bootstrapAuth } from './store/authSlice.js'
@@ -24,8 +24,11 @@ import CompanyTeam from './pages/CompanyTeam.jsx'
 import CompanyReports from './pages/CompanyReports.jsx'
 import CompanySettings from './pages/CompanySettings.jsx'
 import CompanyBranches from './pages/CompanyBranches.jsx'
+import CompanyAttendance from './pages/CompanyAttendance.jsx'
+import CompanyStudentStore from './pages/CompanyStudentStore.jsx'
 import TeacherPanel from './pages/TeacherPanel.jsx'
 import BillingPage from './pages/BillingPage.jsx'
+const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
 import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
 
 function BootScreen() {
@@ -96,6 +99,7 @@ export default function App() {
       <Route path="/royxatdan-otish" element={<RegisterPage />} />
       <Route path="/oferta" element={<LegalPage type="oferta" />} />
       <Route path="/maxfiylik" element={<LegalPage type="maxfiylik" />} />
+      <Route path="/oquvchi" element={<Suspense fallback={<BootScreen />}><StudentPortal /></Suspense>} />
 
       <Route element={<RequireRole kind="teacher" />}>
         <Route element={<RequireActiveSubscription />}>
@@ -127,9 +131,10 @@ export default function App() {
             <Route path="/panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
             <Route path="/panel/jamoa" element={<CompanyTeam />} />
             <Route path="/panel/filiallar" element={<CompanyBranches />} />
+            <Route path="/panel/davomat" element={<CompanyAttendance />} />
+            <Route path="/panel/educoin-dokon" element={<CompanyStudentStore />} />
             <Route path="/panel/hisobotlar" element={<CompanyReports />} />
             <Route path="/panel/sozlamalar" element={<CompanySettings />} />
-            <Route path="/panel/davomat" element={<Navigate to="/panel" replace />} />
           </Route>
           <Route path="/tolov" element={<BillingPage />} />
         </Route>

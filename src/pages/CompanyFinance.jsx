@@ -7,7 +7,7 @@ import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect } from '../components/ui.jsx'
 import {
-  LuWallet, LuPlus, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
+  LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
   LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck
 } from 'react-icons/lu'
 
@@ -80,20 +80,21 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       return matchMethod && matchQuery
     })
   }, [payments, query, method])
-  const filteredMonthlyGroups = useMemo(() => {
+  const monthlyStudents = useMemo(() => {
     const term = monthlyQuery.trim().toLowerCase()
-    return monthlyGroups
-      .map((group) => ({
-        ...group,
-        students: group.students.filter((student) => !term || student.fullName.toLowerCase().includes(term))
-      }))
-      .filter((group) => group.students.length > 0)
+    const studentMap = new Map()
+    for (const group of monthlyGroups) {
+      for (const student of group.students) {
+        if (!studentMap.has(student.id)) {
+          studentMap.set(student.id, { id: student.id, fullName: student.fullName, groups: [] })
+        }
+        studentMap.get(student.id).groups.push({ group, payment: student })
+      }
+    }
+    return [...studentMap.values()]
+      .filter((student) => !term || student.fullName.toLowerCase().includes(term))
+      .sort((a, b) => a.fullName.localeCompare(b.fullName))
   }, [monthlyGroups, monthlyQuery])
-
-  const openCreate = () => {
-    setForm({ ...emptyForm, monthlyPayment: false })
-    setOpen(true)
-  }
 
   const openMonthlyPayment = (student, group) => {
     setForm({
@@ -146,12 +147,11 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       <PageHeader
         eyebrow="Moliya"
         title={monthlyOnly ? 'Oylik to‘lovlar' : 'To‘lovlar va balans'}
-        description={monthlyOnly ? 'Guruhni tanlab, o‘quvchining oylik to‘lov holati va qolgan summasini kuzating.' : 'O‘quvchilardan qabul qilingan to‘lovlar, qarzdorlik va kassa harakati. To‘lov qabul qilinsa balans avtomatik kamayadi.'}
+        description={monthlyOnly ? 'O‘quvchi ism-familiyasini qidiring, uning guruhlarini tanlab oylik to‘lovni qayd eting.' : 'O‘quvchilardan qabul qilingan to‘lovlar, qarzdorlik va kassa harakati. Oylik to‘lovlar «Oylik to‘lov» bo‘limidan qabul qilinadi.'}
         action={
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
             {!monthlyOnly && <button type="button" onClick={exportCsv} className="btn-light"><LuDownload className="h-4 w-4" />CSV</button>}
-            {canManage && !monthlyOnly && <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />To‘lov qabul qilish</button>}
           </div>
         }
       />
@@ -176,8 +176,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       {monthlyOnly && <section className="card mt-4 overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900">Oylik to‘lovlar</h2>
-            <p className="mt-1 text-xs text-slate-500">Guruhni tanlab, o‘quvchining oylik to‘lov holati va qolgan summasini kuzating.</p>
+            <h2 className="text-base font-extrabold text-slate-900">Oylik to‘lovni qabul qilish</h2>
+            <p className="mt-1 text-xs text-slate-500">O‘quvchi ism-familiyasini yozing — u a’zo bo‘lgan guruhlar chiqadi. Kerakli guruhni tanlab to‘lovni qayd eting.</p>
           </div>
           <label className="block">
             <span className="label">Hisob-kitob oyi</span>
@@ -194,30 +194,34 @@ export default function CompanyFinance({ monthlyOnly = false }) {
           <div className="p-5 text-sm text-slate-500">Oylik to‘lovlar yuklanmoqda...</div>
         ) : error ? (
           <div className="p-5"><ErrorState message={error} onRetry={load} /></div>
-        ) : filteredMonthlyGroups.length === 0 ? (
-          <div className="p-5"><EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={monthlyQuery ? 'Boshqa ism bilan qidirib ko‘ring.' : 'Tanlangan oyda oylik to‘lov biriktirilgan guruh va o‘quvchilar yo‘q.'} /></div>
+        ) : monthlyStudents.length === 0 ? (
+          <div className="p-5"><EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={monthlyQuery ? 'Boshqa ism-familiya bilan qidirib ko‘ring.' : 'Tanlangan oyda oylik to‘lov biriktirilgan guruh va o‘quvchilar yo‘q.'} /></div>
         ) : (
           <div className="space-y-3 p-4 sm:p-5">
-            {filteredMonthlyGroups.map((group) => (
-              <section key={group.id} className="overflow-hidden rounded-xl border border-slate-100">
-                <h3 className="bg-slate-50 px-4 py-3 text-xs font-extrabold text-slate-700">{group.name}</h3>
+            {monthlyStudents.map((student) => (
+              <section key={student.id} className="overflow-hidden rounded-xl border border-slate-100">
+                <div className="flex items-center gap-2 bg-slate-50 px-4 py-3">
+                  <LuUsers className="h-3.5 w-3.5 text-slate-400" />
+                  <h3 className="text-xs font-extrabold text-slate-700">{student.fullName}</h3>
+                  <span className="badge bg-white text-slate-500">{student.groups.length} guruh</span>
+                </div>
                 <div className="divide-y divide-slate-100">
-                  {group.students.map((student) => {
+                  {student.groups.map(({ group, payment }) => {
                     const status = {
                       paid: { label: 'To‘lov qilindi', tone: 'bg-emerald-50 text-emerald-700' },
                       pending: { label: 'Kutilmoqda', tone: 'bg-amber-50 text-amber-700' },
                       overdue: { label: 'Qarzdor', tone: 'bg-red-50 text-red-700' },
                       not_set: { label: 'Summa belgilanmagan', tone: 'bg-slate-100 text-slate-600' }
-                    }[student.status]
+                    }[payment.status]
                     return (
-                      <div key={student.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                      <div key={group.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-slate-800">{student.fullName}</p>
-                          <p className="mt-1 text-[10px] text-slate-500">Oylik: {money(student.fee)} · To‘langan: {money(student.paid)} · Qoldi: {money(student.remaining)}</p>
+                          <p className="truncate text-sm font-bold text-slate-800">{group.name}</p>
+                          <p className="mt-1 text-[10px] text-slate-500">Oylik: {money(payment.fee)} · To‘langan: {money(payment.paid)} · Qoldi: {money(payment.remaining)}</p>
                         </div>
                         <span className={`badge w-fit ${status.tone}`}>{status.label}</span>
-                        {canManage && student.remaining > 0 && student.fee > 0 && (
-                          <button type="button" onClick={() => openMonthlyPayment(student, group)} className="btn-primary shrink-0 px-3 py-2 text-[11px]">
+                        {canManage && payment.remaining > 0 && payment.fee > 0 && (
+                          <button type="button" onClick={() => openMonthlyPayment(payment, group)} className="btn-primary shrink-0 px-3 py-2 text-[11px]">
                             <LuCircleCheck className="h-4 w-4" />To‘lov qabul qilish
                           </button>
                         )}
@@ -249,7 +253,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={LuWallet} title="To‘lov topilmadi" description={payments.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi to‘lovni qabul qilishdan boshlang."} action={!payments.length && canManage ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />To‘lov qabul qilish</button> : null} />
+          <EmptyState icon={LuWallet} title="To‘lov topilmadi" description={payments.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Oylik to‘lovlarni «Oylik to‘lov» bo‘limidan qabul qiling."} />
         </div>
       ) : (
         <div className="card mt-4 overflow-hidden">

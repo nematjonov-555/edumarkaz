@@ -130,25 +130,27 @@ export default function CompanyTeam() {
     } finally {
       setResetting(null)
     }
+  }
 
-    const saveSalary = async (user) => {
-      const form = salaryForms[user.id] || {
-        type: user.compensation?.type || 'percentage',
-        value: String(user.compensation?.value || 0)
-      }
-      setSalarySaving(user.id)
-      try {
-        const result = await api(`/company/users/${encodeURIComponent(user.id)}/compensation`, {
-          method: 'PUT',
-          body: { type: form.type, value: Number(form.value) }
-        })
-        toast.success(result.message)
-        await load()
-      } catch (err) {
-        handleError(err, false)
-      } finally {
-        setSalarySaving('')
-      }
+  const saveSalary = async (user) => {
+    const form = salaryForms[user.id] || {
+      type: user.compensation?.type || 'percentage',
+      value: String(user.compensation?.value || 0)
+    }
+    if (!['percentage', 'fixed'].includes(form.type)) return toast.error('Maosh turini tanlang.')
+    if (Number(form.value) < 0) return toast.error('Maosh qiymati noto‘g‘ri.')
+    setSalarySaving(user.id)
+    try {
+      const result = await api(`/company/users/${encodeURIComponent(user.id)}/compensation`, {
+        method: 'PUT',
+        body: { type: form.type, value: Number(form.value) }
+      })
+      toast.success(result.message)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSalarySaving('')
     }
   }
 

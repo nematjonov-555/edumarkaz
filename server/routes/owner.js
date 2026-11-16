@@ -141,6 +141,9 @@ router.post('/companies', async (req, res, next) => {
           maxStudents: Number(selectedPlan.maxStudents ?? 0),
           maxTeachers: Number(selectedPlan.maxTeachers ?? 0),
           maxBranches: Number(selectedPlan.maxBranches ?? 0),
+          faceAttendance: Boolean(selectedPlan.faceAttendance),
+          studentPortal: Boolean(selectedPlan.studentPortal),
+          educoin: Boolean(selectedPlan.educoin),
           paidThrough,
           paymentDetails: {
             cardNumber: cardNumber || req.db.settings.cardNumber,
@@ -281,6 +284,9 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
         target.subscription.maxStudents = Number(selectedPlan.maxStudents ?? 0)
         target.subscription.maxTeachers = Number(selectedPlan.maxTeachers ?? 0)
         target.subscription.maxBranches = Number(selectedPlan.maxBranches ?? 0)
+        target.subscription.faceAttendance = Boolean(selectedPlan.faceAttendance)
+        target.subscription.studentPortal = Boolean(selectedPlan.studentPortal)
+        target.subscription.educoin = Boolean(selectedPlan.educoin)
       } else if (monthlyFee !== undefined) {
         target.subscription.monthlyFee = Number(monthlyFee)
       }
@@ -555,6 +561,9 @@ router.put('/settings', async (req, res, next) => {
           !Number.isSafeInteger(maxBranches) || maxBranches < 0) {
           return res.status(400).json({ error: "Tarif ma'lumotlari noto'g'ri. Nomi, narxi, limitlari va xususiyatlarini tekshiring." })
         }
+        if (Boolean(rawPlan?.educoin) && !Boolean(rawPlan?.studentPortal)) {
+          return res.status(400).json({ error: 'EduCoin ishlashi uchun tarifda o‘quvchi paneli ham yoqilgan bo‘lishi kerak.' })
+        }
         ids.add(id)
         plans.push({
           id,
@@ -564,6 +573,9 @@ router.put('/settings', async (req, res, next) => {
           maxStudents,
           maxTeachers,
           maxBranches,
+          faceAttendance: Boolean(rawPlan?.faceAttendance),
+          studentPortal: Boolean(rawPlan?.studentPortal),
+          educoin: Boolean(rawPlan?.educoin),
           features,
           cta: cleanString(rawPlan?.cta, 40),
           popular: Boolean(rawPlan?.popular),

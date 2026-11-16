@@ -67,6 +67,9 @@ export function subscriptionState(company) {
     maxStudents: Number(company?.subscription?.maxStudents ?? 0),
     maxTeachers: Number(company?.subscription?.maxTeachers ?? 0),
     maxBranches: Number(company?.subscription?.maxBranches ?? 0),
+    faceAttendance: Boolean(company?.subscription?.faceAttendance),
+    studentPortal: Boolean(company?.subscription?.studentPortal),
+    educoin: Boolean(company?.subscription?.educoin),
     daysLeft: paidThrough ? Math.ceil((new Date(`${paidThrough}T23:59:59Z`) - new Date()) / 86400000) : 0,
     paymentDetails: company?.subscription?.paymentDetails || {}
   }

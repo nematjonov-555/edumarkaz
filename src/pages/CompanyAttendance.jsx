@@ -1,15 +1,52 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { api } from '../lib/api.js'
+import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { todayInput, dateUz, ATTENDANCE_STATUSES, initials } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Spinner, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, ButtonSelect } from '../components/ui.jsx'
+import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import {
-  LuCalendarCheck, LuCheck, LuClock3, LuX, LuShieldCheck, LuUsers, LuSave, LuRefreshCcw,
-  LuChevronLeft, LuChevronRight, LuInfo, LuChartNoAxesCombined
+  LuCalendarCheck, LuCheck, LuClock3, LuX, LuShieldCheck, LuUsers, LuRefreshCcw,
+  LuChevronLeft, LuChevronRight, LuCamera, LuScanFace, LuCircleAlert, LuQrCode
 } from 'react-icons/lu'
 
+let faceApiPromise
+const faceDescriptorCache = new Map()
+function loadFaceApi() {
+  if (window.faceapi) return Promise.resolve(window.faceapi)
+  if (!faceApiPromise) {
+    faceApiPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js'
+      script.async = true
+      script.onload = () => (window.faceapi ? resolve(window.faceapi) : reject(new Error('Face API yuklanmadi')))
+      script.onerror = () => reject(new Error('Face API yuklanmadi'))
+      document.head.appendChild(script)
+    })
+  }
+  return faceApiPromise
+}
+const FACE_MODELS = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights'
+const FACE_SCAN_WINDOW_MS = 5_000
+async function ensureFaceModels() {
+  const faceapi = await loadFaceApi()
+  if (!ensureFaceModels.ready) {
+    ensureFaceModels.ready = Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELS),
+      faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODELS),
+      faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODELS)
+    ])
+  }
+  await ensureFaceModels.ready
+  return faceapi
+}
+
 export default function CompanyAttendance() {
+  const { subscription } = useSelector((state) => state.auth.account || {})
+  const faceAttendanceEnabled = Boolean(subscription?.faceAttendance)
+  const qrAttendanceEnabled = Boolean(subscription?.studentPortal)
   const [groups, setGroups] = useState([])
   const [groupId, setGroupId] = useState('')
   const [date, setDate] = useState(todayInput())
@@ -19,6 +56,30 @@ export default function CompanyAttendance() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [faceOpen, setFaceOpen] = useState(false)
+  const [faceStatus, setFaceStatus] = useState('Kamera o‘chirilgan')
+  const [faceReady, setFaceReady] = useState(false)
+  const [faceBusy, setFaceBusy] = useState(false)
+  const [lastMatch, setLastMatch] = useState('')
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qrCode, setQrCode] = useState('')
+  const [qrBusy, setQrBusy] = useState(false)
+  const [qrStatus, setQrStatus] = useState('')
+  const videoRef = useRef(null)
+  const qrVideoRef = useRef(null)
+  const streamRef = useRef(null)
+  const qrStreamRef = useRef(null)
+  const scanRef = useRef(null)
+  const qrScanRef = useRef(null)
+  const qrProcessingRef = useRef(false)
+  const lastQrValueRef = useRef('')
+  const matcherRef = useRef(null)
+  const savingFaceRef = useRef(false)
+  const faceScanWindowRef = useRef(null)
+  const noFaceToastShownRef = useRef(false)
+  const attendanceSaveQueueRef = useRef(Promise.resolve())
+  const marksRef = useRef({})
+  const savedMarksRef = useRef({})
 
   const loadGroups = async () => {
     try {
@@ -48,6 +109,7 @@ export default function CompanyAttendance() {
       const data = await api(`/company/attendance?groupId=${encodeURIComponent(groupId)}&date=${encodeURIComponent(date)}`)
       setStudents(data.students)
       const existing = Object.fromEntries((data.records || []).map((r) => [r.studentId, r.status]))
+      savedMarksRef.current = existing
       setMarks(Object.fromEntries(data.students.map((s) => [s.id, existing[s.id] || 'present'])))
       setUpdatedAt(data.updatedAt)
     } catch (err) {
@@ -61,6 +123,223 @@ export default function CompanyAttendance() {
     loadAttendance()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId, date])
+
+  useEffect(() => { marksRef.current = marks }, [marks])
+
+  useEffect(() => {
+    if (!faceAttendanceEnabled) {
+      matcherRef.current = null
+      setFaceReady(false)
+      return
+    }
+    let cancelled = false
+    const buildMatcher = async () => {
+      matcherRef.current = null
+      const withPhoto = students.filter((student) => student.profilePhoto)
+      if (!withPhoto.length) { setFaceReady(false); return }
+      try {
+        setFaceStatus('Yuzlar tayyorlanmoqda...')
+        const faceapi = await ensureFaceModels()
+        const descriptors = new Array(withPhoto.length)
+        let nextIndex = 0
+        const buildDescriptor = async () => {
+          while (!cancelled) {
+            const index = nextIndex++
+            if (index >= withPhoto.length) return
+            const student = withPhoto[index]
+            try {
+              const cached = faceDescriptorCache.get(student.profilePhoto)
+              if (cached) {
+                descriptors[index] = cached
+                continue
+              }
+              const img = await faceapi.fetchImage(`${API_BASE}/company/profile/photos/${encodeURIComponent(student.profilePhoto)}`)
+              const detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+                .withFaceLandmarks(true)
+                .withFaceDescriptor()
+              if (detection) {
+                faceDescriptorCache.set(student.profilePhoto, detection.descriptor)
+                descriptors[index] = detection.descriptor
+              }
+            } catch {}
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(3, withPhoto.length) }, buildDescriptor))
+        if (cancelled) return
+        const labeled = withPhoto.flatMap((student, index) => descriptors[index]
+          ? [new faceapi.LabeledFaceDescriptors(student.id, [descriptors[index]])]
+          : [])
+        matcherRef.current = labeled.length ? new faceapi.FaceMatcher(labeled, 0.48) : null
+        setFaceReady(Boolean(matcherRef.current))
+        setFaceStatus(matcherRef.current
+          ? `Kamera tayyor. ${labeled.length} ta yuz tanildi.`
+          : 'Profil rasmi aniqlanmadi (yuz topilmadi).')
+      } catch (err) {
+        if (!cancelled) { setFaceReady(false); setFaceStatus('Face ID yuklanmadi. Internetni tekshiring.') }
+      }
+    }
+    buildMatcher()
+    return () => { cancelled = true }
+  }, [students, faceAttendanceEnabled])
+
+  useEffect(() => () => {
+    if (scanRef.current) clearInterval(scanRef.current)
+    if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
+  }, [])
+
+  const saveAttendance = async (nextMarks = marksRef.current, silent = false, partial = false) => {
+    if (!students.length || (partial && !Object.keys(nextMarks).length)) {
+      if (!silent) toast.error('Bu guruhda faol o‘quvchi yo‘q.')
+      return false
+    }
+    setSaving(true)
+    try {
+      const data = await api('/company/attendance', {
+        method: 'POST',
+        body: {
+          groupId,
+          date,
+          ...(partial ? { source: 'face' } : {}),
+          records: partial
+            ? Object.entries(nextMarks).map(([studentId, status]) => ({ studentId, status }))
+            : students.map((s) => ({ studentId: s.id, status: nextMarks[s.id] || 'present' }))
+        }
+      })
+      if (!silent) toast.success(data.message)
+      setUpdatedAt(data.attendance.updatedAt)
+      return true
+    } catch (err) {
+      if (!silent) handleError(err, false)
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const queueAttendanceSave = (nextMarks) => {
+    attendanceSaveQueueRef.current = attendanceSaveQueueRef.current.then(async () => {
+      const saved = await saveAttendance(nextMarks, true)
+      if (saved) {
+        savedMarksRef.current = nextMarks
+      } else {
+        toast.error('Davomat saqlanmadi. Qayta urinib ko‘ring.')
+      }
+    })
+  }
+
+  const changeMark = (studentId, status) => {
+    const nextMarks = { ...marksRef.current, [studentId]: status }
+    marksRef.current = nextMarks
+    setMarks(nextMarks)
+    queueAttendanceSave(nextMarks)
+  }
+
+  const markByFace = async (studentId) => {
+    if (savingFaceRef.current) return
+    const student = students.find((s) => s.id === studentId)
+    if (!student) return
+    if (savedMarksRef.current[studentId] === 'present') return
+    savingFaceRef.current = true
+    try {
+      const nextSavedMarks = { ...savedMarksRef.current, [studentId]: 'present' }
+      const saved = await saveAttendance(nextSavedMarks, true, true)
+      if (saved) {
+        savedMarksRef.current = nextSavedMarks
+        const nextMarks = { ...marksRef.current, [studentId]: 'present' }
+        marksRef.current = nextMarks
+        setMarks(nextMarks)
+        setLastMatch(`${student.fullName} — keldi deb belgilandi`)
+        toast.success('Davomat saqlandi.')
+      } else {
+        setFaceStatus('Yuz mos kelmadi.')
+      }
+    } finally {
+      savingFaceRef.current = false
+    }
+  }
+
+  const scanFace = async () => {
+    if (faceBusy || !videoRef.current || !matcherRef.current || videoRef.current.readyState < 2) return
+    if (!faceScanWindowRef.current) {
+      faceScanWindowRef.current = { startedAt: Date.now(), votes: {}, sawUnknown: false, sawFace: false }
+    }
+    setFaceBusy(true)
+    try {
+      const faceapi = await ensureFaceModels()
+      const detection = await faceapi.detectSingleFace(
+        videoRef.current,
+        new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+      ).withFaceLandmarks(true).withFaceDescriptor()
+      const window = faceScanWindowRef.current
+      if (!window) return
+      if (detection) {
+        window.sawFace = true
+        noFaceToastShownRef.current = false
+        const best = matcherRef.current.findBestMatch(detection.descriptor)
+        if (best.label === 'unknown') window.sawUnknown = true
+        else window.votes[best.label] = (window.votes[best.label] || 0) + 1
+      }
+      const elapsed = Date.now() - window.startedAt
+      const secondsLeft = Math.max(0, Math.ceil((FACE_SCAN_WINDOW_MS - elapsed) / 1000))
+      setFaceStatus(window.sawUnknown && !Object.keys(window.votes).length
+        ? `Yuz mos kelmadi · ${secondsLeft} soniya qoldi`
+        : `Yuz 5 soniya tekshirilmoqda · ${secondsLeft} soniya qoldi`)
+      if (elapsed < FACE_SCAN_WINDOW_MS) return
+
+      const [studentId, confirmations] = Object.entries(window.votes)
+        .sort((a, b) => b[1] - a[1])[0] || []
+      faceScanWindowRef.current = { startedAt: Date.now(), votes: {}, sawUnknown: false, sawFace: false }
+      if (studentId && confirmations >= 2) {
+        setFaceStatus('Yuz tasdiqlandi. Davomat saqlanmoqda...')
+        await markByFace(studentId)
+      } else if (!window.sawFace) {
+        setFaceStatus('Yuz topilmadi. Qayta tekshiryapman...')
+        if (!noFaceToastShownRef.current) {
+          toast.error('Yuz topilmadi.')
+          noFaceToastShownRef.current = true
+        }
+      } else {
+        setFaceStatus('Yuz mos kelmadi. Qayta tekshiryapman...')
+      }
+    } catch {} finally {
+      setFaceBusy(false)
+    }
+  }
+
+  const stopFaceCamera = () => {
+    if (scanRef.current) clearInterval(scanRef.current)
+    scanRef.current = null
+    if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
+    streamRef.current = null
+    faceScanWindowRef.current = null
+    setFaceOpen(false)
+    setFaceStatus('Kamera o‘chirilgan')
+  }
+
+  const startFaceCamera = async () => {
+    if (!faceAttendanceEnabled) return toast.error('Face ID davomat tanlangan tarifda mavjud emas.')
+    if (!students.some((s) => s.profilePhoto)) return toast.error('Bu guruhda profil rasmi yuklangan o‘quvchi yo‘q. O‘qituvchi rasm yuklashi kerak.')
+    try {
+      setFaceOpen(true)
+      setFaceStatus('Kamera ochilmoqda...')
+      await ensureFaceModels()
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play()
+      }
+      faceScanWindowRef.current = null
+      setFaceStatus(matcherRef.current ? 'Yuz 5 soniya davomida tekshiriladi.' : 'Profil yuzlari tayyorlanmoqda...')
+      scanRef.current = setInterval(scanFace, 400)
+    } catch (err) {
+      stopFaceCamera()
+      toast.error(err?.name === 'NotAllowedError' ? 'Kameraga ruxsat berilmadi.' : 'Kamerani ochib bo‘lmadi.')
+    }
+  }
 
   const counts = useMemo(() => {
     const values = Object.values(marks)
@@ -82,46 +361,95 @@ export default function CompanyAttendance() {
   }
 
   const markAll = (status) => {
-    setMarks(Object.fromEntries(students.map((s) => [s.id, status])))
-  }
-
-  const save = async () => {
-    if (!students.length) return toast.error('Bu guruhda faol o‘quvchi yo‘q.')
-    setSaving(true)
-    try {
-      const data = await api('/company/attendance', {
-        method: 'POST',
-        body: {
-          groupId,
-          date,
-          records: students.map((s) => ({ studentId: s.id, status: marks[s.id] || 'present' }))
-        }
-      })
-      toast.success(data.message)
-      setUpdatedAt(data.attendance.updatedAt)
-    } catch (err) {
-      handleError(err, false)
-    } finally {
-      setSaving(false)
-    }
+    const nextMarks = Object.fromEntries(students.map((student) => [student.id, status]))
+    marksRef.current = nextMarks
+    setMarks(nextMarks)
+    queueAttendanceSave(nextMarks)
   }
 
   const group = groups.find((g) => g.id === groupId)
+
+  const stopQrCamera = () => {
+    if (qrScanRef.current) clearInterval(qrScanRef.current)
+    qrScanRef.current = null
+    qrStreamRef.current?.getTracks().forEach((track) => track.stop())
+    qrStreamRef.current = null
+    setQrOpen(false)
+  }
+
+  const markQrAttendance = async (value) => {
+    if (qrProcessingRef.current) return
+    const code = String(value || '').trim()
+    if (!code) return toast.error('QR kodni skaner qiling yoki kiriting.')
+    qrProcessingRef.current = true
+    setQrBusy(true)
+    setQrStatus('QR kod tekshirilmoqda...')
+    try {
+      const result = await api('/company/attendance/qr', { method: 'POST', body: { qrCode: code, groupId, date } })
+      toast.success('Davomat saqlandi.')
+      setQrStatus(`${result.student.fullName} — davomat saqlandi.`)
+      setQrCode('')
+      stopQrCamera()
+      await loadAttendance()
+    } catch (err) {
+      setQrStatus(err.message || 'QR kod noto‘g‘ri.')
+      toast.error(err.message || 'QR kod noto‘g‘ri.')
+    } finally {
+      qrProcessingRef.current = false
+      setQrBusy(false)
+    }
+  }
+
+  const startQrCamera = async () => {
+    if (!qrAttendanceEnabled) return toast.error('QR davomat ushbu tarifda mavjud emas.')
+    if (!('BarcodeDetector' in window)) {
+      setQrStatus('Bu brauzer kameradan QR o‘qishni qo‘llamaydi. Skaner qurilmasidan foydalaning.')
+      setQrOpen(false)
+      return
+    }
+    try {
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      lastQrValueRef.current = ''
+      qrStreamRef.current = stream
+      setQrOpen(true)
+      setQrStatus('QR kodni kamera oldida tuting.')
+      if (qrVideoRef.current) {
+        qrVideoRef.current.srcObject = stream
+        await qrVideoRef.current.play()
+      }
+      qrScanRef.current = setInterval(async () => {
+        if (qrProcessingRef.current || !qrVideoRef.current || qrVideoRef.current.readyState < 2) return
+        try {
+          const codes = await detector.detect(qrVideoRef.current)
+          const value = codes[0]?.rawValue
+          if (value && value !== lastQrValueRef.current) {
+            lastQrValueRef.current = value
+            await markQrAttendance(value)
+          }
+        } catch {
+          setQrStatus('QR kodni o‘qib bo‘lmadi. Kamerani to‘g‘rilab ko‘ring.')
+        }
+      }, 400)
+    } catch (err) {
+      setQrStatus(err.message || 'Kamerani ochib bo‘lmadi.')
+      stopQrCamera()
+    }
+  }
+
+  useEffect(() => () => {
+    if (qrScanRef.current) clearInterval(qrScanRef.current)
+    qrStreamRef.current?.getTracks().forEach((track) => track.stop())
+  }, [])
 
   return (
     <div>
       <PageHeader
         eyebrow="Davomat"
         title="Kunlik davomat"
-        description="Guruh va sanani tanlab, har bir o‘quvchi holatini belgilang. Saqlangan davomat keyingi ochilishda tiklanadi."
+        description="Guruh va sanani tanlang. Davomat har bir belgilashda avtomatik saqlanadi."
         action={
-          <div className="flex gap-2">
-            <button type="button" onClick={loadAttendance} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
-            <button type="button" onClick={save} disabled={saving || !students.length} className="btn-primary">
-              {saving ? <Spinner className="h-4 w-4" /> : <LuSave className="h-4 w-4" />}
-              Davomatni saqlash
-            </button>
-          </div>
+          <button type="button" onClick={loadAttendance} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
         }
       />
 
@@ -154,6 +482,23 @@ export default function CompanyAttendance() {
         )}
       </div>
 
+      {qrAttendanceEnabled ? (
+        <div className="card mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-extrabold text-slate-800"><LuQrCode className="h-4 w-4 text-electric" />QR karta orqali davomat</p>
+            <p className="mt-1 text-[11px] text-slate-500">{qrStatus || 'O‘quvchining QR kartasini kamera yoki skaner bilan o‘qing.'}</p>
+          </div>
+          <div className="flex gap-2">
+            <input className="input min-w-0 sm:w-56" value={qrCode} onChange={(event) => setQrCode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && markQrAttendance(qrCode)} placeholder="QR skaner kodini kiriting" />
+            <button type="button" disabled={qrBusy} onClick={() => markQrAttendance(qrCode)} className="btn-primary shrink-0">{qrBusy ? 'Tekshirilmoqda' : 'Belgilash'}</button>
+            <button type="button" onClick={qrOpen ? stopQrCamera : startQrCamera} className="btn-light shrink-0"><LuCamera className="h-4 w-4" />{qrOpen ? 'Yopish' : 'Kamera'}</button>
+          </div>
+          {qrOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4"><div className="w-full max-w-sm rounded-3xl bg-white p-4"><div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">QR kodni skaner qiling</p><button type="button" onClick={stopQrCamera} className="text-xs font-bold text-red-600">Yopish</button></div><video ref={qrVideoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-slate-900 object-cover" /><p className="mt-2 text-xs text-slate-500">{qrStatus}</p></div></div>}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-500">QR davomat ushbu tarifda mavjud emas.</div>
+      )}
+
       {loading ? (
         <PageLoader label="Davomat yuklanmoqda..." />
       ) : error ? (
@@ -185,7 +530,7 @@ export default function CompanyAttendance() {
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">O‘quvchilar ro‘yxati</h2>
-                <p className="mt-0.5 text-[10px] text-slate-400">{counts.total} ta o‘quvchi · {updatedAt ? `Oxirgi saqlash: ${dateUz(updatedAt)}` : 'Hali saqlanmagan'}</p>
+                <p className="mt-0.5 text-[10px] text-slate-400">{counts.total} ta o‘quvchi · {saving ? 'Avtomatik saqlanmoqda...' : updatedAt ? `Oxirgi saqlash: ${dateUz(updatedAt)}` : 'Belgilash avtomatik saqlanadi'}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => markAll('present')} className="btn-light text-[11px]"><LuCheck className="h-3.5 w-3.5" />Hammasi keldi</button>
@@ -196,10 +541,10 @@ export default function CompanyAttendance() {
               {students.map((student) => (
                 <div key={student.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-electric to-sky text-[10px] font-extrabold text-white">{initials(student.fullName)}</span>
+                    <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
                     <div>
                       <p className="text-xs font-bold text-slate-800">{student.fullName}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">{student.phone}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">{student.phone}{student.profilePhoto ? ' · rasm bor' : ' · rasm yo‘q'}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 sm:flex">
@@ -209,7 +554,7 @@ export default function CompanyAttendance() {
                         <button
                           key={status.value}
                           type="button"
-                          onClick={() => setMarks((current) => ({ ...current, [student.id]: status.value }))}
+                          onClick={() => changeMark(student.id, status.value)}
                           className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${active ? status.color : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
                         >
                           {status.label}
@@ -230,12 +575,30 @@ export default function CompanyAttendance() {
                   <p className="text-[10px] text-slate-400">Keldi va kechikdi hisobga olinadi</p>
                 </div>
               </div>
-              <button type="button" onClick={save} disabled={saving} className="btn-primary">
-                {saving ? <Spinner className="h-4 w-4" /> : <LuSave className="h-4 w-4" />}
-                Saqlash
-              </button>
             </div>
           </div>
+
+          {faceAttendanceEnabled ? <div className="fixed bottom-4 right-4 z-40 w-[280px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-electric" />Face ID davomat</p>
+              <button type="button" onClick={faceOpen ? stopFaceCamera : startFaceCamera} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${faceOpen ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-electric'}`}>{faceOpen ? 'Yopish' : 'Kamerani yoqish'}</button>
+            </div>
+            <div className="p-3">
+              <div className="relative overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: '4 / 3' }}>
+                <video ref={videoRef} muted playsInline className={`h-full w-full object-cover ${faceOpen ? 'opacity-100' : 'opacity-0'}`} />
+                {!faceOpen && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300"><LuCamera className="h-8 w-8" /><span className="text-[10px] font-semibold">Kamera o‘chirilgan</span></div>}
+              </div>
+              <p className="mt-2 text-[10px] font-semibold text-slate-600">{faceStatus}</p>
+              {lastMatch && <p className="mt-1 text-[10px] font-bold text-emerald-600">{lastMatch}</p>}
+              <p className="mt-2 flex items-start gap-1 text-[10px] text-slate-400"><LuCircleAlert className="mt-0.5 h-3 w-3 shrink-0" />O‘qituvchi profilga yuklagan rasm bilan yuz mos kelsa, davomat avtomatik belgilanadi.</p>
+            </div>
+          </div> : (
+            <div className="fixed bottom-4 right-4 z-40 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-slate-400" />Face ID davomat</p>
+              <p className="mt-2 text-[10px] leading-5 text-slate-500">Bu imkoniyat joriy tarifga kiritilmagan.</p>
+              <Link to="/tolov" className="mt-3 inline-flex text-[10px] font-bold text-electric hover:underline">Tarifni ko‘rish</Link>
+            </div>
+          )}
         </>
       )}
     </div>

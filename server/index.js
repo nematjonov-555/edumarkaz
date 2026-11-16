@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import path from 'node:path'
@@ -9,6 +10,9 @@ import authRoutes from './routes/auth.js'
 import ownerRoutes from './routes/owner.js'
 import companyRoutes from './routes/company.js'
 import billingRoutes from './routes/billing.js'
+import studentRoutes from './routes/student.js'
+import { startTelegramBot } from './telegram.js'
+import { startStudentScheduler } from './student-notifications.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -34,6 +38,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/owner', ownerRoutes)
 app.use('/api/company', companyRoutes)
 app.use('/api/billing', billingRoutes)
+app.use('/api/student', studentRoutes)
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API manzili topilmadi.' })
@@ -66,6 +71,8 @@ async function start() {
   await initDatabase()
   app.listen(PORT, () => {
     console.log(`EduNur API http://localhost:${PORT} da ishga tushdi`)
+    startTelegramBot()
+    startStudentScheduler()
   })
 }
 
