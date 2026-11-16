@@ -1,9 +1,11 @@
 import crypto from 'node:crypto'
+import { Agent } from 'undici'
 import { mutateDatabase, readDatabase } from './db.js'
 import { normalizePhone } from './utils.js'
 
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
 const MINI_APP_URL = String(process.env.TELEGRAM_MINI_APP_URL || '').trim()
+const telegramDispatcher = new Agent({ connect: { family: 4 } })
 let pollingStarted = false
 let updateOffset = 0
 
@@ -28,7 +30,8 @@ async function telegramRequest(method, body) {
   const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    dispatcher: telegramDispatcher
   })
   const result = await response.json()
   if (!response.ok || !result.ok) {
@@ -54,7 +57,11 @@ export async function sendTelegramPhoto(chatId, imageDataUrl, caption) {
   form.append('chat_id', String(chatId))
   form.append('caption', String(caption || '').slice(0, 900))
   form.append('photo', new Blob([image], { type: 'image/png' }), 'edu-qr-card.png')
-  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: 'POST', body: form })
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+    method: 'POST',
+    body: form,
+    dispatcher: telegramDispatcher
+  })
   const result = await response.json()
   if (!response.ok || !result.ok) throw new Error(`Telegram sendPhoto so‘rovi bajarilmadi: ${result.description || response.statusText}`)
   return result.result
