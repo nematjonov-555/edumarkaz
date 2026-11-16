@@ -56,8 +56,6 @@ function StudentPortal() {
   const [message, setMessage] = useState('')
   const qrRef = useRef(null)
   const photoUrlRef = useRef('')
-  const webApp = window.Telegram?.WebApp
-
   const headers = useMemo(() => ({
     'x-telegram-init-data': initData,
     'x-student-id': studentId
@@ -104,7 +102,16 @@ function StudentPortal() {
   }, [initData, studentId])
 
   useEffect(() => {
+    let timer
+    let disposed = false
+    const startedAt = Date.now()
     const start = () => {
+      if (disposed) return
+      const webApp = window.Telegram?.WebApp
+      if (!webApp && Date.now() - startedAt < 5000) {
+        timer = window.setTimeout(start, 100)
+        return
+      }
       webApp?.ready()
       webApp?.expand()
       const params = new URLSearchParams(window.location.search)
@@ -116,6 +123,8 @@ function StudentPortal() {
     }
     start()
     return () => {
+      disposed = true
+      window.clearTimeout(timer)
       if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
     }
   }, [])
