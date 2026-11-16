@@ -1,0 +1,632 @@
+import express from 'express'
+import bcrypt from 'bcryptjs'
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import { readDatabase, mutateDatabase, newId, publicUser, companySummary, RECEIPT_DIR } from '../db.js'
+import { authRequired, ownerOnly } from '../auth.js'
+import {
+  normalizeLogin,
+  isValidLogin,
+  passwordProblem,
+  cleanString,
+  phoneProblem,
+  normalizePhone,
+  todayISO,
+  addMonths,
+  isValidISODate,
+  safeNumber,
+  nonNegativeNumberProblem,
+  randomPassword,
+  logActivity,
+  subscriptionState
+} from '../utils.js'
+
+const router = express.Router()
+router.use(authRequired, ownerOnly)
+
+function activeLoginTaken(db, login) {
+  return Boolean(
+    (db.owner && db.owner.login === login) ||
+    db.users.some((u) => u.login === login && !u.deletedAt)
+  )
+}
+
+function ownerOverview(db) {
+  const companies = db.companies.filter((c) => !c.deletedAt)
+  const active = companies.filter((c) => subscriptionState(c).active)
+  const expired = companies.filter((c) => !subscriptionState(c).active)
+  const allPayments = companies.flatMap((c) => (c.payments || []).map((p) => ({ ...p, companyId: c.id, companyName: c.name })))
+  const pending = allPayments.filter((p) => p.status === 'pending')
+  const approved = allPayments.filter((p) => p.status === 'approved')
+  const monthPrefix = todayISO().slice(0, 7)
+  const monthlyRevenue = approved
+    .filter((p) => String(p.reviewedAt || p.submittedAt || '').slice(0, 7) === monthPrefix)
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+  const totalStudents = db.students.filter((s) => !s.deletedAt).length
+  return {
+    companies: companies.length,
+    activeSubscriptions: active.length,
+    expiredSubscriptions: expired.length,
+    pendingPayments: pending.length,
+    monthlyRevenue,
+    totalStudents,
+    totalUsers: db.users.filter((u) => !u.deletedAt).length,
+    newMessages: db.contactMessages.filter((m) => m.status === 'yangi').length,
+    recentCompanies: companies
+      .slice()
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, 5)
+      .map((c) => companySummary(db, c)),
+    recentPayments: pending
+      .slice()
+      .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))
+      .slice(0, 5)
+  }
+}
+
+router.get('/overview', async (req, res) => {
+  res.json({ overview: ownerOverview(req.db) })
+})
+
+router.get('/companies', async (req, res) => {
+  const companies = req.db.companies
+    .filter((c) => !c.deletedAt)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((c) => companySummary(req.db, c))
+  res.json({ companies })
+})
+
+router.post('/companies', async (req, res, next) => {
+  try {
+    const companyName = cleanString(req.body.companyName, 140)
+    const bossFullName = cleanString(req.body.bossFullName, 100)
+    const bossPhone = normalizePhone(req.body.bossPhone)
+    const login = normalizeLogin(req.body.login)
+    const password = String(req.body.password || '')
+    const label = cleanString(req.body.label || 'markaz', 30)
+    const address = cleanString(req.body.address, 220)
+    const paidThroughInput = cleanString(req.body.paidThrough, 10)
+    const planId = cleanString(req.body.planId, 40)
+    const billingPeriod = String(req.body.billingPeriod || 'monthly')
+    const pricingPlans = req.db.settings?.pricingPlans || []
+    const selectedPlan = pricingPlans.find((plan) => plan.id === planId)
+    if (!selectedPlan) return res.status(400).json({ error: "Tarifni tanlang yoki tarif sozlamalarini tekshiring." })
+    if (!['monthly', 'yearly'].includes(billingPeriod)) return res.status(400).json({ error: "To‘lov davrini tanlang." })
+    const monthlyFee = safeNumber(selectedPlan.monthlyPrice, 0)
+    const yearlyDiscount = Number(req.db.settings?.pricingYearlyDiscount || 0)
+    const billingAmount = billingPeriod === 'yearly'
+      ? Math.round((monthlyFee * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000
+      : monthlyFee
+    const cardNumber = cleanString(req.body.cardNumber, 40)
+    const cardholderName = cleanString(req.body.cardholderName, 100)
+    const paymentNote = cleanString(req.body.paymentNote, 300)
+
+    if (companyName.length < 2) return res.status(400).json({ error: "Markaz nomini kiriting." })
+    if (bossFullName.length < 3) return res.status(400).json({ error: "Rahbar ismini to'liq kiriting." })
+    const phoneErr = phoneProblem(bossPhone)
+    if (phoneErr) return res.status(400).json({ error: phoneErr.replace('Telefon', 'Rahbar telefoni') })
+    if (!isValidLogin(login)) {
+      return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
+    }
+    const passErr = passwordProblem(password)
+    if (passErr) return res.status(400).json({ error: passErr })
+    if (paidThroughInput && !isValidISODate(paidThroughInput)) {
+      return res.status(400).json({ error: "To'lov amal qilish sanasi noto'g'ri." })
+    }
+    const passwordHash = await bcrypt.hash(password, 12)
+    const result = await mutateDatabase((db) => {
+      if (activeLoginTaken(db, login)) {
+        const error = new Error('Bu login band. Boshqa login tanlang.')
+        error.status = 409
+        throw error
+      }
+      const createdAt = new Date().toISOString()
+      const periodMonths = billingPeriod === 'yearly' ? 12 : 1
+      const paidThrough = paidThroughInput || addMonths(todayISO(), periodMonths)
+      const company = {
+        id: newId(),
+        name: companyName,
+        label: label || 'markaz',
+        phone: bossPhone,
+        address,
+        status: 'active',
+        createdAt,
+        createdBy: req.user.id,
+        subscription: {
+          monthlyFee,
+          billingAmount,
+          billingPeriod,
+          planId: selectedPlan.id,
+          planName: selectedPlan.name,
+          maxStudents: Number(selectedPlan.maxStudents ?? 0),
+          maxTeachers: Number(selectedPlan.maxTeachers ?? 0),
+          maxBranches: Number(selectedPlan.maxBranches ?? 0),
+          paidThrough,
+          paymentDetails: {
+            cardNumber: cardNumber || req.db.settings.cardNumber,
+            cardholderName: cardholderName || req.db.settings.cardholderName,
+            note: paymentNote || req.db.settings.paymentNote
+          },
+          lastPaymentAt: null,
+          history: [
+            {
+              id: newId(),
+              action: 'created',
+              paidThrough,
+              monthlyFee,
+              billingAmount,
+              billingPeriod,
+              at: createdAt,
+              by: req.user.id
+            }
+          ]
+        },
+        payments: []
+      }
+      const boss = {
+        id: newId(),
+        role: 'boshliq',
+        fullName: bossFullName,
+        login,
+        phone: bossPhone,
+        passwordHash,
+        companyId: company.id,
+        createdAt,
+        createdBy: req.user.id,
+        lastLoginAt: null
+      }
+      db.companies.push(company)
+      db.users.push(boss)
+      logActivity(db, req.user.id, 'owner', 'company-created', `${companyName} markazi va ${bossFullName} rahbari yaratildi`)
+      return { company: companySummary(db, company), credentials: { login, password } }
+    })
+    res.status(201).json({
+      message: "Markaz va rahbar hisobi yaratildi. Parolni hoziroq saqlang — u boshqa ko'rsatilmaydi.",
+      ...result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/companies/:id', async (req, res, next) => {
+  try {
+    const company = req.db.companies.find((c) => c.id === req.params.id && !c.deletedAt)
+    if (!company) return res.status(404).json({ error: 'Markaz topilmadi.' })
+    const users = req.db.users
+      .filter((u) => u.companyId === company.id && !u.deletedAt)
+      .map(publicUser)
+    res.json({
+      company: companySummary(req.db, company),
+      users,
+      payments: (company.payments || [])
+        .slice()
+        .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/companies/:id', async (req, res, next) => {
+  try {
+    const companyName = cleanString(req.body.companyName, 140)
+    const label = cleanString(req.body.label, 30)
+    const address = cleanString(req.body.address, 220)
+    const phone = normalizePhone(req.body.phone)
+    const status = req.body.status
+    if (companyName && companyName.length < 2) return res.status(400).json({ error: "Markaz nomi juda qisqa." })
+    if (phone) {
+      const err = phoneProblem(phone)
+      if (err) return res.status(400).json({ error: err })
+    }
+    if (status && !['active', 'disabled'].includes(status)) {
+      return res.status(400).json({ error: "Holat noto'g'ri." })
+    }
+    const company = await mutateDatabase((db) => {
+      const target = db.companies.find((c) => c.id === req.params.id && !c.deletedAt)
+      if (!target) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (companyName) target.name = companyName
+      if (label) target.label = label
+      if (req.body.address !== undefined) target.address = address
+      if (req.body.phone !== undefined) target.phone = phone
+      if (status) target.status = status
+      logActivity(db, req.user.id, 'owner', 'company-updated', `${target.name} ma'lumotlari yangilandi`)
+      return companySummary(db, target)
+    })
+    res.json({ message: 'Markaz ma’lumotlari yangilandi.', company })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/companies/:id/subscription', async (req, res, next) => {
+  try {
+    const monthlyFee = req.body.monthlyFee
+    const planId = req.body.planId === undefined ? undefined : cleanString(req.body.planId, 40)
+    const selectedPlan = planId ? (req.db.settings?.pricingPlans || []).find((plan) => plan.id === planId) : null
+    if (planId && !selectedPlan) return res.status(400).json({ error: "Tarif topilmadi." })
+    const billingPeriod = req.body.billingPeriod
+    if (billingPeriod !== undefined && !['monthly', 'yearly'].includes(billingPeriod)) {
+      return res.status(400).json({ error: "To‘lov davri noto‘g‘ri." })
+    }
+    const paidThrough = req.body.paidThrough === null || req.body.paidThrough === '' ? null : String(req.body.paidThrough || '')
+    const paymentDetails = req.body.paymentDetails || {}
+    if (monthlyFee !== undefined) {
+      const err = nonNegativeNumberProblem(monthlyFee, "Oylik to'lov")
+      if (err) return res.status(400).json({ error: err })
+    }
+    if (paidThrough && !isValidISODate(paidThrough)) {
+      return res.status(400).json({ error: "Amal qilish sanasi noto'g'ri." })
+    }
+    const cardNumber = cleanString(paymentDetails.cardNumber, 40)
+    const cardholderName = cleanString(paymentDetails.cardholderName, 100)
+    const note = cleanString(paymentDetails.note, 300)
+    const result = await mutateDatabase((db) => {
+      const target = db.companies.find((c) => c.id === req.params.id && !c.deletedAt)
+      if (!target) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (!target.subscription) target.subscription = {}
+      if (selectedPlan) {
+        target.subscription.planId = selectedPlan.id
+        target.subscription.planName = selectedPlan.name
+        target.subscription.monthlyFee = Number(selectedPlan.monthlyPrice)
+        target.subscription.maxStudents = Number(selectedPlan.maxStudents ?? 0)
+        target.subscription.maxTeachers = Number(selectedPlan.maxTeachers ?? 0)
+        target.subscription.maxBranches = Number(selectedPlan.maxBranches ?? 0)
+      } else if (monthlyFee !== undefined) {
+        target.subscription.monthlyFee = Number(monthlyFee)
+      }
+      if (billingPeriod !== undefined) target.subscription.billingPeriod = billingPeriod
+      target.subscription.billingPeriod ||= 'monthly'
+      const discount = Number(db.settings?.pricingYearlyDiscount || 0)
+      target.subscription.billingAmount = target.subscription.billingPeriod === 'yearly'
+        ? Math.round((Number(target.subscription.monthlyFee || 0) * 12 * (1 - discount / 100)) / 1000) * 1000
+        : Number(target.subscription.monthlyFee || 0)
+      target.subscription.paidThrough = paidThrough
+      target.subscription.paymentDetails = {
+        cardNumber,
+        cardholderName,
+        note
+      }
+      target.subscription.history = target.subscription.history || []
+      target.subscription.history.unshift({
+        id: newId(),
+        action: 'subscription-updated',
+        paidThrough,
+        monthlyFee: Number(target.subscription.monthlyFee || 0),
+        billingAmount: Number(target.subscription.billingAmount || 0),
+        billingPeriod: target.subscription.billingPeriod,
+        at: new Date().toISOString(),
+        by: req.user.id
+      })
+      logActivity(db, req.user.id, 'owner', 'subscription-updated', `${target.name} obunasi yangilandi`)
+      return companySummary(db, target)
+    })
+    res.json({ message: 'Obuna sozlamalari yangilandi.', company: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/companies/:id', async (req, res, next) => {
+  try {
+    const result = await mutateDatabase((db) => {
+      const target = db.companies.find((c) => c.id === req.params.id && !c.deletedAt)
+      if (!target) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.deletedAt = new Date().toISOString()
+      for (const user of db.users) {
+        if (user.companyId === target.id) user.deletedAt = new Date().toISOString()
+      }
+      db.sessions = db.sessions.filter((s) => {
+        const user = db.users.find((u) => u.id === s.userId)
+        return !user || !user.deletedAt
+      })
+      logActivity(db, req.user.id, 'owner', 'company-deleted', `${target.name} markazi o'chirildi`)
+      return true
+    })
+    res.json({ message: "Markaz o'chirildi. Loginlar bo'shatildi.", deleted: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/users/:id/reset-password', async (req, res, next) => {
+  try {
+    const tempPassword = randomPassword()
+    const passwordHash = await bcrypt.hash(tempPassword, 12)
+    const user = await mutateDatabase((db) => {
+      const target = db.users.find((u) => u.id === req.params.id && !u.deletedAt)
+      if (!target) {
+        const error = new Error('Foydalanuvchi topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.passwordHash = passwordHash
+      target.passwordChangedAt = new Date().toISOString()
+      target.mustChangePassword = true
+      db.sessions = db.sessions.filter((s) => s.userId !== target.id)
+      logActivity(db, req.user.id, 'owner', 'password-reset', `${target.fullName} parolini egasi yangiladi`)
+      return publicUser(target)
+    })
+    res.json({
+      message: "Yangi vaqtinchalik parol yaratildi. Uni foydalanuvchiga xavfsiz kanal orqali yetkazing.",
+      password: tempPassword,
+      user
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/users/:id', async (req, res, next) => {
+  try {
+    const result = await mutateDatabase((db) => {
+      const target = db.users.find((u) => u.id === req.params.id && !u.deletedAt)
+      if (!target) {
+        const error = new Error('Foydalanuvchi topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.deletedAt = new Date().toISOString()
+      db.sessions = db.sessions.filter((s) => s.userId !== target.id)
+      logActivity(db, req.user.id, 'owner', 'user-deleted', `${target.fullName} hisobi o'chirildi`)
+      return true
+    })
+    res.json({ message: "Hisob o'chirildi. Login boshqa hisob uchun bo'sh.", deleted: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/payments', async (req, res) => {
+  const status = String(req.query.status || 'all')
+  const payments = req.db.companies
+    .filter((c) => !c.deletedAt)
+    .flatMap((company) =>
+      (company.payments || []).map((payment) => ({
+        ...payment,
+        companyId: company.id,
+        companyName: company.name,
+        monthlyFee: company.subscription?.monthlyFee || 0,
+        paidThrough: company.subscription?.paidThrough || null
+      }))
+    )
+    .filter((p) => status === 'all' || p.status === status)
+    .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))
+  res.json({ payments })
+})
+
+router.post('/payments/:id/review', async (req, res, next) => {
+  try {
+    const decision = String(req.body.decision || '')
+    const reason = cleanString(req.body.reason, 500)
+    if (!['approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({ error: "Qaror noto'g'ri. Faqat tasdiqlash yoki rad etish mumkin." })
+    }
+    if (decision === 'rejected' && reason.length < 3) {
+      return res.status(400).json({ error: "Rad etish sababini ko'rsating." })
+    }
+    const result = await mutateDatabase((db) => {
+      const company = db.companies.find((c) => (c.payments || []).some((p) => p.id === req.params.id) && !c.deletedAt)
+      if (!company) {
+        const error = new Error("To'lov topilmadi.")
+        error.status = 404
+        throw error
+      }
+      const payment = company.payments.find((p) => p.id === req.params.id)
+      if (payment.status !== 'pending') {
+        const error = new Error("Bu to'lov allaqachon ko'rib chiqilgan.")
+        error.status = 409
+        throw error
+      }
+      const at = new Date().toISOString()
+      payment.status = decision
+      payment.reviewedAt = at
+      payment.reviewedBy = req.user.id
+      payment.rejectionReason = decision === 'rejected' ? reason : ''
+      payment.history = payment.history || []
+      payment.history.push({
+        status: decision,
+        at,
+        by: req.user.id,
+        reason: decision === 'rejected' ? reason : ''
+      })
+      if (decision === 'approved') {
+        if (!company.subscription) company.subscription = {}
+        const base = company.subscription.paidThrough && company.subscription.paidThrough > todayISO()
+          ? company.subscription.paidThrough
+          : todayISO()
+        const periodMonths = company.subscription.billingPeriod === 'yearly' ? 12 : 1
+        company.subscription.paidThrough = addMonths(base, periodMonths)
+        company.subscription.lastPaymentAt = at
+        company.subscription.history = company.subscription.history || []
+        company.subscription.history.unshift({
+          id: newId(),
+          action: 'payment-approved',
+          paymentId: payment.id,
+          amount: payment.amount,
+          paidThrough: company.subscription.paidThrough,
+          billingPeriod: company.subscription.billingPeriod || 'monthly',
+          at,
+          by: req.user.id
+        })
+        company.status = 'active'
+      }
+      logActivity(
+        db,
+        req.user.id,
+        'owner',
+        decision === 'approved' ? 'payment-approved' : 'payment-rejected',
+        `${company.name} to'lovi ${decision === 'approved' ? 'tasdiqlandi' : 'rad etildi'}`
+      )
+      return {
+        payment,
+        company: companySummary(db, company),
+        subscription: subscriptionState(company)
+      }
+    })
+    res.json({
+      message: decision === 'approved'
+        ? "To'lov tasdiqlandi va markaz dostupi tiklandi."
+        : "To'lov rad etildi. Sabab markazga ko'rsatiladi.",
+      ...result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/payments/:id/receipt', async (req, res, next) => {
+  try {
+    const company = req.db.companies.find((c) => (c.payments || []).some((p) => p.id === req.params.id) && !c.deletedAt)
+    const payment = company?.payments.find((p) => p.id === req.params.id)
+    if (!payment || !payment.receiptFile) return res.status(404).json({ error: 'Chek topilmadi.' })
+    const filePath = path.join(RECEIPT_DIR, path.basename(payment.receiptFile))
+    await fs.access(filePath)
+    res.setHeader('Content-Type', payment.receiptMime || 'application/octet-stream')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Content-Disposition', `inline; filename="${path.basename(payment.receiptOriginalName || 'chek')}"`)
+    res.sendFile(filePath)
+  } catch (error) {
+    if (error.code === 'ENOENT') return res.status(404).json({ error: 'Chek fayli topilmadi.' })
+    next(error)
+  }
+})
+
+router.get('/settings', async (req, res) => {
+  res.json({ settings: req.db.settings })
+})
+
+router.put('/settings', async (req, res, next) => {
+  try {
+    const fields = [
+      'brandName', 'tagline', 'phone', 'secondaryPhone', 'email', 'telegram',
+      'ownerContactLink', 'address', 'workingHours', 'instagram', 'cardNumber',
+      'cardholderName', 'paymentNote', 'companyLabel', 'heroStudents', 'heroCenters', 'heroCities',
+      'pricingTitle', 'pricingDescription', 'pricingMonthlyLabel', 'pricingYearlyLabel', 'pricingFootnote'
+    ]
+    const limits = {
+      brandName: 60, tagline: 160, phone: 30, secondaryPhone: 30, email: 120, telegram: 300,
+      ownerContactLink: 300, address: 250, workingHours: 80, instagram: 300, cardNumber: 40,
+      cardholderName: 100, paymentNote: 300, companyLabel: 30, heroStudents: 20, heroCenters: 20, heroCities: 20,
+      pricingTitle: 120, pricingDescription: 400, pricingMonthlyLabel: 30, pricingYearlyLabel: 30, pricingFootnote: 300
+    }
+    const nextSettings = {}
+    for (const field of fields) {
+      if (req.body[field] !== undefined) nextSettings[field] = cleanString(req.body[field], limits[field])
+    }
+    if (req.body.pricingYearlyDiscount !== undefined) {
+      const discount = Number(req.body.pricingYearlyDiscount)
+      if (!Number.isInteger(discount) || discount < 0 || discount > 100) {
+        return res.status(400).json({ error: "Yillik chegirma 0 dan 100 gacha bo'lishi kerak." })
+      }
+      nextSettings.pricingYearlyDiscount = discount
+    }
+    if (req.body.pricingPlans !== undefined) {
+      if (!Array.isArray(req.body.pricingPlans) || req.body.pricingPlans.length < 1 || req.body.pricingPlans.length > 8) {
+        return res.status(400).json({ error: "Kamida bitta va ko'pi bilan 8 ta tarif bo'lishi kerak." })
+      }
+      const ids = new Set()
+      const plans = []
+      for (const rawPlan of req.body.pricingPlans) {
+        const id = cleanString(rawPlan?.id, 40)
+        const name = cleanString(rawPlan?.name, 60)
+        const monthlyPrice = Number(rawPlan?.monthlyPrice)
+        const features = Array.isArray(rawPlan?.features)
+          ? rawPlan.features.map((feature) => cleanString(feature, 120)).filter(Boolean).slice(0, 12)
+          : null
+        const maxStudents = Number(rawPlan?.maxStudents)
+        const maxTeachers = Number(rawPlan?.maxTeachers)
+        const maxBranches = Number(rawPlan?.maxBranches)
+        if (!id || ids.has(id) || !name || !Number.isSafeInteger(monthlyPrice) || monthlyPrice < 0 || !features ||
+          !Number.isSafeInteger(maxStudents) || maxStudents < 0 || !Number.isSafeInteger(maxTeachers) || maxTeachers < 0 ||
+          !Number.isSafeInteger(maxBranches) || maxBranches < 0) {
+          return res.status(400).json({ error: "Tarif ma'lumotlari noto'g'ri. Nomi, narxi, limitlari va xususiyatlarini tekshiring." })
+        }
+        ids.add(id)
+        plans.push({
+          id,
+          name,
+          description: cleanString(rawPlan?.description, 200),
+          monthlyPrice,
+          maxStudents,
+          maxTeachers,
+          maxBranches,
+          features,
+          cta: cleanString(rawPlan?.cta, 40),
+          popular: Boolean(rawPlan?.popular),
+          badge: cleanString(rawPlan?.badge, 40)
+        })
+      }
+      nextSettings.pricingPlans = plans
+    }
+    if (nextSettings.phone) {
+      const err = phoneProblem(nextSettings.phone)
+      if (err) return res.status(400).json({ error: err })
+    }
+    if (nextSettings.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextSettings.email)) {
+      return res.status(400).json({ error: "Email manzili noto'g'ri." })
+    }
+    if (nextSettings.ownerContactLink && !/^https?:\/\//.test(nextSettings.ownerContactLink)) {
+      return res.status(400).json({ error: "Bog'lanish havolasi http yoki https bilan boshlanishi kerak." })
+    }
+    const settings = await mutateDatabase((db) => {
+      db.settings = { ...db.settings, ...nextSettings }
+      logActivity(db, req.user.id, 'owner', 'settings-updated', "Ommaviy aloqa ma'lumotlari yangilandi")
+      return db.settings
+    })
+    res.json({ message: 'Sayt sozlamalari yangilandi.', settings })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/messages', async (req, res) => {
+  const messages = req.db.contactMessages
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  res.json({ messages })
+})
+
+router.patch('/messages/:id', async (req, res, next) => {
+  try {
+    const status = String(req.body.status || '')
+    if (!['yangi', 'javob berildi'].includes(status)) {
+      return res.status(400).json({ error: "Xabar holati noto'g'ri." })
+    }
+    const message = await mutateDatabase((db) => {
+      const target = db.contactMessages.find((m) => m.id === req.params.id)
+      if (!target) {
+        const error = new Error('Xabar topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.status = status
+      target.updatedAt = new Date().toISOString()
+      return target
+    })
+    res.json({ message: 'Xabar holati yangilandi.', entry: message })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/activity', async (req, res) => {
+  const excludedActions = new Set(['login', 'logout', 'contact', 'owner-registered'])
+  const activity = req.db.activity.filter((item) => !excludedActions.has(item.action)).slice(0, 40)
+  res.json({ activity })
+})
+
+export default router

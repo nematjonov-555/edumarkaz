@@ -1,0 +1,329 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { api } from '../lib/api.js'
+import { handleError } from '../lib/handleError.js'
+import { money, dateUz, todayInput, initials } from '../lib/format.js'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, CredentialModal, CopyButton } from '../components/ui.jsx'
+import {
+  LuBuilding2, LuPlus, LuSearch, LuArrowRight, LuUsers, LuCalendarCheck, LuWallet,
+  LuCircleAlert, LuCheck, LuCreditCard, LuUserRound
+} from 'react-icons/lu'
+
+function nextPeriod(period = 'monthly') {
+  const date = new Date()
+  date.setMonth(date.getMonth() + (period === 'yearly' ? 12 : 1))
+  return date.toISOString().slice(0, 10)
+}
+
+const emptyForm = {
+  companyName: '',
+  label: 'markaz',
+  address: '',
+  bossFullName: '',
+  bossPhone: '',
+  login: '',
+  password: '',
+  monthlyFee: 899000,
+  planId: 'standard',
+  billingPeriod: 'monthly',
+  paidThrough: nextPeriod(),
+  cardNumber: '',
+  cardholderName: '',
+  paymentNote: ''
+}
+
+export default function OwnerCompanies() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [companies, setCompanies] = useState([])
+  const [plans, setPlans] = useState([])
+  const [yearlyDiscount, setYearlyDiscount] = useState(15)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [createOpen, setCreateOpen] = useState(searchParams.get('create') === '1')
+  const [form, setForm] = useState(emptyForm)
+  const [saving, setSaving] = useState(false)
+  const [credentials, setCredentials] = useState(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const data = await api('/owner/companies')
+      setCompanies(data.companies)
+    } catch (err) {
+      setError(handleError(err, false))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+    api('/owner/settings')
+      .then((data) => {
+        const availablePlans = data.settings.pricingPlans || []
+        setPlans(availablePlans)
+        setYearlyDiscount(Number(data.settings.pricingYearlyDiscount || 0))
+        if (availablePlans.length) {
+          setForm((current) => {
+            const plan = availablePlans.find((item) => item.id === current.planId) || availablePlans[0]
+            return { ...current, planId: plan.id, monthlyFee: plan.monthlyPrice }
+          })
+        }
+      })
+      .catch((err) => handleError(err, false))
+  }, [])
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') setCreateOpen(true)
+  }, [searchParams])
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    if (!term) return companies
+    return companies.filter((company) =>
+      [company.name, company.boss?.fullName, company.boss?.login, company.phone]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term))
+    )
+  }, [companies, query])
+
+  const closeCreate = () => {
+    setCreateOpen(false)
+    const plan = plans.find((item) => item.id === emptyForm.planId) || plans[0]
+    setForm({ ...emptyForm, planId: plan?.id || '', monthlyFee: plan?.monthlyPrice || 0 })
+    if (searchParams.get('create')) {
+      searchParams.delete('create')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }
+
+  const choosePlan = (plan) => setForm((current) => ({ ...current, planId: plan.id, monthlyFee: plan.monthlyPrice }))
+  const choosePeriod = (period) => setForm((current) => ({
+    ...current,
+    billingPeriod: period,
+    paidThrough: nextPeriod(period)
+  }))
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      const data = await api('/owner/companies', { method: 'POST', body: form })
+      toast.success('Markaz va rahbar hisobi yaratildi.')
+      setCredentials(data.credentials)
+      setCreateOpen(false)
+      setForm(emptyForm)
+      if (searchParams.get('create')) {
+        searchParams.delete('create')
+        setSearchParams(searchParams, { replace: true })
+      }
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Markazlar"
+        title="O‘quv markazlari"
+        description="Har bir markaz uchun rahbar hisobi, obuna to‘lovi va to‘lov rekvizitlarini boshqaring."
+        action={<button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Markaz qo‘shish</button>}
+      />
+
+      <div className="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-sm">
+          <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input className="input pl-10" placeholder="Markaz, rahbar yoki login..." value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-500">
+          <span className="badge bg-slate-100 text-slate-600">Jami: {companies.length}</span>
+          <span className="badge bg-emerald-50 text-emerald-600">Faol: {companies.filter((c) => c.subscription.active).length}</span>
+          <span className="badge bg-red-50 text-red-600">Tugagan: {companies.filter((c) => !c.subscription.active).length}</span>
+        </div>
+      </div>
+
+      {loading ? (
+        <PageLoader label="Markazlar yuklanmoqda..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={load} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={LuBuilding2}
+          title={companies.length === 0 ? 'Hali markaz qo‘shilmagan' : 'Qidiruv natijasi topilmadi'}
+          description={companies.length === 0 ? "Birinchi o‘quv markazini yaratib, rahbarga kirish ma’lumotlarini bering." : "Boshqa nom yoki login bilan qayta urinib ko‘ring."}
+          action={companies.length === 0 ? <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Birinchi markazni yaratish</button> : null}
+        />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((company) => (
+            <div key={company.id} className="card group p-5 transition hover:-translate-y-0.5 hover:border-electric/30">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-sky-50 text-electric"><LuBuilding2 className="h-5 w-5" /></span>
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">{company.name}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{company.label}</p>
+                  </div>
+                </div>
+                <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  {company.subscription.active ? 'Faol' : 'Tugagan'}
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-slate-50 p-2.5 text-center">
+                  <p className="text-[9px] font-bold uppercase text-slate-400">O‘quvchi</p>
+                  <p className="mt-1 text-sm font-extrabold text-slate-800">{company.studentCount}</p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-2.5 text-center">
+                  <p className="text-[9px] font-bold uppercase text-slate-400">Guruh</p>
+                  <p className="mt-1 text-sm font-extrabold text-slate-800">{company.groupCount}</p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-2.5 text-center">
+                  <p className="text-[9px] font-bold uppercase text-slate-400">Xodim</p>
+                  <p className="mt-1 text-sm font-extrabold text-slate-800">{company.userCount}</p>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Rahbar</span>
+                  <span className="max-w-[160px] truncate font-bold text-slate-700">{company.boss?.fullName || '—'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Oylik to‘lov</span>
+                  <span className="font-bold text-slate-700">{money(company.subscription.billingAmount ?? company.subscription.monthlyFee)} / {company.subscription.billingPeriod === 'yearly' ? 'yil' : 'oy'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Amal qiladi</span>
+                  <span className={`font-bold ${company.subscription.active ? 'text-emerald-600' : 'text-red-600'}`}>{dateUz(company.subscription.paidThrough)}</span>
+                </div>
+              </div>
+
+              <Link to={`/owner/markazlar/${company.id}`} className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-600 transition group-hover:border-electric/30 group-hover:text-electric">
+                Batafsil boshqarish <LuArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Modal
+        open={createOpen}
+        onClose={closeCreate}
+        title="Yangi o‘quv markazi"
+        description="Markaz va uning rahbari uchun hisob yarating. Login butun platformada noyob bo‘lishi shart."
+        size="lg"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={closeCreate}>Bekor qilish</button>
+            <button type="submit" form="create-company-form" className="btn-primary" disabled={saving}>
+              {saving ? <Spinner className="h-4 w-4" /> : <LuPlus className="h-4 w-4" />}
+              {saving ? 'Yaratilmoqda...' : 'Markazni yaratish'}
+            </button>
+          </>
+        }
+      >
+        <form id="create-company-form" onSubmit={submit} className="space-y-5">
+          <div>
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuBuilding2 className="h-4 w-4 text-electric" />Markaz ma’lumotlari</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Markaz nomi *"><input className="input" placeholder="Bilim Ziyo o‘quv markazi" value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required /></Field>
+              <Field label="Turi / yorliq"><input className="input" placeholder="markaz" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></Field>
+              <Field label="Manzil" className="sm:col-span-2"><input className="input" placeholder="Toshkent sh., Chilonzor tumani..." value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200 pt-5">
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuUserRound className="h-4 w-4 text-electric" />Rahbar hisobi</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Rahbar F.I.Sh. *"><input className="input" placeholder="Dilnoza Karimova" value={form.bossFullName} onChange={(e) => setForm({ ...form, bossFullName: e.target.value })} required /></Field>
+              <Field label="Telefon *"><input className="input" placeholder="+998 90 123 45 67" value={form.bossPhone} onChange={(e) => setForm({ ...form, bossPhone: e.target.value })} required /></Field>
+              <Field label="Login *" hint="Faqat lotin harflari, raqamlar va . _ -"><input className="input" placeholder="bilimziyo" autoComplete="off" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required /></Field>
+              <Field label="Parol *" hint="Kamida 8 belgi, harf va raqam"><input className="input" placeholder="Kuchli parol" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></Field>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200 pt-5">
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />Obuna va to‘lov</p>
+            <div className="space-y-4">
+              <div>
+                <span className="label">Tarifni tanlang *</span>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {plans.map((plan) => (
+                    <button type="button" key={plan.id} onClick={() => choosePlan(plan)}
+                      className={`rounded-xl border p-3 text-left transition ${form.planId === plan.id ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
+                      <span className="block text-xs font-extrabold text-slate-800">{plan.name}</span>
+                      <span className="mt-1 block text-[10px] text-slate-500">{money(plan.monthlyPrice)} / oy</span>
+                      <span className="mt-1 block text-[10px] font-semibold text-slate-400">
+                        {plan.maxStudents ? `${plan.maxStudents} o‘quvchi` : 'Cheksiz o‘quvchi'} · {plan.maxTeachers ? `${plan.maxTeachers} o‘qituvchi` : 'Cheksiz o‘qituvchi'} · {plan.maxBranches ? `${plan.maxBranches} filial` : 'Cheksiz filial'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {plans.length > 0 && (
+                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                  <p className="text-sm font-extrabold text-slate-800">{plans.find((plan) => plan.id === form.planId)?.name}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">{plans.find((plan) => plan.id === form.planId)?.description}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {(plans.find((plan) => plan.id === form.planId)?.features || []).map((feature) => <span key={feature} className="badge bg-white text-slate-600">{feature}</span>)}
+                  </div>
+                  <p className="mt-3 text-[11px] font-bold text-electric">
+                    Limit: {plans.find((plan) => plan.id === form.planId)?.maxStudents
+                      ? `${plans.find((plan) => plan.id === form.planId).maxStudents} o‘quvchi`
+                      : 'cheklanmagan o‘quvchi'} · {plans.find((plan) => plan.id === form.planId)?.maxTeachers
+                      ? `${plans.find((plan) => plan.id === form.planId).maxTeachers} o‘qituvchi`
+                      : 'cheklanmagan o‘qituvchi'}
+                    {' '}· {plans.find((plan) => plan.id === form.planId)?.maxBranches
+                      ? `${plans.find((plan) => plan.id === form.planId).maxBranches} filial`
+                      : 'cheklanmagan filial'}
+                  </p>
+                </div>
+              )}
+              <div>
+                <span className="label">To‘lov davri *</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: 'monthly', label: 'Oylik', price: Number(form.monthlyFee || 0) },
+                    { value: 'yearly', label: `Yillik${yearlyDiscount ? ` · ${yearlyDiscount}% chegirma` : ''}`, price: Math.round((Number(form.monthlyFee || 0) * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000 }
+                  ].map((period) => (
+                    <button type="button" key={period.value} onClick={() => choosePeriod(period.value)}
+                      className={`rounded-xl border p-3 text-left transition ${form.billingPeriod === period.value ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
+                      <span className="block text-xs font-extrabold text-slate-800">{period.label}</span>
+                      <span className="mt-1 block text-[11px] text-slate-500">{money(period.price)} / {period.value === 'yearly' ? 'yil' : 'oy'}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Obuna amal qilish sanasi"><input type="date" className="input" value={form.paidThrough} onChange={(e) => setForm({ ...form, paidThrough: e.target.value })} /></Field>
+              <Field label="Karta raqami"><input className="input" placeholder="8600 0000 0000 0000" value={form.cardNumber} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} /></Field>
+              <Field label="Karta egasi"><input className="input" placeholder="MCHJ nomi" value={form.cardholderName} onChange={(e) => setForm({ ...form, cardholderName: e.target.value })} /></Field>
+              <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" placeholder="To‘lov izohida markaz nomini yozing" value={form.paymentNote} onChange={(e) => setForm({ ...form, paymentNote: e.target.value })} /></Field>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-700">
+            <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            Yaratilgandan so‘ng parol faqat bir marta ko‘rsatiladi. Uni rahbarga xavfsiz kanal orqali yetkazing.
+          </div>
+        </form>
+      </Modal>
+
+      <CredentialModal
+        open={Boolean(credentials)}
+        credentials={credentials}
+        onClose={() => setCredentials(null)}
+        title="Rahbar hisobi yaratildi"
+      />
+    </div>
+  )
+}

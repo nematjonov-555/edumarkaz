@@ -1,0 +1,157 @@
+import express from 'express'
+import path from 'node:path'
+import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR } from '../db.js'
+import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
+
+const router = express.Router()
+
+function publicStats(db) {
+  const companies = db.companies.filter((company) => !company.deletedAt && company.status !== 'disabled')
+  const companyIds = new Set(companies.map((company) => company.id))
+  const students = db.students.filter((student) => !student.deletedAt && companyIds.has(student.companyId))
+  const cities = new Set(
+    companies
+      .map((company) => String(company.address || '')
+        .split(',')[0]
+        .trim()
+        .toLocaleLowerCase('uz-UZ')
+        .replace(/\s+(shahri|shahar|sh\.)$/, '')
+        .replace(/\s+/g, ' '))
+      .filter(Boolean)
+  )
+  return {
+    heroCenters: companies.length,
+    heroStudents: students.length,
+    heroCities: cities.size
+  }
+}
+
+router.get('/settings', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    const settings = db.settings || DEFAULT_SETTINGS
+    res.json({
+      settings: {
+        brandName: settings.brandName,
+        tagline: settings.tagline,
+        phone: settings.phone,
+        secondaryPhone: settings.secondaryPhone,
+        email: settings.email,
+        telegram: settings.telegram,
+        ownerContactLink: settings.ownerContactLink,
+        address: settings.address,
+        workingHours: settings.workingHours,
+        instagram: settings.instagram,
+        companyLabel: settings.companyLabel,
+        ...publicStats(db),
+        pricingTitle: settings.pricingTitle,
+        pricingDescription: settings.pricingDescription,
+        pricingMonthlyLabel: settings.pricingMonthlyLabel,
+        pricingYearlyLabel: settings.pricingYearlyLabel,
+        pricingYearlyDiscount: settings.pricingYearlyDiscount,
+        pricingFootnote: settings.pricingFootnote,
+        pricingPlans: settings.pricingPlans
+      },
+      ownerExists: Boolean(db.owner)
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/status', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    res.json({
+      ownerExists: Boolean(db.owner),
+      brandName: db.settings?.brandName || DEFAULT_SETTINGS.brandName,
+      centers: db.companies.filter((c) => !c.deletedAt).length
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/reviews', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    const companies = new Map(db.companies.filter((company) => !company.deletedAt).map((company) => [company.id, company]))
+    const users = new Map(db.users.filter((user) => !user.deletedAt).map((user) => [user.id, user]))
+    const reviews = (db.reviews || [])
+      .filter((review) => companies.has(review.companyId))
+      .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)))
+      .slice(0, 3)
+      .map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+        ownerName: review.ownerName,
+        companyName: companies.get(review.companyId)?.name || review.companyName,
+        profilePhoto: users.get(review.userId)?.profilePhoto || '',
+        createdAt: review.updatedAt || review.createdAt
+      }))
+    res.json({ reviews })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/reviews/photos/:filename', async (req, res, next) => {
+  try {
+    const filename = String(req.params.filename || '')
+    if (!/^[\da-f-]{36}\.(?:jpg|png|webp)$/.test(filename)) return res.status(404).json({ error: 'Rasm topilmadi.' })
+    const db = await readDatabase()
+    const activeCompanyIds = new Set(db.companies.filter((company) => !company.deletedAt).map((company) => company.id))
+    const publicReviewers = new Set((db.reviews || [])
+      .filter((review) => activeCompanyIds.has(review.companyId))
+      .map((review) => review.userId))
+    const isPublic = db.users.some((user) => publicReviewers.has(user.id) && user.profilePhoto === filename && !user.deletedAt)
+    if (!isPublic) return res.status(404).json({ error: 'Rasm topilmadi.' })
+    res.sendFile(path.join(PROFILE_IMAGE_DIR, filename), (error) => {
+      if (error && !res.headersSent) next(error)
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/contact', async (req, res, next) => {
+  try {
+    const fullName = cleanString(req.body.fullName, 100)
+    const phone = cleanString(req.body.phone, 30)
+    const email = cleanString(req.body.email, 120)
+    const centerName = cleanString(req.body.centerName, 140)
+    const message = cleanString(req.body.message, 1500)
+    if (fullName.length < 3) return res.status(400).json({ error: "Ismingizni to'liq kiriting." })
+    const phoneError = phoneProblem(phone)
+    if (phoneError) return res.status(400).json({ error: phoneError })
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Email manzili noto'g'ri." })
+    }
+    if (message.length < 5) return res.status(400).json({ error: "Xabar kamida 5 belgi bo'lishi kerak." })
+    const saved = await mutateDatabase((db) => {
+      const entry = {
+        id: newId(),
+        fullName,
+        phone,
+        email,
+        centerName,
+        message,
+        status: 'yangi',
+        createdAt: new Date().toISOString()
+      }
+      db.contactMessages.unshift(entry)
+      logActivity(db, null, 'public', 'contact', `${fullName} bog'lanish so'rovini yubordi`)
+      return entry
+    })
+    res.status(201).json({ message: "Xabaringiz yuborildi. Tez orada bog'lanamiz.", entry: saved })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/health', (req, res) => {
+  res.json({ ok: true, at: new Date().toISOString() })
+})
+
+export default router

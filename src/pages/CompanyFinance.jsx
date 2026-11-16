@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSelector } from 'react-redux'
+import { toast } from 'sonner'
+import { api } from '../lib/api.js'
+import MoneyInput from '../components/MoneyInput.jsx'
+import { handleError } from '../lib/handleError.js'
+import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect } from '../components/ui.jsx'
+import {
+  LuWallet, LuPlus, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
+  LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck
+} from 'react-icons/lu'
+
+const emptyForm = {
+  studentId: '',
+  amount: '',
+  method: 'naqd',
+  paidAt: todayInput(),
+  note: ''
+}
+
+const METHOD_ICONS = {
+  naqd: LuBanknote,
+  karta: LuCreditCard,
+  bank: LuLandmark,
+  boshqa: LuReceipt
+}
+
+export default function CompanyFinance({ monthlyOnly = false }) {
+  const { account } = useSelector((state) => state.auth)
+  const canManage = ['boshliq', 'menejer'].includes(account?.user?.role)
+
+  const [payments, setPayments] = useState([])
+  const [students, setStudents] = useState([])
+  const [monthlyGroups, setMonthlyGroups] = useState([])
+  const [month, setMonth] = useState(todayInput().slice(0, 7))
+  const [monthlyQuery, setMonthlyQuery] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [method, setMethod] = useState('all')
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(emptyForm)
+  const [saving, setSaving] = useState(false)
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const data = await api(`/company/payments?month=${encodeURIComponent(month)}`)
+      setPayments(data.payments)
+      setStudents(data.students)
+      setMonthlyGroups(data.monthlyGroups || [])
+    } catch (err) {
+      setError(handleError(err, false))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [month])
+
+  const monthKey = month
+  const stats = useMemo(() => ({
+    month: payments.filter((p) => String(p.paidAt || '').slice(0, 7) === monthKey).reduce((sum, p) => sum + Number(p.amount || 0), 0),
+    total: payments.reduce((sum, p) => sum + Number(p.amount || 0), 0),
+    count: payments.length,
+    debt: students.reduce((sum, s) => sum + Math.max(0, Number(s.balance || 0)), 0)
+  }), [payments, students, monthKey])
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    return payments.filter((payment) => {
+      const matchMethod = method === 'all' || payment.method === method
+      const matchQuery = !term || [payment.studentName, payment.groupName, payment.note, payment.amount, payment.recordedByName]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term))
+      return matchMethod && matchQuery
+    })
+  }, [payments, query, method])
+  const filteredMonthlyGroups = useMemo(() => {
+    const term = monthlyQuery.trim().toLowerCase()
+    return monthlyGroups
+      .map((group) => ({
+        ...group,
+        students: group.students.filter((student) => !term || student.fullName.toLowerCase().includes(term))
+      }))
+      .filter((group) => group.students.length > 0)
+  }, [monthlyGroups, monthlyQuery])
+
+  const openCreate = () => {
+    setForm({ ...emptyForm, monthlyPayment: false })
+    setOpen(true)
+  }
+
+  const openMonthlyPayment = (student, group) => {
+    setForm({
+      ...emptyForm,
+      studentId: student.id,
+      groupId: group.id,
+      monthKey: month,
+      monthlyPayment: true,
+      amount: String(student.remaining),
+      note: `${month} oyi uchun ${group.name}`
+    })
+    setOpen(true)
+  }
+
+  const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!form.studentId) return toast.error('O‘quvchini tanlang.')
+    if (Number(form.amount) <= 0) return toast.error("To‘lov summasini kiriting.")
+    setSaving(true)
+    try {
+      const data = await api('/company/payments', { method: 'POST', body: { ...form, amount: Number(form.amount) } })
+      toast.success(data.message)
+      setOpen(false)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const exportCsv = () => {
+    const rows = [['Sana', 'O‘quvchi', 'Guruh', 'Summa', 'Usul', 'Qabul qilgan', 'Izoh']]
+    filtered.forEach((p) => rows.push([p.paidAt, p.studentName, p.groupName, p.amount, p.method, p.recordedByName, p.note || '']))
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `tolovlar-${todayInput()}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    toast.success('CSV fayl yuklandi.')
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Moliya"
+        title={monthlyOnly ? 'Oylik to‘lovlar' : 'To‘lovlar va balans'}
+        description={monthlyOnly ? 'Guruhni tanlab, o‘quvchining oylik to‘lov holati va qolgan summasini kuzating.' : 'O‘quvchilardan qabul qilingan to‘lovlar, qarzdorlik va kassa harakati. To‘lov qabul qilinsa balans avtomatik kamayadi.'}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+            {!monthlyOnly && <button type="button" onClick={exportCsv} className="btn-light"><LuDownload className="h-4 w-4" />CSV</button>}
+            {canManage && !monthlyOnly && <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />To‘lov qabul qilish</button>}
+          </div>
+        }
+      />
+
+      {!monthlyOnly && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: 'Joriy oy tushumi', value: money(stats.month), icon: LuTrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: 'Umumiy tushum', value: money(stats.total), icon: LuWallet, tone: 'bg-blue-50 text-electric' },
+          { label: 'To‘lovlar soni', value: stats.count, icon: LuReceipt, tone: 'bg-violet-50 text-violet-600' },
+          { label: 'Qarzdorlik', value: money(stats.debt), icon: LuCircleAlert, tone: 'bg-red-50 text-red-600' }
+        ].map((item) => (
+          <div key={item.label} className="card flex items-center justify-between p-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</p>
+              <p className="mt-1 text-lg font-extrabold text-slate-900">{item.value}</p>
+            </div>
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${item.tone}`}><item.icon className="h-5 w-5" /></span>
+          </div>
+        ))}
+      </div>}
+
+      {monthlyOnly && <section className="card mt-4 overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">Oylik to‘lovlar</h2>
+            <p className="mt-1 text-xs text-slate-500">Guruhni tanlab, o‘quvchining oylik to‘lov holati va qolgan summasini kuzating.</p>
+          </div>
+          <label className="block">
+            <span className="label">Hisob-kitob oyi</span>
+            <input type="month" className="input w-auto" value={month} onChange={(event) => setMonth(event.target.value)} />
+          </label>
+        </div>
+        <div className="border-b border-slate-100 p-4">
+          <div className="relative">
+            <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input className="input pl-10" placeholder="O‘quvchi ism-familiyasi bo‘yicha qidirish..." value={monthlyQuery} onChange={(event) => setMonthlyQuery(event.target.value)} />
+          </div>
+        </div>
+        {loading ? (
+          <div className="p-5 text-sm text-slate-500">Oylik to‘lovlar yuklanmoqda...</div>
+        ) : error ? (
+          <div className="p-5"><ErrorState message={error} onRetry={load} /></div>
+        ) : filteredMonthlyGroups.length === 0 ? (
+          <div className="p-5"><EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={monthlyQuery ? 'Boshqa ism bilan qidirib ko‘ring.' : 'Tanlangan oyda oylik to‘lov biriktirilgan guruh va o‘quvchilar yo‘q.'} /></div>
+        ) : (
+          <div className="space-y-3 p-4 sm:p-5">
+            {filteredMonthlyGroups.map((group) => (
+              <section key={group.id} className="overflow-hidden rounded-xl border border-slate-100">
+                <h3 className="bg-slate-50 px-4 py-3 text-xs font-extrabold text-slate-700">{group.name}</h3>
+                <div className="divide-y divide-slate-100">
+                  {group.students.map((student) => {
+                    const status = {
+                      paid: { label: 'To‘lov qilindi', tone: 'bg-emerald-50 text-emerald-700' },
+                      pending: { label: 'Kutilmoqda', tone: 'bg-amber-50 text-amber-700' },
+                      overdue: { label: 'Qarzdor', tone: 'bg-red-50 text-red-700' },
+                      not_set: { label: 'Summa belgilanmagan', tone: 'bg-slate-100 text-slate-600' }
+                    }[student.status]
+                    return (
+                      <div key={student.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-slate-800">{student.fullName}</p>
+                          <p className="mt-1 text-[10px] text-slate-500">Oylik: {money(student.fee)} · To‘langan: {money(student.paid)} · Qoldi: {money(student.remaining)}</p>
+                        </div>
+                        <span className={`badge w-fit ${status.tone}`}>{status.label}</span>
+                        {canManage && student.remaining > 0 && student.fee > 0 && (
+                          <button type="button" onClick={() => openMonthlyPayment(student, group)} className="btn-primary shrink-0 px-3 py-2 text-[11px]">
+                            <LuCircleCheck className="h-4 w-4" />To‘lov qabul qilish
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>}
+
+      {!monthlyOnly && <>
+      <div className="card mt-4 flex flex-col gap-2 p-4 sm:flex-row">
+        <div className="relative flex-1">
+          <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input className="input pl-10" placeholder="O‘quvchi, guruh yoki izoh..." value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <ButtonSelect className="sm:max-w-[190px]" value={method} onChange={(event) => setMethod(event.target.value)} options={[{ value: 'all', label: 'Barcha usullar' }, ...PAYMENT_METHODS]} />
+        <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-500 sm:flex">
+          <LuUsers className="h-3.5 w-3.5" />{students.length} o‘quvchi
+        </div>
+      </div>
+
+      {loading ? (
+        <PageLoader label="To‘lovlar yuklanmoqda..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={load} />
+      ) : filtered.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState icon={LuWallet} title="To‘lov topilmadi" description={payments.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi to‘lovni qabul qilishdan boshlang."} action={!payments.length && canManage ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />To‘lov qabul qilish</button> : null} />
+        </div>
+      ) : (
+        <div className="card mt-4 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left">
+              <thead className="border-b border-slate-100 bg-slate-50/70">
+                <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3.5">Sana</th>
+                  <th className="px-5 py-3.5">O‘quvchi</th>
+                  <th className="px-5 py-3.5">Guruh</th>
+                  <th className="px-5 py-3.5">Usul</th>
+                  <th className="px-5 py-3.5">Qabul qilgan</th>
+                  <th className="px-5 py-3.5 text-right">Summa</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((payment) => {
+                  const Icon = METHOD_ICONS[payment.method] || LuReceipt
+                  return (
+                    <tr key={payment.id} className="text-xs transition hover:bg-blue-50/30">
+                      <td className="px-5 py-3.5 font-semibold text-slate-500">{dateUz(payment.paidAt)}</td>
+                      <td className="px-5 py-3.5">
+                        <p className="font-bold text-slate-800">{payment.studentName}</p>
+                        {payment.note && <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-400">{payment.note}</p>}
+                      </td>
+                      <td className="px-5 py-3.5"><span className="badge bg-slate-100 text-slate-600">{payment.groupName}</span></td>
+                      <td className="px-5 py-3.5">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600"><Icon className="h-3.5 w-3.5 text-slate-400" />{PAYMENT_METHODS.find((m) => m.value === payment.method)?.label || payment.method}</span>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-500">{payment.recordedByName}</td>
+                      <td className="px-5 py-3.5 text-right font-extrabold text-emerald-600">+{money(payment.amount)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] font-semibold text-slate-500">
+            <span>{filtered.length} ta yozuv</span>
+            <span>Jami: <strong className="text-slate-800">{money(filtered.reduce((sum, p) => sum + Number(p.amount || 0), 0))}</strong></span>
+          </div>
+        </div>
+      )}
+      </>}
+
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={form.monthlyPayment ? 'Oylik to‘lovni qabul qilish' : 'To‘lov qabul qilish'}
+        description={form.monthlyPayment ? `${month} oyi uchun o‘quvchi to‘lovi guruh kesimida hisobga olinadi.` : 'To‘lov summasi o‘quvchi balansidan avtomatik ayiriladi.'}
+        size="md"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={() => setOpen(false)}>Bekor qilish</button>
+            <button type="submit" form="payment-form" disabled={saving} className="btn-primary">
+              {saving ? <Spinner className="h-4 w-4" /> : <LuCircleCheck className="h-4 w-4" />}
+              Qabul qilish
+            </button>
+          </>
+        }
+      >
+        <form id="payment-form" onSubmit={submit} className="grid gap-3">
+          {form.monthlyPayment ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Guruh"><input className="input" value={monthlyGroups.find((group) => group.id === form.groupId)?.name || ''} readOnly /></Field>
+              <Field label="O‘quvchi"><input className="input" value={students.find((student) => student.id === form.studentId)?.fullName || ''} readOnly /></Field>
+              <Field label="Hisob-kitob oyi"><input className="input" value={month} readOnly /></Field>
+            </div>
+          ) : (
+            <Field label="O‘quvchi *">
+              <ButtonSelect value={form.studentId} onChange={set('studentId')} options={[{ value: '', label: 'O‘quvchini tanlang' }, ...students.map((student) => ({ value: student.id, label: `${student.fullName} — balans: ${money(student.balance)}` }))]} />
+            </Field>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Summa (so‘m) *"><MoneyInput className="input" value={form.amount} onValueChange={(value) => setForm((current) => ({ ...current, amount: value }))} required /></Field>
+            <Field label="To‘lov sanasi"><input type="date" className="input" value={form.paidAt} onChange={set('paidAt')} /></Field>
+            <Field label="To‘lov usuli">
+              <ButtonSelect value={form.method} onChange={set('method')} options={PAYMENT_METHODS} />
+            </Field>
+            <Field label="Izoh"><input className="input" placeholder="Masalan: oktyabr oyi uchun" value={form.note} onChange={set('note')} /></Field>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  )
+}

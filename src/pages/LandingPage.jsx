@@ -1,0 +1,1836 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
+import Brand from '../components/Brand.jsx'
+import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import { LandingMobileBar } from '../components/MobileTabBar.jsx'
+import { api } from '../lib/api.js'
+import { money } from '../lib/format.js'
+import { ButtonSelect } from '../components/ui.jsx'
+import {
+  LuArrowRight, LuArrowUpRight, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
+  LuCalendarCheck, LuChartNoAxesCombined, LuTarget, LuMessageCircle, LuSmartphone, LuLayers,
+  LuClock, LuStar, LuQuote, LuChevronDown, LuMenu, LuX, LuTrendingUp, LuZap, LuBellRing,
+  LuDatabase, LuLockKeyhole, LuRefreshCcw, LuBadgeCheck, LuBookOpen, LuGraduationCap,
+  LuBuilding2, LuPhone, LuMail, LuMapPin, LuSend, LuInstagram, LuCreditCard, LuCheckCheck,
+  LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
+  LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle,
+  LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare
+} from 'react-icons/lu'
+
+const NAV = [
+  { label: 'Bosh sahifa', href: '#bosh-sahifa' },
+  { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
+  { label: 'Narxlar', href: '#narxlar' },
+  { label: 'Biz haqimizda', href: '#biz-haqimizda' },
+  { label: 'Bog‘lanish', href: '#boglanish' }
+]
+
+const IMAGES = {
+  classroom: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80',
+  study: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
+  teacher: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80',
+  team: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
+  office: 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=80',
+  mobile: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
+  books: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1200&q=80',
+  collaboration: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80'
+}
+
+const DEFAULT_SETTINGS = {
+  brandName: 'EduNur',
+  tagline: "O'quv markazingiz uchun yagona boshqaruv tizimi",
+  phone: '+998 71 200 07 07',
+  secondaryPhone: '+998 90 123 45 67',
+  email: 'salom@edumarkaz.uz',
+  telegram: 'https://t.me/edumarkaz_support',
+  address: "Toshkent shahri, Amir Temur ko'chasi 108, 4-qavat",
+  workingHours: 'Dushanba–Shanba, 09:00–19:00',
+  instagram: 'https://instagram.com/edumarkaz',
+  heroStudents: 0,
+  heroCenters: 0,
+  heroCities: 0,
+  pricingTitle: 'Markazingiz hajmiga mos tarif',
+  pricingDescription: 'Yashirin to‘lovlar yo‘q. Tarifni istalgan vaqtda o‘zgartirish mumkin.',
+  pricingMonthlyLabel: 'Oylik',
+  pricingYearlyLabel: 'Yillik',
+  pricingYearlyDiscount: 15,
+  pricingFootnote: 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.',
+  pricingPlans: [
+    { id: 'starter', name: 'Boshlang‘ich', monthlyPrice: 499000, description: 'Endi boshlayotgan kichik markazlar uchun.', features: ['50 tagacha o‘quvchi', '3 ta xodim hisobi', 'CRM va davomat', 'Asosiy moliya hisoboti', 'Telegram qo‘llab-quvvatlash'], cta: 'Boshlash', popular: false, badge: 'Eng ommabop' },
+    { id: 'standard', name: 'Standart', monthlyPrice: 899000, description: 'O‘sayotgan markazlar uchun eng ommabop tanlov.', features: ['200 tagacha o‘quvchi', '10 ta xodim hisobi', 'To‘liq CRM + ERP', 'Ota-ona eslatmalari', 'Kengaytirilgan hisobotlar', 'Ustuvor qo‘llab-quvvatlash'], cta: 'Tanlash', popular: true, badge: 'Eng ommabop' },
+    { id: 'premium', name: 'Premium', monthlyPrice: 1490000, description: 'Ko‘p filialli va yirik o‘quv markazlari uchun.', features: ['Cheksiz o‘quvchi', '30 ta xodim hisobi', 'Filiallar boshqaruvi', 'SMS integratsiyasi', 'Shaxsiy menejer', 'API va webhook'], cta: 'Bog‘lanish', popular: false, badge: 'Eng ommabop' }
+  ]
+}
+
+function AnimatedCounter({ value, suffix = '' }) {
+  const counterRef = useRef(null)
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    const target = Math.max(0, Number(value) || 0)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCount(target)
+      return undefined
+    }
+
+    let frame = 0
+    let started = false
+    const element = counterRef.current
+    if (!element) return undefined
+    const start = () => {
+      if (started) return
+      started = true
+      const startTime = performance.now()
+      const animate = (time) => {
+        const progress = Math.min((time - startTime) / 1600, 1)
+        setCount(target * (1 - (1 - progress) ** 3))
+        if (progress < 1) frame = window.requestAnimationFrame(animate)
+      }
+      frame = window.requestAnimationFrame(animate)
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      start()
+      return () => window.cancelAnimationFrame(frame)
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      start()
+    }, { threshold: 0.3 })
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      window.cancelAnimationFrame(frame)
+    }
+  }, [value])
+
+  return (
+    <span ref={counterRef}>
+      {new Intl.NumberFormat('uz-UZ', { maximumFractionDigits: 1 }).format(count)}{suffix}
+    </span>
+  )
+}
+
+function Section({ id, children, className = '' }) {
+  return (
+    <section id={id} data-reveal className={`relative py-20 sm:py-24 ${className}`}>
+      {children}
+    </section>
+  )
+}
+
+function SectionHead({ eyebrow, title, text, center = false, className = '' }) {
+  return (
+    <div className={`${center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl'} ${className}`}>
+      {eyebrow && (
+        <span className="eyebrow">
+          <LuSparkles className="h-3.5 w-3.5" />
+          {eyebrow}
+        </span>
+      )}
+      <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[44px]">
+        {title}
+      </h2>
+      {text && <p className="mt-4 text-[15px] leading-7 text-white/55 sm:text-base">{text}</p>}
+    </div>
+  )
+}
+
+function IconTile({ icon: Icon, tone = 'blue' }) {
+  const tones = {
+    blue: 'bg-electric/15 text-sky',
+    green: 'bg-emerald-400/10 text-emerald-300',
+    amber: 'bg-amber-400/10 text-amber-300',
+    violet: 'bg-violet-400/10 text-violet-300'
+  }
+  return (
+    <div className={`grid h-11 w-11 place-items-center rounded-xl ${tones[tone]}`}>
+      <Icon className="h-5 w-5" />
+    </div>
+  )
+}
+
+function FloatingChart() {
+  const bars = [42, 58, 49, 72, 64, 88, 78, 96, 84, 108, 99, 122]
+  return (
+    <div className="mt-5 flex h-28 items-end gap-1.5">
+      {bars.map((height, index) => (
+        <div key={index} className="group relative flex-1">
+          <div
+            className={`w-full rounded-t-md transition-all duration-300 group-hover:bg-sky ${index === bars.length - 1 ? 'bg-sky' : 'bg-electric/50'}`}
+            style={{ height: `${(height / 122) * 100}%` }}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function DashboardPreview() {
+  return (
+    <div className="landing-preview-card relative mx-auto max-w-[560px]">
+      <div className="absolute -right-4 bottom-20 z-10 hidden rounded-2xl border border-white/15 bg-[#0a1730]/92 p-3.5 shadow-2xl backdrop-blur-xl sm:block animate-float" style={{ animationDelay: '1.2s' }}>
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-electric/20 text-sky">
+            <LuUsers className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bugun darsda</p>
+            <p className="text-sm font-extrabold text-white">186 o‘quvchi</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative overflow-hidden rounded-[26px] border border-white/15 bg-gradient-to-b from-white/[0.12] to-white/[0.035] p-2 shadow-2xl shadow-electric/20 backdrop-blur-2xl">
+        <div className="overflow-hidden rounded-[20px] border border-white/10 bg-[#071122]/95">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+            </div>
+            <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/35">app.edumarkaz.uz</span>
+            <span className="h-5 w-5 rounded-md bg-white/5" />
+          </div>
+          <div className="flex">
+            <div className="hidden w-16 shrink-0 flex-col items-center gap-3 border-r border-white/10 py-4 sm:flex">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-electric text-white"><LuGraduationCap className="h-4 w-4" /></span>
+              {[LuLayers, LuUsers, LuCalendarCheck, LuWallet, LuChartNoAxesCombined].map((Icon, i) => (
+                <span key={i} className={`grid h-8 w-8 place-items-center rounded-lg ${i === 1 ? 'bg-white/10 text-white' : 'text-white/30'}`}><Icon className="h-4 w-4" /></span>
+              ))}
+            </div>
+            <div className="min-w-0 flex-1 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/35">Boshqaruv paneli</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">Xush kelibsiz, Dilnoza</p>
+                </div>
+                <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">Sentabr 2026</span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {[
+                  { label: "O'quvchilar", value: '428', tone: 'text-sky' },
+                  { label: 'Faol guruh', value: '24', tone: 'text-emerald-300' },
+                  { label: 'Oylik tushum', value: '86.4 mln', tone: 'text-white' }
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.045] p-2.5">
+                    <p className="text-[8px] font-bold uppercase tracking-wide text-white/35">{item.label}</p>
+                    <p className={`mt-1 text-sm font-extrabold ${item.tone}`}>{item.value}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1.3fr_.8fr]">
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-bold text-white/70">Tushum dinamikasi</p>
+                    <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-bold text-emerald-300">+18.4%</span>
+                  </div>
+                  <FloatingChart />
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                  <p className="text-[10px] font-bold text-white/70">Yangi lidlar</p>
+                  <div className="mt-2 space-y-2">
+                    {[
+                      ['Sardor A.', 'Telegram', 'bg-sky'],
+                      ['Madina K.', 'Instagram', 'bg-emerald-400'],
+                      ['Javohir T.', 'Tavsiya', 'bg-amber-400']
+                    ].map(([name, src, dot]) => (
+                      <div key={name} className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-[9px] font-semibold text-white/65"><span className={`h-1.5 w-1.5 rounded-full ${dot}`} />{name}</span>
+                        <span className="text-[8px] text-white/30">{src}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 rounded-lg bg-electric/15 px-2 py-1.5 text-[8px] font-bold text-sky">+12 ta yangi so‘rov</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="absolute -bottom-8 left-1/2 h-24 w-4/5 -translate-x-1/2 rounded-full bg-electric/25 blur-3xl" />
+    </div>
+  )
+}
+
+function Hero({ settings }) {
+  const trackPreviewPointer = (event) => {
+    if (event.pointerType === 'touch') return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / bounds.width
+    const y = (event.clientY - bounds.top) / bounds.height
+    event.currentTarget.style.setProperty('--tilt-x', `${((0.5 - y) * 9).toFixed(2)}deg`)
+    event.currentTarget.style.setProperty('--tilt-y', `${((x - 0.5) * 12).toFixed(2)}deg`)
+    event.currentTarget.style.setProperty('--preview-x', `${((x - 0.5) * 8).toFixed(1)}px`)
+    event.currentTarget.style.setProperty('--preview-y', `${((y - 0.5) * 8).toFixed(1)}px`)
+  }
+  const resetPreviewPointer = (event) => {
+    event.currentTarget.style.setProperty('--tilt-x', '0deg')
+    event.currentTarget.style.setProperty('--tilt-y', '0deg')
+    event.currentTarget.style.setProperty('--preview-x', '0px')
+    event.currentTarget.style.setProperty('--preview-y', '0px')
+  }
+  return (
+    <section id="bosh-sahifa" className="relative overflow-hidden pt-28 sm:pt-32 lg:pt-36">
+      <div className="pointer-events-none absolute inset-0 grid-lines opacity-50" />
+      <div className="pointer-events-none absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-electric/20 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-32 top-0 h-[420px] w-[420px] rounded-full bg-sky/10 blur-[120px]" />
+      <div className="section relative">
+        <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_.98fr]">
+          <div data-reveal-item data-reveal-from="left">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />O‘quv markazlari uchun №1 CRM/ERP</span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white/45">Yangi avlod platformasi</span>
+            </div>
+            <h1 className="mt-6 text-[42px] font-extrabold leading-[1.05] tracking-[-0.04em] text-white sm:text-6xl lg:text-[68px]">
+              Markazingizni{' '}
+              <span className="bg-gradient-to-r from-sky via-[#9acbff] to-white bg-clip-text text-transparent">bitta ekranda</span>{' '}
+              boshqaring.
+            </h1>
+            <p className="mt-6 max-w-xl text-[15px] leading-7 text-white/60 sm:text-lg sm:leading-8">
+              Lidlardan to‘lovgacha, davomatdan hisobotgacha — o‘quv markazingizning barcha jarayonlari bir tizimda. Excel, daftar va tarqoq chatlardan voz keching.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#boglanish" className="btn-primary h-12 px-6 text-[15px]">
+                Bepul demo olish <LuArrowRight className="h-4 w-4" />
+              </a>
+              <Link to="/kirish" className="btn-ghost h-12 px-6 text-[15px]">
+                Tizimga kirish <LuArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-white/45">
+              {['14 kun bepul sinov', 'Karta talab qilinmaydi', 'O‘zbek tilida qo‘llab-quvvatlash'].map((item) => (
+                <span key={item} className="flex items-center gap-1.5"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{item}</span>
+              ))}
+            </div>
+          </div>
+          <div
+            data-reveal-item
+            data-reveal-from="right"
+            className="landing-preview-stage"
+            onPointerMove={trackPreviewPointer}
+            onPointerLeave={resetPreviewPointer}
+          >
+            <DashboardPreview />
+          </div>
+        </div>
+
+        <div data-reveal-item data-reveal-from="up" className="mb-4 mt-16 grid grid-cols-2 gap-3 border-t border-white/10 pt-8 sm:grid-cols-4 sm:gap-6">
+          {[
+            { value: Number(settings.heroCenters || 0), label: 'Faol o‘quv markazi' },
+            { value: Number(settings.heroStudents || 0), label: 'Boshqarilayotgan o‘quvchi' },
+            { value: 99.9, suffix: '%', label: 'Tizim ishonchliligi' },
+            { value: Number(settings.heroCities || 0), label: 'Shaharda qo‘llanmoqda' }
+          ].map((stat) => (
+            <div key={stat.label}>
+              <p className="text-2xl font-extrabold text-white sm:text-3xl"><AnimatedCounter value={stat.value} suffix={stat.suffix} /></p>
+              <p className="mt-1 text-xs font-medium text-white/40">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function OverviewSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[.95fr_1.05fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Bitta platforma"
+              title="Tarqoq jarayonlar emas — yagona boshqaruv markazi"
+              text="O‘quv markazingiz o‘sgani sari ma’lumotlar ham ko‘payadi. EduNur CRM va ERP modullarini birlashtirib, har bir bo‘limga bir xil, ishonchli manba beradi."
+            />
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                { icon: LuTarget, title: 'CRM', text: 'Lidlarni qabul qiling, kuzatib boring va o‘quvchiga aylantiring.' },
+                { icon: LuWallet, title: 'ERP', text: 'Moliya, to‘lovlar va qarzdorlikni real vaqtda nazorat qiling.' },
+                { icon: LuCalendarCheck, title: 'Ta’lim', text: 'Guruhlar, jadval, davomat va o‘qituvchilar bitta joyda.' },
+                { icon: LuChartPie, title: 'Analitika', text: 'Rahbar uchun aniq raqamlar va qaror uchun tayyor hisobotlar.' }
+              ].map((item) => (
+                <div key={item.title} className="glass rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/20">
+                  <IconTile icon={item.icon} />
+                  <p className="mt-3 font-extrabold text-white">{item.title}</p>
+                  <p className="mt-1.5 text-sm leading-6 text-white/45">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative">
+            <div className="overflow-hidden rounded-[28px] border border-white/15 p-2">
+              <img src={IMAGES.classroom} alt="O‘quv markazi jamoasi" className="h-[390px] w-full rounded-[22px] object-cover sm:h-[460px]" loading="lazy" />
+            </div>
+            <div className="absolute -bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/95 p-4 shadow-2xl backdrop-blur-xl sm:left-8 sm:right-8">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bir oyda tejangan vaqt</p>
+                  <p className="mt-1 text-2xl font-extrabold text-white">38 soat</p>
+                </div>
+                <div className="flex -space-x-2">
+                  {[IMAGES.teacher, IMAGES.study, IMAGES.team].map((src) => (
+                    <img key={src} src={src} alt="Foydalanuvchi" className="h-9 w-9 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
+                  ))}
+                  <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-[#08152b] bg-electric text-[10px] font-extrabold text-white">+28</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function CRMSection() {
+  const columns = [
+    { title: 'Yangi', count: 8, tone: 'border-sky/30 bg-sky/5', cards: [['Sardor Aliyev', 'Telegram'], ['Madina Karimova', 'Instagram']] },
+    { title: 'Sinov darsi', count: 5, tone: 'border-amber-300/25 bg-amber-300/5', cards: [['Javohir Tursunov', 'Tavsiya'], ['Nilufar Ergasheva', 'Sayt']] },
+    { title: 'O‘quvchi', count: 12, tone: 'border-emerald-300/25 bg-emerald-300/5', cards: [['Aziza Rahimova', 'Instagram'], ['Bekzod Nematov', 'Ko‘cha']] }
+  ]
+  return (
+    <Section id="imkoniyatlar">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.02fr_.98fr] lg:items-center">
+          <div className="order-2 lg:order-1">
+            <div className="glass rounded-[26px] p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-white/35">CRM · Lidlar oqimi</p>
+                  <p className="mt-1 text-lg font-extrabold text-white">Bugungi murojaatlar</p>
+                </div>
+                <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">25 ta lid</span>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                {columns.map((col) => (
+                  <div key={col.title} className={`min-h-[230px] rounded-xl border p-2.5 ${col.tone}`}>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-extrabold text-white/65">{col.title}</p>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-bold text-white/45">{col.count}</span>
+                    </div>
+                    <div className="mt-2 space-y-2">
+                      {col.cards.map(([name, source]) => (
+                        <div key={name} className="rounded-lg border border-white/10 bg-[#08152b] p-2.5">
+                          <p className="truncate text-[9px] font-bold text-white/80">{name}</p>
+                          <p className="mt-1 text-[8px] text-white/30">{source}</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="h-4 w-4 rounded-full bg-white/10" />
+                            <span className="text-[8px] font-bold text-sky">14:30</span>
+                          </div>
+                        </div>
+                      ))}
+                      <div className="rounded-lg border border-dashed border-white/10 px-2 py-1.5 text-center text-[8px] font-bold text-white/25">+ yana</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-electric/10 p-3">
+                <div className="flex items-center gap-2 text-[10px] font-bold text-sky"><LuZap className="h-3.5 w-3.5" />Avtomatik eslatma yoqilgan</div>
+                <span className="rounded bg-electric px-2 py-1 text-[8px] font-bold text-white">Faol</span>
+              </div>
+            </div>
+          </div>
+          <div className="order-1 lg:order-2">
+            <SectionHead
+              eyebrow="CRM moduli"
+              title="Hech bir lid e’tibordan chetda qolmaydi"
+              text="Har bir murojaat kimdan kelgani, qaysi bosqichda turgani va kim mas’ulligini aniq ko‘rsatadi. Menejerlar ishini nazorat qilish osonlashadi."
+            />
+            <div className="mt-7 space-y-3">
+              {[
+                'Instagram, Telegram, sayt va tavsiyalardan lidlarni bitta joyga yig‘ing.',
+                'Har bir lidga mas’ul xodim, eslatma va kuzatuv tarixini biriktiring.',
+                'Sinov darsidan o‘quvchiga bir tugma bilan o‘tkazing.',
+                'Konversiya va yo‘qotish sabablarini real vaqtda ko‘ring.'
+              ].map((item) => (
+                <div key={item} className="flex gap-3 text-sm leading-6 text-white/55">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-emerald-300"><LuCheck className="h-3 w-3" /></span>
+                  {item}
+                </div>
+              ))}
+            </div>
+            <a href="#boglanish" className="btn-ghost mt-7">CRM’ni sinab ko‘rish <LuArrowRight className="h-4 w-4" /></a>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function FinanceSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="ERP va moliya"
+              title="Pul qayerga ketayotganini aniq bilin"
+              text="To‘lovlar, qarzdorlik, xarajatlar va oylik tushum avtomatik hisoblanadi. Kassadagi chalkashliklar va yo‘qolgan to‘lovlar tarixda qoladi."
+            />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                { icon: LuReceiptText, title: 'To‘lov tarixi', text: 'Har bir o‘quvchi bo‘yicha to‘liq moliyaviy tarix.' },
+                { icon: LuCreditCard, title: 'Qulay qabul', text: 'Naqd, karta va bank o‘tkazmalarini qayd eting.' },
+                { icon: LuGauge, title: 'Qarzdorlik', text: 'Muddati o‘tgan to‘lovlarni avtomatik ajratib ko‘rsatadi.' },
+                { icon: LuChartNoAxesCombined, title: 'Prognoz', text: 'Oylik tushum va o‘sish tendensiyasini kuzating.' }
+              ].map((item) => (
+                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <IconTile icon={item.icon} tone="green" />
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{item.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative">
+            <div className="absolute inset-8 rounded-full bg-electric/10 blur-3xl" />
+            <div className="relative glass-strong rounded-[26px] p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-bold text-white/40">Joriy oy tushumi</p>
+                  <p className="mt-2 text-3xl font-extrabold text-white">86 450 000 <span className="text-sm font-bold text-white/35">so‘m</span></p>
+                </div>
+                <span className="rounded-lg bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">+18.4%</span>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">Naqd</p>
+                  <p className="mt-1.5 text-lg font-extrabold text-white">41.2 mln</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[48%] rounded-full bg-emerald-400" /></div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">Karta</p>
+                  <p className="mt-1.5 text-lg font-extrabold text-white">45.2 mln</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[52%] rounded-full bg-sky" /></div>
+                </div>
+              </div>
+              <div className="mt-3 rounded-xl border border-white/10 bg-[#071122] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-white/65">So‘nggi to‘lovlar</p>
+                  <span className="text-[10px] font-bold text-sky">Barchasi</span>
+                </div>
+                <div className="mt-3 space-y-3">
+                  {[
+                    ['Aziza Rahimova', '650 000', 'Karta', 'bg-emerald-400'],
+                    ['Bekzod Nematov', '550 000', 'Naqd', 'bg-sky'],
+                    ['Dilnoza Sobirova', '700 000', 'Bank', 'bg-amber-400']
+                  ].map(([name, amount, method, dot]) => (
+                    <div key={name} className="flex items-center justify-between border-b border-white/5 pb-2.5 last:border-0 last:pb-0">
+                      <div className="flex items-center gap-2.5">
+                        <span className={`h-7 w-7 rounded-full ${dot}/15 text-[10px] font-bold grid place-items-center`}>{name[0]}</span>
+                        <div>
+                          <p className="text-[10px] font-bold text-white/75">{name}</p>
+                          <p className="text-[8px] text-white/30">{method}</p>
+                        </div>
+                      </div>
+                      <p className="text-[10px] font-extrabold text-white">{amount} <span className="text-white/30">so‘m</span></p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function StudentsSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+          <div className="relative order-2 lg:order-1">
+            <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
+              <img src={IMAGES.study} alt="O‘quvchilar" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+              <div className="absolute inset-0 rounded-[26px] bg-gradient-to-t from-[#050914] via-transparent to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/92 p-4 backdrop-blur-xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">O‘quvchi profili</p>
+                    <p className="mt-1 text-sm font-extrabold text-white">Aziza Rahimova</p>
+                    <p className="mt-0.5 text-[10px] text-white/35">Ingliz tili · Intermediate B2</p>
+                  </div>
+                  <span className="rounded-lg bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">Faol</span>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  {[['Davomat', '96%'], ['To‘lov', 'Yopilgan'], ['Ball', '88/100']].map(([label, value]) => (
+                    <div key={label} className="rounded-lg bg-white/[0.04] p-2">
+                      <p className="text-[8px] text-white/30">{label}</p>
+                      <p className="mt-0.5 text-[10px] font-extrabold text-white/75">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="order-1 lg:order-2">
+            <SectionHead
+              eyebrow="O‘quvchilar 360°"
+              title="Har bir o‘quvchi haqida to‘liq tasavvur"
+              text="Telefon, ota-ona, guruh, davomat, to‘lov va izohlar — bitta profil sahifasida. Qo‘ng‘iroqdan oldin barcha kontekstni biling."
+            />
+            <div className="mt-7 grid grid-cols-2 gap-3">
+              {[
+                { icon: LuUserCheck, title: 'Yagona profil', text: 'Barcha ma’lumot bir kartada.' },
+                { icon: LuMessagesSquare, title: 'Aloqa tarixi', text: 'Qo‘ng‘iroq va xabarlar saqlanadi.' },
+                { icon: LuClipboardCheck, title: 'Davomat', text: 'Keldi, kechikdi, kelmadi.' },
+                { icon: LuFileCheck2, title: 'Hujjatlar', text: 'Shartnoma va to‘lov cheklari.' }
+              ].map((item) => (
+                <div key={item.title} className="glass rounded-2xl p-4">
+                  <IconTile icon={item.icon} tone="blue" />
+                  <p className="mt-3 text-sm font-extrabold text-white">{item.title}</p>
+                  <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function GroupsSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[.95fr_1.05fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Guruhlar va jadval"
+              title="Dars jadvali hech qachon to‘qnashmaydi"
+              text="O‘qituvchi, xona, kun va vaqtni bir joyda rejalashtiring. Har bir guruhning bandligi va o‘quvchilar sig‘imi avtomatik ko‘rinadi."
+            />
+            <div className="mt-7 space-y-3">
+              {[
+                ['IELTS Intensive A1', 'Dilnoza Karimova', 'Du · Se · Ch · Pa', '18/20'],
+                ['English Kids Starter', 'Malika Sobirova', 'Du · Se · Ju', '14/16'],
+                ['Matematika olimpiada', 'Sardor Qodirov', 'Ch · Sh', '11/12']
+              ].map(([name, teacher, days, count]) => (
+                <div key={name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/15 text-sky"><LuBookOpen className="h-5 w-5" /></span>
+                    <div>
+                      <p className="text-sm font-bold text-white">{name}</p>
+                      <p className="mt-0.5 text-[11px] text-white/35">{teacher} · {days}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-white/35">{count}</span>
+                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[80%] rounded-full bg-sky" /></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
+            <img src={IMAGES.teacher} alt="Dars jarayoni" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+            <div className="absolute inset-0 rounded-[26px] bg-gradient-to-t from-[#050914]/90 via-transparent to-transparent" />
+            <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#08152b]/90 p-4 backdrop-blur-xl">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bugungi darslar</p>
+                <p className="mt-1 text-lg font-extrabold text-white">17 ta guruh</p>
+              </div>
+              <div className="flex -space-x-2">
+                {[IMAGES.study, IMAGES.office, IMAGES.collaboration].map((src) => (
+                  <img key={src} src={src} alt="O‘qituvchi" className="h-8 w-8 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function AttendanceSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+          <div className="glass rounded-[26px] p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Davomat</p>
+                <p className="mt-1 text-lg font-extrabold text-white">IELTS Intensive A1</p>
+              </div>
+              <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">Bugun, 14:00</span>
+            </div>
+            <div className="mt-4 space-y-2">
+              {[
+                ['Aziza Rahimova', 'Keldi', 'bg-emerald-400/10 text-emerald-300'],
+                ['Bekzod Nematov', 'Keldi', 'bg-emerald-400/10 text-emerald-300'],
+                ['Dilnoza Sobirova', 'Kechikdi', 'bg-amber-400/10 text-amber-300'],
+                ['Javohir Tursunov', 'Kelmadi', 'bg-red-400/10 text-red-300'],
+                ['Madina Karimova', 'Keldi', 'bg-emerald-400/10 text-emerald-300']
+              ].map(([name, status, tone]) => (
+                <div key={name} className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.025] p-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-[10px] font-extrabold text-white/70">{name[0]}</span>
+                    <span className="text-xs font-semibold text-white/75">{name}</span>
+                  </div>
+                  <span className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${tone}`}>{status}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center justify-between rounded-xl bg-electric/10 p-3.5">
+              <div className="text-[10px] font-semibold text-white/50">Bugungi davomat: 18/20</div>
+              <span className="text-[10px] font-extrabold text-emerald-300">90%</span>
+            </div>
+          </div>
+          <div>
+            <SectionHead
+              eyebrow="Davomat"
+              title="Bir necha soniyada davomatni yakunlang"
+              text="O‘qituvchi yoki administrator guruh bo‘yicha davomatni belgilaydi. Tizim ota-onaga xabar yuborish va hisobot uchun ma’lumotni avtomatik tayyorlaydi."
+            />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                ['Tez belgilash', 'Bir bosishda keldi, kechikdi yoki sababli.'],
+                ['Avtomatik xabar', 'Kelmagan o‘quvchi ota-onasiga signal.'],
+                ['Trend tahlili', 'Har bir guruh va o‘quvchi dinamikasi.'],
+                ['Hisobot eksporti', 'Oylik davomat jadvalini yuklab oling.']
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-white"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{title}</div>
+                  <p className="mt-2 text-xs leading-5 text-white/40">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function RolesSection() {
+  const roles = [
+    { icon: LuShieldCheck, title: 'Boshliq / Rahbar', text: 'Butun markaz, moliya, xodimlar va strategik hisobotlar ustidan to‘liq nazorat.', tone: 'blue' },
+    { icon: LuTarget, title: 'Menejer', text: 'CRM, o‘quvchilar, guruhlar va to‘lovlarni boshqaradi. Faqat o‘z vakolati doirasida.', tone: 'violet' },
+    { icon: LuUserCheck, title: 'Xodim', text: 'Davomat, o‘z lidlari va guruh ma’lumotlari bilan ishlaydi. Ortiqcha ruxsat yo‘q.', tone: 'green' }
+  ]
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead
+          center
+          eyebrow="Rollar va ruxsatlar"
+          title="Har kim faqat o‘z ishiga kerakli narsani ko‘radi"
+          text="Vakolatlarni aniq ajratish bilan ma’lumot xavfsizligini ta’minlang. Barcha ruxsatlar server tomonda tekshiriladi."
+        />
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {roles.map((role, index) => (
+            <div key={role.title} className={`glass rounded-2xl p-6 transition hover:-translate-y-1 hover:border-white/20 ${index === 0 ? 'ring-1 ring-electric/25' : ''}`}>
+              <IconTile icon={role.icon} tone={role.tone} />
+              <p className="mt-4 text-lg font-extrabold text-white">{role.title}</p>
+              <p className="mt-2 text-sm leading-6 text-white/45">{role.text}</p>
+              <div className="mt-5 flex items-center gap-2 text-[10px] font-bold text-white/30">
+                <LuLockKeyhole className="h-3.5 w-3.5" /> Server tomonida himoyalangan
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5 text-center text-sm text-white/45">
+          Platforma egasi alohida administrator bo‘lib, markazlarni yaratadi, obunalarni nazorat qiladi va to‘lovlarni tasdiqlaydi.
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function ParentsSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[.95fr_1.05fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Ota-onalar bilan aloqa"
+              title="Ishonchli aloqa — markazingiz obro‘si"
+              text="Dars jadvali o‘zgarishi, davomat va to‘lov eslatmalari haqida ota-onalarni o‘z vaqtida xabardor qiling. Har bir xabar tarixi saqlanadi."
+            />
+            <div className="mt-7 space-y-3">
+              {[
+                { icon: LuBellRing, title: 'Avtomatik eslatmalar', text: 'To‘lov va dars vaqti haqida oldindan signal.' },
+                { icon: LuMessageCircle, title: 'Telegram va SMS', text: 'Ota-onaga qulay kanal orqali xabar yuboring.' },
+                { icon: LuMessagesSquare, title: 'Muloqot tarixi', text: 'Kim, qachon va nima haqida yozgani saqlanadi.' }
+              ].map((item) => (
+                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <IconTile icon={item.icon} tone="amber" />
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{item.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-center">
+            <div className="relative w-full max-w-[330px]">
+              <div className="absolute -inset-10 rounded-full bg-electric/15 blur-3xl" />
+              <div className="relative rounded-[38px] border border-white/20 bg-[#071122] p-2.5 shadow-2xl">
+                <div className="rounded-[30px] border border-white/10 bg-[#0a1730] px-4 pb-5 pt-3">
+                  <div className="mx-auto h-1.5 w-20 rounded-full bg-white/15" />
+                  <div className="mt-5 flex items-center gap-2.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-electric to-sky text-[11px] font-extrabold text-white">EM</span>
+                    <div>
+                      <p className="text-xs font-extrabold text-white">EduNur</p>
+                      <p className="text-[8px] text-emerald-300">onlayn</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 space-y-2.5">
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">
+                      Assalomu alaykum! Aziza bugungi IELTS darsiga qatnashdi. Davomat 96% ni tashkil etmoqda.
+                    </div>
+                    <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-electric p-3 text-[10px] leading-5 text-white">
+                      Rahmat! To‘lovni ham keyingi hafta amalga oshiramiz.
+                    </div>
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">
+                      Eslatib o‘tamiz: keyingi oy to‘lovi 5-sentabrgacha. Saytdan karta orqali to‘lashingiz mumkin.
+                    </div>
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] leading-5 text-emerald-100/80">
+                      To‘lov muvaffaqiyatli qabul qilindi. Rahmat!
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
+                    <span className="flex-1 text-[9px] text-white/25">Xabar yozing...</span>
+                    <LuSend className="h-3.5 w-3.5 text-sky" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function AnalyticsSection() {
+  const [months, setMonths] = useState('12')
+  const bars = [42, 55, 48, 68, 72, 84, 78, 92, 88, 105, 98, 118]
+  const visibleBars = months === '12' ? bars : bars.slice(-6)
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.03fr_.97fr] lg:items-center">
+          <div className="glass rounded-[26px] p-5">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Hisobot markazi</p>
+                <p className="mt-1.5 text-xl font-extrabold text-white">Oylik ko‘rsatkichlar</p>
+              </div>
+              <ButtonSelect className="w-24" value={months} onChange={(event) => setMonths(event.target.value)} options={[{ value: '12', label: '12 oy' }, { value: '6', label: '6 oy' }]} />
+            </div>
+            <div className="mt-5 flex items-baseline gap-2">
+              <p className="text-3xl font-extrabold text-white">124.8 mln</p>
+              <span className="rounded bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-300">+22.6%</span>
+            </div>
+            <div className="mt-6 flex h-44 items-end gap-2">
+              {visibleBars.map((height, i) => (
+                <div key={i} className="group flex flex-1 flex-col items-center justify-end gap-1.5" style={{ height: '100%' }}>
+                  <div className={`w-full rounded-t-md transition group-hover:bg-sky ${i === visibleBars.length - 1 ? 'bg-sky' : 'bg-electric/50'}`} style={{ height: `${(height / 118) * 100}%` }} />
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 flex justify-between text-[8px] font-medium text-white/25">
+              <span>Okt</span><span>Noy</span><span>Dek</span><span>Yan</span><span>Fev</span><span>Mar</span><span>Apr</span><span>May</span><span>Iyun</span><span>Iyl</span><span>Avg</span><span>Sen</span>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[['O‘rtacha chek', '642 000'], ['Qaytish', '74%'], ['Yangi o‘quvchi', '86']].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                  <p className="text-[8px] text-white/30">{label}</p>
+                  <p className="mt-1 text-xs font-extrabold text-white/80">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <SectionHead
+              eyebrow="Analitika"
+              title="Qarorlar his-tuyg‘u bilan emas, raqamlar bilan"
+              text="Har bir guruh, o‘qituvchi va menejerning natijasini ko‘ring. Daromad, davomat, konversiya va qarzdorlik bo‘yicha tayyor hisobotlar bir klikda."
+            />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                ['Rahbar paneli', 'Markazning umumiy holati va trendlar.'],
+                ['Moliya hisoboti', 'Tushum, xarajat va prognoz.'],
+                ['Davomat tahlili', 'Guruhlar va o‘quvchilar kesimida.'],
+                ['CRM konversiyasi', 'Manba va menejer samaradorligi.']
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <p className="text-sm font-extrabold text-white">{title}</p>
+                  <p className="mt-1 text-xs leading-5 text-white/40">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function MobileSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="overflow-hidden rounded-[30px] border border-white/12 bg-white/[0.04]">
+          <div className="grid lg:grid-cols-2">
+            <div className="relative min-h-[340px] overflow-hidden">
+              <img src={IMAGES.mobile} alt="Mobil boshqaruv" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#08152b]/80 lg:bg-gradient-to-r" />
+              <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#071122]/90 p-4 backdrop-blur-xl lg:hidden">
+                <p className="text-sm font-extrabold text-white">Mobil boshqaruv</p>
+                <p className="mt-1 text-xs text-white/40">Har qanday qurilmada ishlaydi.</p>
+              </div>
+            </div>
+            <div className="p-7 sm:p-10 lg:p-12">
+              <span className="eyebrow"><LuSmartphone className="h-3.5 w-3.5" />Mobil qulaylik</span>
+              <h2 className="mt-4 text-3xl font-extrabold leading-tight text-white sm:text-4xl">Markazingiz cho‘ntagingizda</h2>
+              <p className="mt-4 text-sm leading-7 text-white/50">
+                Telefon yoki planshet orqali davomatni belgilang, yangi lidni qabul qiling yoki moliyaviy ko‘rsatkichni tekshiring. Interfeys 425px gacha bo‘lgan ekranlar uchun ham qulay.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                {['Mobil bottom navigatsiya', 'Tez davomat', 'Tezkor to‘lov', 'Onlayn bildirishnoma'].map((item) => (
+                  <div key={item} className="flex items-center gap-2 text-xs font-semibold text-white/60"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{item}</div>
+                ))}
+              </div>
+              <a href="#boglanish" className="btn-primary mt-7">Mobil demo <LuArrowRight className="h-4 w-4" /></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function SecuritySection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[.95fr_1.05fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Xavfsizlik"
+              title="Ma’lumotlaringiz faqat sizga tegishli"
+              text="Har bir markaz ma’lumotlari server darajasida izolyatsiya qilinadi. Boshqa markazning o‘quvchisi, to‘lovi yoki hisobotini ko‘rish imkonsiz."
+            />
+            <div className="mt-7 space-y-3">
+              {[
+                { icon: LuLockKeyhole, title: 'Parollar xavfsiz xeshlanadi', text: 'bcrypt orqali saqlanadi, asl parol hech qachon qaytarilmaydi.' },
+                { icon: LuDatabase, title: 'Tenant izolyatsiyasi', text: 'Har bir so‘rov markaz IDsi bo‘yicha serverda tekshiriladi.' },
+                { icon: LuRefreshCcw, title: 'Atomik saqlash', text: 'Bazaga yozish navbatga qo‘yiladi va atomik almashtiriladi.' },
+                { icon: LuShieldCheck, title: 'Rol asosidagi ruxsat', text: 'UI yashirishi emas, backend har bir endpointni himoyalaydi.' }
+              ].map((item) => (
+                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <IconTile icon={item.icon} tone="green" />
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{item.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative flex justify-center">
+            <div className="absolute h-64 w-64 rounded-full bg-electric/15 blur-3xl" />
+            <div className="relative w-full max-w-md rounded-[26px] border border-white/12 bg-[#071122] p-6">
+              <div className="mx-auto grid h-20 w-20 place-items-center rounded-[24px] border border-white/15 bg-electric/15 text-sky shadow-glow">
+                <LuShieldCheck className="h-10 w-10" />
+              </div>
+              <p className="mt-5 text-center text-lg font-extrabold text-white">Xavfsizlik markazi</p>
+              <p className="mt-1 text-center text-xs text-white/35">Barcha tizimlar faol</p>
+              <div className="mt-6 space-y-2.5">
+                {[
+                  ['Ma’lumotlar bazasi', 'Shifrlangan'],
+                  ['Sessiyalar', '30 kun amal qiladi'],
+                  ['Kirish nazorati', 'Rol bo‘yicha'],
+                  ['Chek fayllari', 'Faqat avtorizatsiya bilan']
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                    <span className="text-[10px] font-semibold text-white/50">{label}</span>
+                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function SubscriptionSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+          <div className="relative order-2 lg:order-1">
+            <div className="glass rounded-[26px] p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Obuna va to‘lov</p>
+                  <p className="mt-1.5 text-xl font-extrabold text-white">To‘lovni tasdiqlash</p>
+                </div>
+                <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-300">Ko‘rib chiqilmoqda</span>
+              </div>
+              <div className="mt-4 rounded-2xl border border-white/10 bg-[#071122] p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] text-white/35">To‘lov summasi</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">899 000 <span className="text-xs text-white/30">so‘m</span></p>
+                  </div>
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/15 text-sky"><LuCreditCard className="h-5 w-5" /></span>
+                </div>
+                <div className="mt-4 grid gap-2">
+                  {[['Karta raqami', '8600 1234 5678 9012'], ['Karta egasi', 'EDUMARKAZ MCHJ']].map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-2">
+                      <span className="text-[9px] text-white/30">{label}</span>
+                      <span className="text-[10px] font-bold text-white/70">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] font-semibold text-emerald-100/75">
+                <LuCheckCheck className="h-4 w-4 shrink-0" /> To‘lov cheki yuborildi. Egasi tasdiqlagach dostup avtomatik tiklanadi.
+              </div>
+            </div>
+          </div>
+          <div className="order-1 lg:order-2">
+            <SectionHead
+              eyebrow="Obuna nazorati"
+              title="To‘lov tartibli — tizim ham barqaror"
+              text="Har bir markaz uchun oylik obuna, to‘lov sanasi va chek tarixi alohida saqlanadi. Muddati tugasa, panel vaqtincha yopiladi va qulay to‘lov sahifasi ko‘rsatiladi."
+            />
+            <div className="mt-7 space-y-3">
+              {[
+                ['Egasi nazorati', 'Platforma egasi oylik to‘lovni va karta ma’lumotlarini sozlaydi.'],
+                ['Chek yuborish', 'Markaz chek yoki skrinshot yuklaydi, fayl serverda tekshiriladi.'],
+                ['Tasdiqlash', 'Egasi chekni ko‘rib chiqadi, sabab bilan rad etishi ham mumkin.'],
+                ['Avtomatik tiklash', 'Tasdiqlangach to‘lov muddati uzayadi va barcha rollar qayta ishlaydi.']
+              ].map(([title, text]) => (
+                <div key={title} className="flex gap-3">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-electric/30 bg-electric/10 text-[10px] font-extrabold text-sky">{title[0]}</span>
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function IntegrationsSection() {
+  const integrations = [
+    { name: 'Telegram', desc: 'Xabar va eslatmalar', icon: LuSend },
+    { name: 'Instagram', desc: 'Lid manbalari', icon: LuInstagram },
+    { name: 'Payme', desc: 'Onlayn to‘lov', icon: LuCreditCard },
+    { name: 'Click', desc: 'To‘lov qabul qilish', icon: LuWallet },
+    { name: 'Google Calendar', desc: 'Dars jadvali', icon: LuCalendarCheck },
+    { name: 'Excel', desc: 'Ma’lumot eksporti', icon: LuFileText },
+    { name: 'SMS provayder', desc: 'Ota-ona xabarlari', icon: LuMessageCircle },
+    { name: 'Webhook', desc: 'Tashqi tizimlar', icon: LuPlug }
+  ]
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead
+          center
+          eyebrow="Integratsiyalar"
+          title="Allaqachon ishlatayotgan vositalaringiz bilan"
+          text="Telegram, to‘lov tizimlari va jadval xizmatlarini ulang. Ma’lumotlar ikki tomonga oqadi, qo‘lda ko‘chirish yo‘qoladi."
+        />
+        <div className="mt-11 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {integrations.map((item) => (
+            <div key={item.name} className="glass group rounded-2xl p-5 text-center transition hover:-translate-y-1 hover:border-white/20">
+              <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[0.06] text-sky transition group-hover:bg-electric/15">
+                <item.icon className="h-5 w-5" />
+              </div>
+              <p className="mt-3 text-sm font-extrabold text-white">{item.name}</p>
+              <p className="mt-1 text-[10px] text-white/35">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function AutomationSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[.95fr_1.05fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Avtomatlashtirish"
+              title="Takroriy ishlarni tizim o‘zi bajaradi"
+              text="Eslatmalar, vazifalar va holat o‘zgarishlari avtomatik ishga tushadi. Jamoa vaqtini mijozlar bilan muloqotga sarflaydi."
+            />
+            <div className="mt-7 space-y-4">
+              {[
+                { icon: LuBellRing, title: 'To‘lov eslatmasi', text: 'Muddat yaqinlashganda ota-onaga xabar.' },
+                { icon: LuTarget, title: 'Lid kuzatuvi', text: '3 kunda aloqa bo‘lmasa, menejerga vazifa.' },
+                { icon: LuClipboardCheck, title: 'Davomat signali', text: 'Kelmagan o‘quvchi bo‘yicha avtomatik qayd.' },
+                { icon: LuWorkflow, title: 'Holat oqimi', text: 'Sinov darsidan to‘lovgacha avtomatik bosqich.' }
+              ].map((item) => (
+                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <IconTile icon={item.icon} tone="amber" />
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{item.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="glass rounded-[26px] p-5 sm:p-7">
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Avtomatik oqim</p>
+            <div className="mt-6 space-y-0">
+              {[
+                ['Yangi lid keladi', 'Instagram yoki Telegram orqali', '09:00'],
+                ['Menejerga biriktiriladi', 'Avtomatik tayinlash qoidasi', '09:01'],
+                ['Sinov darsi rejalashtiriladi', 'Kalendarga yoziladi', '09:05'],
+                ['Eslatma yuboriladi', 'Ota-onaga 24 soat oldin', 'Kechqurun'],
+                ['O‘quvchi yaratiladi', 'Guruh va to‘lov rejasi bilan', 'Darsdan so‘ng']
+              ].map(([title, text, time], index) => (
+                <div key={title} className="relative flex gap-4 pb-6 last:pb-0">
+                  {index < 4 && <span className="absolute left-[13px] top-6 h-full w-px bg-gradient-to-b from-electric/40 to-white/5" />}
+                  <span className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-electric/35 bg-[#0a1d3d] text-[9px] font-extrabold text-sky">{index + 1}</span>
+                  <div className="flex flex-1 items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-white/85">{title}</p>
+                      <p className="mt-0.5 text-[11px] text-white/35">{text}</p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-white/5 px-2 py-1 text-[9px] font-bold text-white/30">{time}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] font-semibold text-emerald-100/70">
+              <LuZap className="h-4 w-4" /> O‘rtacha 14 soat/hafta vaqt tejaladi
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function OnboardingSection() {
+  const steps = [
+    { icon: LuRocket, title: 'Ro‘yxatdan o‘tish', text: 'Platforma egasi markazni yaratadi va rahbarga kirish beradi.' },
+    { icon: LuBuilding2, title: 'Markazni sozlash', text: 'Guruhlar, xodimlar, kurslar va to‘lov qoidalari kiritiladi.' },
+    { icon: LuUsers, title: 'Ma’lumot ko‘chirish', text: 'Mavjud o‘quvchilar va lidlar Excel yoki API orqali yuklanadi.' },
+    { icon: LuBadgeCheck, title: 'Ishga tushirish', text: 'Jamoa o‘qitiladi va tizim kundalik ishga qo‘shiladi.' }
+  ]
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead
+          center
+          eyebrow="Ishga tushirish"
+          title="3 kunda ishga tayyor"
+          text="O‘rnatish uchun murakkab texnik bilim kerak emas. Bizning jamoa har bosqichda yordam beradi."
+        />
+        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {steps.map((step, index) => (
+            <div key={step.title} className="relative glass rounded-2xl p-5">
+              <span className="absolute right-4 top-4 text-4xl font-extrabold text-white/[0.05]">0{index + 1}</span>
+              <IconTile icon={step.icon} tone={index === 3 ? 'green' : 'blue'} />
+              <p className="mt-4 text-sm font-extrabold text-white">{step.title}</p>
+              <p className="mt-2 text-xs leading-5 text-white/40">{step.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function CaseStudySection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="overflow-hidden rounded-[30px] border border-white/12 bg-white/[0.04]">
+          <div className="grid lg:grid-cols-[1.1fr_.9fr]">
+            <div className="relative min-h-[360px]">
+              <img src={IMAGES.team} alt="Markaz jamoasi" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#050914] via-[#050914]/30 to-transparent" />
+              <div className="absolute bottom-6 left-6 right-6">
+                <span className="rounded-full border border-white/15 bg-black/30 px-3 py-1 text-[10px] font-bold text-white/60 backdrop-blur">Muvaffaqiyat tarixi</span>
+                <p className="mt-3 max-w-md text-2xl font-extrabold leading-tight text-white">“Bilim Ziyo” markazi 6 oyda 2 barobar o‘sdi</p>
+              </div>
+            </div>
+            <div className="p-7 sm:p-10">
+              <LuQuote className="h-8 w-8 text-sky/50" />
+              <p className="mt-5 text-lg font-semibold leading-8 text-white/75">
+                Avval lidlar Instagram directda yo‘qolib ketardi. Endi har bir murojaat tizimda, har bir to‘lov tarixi aniq. Rahbar sifatida markazni boshqarish ancha osonlashdi.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <img src={IMAGES.teacher} alt="Dilnoza Karimova" className="h-11 w-11 rounded-full object-cover" loading="lazy" />
+                <div>
+                  <p className="text-sm font-extrabold text-white">Dilnoza Karimova</p>
+                  <p className="text-[11px] text-white/35">Bilim Ziyo markazi rahbari</p>
+                </div>
+              </div>
+              <div className="mt-7 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
+                {[['+124%', 'Daromad'], ['68%', 'CRM konversiya'], ['-32%', 'Qo‘lda ish']].map(([value, label]) => (
+                  <div key={label}>
+                    <p className="text-xl font-extrabold text-sky">{value}</p>
+                    <p className="mt-1 text-[10px] text-white/35">{label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function TestimonialsSection() {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    api('/public/reviews')
+      .then((result) => setItems(result.reviews || []))
+      .catch(() => setItems([]))
+  }, [])
+  if (!items.length) return null
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead center eyebrow="Fikrlar" title="Markaz rahbarlari nima deydi?" text="EduNur foydalanuvchilarining baholari va izohlari." />
+        <div className="mt-11 grid gap-4 md:grid-cols-3">
+          {items.map((item) => (
+            <div key={item.id} className="glass rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20">
+              <div className="flex gap-0.5 text-amber-300">
+                {[1, 2, 3, 4, 5].map((star) => <LuStar key={star} className={`h-3.5 w-3.5 ${star <= item.rating ? 'fill-current' : 'text-white/15'}`} />)}
+              </div>
+              <p className="mt-4 min-h-14 text-sm leading-7 text-white/60">“{item.comment}”</p>
+              <div className="mt-6 flex items-center gap-3 border-t border-white/10 pt-5">
+                <ProfileAvatar publicPhoto photo={item.profilePhoto} name={item.ownerName} className="h-10 w-10" fallbackClassName="bg-white/10 text-white" />
+                <div>
+                  <p className="text-xs font-extrabold text-white">{item.ownerName}</p>
+                  <p className="mt-0.5 text-[10px] text-white/35">{item.companyName} rahbari</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function PricingSection({ settings }) {
+  const [yearly, setYearly] = useState(false)
+  const plans = settings.pricingPlans || []
+  const discount = Number(settings.pricingYearlyDiscount || 0)
+  return (
+    <Section id="narxlar">
+      <div className="section">
+        <div className="flex flex-col items-center text-center">
+          <span className="eyebrow"><LuWallet className="h-3.5 w-3.5" />Narxlar</span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[44px]">{settings.pricingTitle}</h2>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/50 sm:text-base">{settings.pricingDescription}</p>
+          <div className="mt-7 inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1">
+            <button type="button" onClick={() => setYearly(false)} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${!yearly ? 'bg-white text-slate-900' : 'text-white/50 hover:text-white'}`}>{settings.pricingMonthlyLabel}</button>
+            <button type="button" onClick={() => setYearly(true)} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${yearly ? 'bg-white text-slate-900' : 'text-white/50 hover:text-white'}`}>{settings.pricingYearlyLabel}{discount > 0 ? ` · -${discount}%` : ''}</button>
+          </div>
+        </div>
+        <div className="mt-12 grid gap-4 lg:grid-cols-3">
+          {plans.map((plan) => {
+            const price = yearly
+              ? Math.round((Number(plan.monthlyPrice) * 12 * (1 - discount / 100)) / 1000) * 1000
+              : Number(plan.monthlyPrice)
+            return (
+              <div key={plan.name} className={`relative rounded-[26px] border p-6 transition hover:-translate-y-1 sm:p-7 ${plan.popular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
+                {plan.popular && plan.badge && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white shadow-lg shadow-electric/30">{plan.badge}</span>}
+                <p className="text-sm font-extrabold text-white">{plan.name}</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/40">{plan.description}</p>
+                <div className="mt-6 flex items-end gap-1.5">
+                  <span className="text-3xl font-extrabold text-white">{new Intl.NumberFormat('uz-UZ').format(price)}</span>
+                  <span className="pb-1 text-xs font-medium text-white/35">so‘m / {yearly ? 'yil' : 'oy'}</span>
+                </div>
+                {yearly && discount > 0 && <p className="mt-1 text-[10px] text-emerald-300">Yillik to‘lovda {discount}% tejaysiz</p>}
+                <p className="mt-2 text-[10px] font-semibold text-white/45">
+                  {plan.maxStudents ? `${plan.maxStudents} tagacha o‘quvchi` : 'Cheklanmagan o‘quvchi'} · {plan.maxTeachers ? `${plan.maxTeachers} tagacha o‘qituvchi` : 'Cheklanmagan o‘qituvchi'} · {plan.maxBranches ? `${plan.maxBranches} ta filial` : 'Cheksiz filial'}
+                </p>
+                <a href="#boglanish" className={`mt-6 w-full ${plan.popular ? 'btn-primary' : 'btn-ghost'}`}>{plan.cta} <LuArrowRight className="h-4 w-4" /></a>
+                <div className="mt-6 space-y-2.5 border-t border-white/10 pt-5">
+                  {plan.features.map((feature) => (
+                    <div key={feature} className="flex items-center gap-2 text-xs text-white/55"><LuCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />{feature}</div>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-6 text-center text-xs text-white/30">{settings.pricingFootnote}</p>
+      </div>
+    </Section>
+  )
+}
+
+function AddonsSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
+          <SectionHead eyebrow="Qo‘shimcha imkoniyatlar" title="Kerak bo‘lganda kengaytiring" text="Asosiy tarifga qo‘shib, markazingiz uchun maxsus ishlaydigan modullarni ulang." />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              { icon: LuGlobe, title: 'Shaxsiy landing', text: 'Markazingiz uchun alohida ro‘yxatdan o‘tish sahifasi.' },
+              { icon: LuMessagesSquare, title: 'SMS paketi', text: 'Ota-onalarga ishonchli SMS xabarlar.' },
+              { icon: LuWorkflow, title: 'Filial boshqaruvi', text: 'Bir nechta filialni yagona panelda boshqaring.' },
+              { icon: BarChartPlaceholder, title: 'Maxsus hisobot', text: 'Kerakli kesimda avtomatik hisobot.' }
+            ].map((item) => (
+              <div key={item.title} className="glass rounded-2xl p-5">
+                <IconTile icon={item.icon} tone="violet" />
+                <p className="mt-3 text-sm font-extrabold text-white">{item.title}</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/40">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function BarChartPlaceholder(props) {
+  return <LuChartNoAxesCombined {...props} />
+}
+
+function RoiSection() {
+  const [students, setStudents] = useState(120)
+  const [fee, setFee] = useState(600000)
+  const monthly = students * fee
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-10 rounded-[30px] border border-white/12 bg-gradient-to-br from-electric/10 via-white/[0.035] to-transparent p-6 sm:p-9 lg:grid-cols-2 lg:p-11">
+          <div>
+            <span className="eyebrow"><LuGauge className="h-3.5 w-3.5" />ROI kalkulyator</span>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Markazingiz qancha tejaydi?</h2>
+            <p className="mt-4 text-sm leading-7 text-white/50">O‘quvchilar soni va o‘rtacha oylik to‘lovni kiriting. Tizim qo‘lda bajariladigan ishlardan qancha vaqt va pul tejashini taxminiy ko‘rsatadi.</p>
+            <div className="mt-7 space-y-5">
+              <div>
+                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>O‘quvchilar soni</span><span className="text-sky">{students}</span></div>
+                <input type="range" min="20" max="500" step="10" value={students} onChange={(e) => setStudents(Number(e.target.value))} className="mt-3 w-full accent-electric" />
+              </div>
+              <div>
+                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>O‘rtacha oylik to‘lov</span><span className="text-sky">{money(fee)}</span></div>
+                <input type="range" min="200000" max="2000000" step="50000" value={fee} onChange={(e) => setFee(Number(e.target.value))} className="mt-3 w-full accent-electric" />
+              </div>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/12 bg-[#071122]/80 p-6">
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Taxminiy natija</p>
+            <div className="mt-5 space-y-3">
+              {[
+                ['Oylik potensial tushum', money(monthly)],
+                ['Bir oyda tejaladigan vaqt', `${Math.round(students * 0.18)} soat`],
+                ['Lid konversiyasi o‘sishi', '+22%'],
+                ['Qog‘oz ishlarining kamayishi', '-32%']
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between border-b border-white/10 pb-3 last:border-0 last:pb-0">
+                  <span className="text-xs text-white/45">{label}</span>
+                  <span className="text-sm font-extrabold text-white">{value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-4">
+              <p className="text-[10px] font-semibold text-emerald-100/60">EduNur tarifi Standart</p>
+              <p className="mt-1 text-lg font-extrabold text-emerald-200">{students <= 50 ? '499 000' : students <= 200 ? '899 000' : '1 490 000'} so‘m/oy</p>
+            </div>
+            <a href="#boglanish" className="btn-primary mt-5 w-full">Batafsil hisoblatish <LuArrowRight className="h-4 w-4" /></a>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function FaqSection() {
+  const [open, setOpen] = useState(0)
+  const faqs = [
+    ['Ma’lumotlarimiz xavfsizmi?', 'Ha. Har bir markaz ma’lumotlari server tomonda tenant ID bo‘yicha izolyatsiya qilinadi. Parollar bcrypt orqali xeshlanadi, cheklar faqat avtorizatsiya bilan ochiladi.'],
+    ['Tizimni o‘zimiz ishga tushira olamizmi?', 'Ha. Platforma egasi markaz va rahbar hisobini yaratadi. Rahbar xodimlarni qo‘shadi va ma’lumotlarni kiritadi. Kerak bo‘lsa, jamoamiz onlayn yordam beradi.'],
+    ['Obuna muddati tugasa nima bo‘ladi?', 'Rahbar, menejer va xodimlar paneli vaqtincha yopiladi va to‘lov sahifasi ko‘rsatiladi. Platforma egasi bloklanmaydi. Chek yuborib, tasdiqlangach dostup avtomatik tiklanadi.'],
+    ['Telefon va planshetda ishlaydimi?', 'Ha. Interfeys to‘liq responsiv. 425px gacha bo‘lgan ekranlarda tezkor mobil pastki navigatsiya ko‘rsatiladi.'],
+    ['Mavjud Excel ma’lumotlarini ko‘chirsak bo‘ladimi?', 'Ha. O‘quvchilar va lidlarni Excel fayldan import qilish xizmati mavjud. Premium tarifda API orqali avtomatik sinxronizatsiya ham mumkin.'],
+    ['To‘lovni qanday amalga oshiramiz?', 'To‘lov sahifasida karta raqami, karta egasi va summa alohida nusxalanadi. To‘lovdan so‘ng chek yoki skrinshot yuklaysiz. Egasi tasdiqlagach obuna uzayadi.'],
+    ['Bir nechta filialni boshqara olamizmi?', 'Premium tarifda filiallar moduli mavjud. Har bir filial o‘z guruhi va xodimlariga ega bo‘ladi, rahbar esa konsolidatsiyalangan hisobotni ko‘radi.'],
+    ['Yillik to‘lovda chegirma bormi?', 'Ha, yillik tarifda 15% chegirma mavjud. Yakuniy shartlar platforma egasi bilan kelishiladi.']
+  ]
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
+          <div>
+            <SectionHead eyebrow="FAQ" title="Ko‘p beriladigan savollar" text="Javob topa olmadingizmi? Bizga yozing — 15 daqiqada javob beramiz." />
+            <a href="#boglanish" className="btn-ghost mt-6">Savol yuborish <LuArrowRight className="h-4 w-4" /></a>
+          </div>
+          <div className="space-y-2">
+            {faqs.map(([question, answer], index) => (
+              <div key={question} className={`overflow-hidden rounded-2xl border transition ${open === index ? 'border-electric/30 bg-electric/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
+                <button type="button" onClick={() => setOpen(open === index ? -1 : index)} className="flex w-full items-center justify-between gap-4 p-4 text-left">
+                  <span className="text-sm font-bold text-white/80">{question}</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-white/50">
+                    {open === index ? <LuMinus className="h-3.5 w-3.5" /> : <LuPlus className="h-3.5 w-3.5" />}
+                  </span>
+                </button>
+                {open === index && <p className="px-4 pb-4 text-xs leading-6 text-white/45">{answer}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function AboutSection() {
+  return (
+    <Section id="biz-haqimizda">
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Biz haqimizda"
+              title="Ta’lim biznesini texnologiya bilan kuchaytiramiz"
+              text="EduNur — O‘zbekistondagi o‘quv markazlari uchun yaratilgan mahalliy platforma. Maqsadimiz rahbarlarni qog‘ozbozlikdan xalos qilib, sifatli ta’lim va o‘sishga e’tibor qaratishga yordam berish."
+            />
+            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {[['2021', 'Tashkil topgan'], ['32', 'Faol markaz'], ['9', 'Shahar'], ["24/7", 'Qo‘llab-quvvatlash']].map(([value, label]) => (
+                <div key={label}>
+                  <p className="text-2xl font-extrabold text-white">{value}</p>
+                  <p className="mt-1 text-[10px] text-white/35">{label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-7 space-y-3 text-sm leading-7 text-white/45">
+              <p>Har bir mahsulot qarori real o‘quv markazlari bilan suhbat asosida qabul qilinadi. Shuning uchun interfeys o‘zbek tilida, jarayonlar esa mahalliy ish tartibiga mos.</p>
+              <p>Bizning jamoa ta’lim, moliya va dasturiy ta’minot sohasidagi mutaxassislardan iborat.</p>
+            </div>
+          </div>
+          <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
+            <img src={IMAGES.office} alt="EduNur jamoasi" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+            <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/92 p-4 backdrop-blur-xl">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/20 text-sky"><LuHeartHandshake className="h-5 w-5" /></span>
+                <div>
+                  <p className="text-sm font-extrabold text-white">Sizning muvaffaqiyatingiz — bizning missiyamiz</p>
+                  <p className="mt-0.5 text-[10px] text-white/35">Har bir markaz uchun shaxsiy yondashuv</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function ValuesSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead center eyebrow="Qadriyatlarimiz" title="Ishimizning asosidagi 4 tamoyil" />
+        <div className="mt-11 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: LuBadgeCheck, title: 'Ishonchlilik', text: 'Ma’lumotlar atomik saqlanadi, tizim barqaror ishlaydi.' },
+            { icon: LuHeartHandshake, title: 'Hamkorlik', text: 'Mijoz bilan birga o‘samiz, fikrni darhol hisobga olamiz.' },
+            { icon: LuAward, title: 'Sifat', text: 'Har bir detal foydalanuvchi tajribasiga ta’sir qiladi.' },
+            { icon: LuGlobe, title: 'Mahalliylik', text: 'O‘zbek tilida, mahalliy to‘lov va ish tartibiga mos.' }
+          ].map((item) => (
+            <div key={item.title} className="glass rounded-2xl p-6">
+              <IconTile icon={item.icon} tone="blue" />
+              <p className="mt-4 text-base font-extrabold text-white">{item.title}</p>
+              <p className="mt-2 text-xs leading-5 text-white/40">{item.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function RoadmapSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[.85fr_1.15fr]">
+          <SectionHead eyebrow="Yo‘l xaritasi" title="Kelajakda nimalar bo‘ladi?" text="Mahsulotni mijozlar fikri asosida doimiy rivojlantiramiz. Quyida keyingi yirik yo‘nalishlar." />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              ['2026 Q4', 'Mobil ilova', 'iOS va Android uchun to‘liq native tajriba.'],
+              ['2027 Q1', 'AI yordamchi', 'Davomat va to‘lov bo‘yicha aqlli tavsiyalar.'],
+              ['2027 Q2', 'Onlayn to‘lov', 'Payme va Click bilan avtomatik integratsiya.'],
+              ['2027 Q3', 'Filiallar tarmog‘i', 'Ko‘p filialli markazlar uchun konsolidatsiya.']
+            ].map(([quarter, title, text]) => (
+              <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+                <span className="rounded-md bg-electric/15 px-2 py-1 text-[9px] font-extrabold text-sky">{quarter}</span>
+                <p className="mt-3 text-sm font-extrabold text-white">{title}</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/40">{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function BranchesSection() {
+  return (
+    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead center eyebrow="Geografiya" title="O‘zbekiston bo‘ylab ishonch" text="Toshkent, Samarqand, Buxoro, Namangan, Andijon va boshqa shaharlarda markazlar EduNur bilan ishlaydi." />
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {['Toshkent', 'Samarqand', 'Buxoro', 'Namangan', 'Andijon', 'Farg‘ona', 'Nukus', 'Qarshi', 'Urganch', 'Jizzax'].map((city) => (
+            <div key={city} className="glass flex items-center gap-2 rounded-xl p-3.5 text-xs font-bold text-white/65">
+              <LuMapPin className="h-3.5 w-3.5 text-sky" />{city}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center">
+          <span className="text-sm font-extrabold text-white">Sizning shahringizda ham ishlaymiz.</span>
+          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">Hududiy menejerga yozish</a>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function UpdatesSection() {
+  return (
+    <Section>
+      <div className="section">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <SectionHead eyebrow="Yangiliklar" title="Mahsulot yangiliklari" text="Yangi modullar va foydali maslahatlar haqida birinchi bo‘lib biling." className="mb-0" />
+          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">Barcha yangiliklar</a>
+        </div>
+        <div className="mt-9 grid gap-4 md:grid-cols-3">
+          {[
+            { date: '12 sentabr 2026', tag: 'Yangi modul', title: 'Filiallar bo‘yicha konsolidatsiyalangan hisobot', img: IMAGES.books },
+            { date: '03 sentabr 2026', tag: 'Yangilanish', title: 'Telegram eslatmalari endi guruh bo‘yicha', img: IMAGES.collaboration },
+            { date: '24 avgust 2026', tag: 'Maslahat', title: 'O‘quv markazi uchun 7 ta moliyaviy KPI', img: IMAGES.office }
+          ].map((item) => (
+            <a key={item.title} href="#boglanish" className="group overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] transition hover:-translate-y-1 hover:border-white/20">
+              <div className="h-40 overflow-hidden">
+                <img src={item.img} alt={item.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+              </div>
+              <div className="p-5">
+                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wide text-white/30"><span className="text-sky">{item.tag}</span><span>·</span><span>{item.date}</span></div>
+                <p className="mt-2 text-sm font-extrabold leading-6 text-white/80 group-hover:text-white">{item.title}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-sky">Batafsil <LuArrowUpRight className="h-3 w-3" /></span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function ContactSection({ settings, onSettingsLoaded }) {
+  const [form, setForm] = useState({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+  const [loading, setLoading] = useState(false)
+  const [sent, setSent] = useState(false)
+  const submit = async (event) => {
+    event.preventDefault()
+    setLoading(true)
+    try {
+      const data = await api('/public/contact', { method: 'POST', body: form })
+      toast.success(data.message)
+      setSent(true)
+      setForm({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+    } catch (error) {
+      toast.error(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <Section id="boglanish" className="border-t border-white/10">
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[.9fr_1.1fr]">
+          <div>
+            <SectionHead eyebrow="Bog‘lanish" title="Bepul demo va konsultatsiya" text="Formani to‘ldiring yoki qulay kanal orqali bog‘laning. Mutaxassisimiz 30 daqiqa ichida aloqaga chiqadi." />
+            <div className="mt-7 space-y-3">
+              {[
+                { icon: LuPhone, label: 'Telefon', value: settings.phone, href: `tel:${settings.phone?.replace(/\s/g, '')}` },
+                { icon: LuMail, label: 'Email', value: settings.email, href: `mailto:${settings.email}` },
+                { icon: LuMapPin, label: 'Manzil', value: settings.address },
+                { icon: LuClock, label: 'Ish vaqti', value: settings.workingHours }
+              ].map((item) => (
+                <div key={item.label} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-electric/15 text-sky"><item.icon className="h-4 w-4" /></span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/30">{item.label}</p>
+                    {item.href ? <a href={item.href} className="mt-0.5 block break-words text-sm font-bold text-white/75 hover:text-white">{item.value}</a> : <p className="mt-0.5 break-words text-sm font-bold text-white/75">{item.value}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex gap-2">
+              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuSend className="h-4 w-4" />Telegram</a>
+              <a href={settings.instagram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuInstagram className="h-4 w-4" />Instagram</a>
+            </div>
+            <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
+              <img src={IMAGES.collaboration} alt="Konsultatsiya" className="h-44 w-full object-cover" loading="lazy" />
+            </div>
+          </div>
+          <div className="glass rounded-[26px] p-6 sm:p-8">
+            {sent ? (
+              <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
+                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300"><LuCheckCheck className="h-8 w-8" /></div>
+                <p className="mt-5 text-xl font-extrabold text-white">Xabaringiz yuborildi!</p>
+                <p className="mt-2 max-w-sm text-sm leading-6 text-white/45">Mutaxassisimiz tez orada siz bilan bog‘lanadi. Bizga ishonch bildirganingiz uchun rahmat.</p>
+                <button type="button" onClick={() => { setSent(false); onSettingsLoaded?.() }} className="btn-ghost mt-6">Yana xabar yuborish</button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="label-dark">To‘liq ism *</span>
+                    <input className="input-dark" placeholder="Ism Familiya" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
+                  </label>
+                  <label className="block">
+                    <span className="label-dark">Telefon *</span>
+                    <input className="input-dark" placeholder="+998 90 123 45 67" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+                  </label>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="label-dark">Markaz nomi</span>
+                    <input className="input-dark" placeholder="Markazingiz nomi" value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} />
+                  </label>
+                  <label className="block">
+                    <span className="label-dark">Email</span>
+                    <input type="email" className="input-dark" placeholder="email@markaz.uz" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                  </label>
+                </div>
+                <label className="block">
+                  <span className="label-dark">Xabar *</span>
+                  <textarea className="input-dark min-h-[130px] resize-y" placeholder="Qanday masalada yordam kerak?" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} required />
+                </label>
+                <button type="submit" disabled={loading} className="btn-primary w-full h-12">
+                  {loading ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuSend className="h-4 w-4" />}
+                  {loading ? 'Yuborilmoqda...' : 'Xabar yuborish'}
+                </button>
+                <p className="text-center text-[10px] leading-5 text-white/25">Formani yuborish orqali Maxfiylik siyosatiga rozilik bildirasiz.</p>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function CtaSection() {
+  return (
+    <Section className="pb-8">
+      <div className="section">
+        <div className="relative overflow-hidden rounded-[30px] border border-white/15 bg-gradient-to-br from-electric/25 via-[#0c2247] to-[#071122] p-8 text-center sm:p-12">
+          <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-electric/30 blur-3xl" />
+          <span className="eyebrow relative">Bugun boshlang</span>
+          <h2 className="relative mx-auto mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">Markazingizni birinchi kundan to‘g‘ri boshqaring</h2>
+          <p className="relative mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55">14 kunlik bepul sinov. Karta talab qilinmaydi. O‘rnatishga yordam beramiz.</p>
+          <div className="relative mt-7 flex flex-wrap justify-center gap-3">
+            <a href="#boglanish" className="btn-primary h-12 px-7">Bepul demo <LuArrowRight className="h-4 w-4" /></a>
+            <Link to="/kirish" className="btn-ghost h-12 px-7">Tizimga kirish</Link>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function Footer({ settings }) {
+  return (
+    <footer className="border-t border-white/10 bg-[#040811] pb-10 pt-14">
+      <div className="section">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
+            <Brand light />
+            <p className="mt-4 max-w-xs text-xs leading-6 text-white/35">{settings.tagline}. CRM, ERP, davomat va moliya — o‘quv markazingiz uchun yagona platforma.</p>
+            <div className="mt-5 flex gap-2">
+              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" aria-label="Telegram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuSend className="h-4 w-4" /></a>
+              <a href={settings.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuInstagram className="h-4 w-4" /></a>
+              <a href={`mailto:${settings.email}`} aria-label="Email" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuMail className="h-4 w-4" /></a>
+              <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} aria-label="Telefon" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuPhone className="h-4 w-4" /></a>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Platforma</p>
+            <div className="mt-4 space-y-2.5">
+              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '#narxlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '#boglanish']].map(([label, href]) => (
+                <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{label}</a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Foydali</p>
+            <div className="mt-4 space-y-2.5">
+              <Link to="/oferta" className="block text-xs text-white/35 transition hover:text-white">Ommaviy oferta</Link>
+              <Link to="/maxfiylik" className="block text-xs text-white/35 transition hover:text-white">Maxfiylik siyosati</Link>
+              <Link to="/kirish" className="block text-xs text-white/35 transition hover:text-white">Tizimga kirish</Link>
+              <Link to="/royxatdan-otish" className="block text-xs text-white/35 transition hover:text-white">Ro‘yxatdan o‘tish</Link>
+              <a href="#boglanish" className="block text-xs text-white/35 transition hover:text-white">Yordam markazi</a>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Aloqa</p>
+            <div className="mt-4 space-y-3 text-xs text-white/35">
+              <p className="flex items-start gap-2"><LuMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky" />{settings.address}</p>
+              <p className="flex items-center gap-2"><LuPhone className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.phone}</p>
+              <p className="flex items-center gap-2"><LuMail className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.email}</p>
+              <p className="flex items-center gap-2"><LuClock className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.workingHours}</p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-[10px] text-white/25 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} EduNur. Barcha huquqlar himoyalangan.</p>
+          <div className="flex flex-wrap gap-5">
+            <Link to="/oferta" className="hover:text-white">Ommaviy oferta</Link>
+            <Link to="/maxfiylik" className="hover:text-white">Maxfiylik siyosati</Link>
+            <span>O‘zbekiston Respublikasi qonunchiligiga muvofiq</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+export default function LandingPage() {
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    api('/public/settings')
+      .then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data.settings }))
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    document.documentElement.classList.add('landing-no-scrollbar')
+    return () => document.documentElement.classList.remove('landing-no-scrollbar')
+  }, [])
+  useEffect(() => {
+    const targets = document.querySelectorAll('[data-reveal], [data-reveal-item]')
+    targets.forEach((target) => target.classList.add('landing-reveal'))
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      targets.forEach((target) => target.classList.add('is-visible'))
+      return undefined
+    }
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((target) => target.classList.add('is-visible'))
+      return undefined
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const bounds = entry.target.getBoundingClientRect()
+        const center = bounds.left + bounds.width / 2
+        const direction = entry.target.dataset.revealFrom
+          || (entry.target.hasAttribute('data-reveal') ? 'up' : center < window.innerWidth / 2 ? 'left' : 'right')
+        entry.target.dataset.revealDirection = direction
+        entry.target.classList.toggle('is-visible', entry.isIntersecting)
+      })
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' })
+    targets.forEach((target) => observer.observe(target))
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div className="landing-bg min-h-screen overflow-x-hidden text-white">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-[#050914]/75 backdrop-blur-2xl">
+        <div className="section flex h-[68px] items-center justify-between gap-4">
+          <Brand light />
+          <nav className="hidden items-center gap-7 lg:flex">
+            {NAV.map((item) => (
+              <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{item.label}</a>
+            ))}
+          </nav>
+          <div className="hidden items-center gap-2 sm:flex">
+            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">Kirish</Link>
+            <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">Demo olish <LuArrowRight className="h-3.5 w-3.5" /></a>
+          </div>
+          <div className="flex items-center gap-2 sm:hidden">
+            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">Kirish</Link>
+            <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
+              {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+        {menuOpen && (
+          <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 backdrop-blur-2xl sm:hidden">
+            <div className="space-y-1">
+              {NAV.map((item) => (
+                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</a>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link to="/kirish" className="btn-ghost">Kirish</Link>
+              <a href="#boglanish" onClick={() => setMenuOpen(false)} className="btn-primary">Demo</a>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <Hero settings={settings} />
+      <OverviewSection />
+      <CRMSection />
+      <FinanceSection />
+      <StudentsSection />
+      <GroupsSection />
+      <AttendanceSection />
+      <RolesSection />
+      <ParentsSection />
+      <AnalyticsSection />
+      <MobileSection />
+      <SecuritySection />
+      <SubscriptionSection />
+      <IntegrationsSection />
+      <AutomationSection />
+      <OnboardingSection />
+      <CaseStudySection />
+      <TestimonialsSection />
+      <PricingSection settings={settings} />
+      <AddonsSection />
+      <RoiSection />
+      <FaqSection />
+      <AboutSection />
+      <ValuesSection />
+      <RoadmapSection />
+      <BranchesSection />
+      <UpdatesSection />
+      <ContactSection settings={settings} />
+      <CtaSection />
+      <Footer settings={settings} />
+      <LandingMobileBar />
+    </div>
+  )
+}

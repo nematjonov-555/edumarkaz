@@ -1,0 +1,141 @@
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { bootstrapAuth } from './store/authSlice.js'
+import { Spinner } from './components/ui.jsx'
+import Brand from './components/Brand.jsx'
+import AppShell from './components/AppShell.jsx'
+import LandingPage from './pages/LandingPage.jsx'
+import LegalPage from './pages/LegalPage.jsx'
+import { LoginPage, RegisterPage } from './pages/AuthPages.jsx'
+import OwnerDashboard from './pages/OwnerDashboard.jsx'
+import OwnerCompanies from './pages/OwnerCompanies.jsx'
+import OwnerCompanyDetail from './pages/OwnerCompanyDetail.jsx'
+import OwnerPayments from './pages/OwnerPayments.jsx'
+import OwnerMessages from './pages/OwnerMessages.jsx'
+import OwnerReports from './pages/OwnerReports.jsx'
+import OwnerSettings from './pages/OwnerSettings.jsx'
+import CompanyDashboard from './pages/CompanyDashboard.jsx'
+import CompanyStudents from './pages/CompanyStudents.jsx'
+import CompanyGroups from './pages/CompanyGroups.jsx'
+import CompanyLeads from './pages/CompanyLeads.jsx'
+import CompanyFinance from './pages/CompanyFinance.jsx'
+import CompanyTeam from './pages/CompanyTeam.jsx'
+import CompanyReports from './pages/CompanyReports.jsx'
+import CompanySettings from './pages/CompanySettings.jsx'
+import CompanyBranches from './pages/CompanyBranches.jsx'
+import TeacherPanel from './pages/TeacherPanel.jsx'
+import BillingPage from './pages/BillingPage.jsx'
+import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
+
+function BootScreen() {
+  return (
+    <div className="landing-bg flex min-h-screen flex-col items-center justify-center gap-5">
+      <Brand light />
+      <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.05]">
+        <Spinner className="h-6 w-6 text-sky" />
+      </div>
+      <p className="text-xs font-semibold text-white/35">Platforma yuklanmoqda...</p>
+    </div>
+  )
+}
+
+function RequireRole({ kind }) {
+  const { account } = useSelector((state) => state.auth)
+  const location = useLocation()
+  if (!account) return <Navigate to="/kirish" replace />
+  const isOwner = account.user?.role === 'owner'
+  if (kind === 'owner' && !isOwner) return <Navigate to="/panel" replace />
+  if (kind === 'teacher' && account.user?.role !== 'xodim') {
+    return <Navigate to={isOwner ? '/owner' : '/panel'} replace />
+  }
+  if (kind === 'company' && isOwner) return <Navigate to="/owner" replace />
+  if (kind === 'company' && account.user?.role === 'xodim' && location.pathname !== '/tolov') return <Navigate to="/oqituvchi" replace />
+  return <Outlet />
+}
+
+function RequireActiveSubscription() {
+  const { account } = useSelector((state) => state.auth)
+  const canAccess = account?.subscription?.active && account.company?.status !== 'disabled'
+  return canAccess ? <Outlet /> : <Navigate to="/tolov" replace />
+}
+
+function NotFound() {
+  const { account } = useSelector((state) => state.auth)
+  const home = !account ? '/' : account.user?.role === 'owner' ? '/owner' : '/panel'
+  return (
+    <div className="page-bg flex min-h-screen items-center justify-center p-5">
+      <div className="card w-full max-w-lg p-8 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-electric"><LuCircleAlert className="h-7 w-7" /></span>
+        <p className="mt-5 text-5xl font-extrabold tracking-tight text-slate-900">404</p>
+        <p className="mt-2 text-sm font-bold text-slate-700">Sahifa topilmadi</p>
+        <p className="mt-1 text-xs leading-6 text-slate-500">Siz izlagan sahifa o‘chirilgan, ko‘chirilgan yoki manzil xato kiritilgan bo‘lishi mumkin.</p>
+        <div className="mt-6 flex justify-center gap-2">
+          <Link to={home} className="btn-primary"><LuHouse className="h-4 w-4" />Asosiy sahifa</Link>
+          <Link to="/" className="btn-light"><LuArrowLeft className="h-4 w-4" />Saytga qaytish</Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  const { booted } = useSelector((state) => state.auth)
+  const dispatch = useDispatch()
+
+  useEffect(() => {
+    dispatch(bootstrapAuth())
+  }, [dispatch])
+
+  if (!booted) return <BootScreen />
+
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/kirish" element={<LoginPage />} />
+      <Route path="/royxatdan-otish" element={<RegisterPage />} />
+      <Route path="/oferta" element={<LegalPage type="oferta" />} />
+      <Route path="/maxfiylik" element={<LegalPage type="maxfiylik" />} />
+
+      <Route element={<RequireRole kind="teacher" />}>
+        <Route element={<RequireActiveSubscription />}>
+          <Route path="/oqituvchi" element={<TeacherPanel />} />
+        </Route>
+      </Route>
+
+      <Route element={<RequireRole kind="owner" />}>
+        <Route element={<AppShell kind="owner" />}>
+          <Route path="/owner" element={<OwnerDashboard />} />
+          <Route path="/owner/markazlar" element={<OwnerCompanies />} />
+          <Route path="/owner/markazlar/:id" element={<OwnerCompanyDetail />} />
+          <Route path="/owner/tolovlar" element={<OwnerPayments />} />
+          <Route path="/owner/xabarlar" element={<OwnerMessages />} />
+          <Route path="/owner/hisobot" element={<OwnerReports />} />
+          <Route path="/owner/sozlamalar" element={<OwnerSettings />} />
+          <Route path="/owner/settings" element={<Navigate to="/owner/sozlamalar" replace />} />
+        </Route>
+      </Route>
+
+      <Route element={<RequireRole kind="company" />}>
+        <Route element={<AppShell kind="company" />}>
+          <Route element={<RequireActiveSubscription />}>
+            <Route path="/panel" element={<CompanyDashboard />} />
+            <Route path="/panel/oquvchilar" element={<CompanyStudents />} />
+            <Route path="/panel/guruhlar" element={<CompanyGroups />} />
+            <Route path="/panel/lidlar" element={<CompanyLeads />} />
+            <Route path="/panel/moliya" element={<CompanyFinance />} />
+            <Route path="/panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
+            <Route path="/panel/jamoa" element={<CompanyTeam />} />
+            <Route path="/panel/filiallar" element={<CompanyBranches />} />
+            <Route path="/panel/hisobotlar" element={<CompanyReports />} />
+            <Route path="/panel/sozlamalar" element={<CompanySettings />} />
+            <Route path="/panel/davomat" element={<Navigate to="/panel" replace />} />
+          </Route>
+          <Route path="/tolov" element={<BillingPage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
