@@ -7,8 +7,9 @@ const MINI_APP_URL = String(process.env.TELEGRAM_MINI_APP_URL || '').trim()
 let pollingStarted = false
 let updateOffset = 0
 
-function phoneDigits(value) {
-  return normalizePhone(value).replace(/\D/g, '')
+export function phoneDigits(value) {
+  const digits = normalizePhone(value).replace(/\D/g, '')
+  return digits.length === 12 && digits.startsWith('998') ? digits.slice(3) : digits
 }
 
 function studentMiniAppUrl(studentId) {

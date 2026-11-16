@@ -5,7 +5,7 @@ import test from 'node:test'
 const botToken = '123456:student-portal-test-token'
 process.env.TELEGRAM_BOT_TOKEN = botToken
 
-const { telegramInitDataValid } = await import('../telegram.js')
+const { phoneDigits, telegramInitDataValid } = await import('../telegram.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 
 function signedInitData(authDate, user) {
@@ -22,6 +22,11 @@ function signedInitData(authDate, user) {
   params.set('hash', crypto.createHmac('sha256', secret).update(checkString).digest('hex'))
   return params.toString()
 }
+
+test('Telegram contact matching treats Uzbekistan phone numbers with or without +998 as equal', () => {
+  assert.equal(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 09'))
+  assert.notEqual(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 10'))
+})
 
 test('Telegram Mini App initData accepts valid signatures and rejects tampering or stale data', () => {
   const authDate = Math.floor(Date.now() / 1000)
