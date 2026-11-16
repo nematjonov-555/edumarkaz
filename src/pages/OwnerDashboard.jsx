@@ -7,7 +7,7 @@ import { money, dateTimeUz, dateUz } from '../lib/format.js'
 import { PageHeader, StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
 import {
   LuBuilding2, LuUsers, LuCreditCard, LuWallet, LuPlus, LuArrowRight, LuCircleAlert,
-  LuMessagesSquare, LuChartNoAxesCombined, LuClock3, LuCheckCheck, LuSettings
+  LuMessagesSquare, LuChartNoAxesCombined, LuClock3, LuCheckCheck, LuSettings, LuActivity
 } from 'react-icons/lu'
 
 export default function OwnerDashboard() {
