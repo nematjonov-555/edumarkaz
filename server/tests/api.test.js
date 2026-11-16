@@ -4,8 +4,9 @@ import test from 'node:test'
 
 const botToken = '123456:student-portal-test-token'
 process.env.TELEGRAM_BOT_TOKEN = botToken
+process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/oquvchi'
 
-const { phoneDigits, telegramInitDataValid } = await import('../telegram.js')
+const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await import('../telegram.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 
 function signedInitData(authDate, user) {
@@ -26,6 +27,15 @@ function signedInitData(authDate, user) {
 test('Telegram contact matching treats Uzbekistan phone numbers with or without +998 as equal', () => {
   assert.equal(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 09'))
   assert.notEqual(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 10'))
+})
+
+test('Telegram menu button uses the HTTPS Mini App URL', () => {
+  assert.deepEqual(createMiniAppMenuButton(process.env.TELEGRAM_MINI_APP_URL), {
+    type: 'web_app',
+    text: 'O‘quvchi paneli',
+    web_app: { url: 'https://edunur.duckdns.org/oquvchi' }
+  })
+  assert.throws(() => createMiniAppMenuButton('http://edunur.duckdns.org/oquvchi'), /HTTPS/)
 })
 
 test('Telegram Mini App initData accepts valid signatures and rejects tampering or stale data', () => {

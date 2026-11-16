@@ -7,6 +7,9 @@ import App from './App.jsx'
 import { store } from './store/index.js'
 import './index.css'
 
+window.Telegram?.WebApp?.ready()
+window.Telegram?.WebApp?.expand()
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Provider store={store}>

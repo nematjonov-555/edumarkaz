@@ -90,7 +90,7 @@ export default function App() {
     dispatch(bootstrapAuth())
   }, [dispatch])
 
-  if (!booted) return <BootScreen />
+  if (!booted && window.location.pathname !== '/oquvchi') return <BootScreen />
 
   return (
     <Routes>

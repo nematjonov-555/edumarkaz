@@ -14,6 +14,21 @@ export function phoneDigits(value) {
   return digits.length === 12 && digits.startsWith('998') ? digits.slice(3) : digits
 }
 
+export function createMiniAppMenuButton(value) {
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error('TELEGRAM_MINI_APP_URL noto‘g‘ri.')
+  }
+  if (url.protocol !== 'https:') throw new Error('TELEGRAM_MINI_APP_URL HTTPS bo‘lishi kerak.')
+  return {
+    type: 'web_app',
+    text: 'O‘quvchi paneli',
+    web_app: { url: url.toString() }
+  }
+}
+
 function studentMiniAppUrl(studentId) {
   try {
     const url = new URL(MINI_APP_URL)
@@ -38,6 +53,16 @@ async function telegramRequest(method, body) {
     throw new Error(`Telegram ${method} so‘rovi bajarilmadi: ${result.description || response.statusText}`)
   }
   return result.result
+}
+
+async function configureMiniAppMenuButton() {
+  try {
+    const menuButton = createMiniAppMenuButton(MINI_APP_URL)
+    await telegramRequest('setChatMenuButton', { menu_button: menuButton })
+    console.log('[Telegram bot] Mini App menyu tugmasi sozlandi.')
+  } catch (error) {
+    console.error('[Telegram bot] Mini App menyu tugmasi sozlanmadi:', error.message)
+  }
 }
 
 export async function sendTelegramMessage(chatId, text, replyMarkup) {
@@ -148,6 +173,11 @@ async function poll() {
         }
       }
     } catch (error) {
+      if (error.message.includes('Conflict: terminated by other getUpdates request')) {
+        pollingStarted = false
+        console.error('[Telegram bot] Polling to‘xtadi: shu token bilan boshqa jarayon ham getUpdates qilyapti.')
+        return
+      }
       console.error('[Telegram bot] Polling xatosi:', error.message)
       await new Promise((resolve) => setTimeout(resolve, 5000))
     }
@@ -156,7 +186,12 @@ async function poll() {
 
 export function startTelegramBot() {
   if (!BOT_TOKEN || pollingStarted) return
+  if (process.env.NODE_ENV !== 'production' && process.env.TELEGRAM_POLLING_ENABLED !== 'true') {
+    console.log('[Telegram bot] Development muhitida polling o‘chirilgan.')
+    return
+  }
   pollingStarted = true
+  void configureMiniAppMenuButton()
   void poll()
   console.log('[Telegram bot] Polling ishga tushdi.')
 }
