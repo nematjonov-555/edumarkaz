@@ -7,6 +7,7 @@ process.env.TELEGRAM_BOT_TOKEN = botToken
 process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/oquvchi'
 
 const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await import('../telegram.js')
+const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 
 function signedInitData(authDate, user) {
@@ -36,6 +37,23 @@ test('Telegram menu button uses the HTTPS Mini App URL', () => {
     web_app: { url: 'https://edunur.duckdns.org/oquvchi' }
   })
   assert.throws(() => createMiniAppMenuButton('http://edunur.duckdns.org/oquvchi'), /HTTPS/)
+})
+
+test('Telegram Mini App route allows Telegram Web framing only', () => {
+  const headers = new Map()
+  const response = {
+    setHeader: (name, value) => headers.set(name.toLowerCase(), value),
+    removeHeader: (name) => headers.delete(name.toLowerCase())
+  }
+  let nextCalled = false
+
+  setSecurityHeaders({ path: '/oquvchi/' }, response, () => { nextCalled = true })
+  assert.equal(headers.has('x-frame-options'), false)
+  assert.match(headers.get('content-security-policy'), /https:\/\/web\.telegram\.org/)
+  assert.equal(nextCalled, true)
+
+  setSecurityHeaders({ path: '/owner' }, response, () => {})
+  assert.equal(headers.get('x-frame-options'), 'DENY')
 })
 
 test('Telegram Mini App initData accepts valid signatures and rejects tampering or stale data', () => {

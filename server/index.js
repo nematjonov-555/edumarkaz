@@ -11,6 +11,7 @@ import ownerRoutes from './routes/owner.js'
 import companyRoutes from './routes/company.js'
 import billingRoutes from './routes/billing.js'
 import studentRoutes from './routes/student.js'
+import { setSecurityHeaders } from './security-headers.js'
 import { startTelegramBot } from './telegram.js'
 import { startStudentScheduler } from './student-notifications.js'
 
@@ -23,15 +24,7 @@ app.use(cors())
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'DENY')
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-  if (req.path.startsWith('/api/')) {
-    res.setHeader('Cache-Control', 'no-store')
-  }
-  next()
-})
+app.use(setSecurityHeaders)
 
 app.use('/api/public', publicRoutes)
 app.use('/api/auth', authRoutes)
