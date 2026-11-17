@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { LuHouse, LuSparkles, LuWallet, LuInfo, LuMessageCircle, LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuCreditCard, LuBuilding2, LuSettings, LuChartNoAxesCombined } from 'react-icons/lu'
+import { LuHouse, LuSparkles, LuWallet, LuInfo, LuMessageCircle, LuStar, LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuCreditCard, LuBuilding2, LuSettings, LuChartNoAxesCombined } from 'react-icons/lu'
 
 const landingItems = [
   { href: '#bosh-sahifa', label: 'Asosiy', icon: LuHouse },
   { href: '#imkoniyatlar', label: 'Imkoniyat', icon: LuSparkles },
   { href: '#narxlar', label: 'Narxlar', icon: LuWallet },
   { href: '#biz-haqimizda', label: 'Biz', icon: LuInfo },
+  { href: '#fikrlar', label: 'Fikrlar', icon: LuStar },
   { href: '#boglanish', label: 'Aloqa', icon: LuMessageCircle }
 ]
 

@@ -115,8 +115,7 @@ export function defaultDatabase() {
     studentPurchases: [],
     studentNotifications: [],
     studentCoinAwards: [],
-    studentAchievementAwards: [],
-    studentFeedback: []
+    studentAchievementAwards: []
   }
 }
 

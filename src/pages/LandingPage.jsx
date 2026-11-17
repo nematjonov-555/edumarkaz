@@ -23,6 +23,7 @@ const NAV = [
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
   { label: 'Narxlar', href: '#narxlar' },
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
+  { label: 'Fikrlar', href: '#fikrlar' },
   { label: 'Bog‘lanish', href: '#boglanish' }
 ]
 
@@ -1216,9 +1217,8 @@ function TestimonialsSection() {
       .then((result) => setItems(result.reviews || []))
       .catch(() => setItems([]))
   }, [])
-  if (!items.length) return null
   return (
-    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+    <Section id="fikrlar" className="scroll-mt-[68px] border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
         <SectionHead center eyebrow="Fikrlar" title="Markaz rahbarlari nima deydi?" text="EduNur foydalanuvchilarining baholari va izohlari." />
         <div className="mt-11 grid gap-4 md:grid-cols-3">
@@ -1237,6 +1237,7 @@ function TestimonialsSection() {
               </div>
             </div>
           ))}
+          {!items.length && <p className="col-span-full rounded-2xl border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Hali fikrlar yo‘q. Markaz rahbarlari fikrlarini keyinroq shu yerda ko‘rishingiz mumkin.</p>}
         </div>
       </div>
     </Section>

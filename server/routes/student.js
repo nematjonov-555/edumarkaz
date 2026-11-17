@@ -306,43 +306,6 @@ router.post('/store/:productId/purchase', async (req, res, next) => {
   }
 })
 
-router.get('/feedback', (req, res) => {
-  const feedback = (req.db.studentFeedback || [])
-    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
-    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-    .slice(0, 50)
-    .map(({ id, rating, text, status, adminReply, createdAt }) => ({ id, rating, text, status, adminReply: adminReply || '', createdAt }))
-  res.json({ feedback })
-})
-
-router.post('/feedback', async (req, res, next) => {
-  try {
-    const rating = Number(req.body?.rating)
-    const text = String(req.body?.text || '').trim().slice(0, 1500)
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || text.length < 5) {
-      return res.status(400).json({ error: 'Bahoni (1–5) va fikringizni (kamida 5 belgi) yozing.' })
-    }
-    const entry = await mutateDatabase((db) => {
-      db.studentFeedback = db.studentFeedback || []
-      const item = {
-        id: newId(),
-        companyId: req.company.id,
-        studentId: req.student.id,
-        studentName: req.student.fullName || '',
-        rating,
-        text,
-        status: 'yangi',
-        createdAt: new Date().toISOString()
-      }
-      db.studentFeedback.push(item)
-      return item
-    })
-    res.status(201).json({ message: 'Fikringiz yuborildi. Rahmat!', feedback: entry })
-  } catch (error) {
-    next(error)
-  }
-})
-
 router.get('/messages', (req, res) => {
   const messages = req.db.studentNotifications
     .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
