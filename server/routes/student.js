@@ -5,6 +5,7 @@ import { mutateDatabase, newId, PROFILE_IMAGE_DIR, readDatabase } from '../db.js
 import { subscriptionState } from '../utils.js'
 import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
 import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../student-coins.js'
+import { studentAchievements } from '../student-achievements.js'
 
 const router = express.Router()
 
@@ -179,24 +180,12 @@ router.get('/dashboard', (req, res) => {
   const coinTransactions = (req.db.studentCoinTransactions || [])
     .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-  const studentGroupIdsList = studentGroups(req.student)
-  const presentCount = req.db.attendance.reduce((count, entry) =>
-    count + (entry.companyId === req.company.id && studentGroupIdsList.includes(entry.groupId)
-      ? (entry.records || []).filter((record) => record.studentId === req.student.id && record.status === 'present').length
-      : 0), 0)
-  const hasHighGrade = req.db.grades.some((entry) =>
-    entry.companyId === req.company.id && entry.studentId === req.student.id && Number(entry.grade) >= 9
-  )
-  const completedHomework = req.db.homeworkChecks.filter((entry) =>
-    entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status === 'topshirildi'
-  ).length
-  const achievements = []
-  if (presentCount >= 10) achievements.push({ id: 'attendance-10', title: 'Muntazam qatnashuvchi', description: '10 ta darsda qatnashdingiz.', icon: 'calendar' })
-  if (hasHighGrade) achievements.push({ id: 'grade-9', title: 'A’lochi', description: '9 yoki undan yuqori baho oldingiz.', icon: 'star' })
-  if (completedHomework >= 5) achievements.push({ id: 'homework-5', title: 'Vazifalar ustasi', description: '5 ta vazifani bajardingiz.', icon: 'book' })
   const coinForecast = featureAllowed(req.company, 'educoin')
     ? calculateMonthReward(req.db, req.company, req.student, tashkentMonthKey())
     : null
+  const awardedIds = new Set((req.db.studentAchievementAwards || [])
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .map((entry) => entry.achievementId))
   res.json({
     student: {
       id: req.student.id,
@@ -212,7 +201,7 @@ router.get('/dashboard', (req, res) => {
     grades: gradeHistory,
     attendance,
     homework,
-    achievements,
+    achievements: studentAchievements(req.db, req.company, req.student, awardedIds),
     coinForecast,
     notifications: req.db.studentNotifications
       .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status !== 'failed')
@@ -312,6 +301,43 @@ router.post('/store/:productId/purchase', async (req, res, next) => {
       return { purchase, balance: balance - product.price }
     })
     res.status(201).json({ message: 'Xarid so‘rovi yuborildi.', ...result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/feedback', (req, res) => {
+  const feedback = (req.db.studentFeedback || [])
+    .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, 50)
+    .map(({ id, rating, text, status, adminReply, createdAt }) => ({ id, rating, text, status, adminReply: adminReply || '', createdAt }))
+  res.json({ feedback })
+})
+
+router.post('/feedback', async (req, res, next) => {
+  try {
+    const rating = Number(req.body?.rating)
+    const text = String(req.body?.text || '').trim().slice(0, 1500)
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || text.length < 5) {
+      return res.status(400).json({ error: 'Bahoni (1–5) va fikringizni (kamida 5 belgi) yozing.' })
+    }
+    const entry = await mutateDatabase((db) => {
+      db.studentFeedback = db.studentFeedback || []
+      const item = {
+        id: newId(),
+        companyId: req.company.id,
+        studentId: req.student.id,
+        studentName: req.student.fullName || '',
+        rating,
+        text,
+        status: 'yangi',
+        createdAt: new Date().toISOString()
+      }
+      db.studentFeedback.push(item)
+      return item
+    })
+    res.status(201).json({ message: 'Fikringiz yuborildi. Rahmat!', feedback: entry })
   } catch (error) {
     next(error)
   }

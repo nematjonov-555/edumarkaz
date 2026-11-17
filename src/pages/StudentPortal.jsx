@@ -6,8 +6,8 @@ import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronRight, LuClock3,
-  LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode, LuRefreshCw,
-  LuShoppingBag, LuStar, LuUserRound, LuWallet
+  LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuMessageSquare, LuQrCode, LuRefreshCw,
+  LuSend, LuShoppingBag, LuStar, LuUserRound, LuWallet
 } from 'react-icons/lu'
 
 const TABS = [
@@ -19,6 +19,7 @@ const TABS = [
   { id: 'achievements', title: 'Yutuqlar', icon: LuAward },
   { id: 'qr', title: 'QR karta', icon: LuQrCode },
   { id: 'store', title: 'Do‘kon', icon: LuShoppingBag },
+  { id: 'feedback', title: 'Fikrlar', icon: LuMessageSquare },
   { id: 'messages', title: 'Xabarlar', icon: LuMessageCircle },
   { id: 'settings', title: 'Sozlamalar', icon: LuUserRound }
 ]
@@ -58,6 +59,9 @@ function StudentPortal() {
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   const [qrModalOpen, setQrModalOpen] = useState(false)
+  const [feedback, setFeedback] = useState([])
+  const [feedbackText, setFeedbackText] = useState('')
+  const [feedbackRating, setFeedbackRating] = useState(5)
   const qrRef = useRef(null)
   const photoUrlRef = useRef('')
   const headers = useMemo(() => ({
@@ -77,14 +81,16 @@ function StudentPortal() {
     try {
       const auth = await api('/student/auth', { method: 'POST', body: { initData: data, studentId: id } })
       setStudentId(auth.studentId)
-      const [profile, photo] = await Promise.all([
+      const [profile, photo, feedbackData] = await Promise.all([
         api('/student/dashboard', { headers: requestHeaders }),
-        fetch(`${API_BASE}/student/photo`, { headers: requestHeaders })
+        fetch(`${API_BASE}/student/photo`, { headers: requestHeaders }),
+        api('/student/feedback', { headers: requestHeaders })
       ])
       setDashboard({
         ...profile,
         student: { ...profile.student, qrCode: profile.student.qrCode || auth.student?.qrCode || '' }
       })
+      setFeedback(feedbackData.feedback || [])
       if (photo.ok) {
         const nextPhotoUrl = URL.createObjectURL(await photo.blob())
         if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
@@ -156,6 +162,27 @@ function StudentPortal() {
       await api(`/student/store/${encodeURIComponent(product.id)}/purchase`, { method: 'POST', headers, body: {} })
       setMessage('Xarid so‘rovi yuborildi.')
       await refresh()
+    } catch (requestError) {
+      setMessage(requestError.message)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const submitFeedback = async (event) => {
+    event.preventDefault()
+    setBusy('feedback')
+    setMessage('')
+    try {
+      const result = await api('/student/feedback', {
+        method: 'POST',
+        headers,
+        body: { rating: feedbackRating, text: feedbackText }
+      })
+      setMessage(result.message)
+      setFeedbackText('')
+      setFeedbackRating(5)
+      setFeedback((await api('/student/feedback', { headers })).feedback)
     } catch (requestError) {
       setMessage(requestError.message)
     } finally {
@@ -237,6 +264,9 @@ function StudentPortal() {
   }
 
   const student = dashboard.student
+  const achievements = dashboard.achievements || []
+  const unlockedAchievements = achievements.filter((entry) => entry.unlocked).length
+  const awardedAchievements = achievements.filter((entry) => entry.awarded).length
   const tabTitle = TABS.find((item) => item.id === tab)?.title || 'Asosiy'
   const navTo = (id) => {
     setTab(id)
@@ -358,11 +388,29 @@ function StudentPortal() {
 
         {tab === 'grades' && <Card><Title hint="Sana va dars qaydi bilan">Baholar</Title><div className="space-y-2">{dashboard.grades.map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><div><p className="text-sm font-extrabold">{grade.note || 'Dars bahosi'}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(grade.date)}</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-lg font-black text-amber-700">{grade.grade}</span></div>)}{!dashboard.grades.length && <p className="text-sm text-slate-400">Baholar kiritilmagan.</p>}</div></Card>}
 
-        {tab === 'achievements' && <Card><Title hint="O‘qish jarayonidagi yutuqlaringiz">Yutuqlar va nishonlar</Title><div className="grid gap-3 sm:grid-cols-2">{dashboard.achievements.map((achievement) => <div key={achievement.id} className="flex items-center gap-3 rounded-2xl bg-amber-50 p-4"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-amber-700"><LuAward className="h-5 w-5" /></span><div><p className="text-sm font-black">{achievement.title}</p><p className="mt-1 text-xs text-slate-500">{achievement.description}</p></div></div>)}{!dashboard.achievements.length && <p className="text-sm text-slate-400">Yutuqlarga erishganingizda ular shu yerda ko‘rinadi.</p>}</div></Card>}
+        {tab === 'achievements' && <Card><Title hint={`${awardedAchievements} ta berildi · ${unlockedAchievements} / ${achievements.length} shart bajarildi · yutuqlar oy oxirida beriladi`}>Yutuqlar va nishonlar</Title><div className="grid gap-3 sm:grid-cols-2">{achievements.map((achievement) => <div key={achievement.id} className={`rounded-2xl border p-4 ${achievement.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}><div className="flex items-start gap-3"><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${achievement.unlocked ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}><LuAward className="h-5 w-5" /></span><div className="min-w-0"><p className="text-sm font-black">{achievement.title}</p><p className="mt-1 text-xs leading-5 text-slate-500">{achievement.description}</p></div></div><div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${achievement.unlocked ? 'bg-amber-500' : 'bg-blue-500'}`} style={{ width: `${achievement.progress}%` }} /></div><div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold"><span className="text-slate-400">{achievement.current}/{achievement.target} {achievement.unit}</span><span className={achievement.awarded ? 'text-amber-700' : achievement.unlocked ? 'text-blue-700' : 'text-slate-500'}>{achievement.awarded ? 'Berildi' : achievement.unlocked ? 'Oy oxirida beriladi' : `Yana ${achievement.remaining} ${achievement.unit} qoldi`}</span></div></div>)}</div></Card>}
 
         {tab === 'qr' && <Card className="mx-auto max-w-lg text-center"><Title hint="O‘qituvchi QR-kodni skanerlab davomatni belgilaydi">QR davomat kartasi</Title>{student.qrCode ? <><div ref={qrRef} className="mx-auto inline-block rounded-2xl border border-slate-100 bg-white p-4"><QRCodeCanvas value={student.qrCode} size={240} level="H" includeMargin /></div><p className="mt-3 text-sm font-black">{student.fullName}</p><p className="mt-1 text-xs text-slate-500">{student.companyName}</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(false)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{busy === 'download-qr' ? 'Tayyorlanmoqda...' : 'Rasmni yuklab olish'}</button><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 disabled:opacity-50">{busy === 'send-qr' ? 'Yuborilmoqda...' : 'Telegram botga yuborish'}</button></div></> : <p className="text-sm text-slate-500">QR karta tayyor emas. Telegram bot orqali qayta bog‘laning.</p>}</Card>}
 
         {tab === 'store' && <div className="space-y-4"><Card className="bg-gradient-to-r from-amber-500 to-orange-500 text-white"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-white/75">EduCoin balansingiz</p><p className="mt-1 flex items-center gap-2 text-3xl font-black">{store?.balance ?? student.coinBalance} <EduCoinIcon className="h-7 w-7 text-base" /></p>{dashboard.coinForecast && <p className="mt-2 flex items-center gap-1 text-xs font-bold text-white/80">Shu oy uchun kutilayotgan: +{dashboard.coinForecast.amount} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /></p>}</div><LuWallet className="h-8 w-8 text-white/70" /></div></Card>{!dashboard.subscription.educoin ? <Card><p className="text-sm text-slate-500">EduCoin do‘koni markazingiz tarifida yoqilmagan.</p></Card> : <Card><Title hint="EduCoin’laringizga mahsulot tanlang">Markaz do‘koni</Title><div className="grid gap-3 sm:grid-cols-2">{(store?.products || []).map((product) => { const outOfStock = Number.isInteger(product.stock) && product.stock < 1; return <div key={product.id} className="overflow-hidden rounded-2xl border border-slate-100"><div className="h-40 bg-slate-100">{product.image && <img src={`${API_BASE}/public/student-store/photos/${encodeURIComponent(product.image)}`} alt={product.name} className="h-full w-full object-cover" />}</div><div className="p-4"><p className="text-sm font-black">{product.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{product.description || ' '}</p><div className="mt-4 flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-sm font-black text-amber-700">{product.price} <EduCoinIcon className="h-4 w-4 text-[9px]" /></span><button type="button" disabled={Boolean(busy) || store.balance < product.price || outOfStock} onClick={() => buyProduct(product)} className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{busy === product.id ? '...' : outOfStock ? 'Qolmadi' : 'Sotib olish'}</button></div></div></div>})}{!store?.products?.length && <p className="text-sm text-slate-400">Hozircha do‘konda mahsulot yo‘q.</p>}</div></Card>}<Card><Title hint="Mukofotlar, xaridlar va qaytarimlar"><span className="inline-flex items-center gap-1">EduCoin tarixi <EduCoinIcon className="h-4 w-4 text-[9px]" /></span></Title><div className="space-y-2">{(store?.transactions || []).map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><span><b className="block text-xs">{entry.reason}</b><span className="text-[10px] text-slate-400">{new Date(entry.createdAt).toLocaleDateString('uz-UZ')}</span></span><b className={`text-sm ${entry.amount > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{entry.amount > 0 ? '+' : ''}{entry.amount}<EduCoinIcon className="ml-1 inline-grid h-3.5 w-3.5 align-[-2px] text-[8px]" /></b></div>)}{!store?.transactions?.length && <p className="text-xs text-slate-400">EduCoin harakati hozircha yo‘q.</p>}</div></Card><Card><Title>Oldingi xaridlar</Title><div className="space-y-2">{(store?.purchases || []).map((purchase) => <div key={purchase.id} className="flex justify-between rounded-xl bg-slate-50 p-3 text-xs"><b>{purchase.productName}</b><span className="inline-flex items-center gap-1">{purchase.price} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /> · {purchase.status}</span></div>)}{!store?.purchases?.length && <p className="text-xs text-slate-400">Xaridlar yo‘q.</p>}</div></Card></div>}
+
+        {tab === 'feedback' && <div className="space-y-4">
+          <Card>
+            <Title hint="Darslar, o‘qituvchilar yoki markaz haqidagi fikringizni yozing">Fikr yozish</Title>
+            <form onSubmit={submitFeedback} className="space-y-3">
+              <div>
+                <p className="mb-2 text-xs font-bold text-slate-500">Baholang</p>
+                <div className="flex gap-1">{[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" onClick={() => setFeedbackRating(star)} aria-label={`${star} yulduz`} className={`rounded-lg p-1.5 transition ${star <= feedbackRating ? 'text-amber-500' : 'text-slate-300'}`}><LuStar className="h-7 w-7 fill-current" /></button>)}</div>
+              </div>
+              <textarea className="input min-h-[110px] resize-y" value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} placeholder="Fikringizni shu yerga yozing..." maxLength={1500} required minLength={5} />
+              <button type="submit" disabled={busy === 'feedback'} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"><LuSend className="h-4 w-4" />{busy === 'feedback' ? 'Yuborilmoqda...' : 'Fikrni yuborish'}</button>
+            </form>
+          </Card>
+          <Card>
+            <Title hint="Siz yuborgan fikrlar va markaz javoblari">Fikrlarim</Title>
+            <div className="space-y-2">{feedback.map((item) => <div key={item.id} className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-amber-500">{[1, 2, 3, 4, 5].map((star) => <LuStar key={star} className={`h-3.5 w-3.5 ${star <= item.rating ? 'fill-current' : 'text-slate-300'}`} />)}</span><span className="text-[10px] font-bold text-slate-400">{new Date(item.createdAt).toLocaleString('uz-UZ')}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{item.text}</p>{item.adminReply && <p className="mt-2 rounded-xl bg-white p-2 text-xs font-semibold text-blue-700">Javob: {item.adminReply}</p>}</div>)}{!feedback.length && <p className="text-sm text-slate-400">Hali fikr yubormagansiz.</p>}</div>
+          </Card>
+        </div>}
 
         {tab === 'messages' && <Card><Title hint="Markaz va Telegram botdan kelgan xabarlar">Xabarlar</Title><div className="space-y-2">{dashboard.notifications.map((notification) => <div key={notification.id} className="rounded-2xl bg-slate-50 p-4"><p className="text-sm font-black">{notification.title || 'Xabarnoma'}</p><p className="mt-1 text-xs leading-5 text-slate-600">{notification.text}</p><p className="mt-2 text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString('uz-UZ') : ''}</p></div>)}{!dashboard.notifications.length && <p className="text-sm text-slate-400">Yangi xabarlar yo‘q.</p>}</div></Card>}
 

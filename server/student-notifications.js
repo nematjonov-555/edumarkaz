@@ -1,11 +1,13 @@
 import { mutateDatabase, newId, readDatabase } from './db.js'
 import { deliverTelegramNotifications } from './telegram.js'
 import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentParts } from './student-coins.js'
+import { studentAchievements } from './student-achievements.js'
 
 const WEEKDAY_CODES = { Mon: 'Du', Tue: 'Se', Wed: 'Ch', Thu: 'Pa', Fri: 'Ju', Sat: 'Sh', Sun: 'Ya' }
 let schedulerStarted = false
 let lastAchievementScanDate = ''
 let lastAwardMonth = ''
+let lastAchievementAwardMonth = ''
 
 function preferences(student) {
   return {
@@ -72,42 +74,49 @@ function lessonSummaryText(db, companyId, group, student, date) {
   return parts.join('\n')
 }
 
-function queueAchievements(db, company, student) {
-  const groupIds = studentGroupIds(student)
-  const presentCount = db.attendance.reduce((count, entry) =>
-    count + (entry.companyId === company.id && groupIds.includes(entry.groupId)
-      ? (entry.records || []).filter((record) => record.studentId === student.id && record.status === 'present').length
-      : 0), 0)
-  const hasHighGrade = db.grades.some((entry) =>
-    entry.companyId === company.id && entry.studentId === student.id && Number(entry.grade) >= 9
-  )
-  const completedHomework = db.homeworkChecks.filter((entry) =>
-    entry.companyId === company.id && entry.studentId === student.id && entry.status === 'topshirildi'
-  ).length
-  if (presentCount >= 10) {
-    queueStudentNotification(db, student, {
-      type: 'achievement',
-      title: 'Yangi yutuq: Muntazam qatnashuvchi',
-      text: '10 ta darsda qatnashib, yangi nishonga ega bo‘ldingiz.',
-      dedupeKey: `achievement:${company.id}:${student.id}:attendance-10`
-    })
-  }
-  if (hasHighGrade) {
-    queueStudentNotification(db, student, {
-      type: 'achievement',
-      title: 'Yangi yutuq: A’lochi',
-      text: '9 yoki undan yuqori baho olib, yangi nishonga ega bo‘ldingiz.',
-      dedupeKey: `achievement:${company.id}:${student.id}:grade-9`
-    })
-  }
-  if (completedHomework >= 5) {
-    queueStudentNotification(db, student, {
-      type: 'achievement',
-      title: 'Yangi yutuq: Vazifalar ustasi',
-      text: '5 ta uyga vazifani bajarib, yangi nishonga ega bo‘ldingiz.',
-      dedupeKey: `achievement:${company.id}:${student.id}:homework-5`
-    })
-  }
+async function awardMonthlyAchievements() {
+  const parts = tashkentParts()
+  if (parts.day !== '01') return
+  const monthKey = previousMonthKey()
+  if (lastAchievementAwardMonth === monthKey) return
+  await mutateDatabase((db) => {
+    db.studentAchievementAwards = db.studentAchievementAwards || []
+    for (const company of db.companies) {
+      if (company.deletedAt || company.status !== 'active' || !company.subscription?.studentPortal) continue
+      const awardedIds = new Set(db.studentAchievementAwards
+        .filter((entry) => entry.companyId === company.id)
+        .map((entry) => `${entry.studentId}:${entry.achievementId}`))
+      const students = db.students.filter((student) =>
+        student.companyId === company.id && !student.deletedAt && student.status === 'faol'
+      )
+      for (const student of students) {
+        for (const achievement of studentAchievements(db, company, student)) {
+          if (!achievement.unlocked) continue
+          const identity = `${student.id}:${achievement.id}`
+          if (awardedIds.has(identity)) continue
+          const key = `${company.id}:${student.id}:${achievement.id}`
+          db.studentAchievementAwards.push({
+            id: newId(),
+            key,
+            companyId: company.id,
+            studentId: student.id,
+            monthKey,
+            achievementId: achievement.id,
+            title: achievement.title,
+            createdAt: new Date().toISOString()
+          })
+          awardedIds.add(identity)
+          queueStudentNotification(db, student, {
+            type: 'achievement',
+            title: `Oylik yutuq: ${achievement.title}`,
+            text: `${monthKey} oyidagi natijalaringiz uchun “${achievement.title}” yutug‘i berildi.`,
+            dedupeKey: `monthly-achievement:${key}`
+          })
+        }
+      }
+    }
+  })
+  lastAchievementAwardMonth = monthKey
 }
 
 async function awardPreviousMonth() {
@@ -173,7 +182,6 @@ async function scheduleLessonMessages() {
       const students = db.students.filter((student) =>
         student.companyId === company.id && !student.deletedAt && student.status === 'faol'
       )
-      if (scanAchievements) students.forEach((student) => queueAchievements(db, company, student))
       for (const group of groups) {
         const times = parseTimes(group.time)
         if (!times.length) continue
@@ -210,6 +218,7 @@ async function scheduleLessonMessages() {
 async function runScheduler() {
   try {
     await awardPreviousMonth()
+    await awardMonthlyAchievements()
     await scheduleLessonMessages()
     await deliverTelegramNotifications()
   } catch (error) {
