@@ -110,20 +110,20 @@ router.get('/reviews/photos/:filename', async (req, res, next) => {
     res.sendFile(path.join(PROFILE_IMAGE_DIR, filename), (error) => {
       if (error && !res.headersSent) next(error)
     })
+  } catch (error) {
+    next(error)
+  }
+})
 
-    router.get('/student-store/photos/:filename', async (req, res, next) => {
-      try {
-        const filename = String(req.params.filename || '')
-        if (!/^[\da-f-]{36}\.(?:jpg|png|webp)$/.test(filename)) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
-        const db = await readDatabase()
-        const isUsed = (db.studentStoreProducts || []).some((product) => product.image === filename)
-        if (!isUsed) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
-        res.sendFile(path.join(PRODUCT_IMAGE_DIR, filename), (error) => {
-          if (error && !res.headersSent) next(error)
-        })
-      } catch (error) {
-        next(error)
-      }
+router.get('/student-store/photos/:filename', async (req, res, next) => {
+  try {
+    const filename = String(req.params.filename || '')
+    if (!/^[\da-f-]{36}\.(?:jpg|png|webp)$/.test(filename)) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
+    const db = await readDatabase()
+    const isUsed = (db.studentStoreProducts || []).some((product) => product.image === filename)
+    if (!isUsed) return res.status(404).json({ error: 'Mahsulot rasmi topilmadi.' })
+    res.sendFile(path.join(PRODUCT_IMAGE_DIR, filename), (error) => {
+      if (error && !res.headersSent) next(error)
     })
   } catch (error) {
     next(error)

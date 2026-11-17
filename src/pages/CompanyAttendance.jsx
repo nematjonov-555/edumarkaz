@@ -390,7 +390,8 @@ export default function CompanyAttendance() {
       setQrStatus(`${result.student.fullName} — davomat saqlandi.`)
       setQrCode('')
       stopQrCamera()
-      await loadAttendance()
+      if (result.group?.id && result.group.id !== groupId) setGroupId(result.group.id)
+      else await loadAttendance()
     } catch (err) {
       setQrStatus(err.message || 'QR kod noto‘g‘ri.')
       toast.error(err.message || 'QR kod noto‘g‘ri.')

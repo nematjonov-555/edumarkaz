@@ -1,24 +1,15 @@
 import express from 'express'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { mutateDatabase, newId, PROFILE_IMAGE_DIR, readDatabase } from '../db.js'
 import { subscriptionState } from '../utils.js'
 import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
+import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../student-coins.js'
 
 const router = express.Router()
 
 function studentGroups(student) {
-  const ids = Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]
-  return [...new Set(ids.filter(Boolean))]
-}
-
-function tashkentMonthKey() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Tashkent',
-    year: 'numeric',
-    month: '2-digit'
-  }).formatToParts(new Date())
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-  return `${values.year}-${values.month}`
+  return [...new Set(studentGroupIds(student))]
 }
 
 function featureAllowed(company, feature = 'studentPortal') {
@@ -41,6 +32,18 @@ function loadStudent(db, initData, requestedId) {
   const company = db.companies.find((entry) => entry.id === student.companyId && !entry.deletedAt)
   if (!featureAllowed(company)) return { student, company, user: verified.user, blocked: true }
   return { student, company, user: verified.user }
+}
+
+async function ensureQrToken(student) {
+  if (/^[a-f0-9]{48}$/.test(String(student.qrToken || ''))) return student.qrToken
+  return mutateDatabase((db) => {
+    const target = db.students.find((entry) => entry.id === student.id && entry.companyId === student.companyId)
+    if (!target) return ''
+    if (!/^[a-f0-9]{48}$/.test(String(target.qrToken || ''))) {
+      target.qrToken = crypto.randomBytes(24).toString('hex')
+    }
+    return target.qrToken
+  })
 }
 
 function studentAuth(req, res, next) {
@@ -85,7 +88,7 @@ function groupData(db, student, company, group) {
       const average = monthGrades.length
         ? monthGrades.reduce((sum, grade) => sum + Number(grade.grade || 0), 0) / monthGrades.length
         : null
-      return { id: entry.id, average }
+      return { id: entry.id, fullName: entry.fullName || [entry.firstName, entry.lastName].filter(Boolean).join(' ') || 'O‘quvchi', average }
     })
     .filter((entry) => entry.average !== null)
     .sort((a, b) => b.average - a.average)
@@ -104,6 +107,13 @@ function groupData(db, student, company, group) {
     telegramGroupLink: group.telegramGroupLink || '',
     rank: rankIndex < 0 ? 0 : rankIndex + 1,
     groupSize,
+    leaderboard: ranking.map((entry, index) => ({
+      rank: index + 1,
+      studentId: entry.id,
+      fullName: entry.fullName,
+      average: Math.round(entry.average * 10) / 10,
+      isMe: entry.id === student.id
+    })),
     grades: grades.slice(0, 100),
     attendance: attendance.slice(0, 100),
     homework: homework.slice(0, 100),
@@ -117,13 +127,15 @@ router.post('/auth', async (req, res, next) => {
     const identity = loadStudent(db, String(req.body?.initData || ''), String(req.body?.studentId || ''))
     if (!identity) return res.status(401).json({ error: 'O‘quvchi akkaunti topilmadi. Telegram botda telefon raqamingizni ulashing.' })
     if (identity.blocked) return res.status(403).json({ error: 'O‘quvchi paneli ushbu markaz tarifida yoqilmagan yoki obuna faol emas.' })
+    const qrToken = await ensureQrToken(identity.student)
     res.json({
       studentId: identity.student.id,
       student: {
         id: identity.student.id,
         fullName: identity.student.fullName || [identity.student.firstName, identity.student.lastName].filter(Boolean).join(' '),
         photo: identity.student.photo || identity.student.photoUrl || '',
-        companyName: identity.company.name
+        companyName: identity.company.name,
+        qrCode: qrToken ? `EDU:${identity.student.id}:${qrToken}` : ''
       }
     })
   } catch (error) {
@@ -182,6 +194,9 @@ router.get('/dashboard', (req, res) => {
   if (presentCount >= 10) achievements.push({ id: 'attendance-10', title: 'Muntazam qatnashuvchi', description: '10 ta darsda qatnashdingiz.', icon: 'calendar' })
   if (hasHighGrade) achievements.push({ id: 'grade-9', title: 'A’lochi', description: '9 yoki undan yuqori baho oldingiz.', icon: 'star' })
   if (completedHomework >= 5) achievements.push({ id: 'homework-5', title: 'Vazifalar ustasi', description: '5 ta vazifani bajardingiz.', icon: 'book' })
+  const coinForecast = featureAllowed(req.company, 'educoin')
+    ? calculateMonthReward(req.db, req.company, req.student, tashkentMonthKey())
+    : null
   res.json({
     student: {
       id: req.student.id,
@@ -198,6 +213,7 @@ router.get('/dashboard', (req, res) => {
     attendance,
     homework,
     achievements,
+    coinForecast,
     notifications: req.db.studentNotifications
       .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status !== 'failed')
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))

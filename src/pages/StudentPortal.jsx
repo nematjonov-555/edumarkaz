@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { api, API_BASE } from '../lib/api.js'
+import { Modal } from '../components/ui.jsx'
+import EduCoinIcon from '../components/EduCoinIcon.jsx'
+import RankMedal from '../components/RankMedal.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode, LuRefreshCw,
@@ -54,6 +57,7 @@ function StudentPortal() {
   const [photoUrl, setPhotoUrl] = useState('')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
+  const [qrModalOpen, setQrModalOpen] = useState(false)
   const qrRef = useRef(null)
   const photoUrlRef = useRef('')
   const headers = useMemo(() => ({
@@ -77,7 +81,10 @@ function StudentPortal() {
         api('/student/dashboard', { headers: requestHeaders }),
         fetch(`${API_BASE}/student/photo`, { headers: requestHeaders })
       ])
-      setDashboard(profile)
+      setDashboard({
+        ...profile,
+        student: { ...profile.student, qrCode: profile.student.qrCode || auth.student?.qrCode || '' }
+      })
       if (photo.ok) {
         const nextPhotoUrl = URL.createObjectURL(await photo.blob())
         if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
@@ -132,6 +139,15 @@ function StudentPortal() {
   const refresh = () => loadData()
   const currentGroup = dashboard?.groups.find((group) => group.id === selectedGroup) || dashboard?.groups[0]
   const allHomework = useMemo(() => dashboard?.homework || [], [dashboard])
+
+  useEffect(() => {
+    if (tab !== 'store' || !dashboard?.subscription?.educoin) return
+    let disposed = false
+    api('/student/store', { headers }).then((data) => {
+      if (!disposed) setStore(data)
+    }).catch(() => {})
+    return () => { disposed = true }
+  }, [tab, dashboard?.subscription?.educoin, headers])
 
   const buyProduct = async (product) => {
     setBusy(product.id)
@@ -270,9 +286,29 @@ function StudentPortal() {
                   ['Baholar', dashboard.grades.length],
                   ['Davomat', `${dashboard.attendance.filter((entry) => entry.status === 'present').length} dars`],
                   ['EduCoin', dashboard.subscription.educoin ? student.coinBalance : '—']
-                ].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 p-3"><p className="text-[10px] font-bold text-white/60">{label}</p><p className="mt-1 text-lg font-black">{value}</p></div>)}
+                ].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 p-3"><p className="text-[10px] font-bold text-white/60">{label === 'EduCoin' && <EduCoinIcon className="mr-1 inline-grid h-3 w-3 align-[-2px] text-[8px]" />}{label}</p><p className="mt-1 text-lg font-black">{value}</p></div>)}
               </div>
             </div>
+            <button type="button" onClick={() => setQrModalOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-sm"><LuQrCode className="h-5 w-5" />QR kartani ko‘rsatish</button>
+            {dashboard.subscription.educoin && dashboard.coinForecast && <Card className="border-amber-200 bg-gradient-to-br from-amber-50 to-white">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-amber-700">Shu oy uchun oldindan</p>
+                  <h2 className="mt-1 text-base font-black text-slate-900">Kutilayotgan EduCoin</h2>
+                  <p className="mt-1 max-w-md text-xs leading-5 text-slate-500">Joriy oy natijalaringiz bo‘yicha hisoblanadi va keyingi oyning 1-kunida balansingizga qo‘shiladi.</p>
+                </div>
+                <div className="rounded-2xl bg-amber-100 px-4 py-3 text-center text-amber-800"><p className="text-2xl font-black">+{dashboard.coinForecast.amount}</p><EduCoinIcon className="mx-auto mt-1 h-5 w-5 text-[11px]" /></div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ['Baholar', dashboard.coinForecast.grades],
+                  ['Vazifalar', dashboard.coinForecast.homework],
+                  ['Davomat', dashboard.coinForecast.attendance],
+                  ['Reyting', dashboard.coinForecast.ranking]
+                ].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-3"><p className="text-[10px] font-bold text-slate-400">{label}</p><p className="mt-1 text-sm font-black text-slate-700">{value}</p></div>)}
+              </div>
+              <button type="button" onClick={() => navTo('store')} className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-amber-700">Do‘konga o‘tish <LuChevronRight className="h-4 w-4" /></button>
+            </Card>}
             {dashboard.groups.length ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 {dashboard.groups.map((group) => (
@@ -284,7 +320,7 @@ function StudentPortal() {
                       </div>
                       <div className="mt-4 flex flex-wrap gap-3 text-[11px] font-bold text-slate-500">
                         <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || 'Vaqt belgilanmagan'}</span>
-                        <span className="flex items-center gap-1"><LuAward className="h-3.5 w-3.5" />{group.rank ? `Guruhda ${group.rank}-o‘rin` : 'Reyting hali yo‘q'}</span>
+                        <span className="flex items-center gap-1">{group.rank ? <><RankMedal rank={group.rank} className="h-4 w-4 text-[8px]" />Guruhda {group.rank}-o‘rin</> : <><LuAward className="h-3.5 w-3.5" />Reyting hali yo‘q</>}</span>
                       </div>
                     </Card>
                   </button>
@@ -305,10 +341,11 @@ function StudentPortal() {
               <Card className="bg-gradient-to-br from-white to-blue-50">
                 <Title hint={`${currentGroup.course} · ${currentGroup.teacherName || 'O‘qituvchi'}`}>{currentGroup.name}</Title>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {[['Dars vaqti', currentGroup.time || 'Belgilanmagan'], ['Dars kunlari', currentGroup.days.join(', ') || 'Belgilanmagan'], ['Guruhdagi o‘rningiz', currentGroup.rank ? `${currentGroup.rank} / ${currentGroup.groupSize}` : 'Baholar kiritilmagan']].map(([label, value]) => <div key={label} className="rounded-2xl bg-white p-3"><p className="text-[10px] font-bold text-slate-400">{label}</p><p className="mt-1 text-sm font-black">{value}</p></div>)}
+                   {[['Dars vaqti', currentGroup.time || 'Belgilanmagan'], ['Dars kunlari', currentGroup.days.join(', ') || 'Belgilanmagan'], ['Guruhdagi o‘rningiz', currentGroup.rank ? <span className="inline-flex items-center gap-1"><RankMedal rank={currentGroup.rank} className="h-5 w-5 text-[9px]" />{currentGroup.rank} / {currentGroup.groupSize}</span> : 'Baholar kiritilmagan']].map(([label, value]) => <div key={label} className="rounded-2xl bg-white p-3"><p className="text-[10px] font-bold text-slate-400">{label}</p><p className="mt-1 text-sm font-black">{value}</p></div>)}
                 </div>
                 {currentGroup.telegramGroupLink && <a className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white" href={currentGroup.telegramGroupLink} target="_blank" rel="noreferrer">Telegram guruhiga o‘tish <LuChevronRight className="h-4 w-4" /></a>}
               </Card>
+              <Card><Title hint="Joriy oyning o‘rtacha baholari bo‘yicha eng yaxshi 3 o‘quvchi">Guruh reytingi</Title><div className="space-y-2">{(currentGroup.leaderboard || []).slice(0, 3).map((entry) => <div key={entry.studentId} className={`flex items-center gap-3 rounded-xl p-3 ${entry.isMe ? 'bg-blue-50' : 'bg-slate-50'}`}><RankMedal rank={entry.rank} /><span className="min-w-0 flex-1 truncate text-xs font-extrabold">{entry.fullName}{entry.isMe && <span className="ml-1 text-[10px] text-blue-600">(siz)</span>}</span><span className="text-xs font-black text-slate-600">{entry.average}</span></div>)}{!currentGroup.leaderboard?.length && <p className="text-xs text-slate-400">Reyting uchun hali baholar kiritilmagan.</p>}</div></Card>
               <Card><Title hint="O‘tilgan va rejalashtirilgan mavzular">Dars rejasi</Title><div className="space-y-2">{currentGroup.plans.map((plan) => { const completed = currentGroup.attendance.some((entry) => entry.date === plan.date); return <div key={plan.id} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3"><span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${completed ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}><LuCheck className="h-4 w-4" /></span><div><p className="text-xs font-black">{plan.title} <span className={`ml-1 text-[10px] ${completed ? 'text-emerald-700' : 'text-blue-700'}`}>{completed ? 'O‘tilgan' : 'Rejada'}</span></p><p className="mt-1 text-[10px] text-slate-500">{formatDate(plan.date)}{plan.description ? ` · ${plan.description}` : ''}</p></div></div>})}{!currentGroup.plans.length && <p className="text-xs text-slate-400">Dars rejasi hali kiritilmagan.</p>}</div></Card>
               <Card><Title>Vazifalar holati</Title><div className="space-y-2">{currentGroup.homework.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><span><b className="block text-xs">{item.title || 'Uyga vazifa'}</b><span className="text-[10px] text-slate-400">{formatDate(item.date)}</span></span><span className="text-xs font-extrabold text-blue-700">{item.status}</span></div>)}{!currentGroup.homework.length && <p className="text-xs text-slate-400">Vazifa qaydlari yo‘q.</p>}</div></Card>
             </> : <Card><p className="text-sm text-slate-500">Guruh ma’lumoti topilmadi.</p></Card>}
@@ -325,12 +362,26 @@ function StudentPortal() {
 
         {tab === 'qr' && <Card className="mx-auto max-w-lg text-center"><Title hint="O‘qituvchi QR-kodni skanerlab davomatni belgilaydi">QR davomat kartasi</Title>{student.qrCode ? <><div ref={qrRef} className="mx-auto inline-block rounded-2xl border border-slate-100 bg-white p-4"><QRCodeCanvas value={student.qrCode} size={240} level="H" includeMargin /></div><p className="mt-3 text-sm font-black">{student.fullName}</p><p className="mt-1 text-xs text-slate-500">{student.companyName}</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(false)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{busy === 'download-qr' ? 'Tayyorlanmoqda...' : 'Rasmni yuklab olish'}</button><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 disabled:opacity-50">{busy === 'send-qr' ? 'Yuborilmoqda...' : 'Telegram botga yuborish'}</button></div></> : <p className="text-sm text-slate-500">QR karta tayyor emas. Telegram bot orqali qayta bog‘laning.</p>}</Card>}
 
-        {tab === 'store' && <div className="space-y-4"><Card className="bg-gradient-to-r from-amber-500 to-orange-500 text-white"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-white/75">EduCoin balansingiz</p><p className="mt-1 text-3xl font-black">{store?.balance ?? student.coinBalance} <span className="text-base">coin</span></p></div><LuWallet className="h-8 w-8 text-white/70" /></div></Card>{!dashboard.subscription.educoin ? <Card><p className="text-sm text-slate-500">EduCoin do‘koni markazingiz tarifida yoqilmagan.</p></Card> : <Card><Title hint="EduCoin’laringizga mahsulot tanlang">Markaz do‘koni</Title><div className="grid gap-3 sm:grid-cols-2">{(store?.products || []).map((product) => { const outOfStock = Number.isInteger(product.stock) && product.stock < 1; return <div key={product.id} className="overflow-hidden rounded-2xl border border-slate-100"><div className="h-40 bg-slate-100">{product.image && <img src={`${API_BASE}/public/student-store/photos/${encodeURIComponent(product.image)}`} alt={product.name} className="h-full w-full object-cover" />}</div><div className="p-4"><p className="text-sm font-black">{product.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{product.description || ' '}</p><div className="mt-4 flex items-center justify-between gap-2"><span className="text-sm font-black text-amber-700">{product.price} EduCoin</span><button type="button" disabled={Boolean(busy) || store.balance < product.price || outOfStock} onClick={() => buyProduct(product)} className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{busy === product.id ? '...' : outOfStock ? 'Qolmadi' : 'Sotib olish'}</button></div></div></div>})}{!store?.products?.length && <p className="text-sm text-slate-400">Hozircha do‘konda mahsulot yo‘q.</p>}</div></Card>}<Card><Title hint="Mukofotlar, xaridlar va qaytarimlar">EduCoin tarixi</Title><div className="space-y-2">{(store?.transactions || []).map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><span><b className="block text-xs">{entry.reason}</b><span className="text-[10px] text-slate-400">{new Date(entry.createdAt).toLocaleDateString('uz-UZ')}</span></span><b className={`text-sm ${entry.amount > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{entry.amount > 0 ? '+' : ''}{entry.amount}</b></div>)}{!store?.transactions?.length && <p className="text-xs text-slate-400">EduCoin harakati hozircha yo‘q.</p>}</div></Card><Card><Title>Oldingi xaridlar</Title><div className="space-y-2">{(store?.purchases || []).map((purchase) => <div key={purchase.id} className="flex justify-between rounded-xl bg-slate-50 p-3 text-xs"><b>{purchase.productName}</b><span>{purchase.price} coin · {purchase.status}</span></div>)}{!store?.purchases?.length && <p className="text-xs text-slate-400">Xaridlar yo‘q.</p>}</div></Card></div>}
+        {tab === 'store' && <div className="space-y-4"><Card className="bg-gradient-to-r from-amber-500 to-orange-500 text-white"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-white/75">EduCoin balansingiz</p><p className="mt-1 flex items-center gap-2 text-3xl font-black">{store?.balance ?? student.coinBalance} <EduCoinIcon className="h-7 w-7 text-base" /></p>{dashboard.coinForecast && <p className="mt-2 flex items-center gap-1 text-xs font-bold text-white/80">Shu oy uchun kutilayotgan: +{dashboard.coinForecast.amount} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /></p>}</div><LuWallet className="h-8 w-8 text-white/70" /></div></Card>{!dashboard.subscription.educoin ? <Card><p className="text-sm text-slate-500">EduCoin do‘koni markazingiz tarifida yoqilmagan.</p></Card> : <Card><Title hint="EduCoin’laringizga mahsulot tanlang">Markaz do‘koni</Title><div className="grid gap-3 sm:grid-cols-2">{(store?.products || []).map((product) => { const outOfStock = Number.isInteger(product.stock) && product.stock < 1; return <div key={product.id} className="overflow-hidden rounded-2xl border border-slate-100"><div className="h-40 bg-slate-100">{product.image && <img src={`${API_BASE}/public/student-store/photos/${encodeURIComponent(product.image)}`} alt={product.name} className="h-full w-full object-cover" />}</div><div className="p-4"><p className="text-sm font-black">{product.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{product.description || ' '}</p><div className="mt-4 flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-sm font-black text-amber-700">{product.price} <EduCoinIcon className="h-4 w-4 text-[9px]" /></span><button type="button" disabled={Boolean(busy) || store.balance < product.price || outOfStock} onClick={() => buyProduct(product)} className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{busy === product.id ? '...' : outOfStock ? 'Qolmadi' : 'Sotib olish'}</button></div></div></div>})}{!store?.products?.length && <p className="text-sm text-slate-400">Hozircha do‘konda mahsulot yo‘q.</p>}</div></Card>}<Card><Title hint="Mukofotlar, xaridlar va qaytarimlar"><span className="inline-flex items-center gap-1">EduCoin tarixi <EduCoinIcon className="h-4 w-4 text-[9px]" /></span></Title><div className="space-y-2">{(store?.transactions || []).map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><span><b className="block text-xs">{entry.reason}</b><span className="text-[10px] text-slate-400">{new Date(entry.createdAt).toLocaleDateString('uz-UZ')}</span></span><b className={`text-sm ${entry.amount > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{entry.amount > 0 ? '+' : ''}{entry.amount}<EduCoinIcon className="ml-1 inline-grid h-3.5 w-3.5 align-[-2px] text-[8px]" /></b></div>)}{!store?.transactions?.length && <p className="text-xs text-slate-400">EduCoin harakati hozircha yo‘q.</p>}</div></Card><Card><Title>Oldingi xaridlar</Title><div className="space-y-2">{(store?.purchases || []).map((purchase) => <div key={purchase.id} className="flex justify-between rounded-xl bg-slate-50 p-3 text-xs"><b>{purchase.productName}</b><span className="inline-flex items-center gap-1">{purchase.price} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /> · {purchase.status}</span></div>)}{!store?.purchases?.length && <p className="text-xs text-slate-400">Xaridlar yo‘q.</p>}</div></Card></div>}
 
         {tab === 'messages' && <Card><Title hint="Markaz va Telegram botdan kelgan xabarlar">Xabarlar</Title><div className="space-y-2">{dashboard.notifications.map((notification) => <div key={notification.id} className="rounded-2xl bg-slate-50 p-4"><p className="text-sm font-black">{notification.title || 'Xabarnoma'}</p><p className="mt-1 text-xs leading-5 text-slate-600">{notification.text}</p><p className="mt-2 text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString('uz-UZ') : ''}</p></div>)}{!dashboard.notifications.length && <p className="text-sm text-slate-400">Yangi xabarlar yo‘q.</p>}</div></Card>}
 
         {tab === 'settings' && <Card><Title hint="Telegram botga qaysi xabarlarni olishni tanlang">Bildirishnomalar</Title><div className="space-y-2">{Object.entries(PREFERENCE_LABELS).map(([key, label]) => <label key={key} className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-slate-50 p-3"><span className="text-xs font-bold">{label}</span><input type="checkbox" checked={Boolean(dashboard.preferences?.[key])} onChange={(event) => savePreferences(key, event.target.checked)} className="h-5 w-5 accent-blue-600" /></label>)}</div></Card>}
       </div>
+
+      <Modal open={qrModalOpen} onClose={() => setQrModalOpen(false)} title="QR davomat kartasi" description="Skanerni kartaga tuting yoki o‘qituvchiga ko‘rsating." size="sm">
+        <div className="text-center">
+          {student.qrCode ? <>
+            <div ref={qrRef} className="mx-auto inline-block rounded-2xl border border-slate-100 bg-white p-4"><QRCodeCanvas value={student.qrCode} size={240} level="H" includeMargin /></div>
+            <p className="mt-3 text-sm font-black">{student.fullName}</p>
+            <p className="mt-1 text-xs text-slate-500">{student.companyName}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(false)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{busy === 'download-qr' ? 'Tayyorlanmoqda...' : 'Rasmni yuklab olish'}</button>
+              <button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 disabled:opacity-50">{busy === 'send-qr' ? 'Yuborilmoqda...' : 'Telegram botga yuborish'}</button>
+            </div>
+          </> : <p className="text-sm text-slate-500">QR karta tayyor emas. Telegram bot orqali qayta bog‘laning.</p>}
+        </div>
+      </Modal>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto">

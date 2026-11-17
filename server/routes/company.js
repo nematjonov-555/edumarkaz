@@ -675,9 +675,10 @@ router.post('/attendance/qr', attendanceAccess, async (req, res, next) => {
       return res.status(404).json({ error: 'QR kod yaroqsiz.' })
     }
     const groupIds = studentGroupIds(student)
+    if (groupId && !groupIds.includes(groupId) && groupIds.length === 1) groupId = groupIds[0]
     if (!groupId && groupIds.length === 1) groupId = groupIds[0]
     if (!groupId || !groupIds.includes(groupId)) {
-      return res.status(400).json({ error: 'O‘quvchining guruhini tanlang.' })
+      return res.status(400).json({ error: 'O‘quvchi bir nechta guruhda. Skanerdan oldin guruhni tanlang.' })
     }
     const group = req.db.groups.find((entry) =>
       entry.id === groupId && entry.companyId === req.company.id && !entry.deletedAt && entry.status === 'faol'

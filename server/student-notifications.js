@@ -1,24 +1,11 @@
 import { mutateDatabase, newId, readDatabase } from './db.js'
 import { deliverTelegramNotifications } from './telegram.js'
+import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentParts } from './student-coins.js'
 
 const WEEKDAY_CODES = { Mon: 'Du', Tue: 'Se', Wed: 'Ch', Thu: 'Pa', Fri: 'Ju', Sat: 'Sh', Sun: 'Ya' }
 let schedulerStarted = false
 let lastAchievementScanDate = ''
 let lastAwardMonth = ''
-
-function tashkentParts(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Tashkent',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    weekday: 'short',
-    hourCycle: 'h23'
-  }).formatToParts(date)
-  return Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-}
 
 function preferences(student) {
   return {
@@ -86,7 +73,7 @@ function lessonSummaryText(db, companyId, group, student, date) {
 }
 
 function queueAchievements(db, company, student) {
-  const groupIds = Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]
+  const groupIds = studentGroupIds(student)
   const presentCount = db.attendance.reduce((count, entry) =>
     count + (entry.companyId === company.id && groupIds.includes(entry.groupId)
       ? (entry.records || []).filter((record) => record.studentId === student.id && record.status === 'present').length
@@ -126,10 +113,7 @@ function queueAchievements(db, company, student) {
 async function awardPreviousMonth() {
   const parts = tashkentParts()
   if (parts.day !== '01') return
-  const year = Number(parts.year)
-  const monthNumber = Number(parts.month)
-  const previous = new Date(Date.UTC(year, monthNumber - 2, 1))
-  const monthKey = previous.toISOString().slice(0, 7)
+  const monthKey = previousMonthKey()
   if (lastAwardMonth === monthKey) return
   await mutateDatabase((db) => {
     db.studentCoinAwards = db.studentCoinAwards || []
@@ -142,40 +126,7 @@ async function awardPreviousMonth() {
       for (const student of students) {
         const key = `${company.id}:${student.id}:${monthKey}`
         if (db.studentCoinAwards.some((award) => award.key === key)) continue
-        const groupIds = Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]
-        const grades = db.grades.filter((entry) =>
-          entry.companyId === company.id && entry.studentId === student.id && String(entry.date).startsWith(monthKey)
-        )
-        const homework = db.homeworkChecks.filter((entry) =>
-          entry.companyId === company.id && entry.studentId === student.id &&
-          String(entry.date).startsWith(monthKey) && entry.status === 'topshirildi'
-        )
-        const attendance = db.attendance.flatMap((entry) => {
-          if (entry.companyId !== company.id || !groupIds.includes(entry.groupId) || !String(entry.date).startsWith(monthKey)) return []
-          return (entry.records || []).filter((record) =>
-            record.studentId === student.id && ['present', 'late'].includes(record.status)
-          )
-        })
-        let rankingBonus = 0
-        for (const groupId of groupIds.filter(Boolean)) {
-          const ranked = students
-            .filter((entry) => (Array.isArray(entry.groupIds) ? entry.groupIds : [entry.groupId]).includes(groupId))
-            .map((entry) => {
-              const groupGrades = db.grades.filter((grade) =>
-                grade.companyId === company.id && grade.groupId === groupId &&
-                grade.studentId === entry.id && String(grade.date).startsWith(monthKey)
-              )
-              return {
-                id: entry.id,
-                average: groupGrades.length ? groupGrades.reduce((sum, grade) => sum + Number(grade.grade || 0), 0) / groupGrades.length : null
-              }
-            })
-            .filter((entry) => entry.average !== null)
-            .sort((a, b) => b.average - a.average)
-          const position = ranked.findIndex((entry) => entry.id === student.id)
-          if (position >= 0) rankingBonus += position === 0 ? 5 : position === 1 ? 3 : position === 2 ? 1 : 0
-        }
-        const amount = grades.length + homework.length + attendance.length + rankingBonus
+        const { amount } = calculateMonthReward(db, company, student, monthKey)
         const at = new Date().toISOString()
         db.studentCoinAwards.push({ id: newId(), key, companyId: company.id, studentId: student.id, monthKey, amount, createdAt: at })
         if (amount > 0) {
@@ -230,7 +181,7 @@ async function scheduleLessonMessages() {
         const end = times[1] ?? start + 90
         const groupStudents = students.filter((student) =>
           student.companyId === company.id && !student.deletedAt && student.status === 'faol' &&
-          (Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]).includes(group.id)
+          studentGroupIds(student).includes(group.id)
         )
         for (const student of groupStudents) {
           if (minute === start - 60) {

@@ -9,6 +9,7 @@ import { handleError } from '../lib/handleError.js'
 import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../lib/format.js'
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import RankMedal from '../components/RankMedal.jsx'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
@@ -1153,7 +1154,7 @@ export default function TeacherPanel() {
                               <tbody className="divide-y divide-slate-100">
                                 {gradeSummary.map((row) => (
                                   <tr key={row.id} className={row.rank === 1 ? 'bg-amber-50/60' : row.rank === 2 ? 'bg-slate-50' : row.rank === 3 ? 'bg-orange-50/50' : ''}>
-                                    <td className="px-2 py-2 font-extrabold text-slate-700">{row.rank ? `${row.rank}-o‘rin` : '—'}</td>
+                                    <td className="px-2 py-2 font-extrabold text-slate-700">{row.rank ? <span className="inline-flex items-center gap-1.5"><RankMedal rank={row.rank} className="h-5 w-5 text-[9px]" />{row.rank}-o‘rin</span> : '—'}</td>
                                     <td className="px-2 py-2 font-semibold text-slate-800">{row.fullName}</td>
                                     <td className="px-2 py-2 font-extrabold text-electric">{row.count ? row.average.toFixed(1) : '—'}</td>
                                     <td className="px-2 py-2 text-slate-500">{row.count} ta</td>
