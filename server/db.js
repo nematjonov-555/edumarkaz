@@ -9,6 +9,7 @@ export const DATABASE_PATH = path.join(ROOT_DIR, 'database.json')
 export const RECEIPT_DIR = path.join(__dirname, 'uploads', 'receipts')
 export const PROFILE_IMAGE_DIR = path.join(__dirname, 'uploads', 'profiles')
 export const PRODUCT_IMAGE_DIR = path.join(__dirname, 'uploads', 'products')
+export const HOMEWORK_IMAGE_DIR = path.join(__dirname, 'uploads', 'homework')
 
 const now = () => new Date().toISOString()
 
@@ -115,7 +116,10 @@ export function defaultDatabase() {
     studentPurchases: [],
     studentNotifications: [],
     studentCoinAwards: [],
-    studentAchievementAwards: []
+    studentAchievementAwards: [],
+    testQuestions: [],
+    testAssignments: [],
+    testAttempts: []
   }
 }
 
@@ -125,6 +129,7 @@ export async function initDatabase() {
   await fs.mkdir(RECEIPT_DIR, { recursive: true })
   await fs.mkdir(PROFILE_IMAGE_DIR, { recursive: true })
   await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
+  await fs.mkdir(HOMEWORK_IMAGE_DIR, { recursive: true })
   let exists = true
   try {
     await fs.access(DATABASE_PATH)

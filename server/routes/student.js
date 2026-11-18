@@ -1,11 +1,14 @@
 import express from 'express'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { mutateDatabase, newId, PROFILE_IMAGE_DIR, readDatabase } from '../db.js'
+import { mutateDatabase, newId, PROFILE_IMAGE_DIR, HOMEWORK_IMAGE_DIR, readDatabase } from '../db.js'
 import { subscriptionState } from '../utils.js'
 import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
 import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../student-coins.js'
 import { studentAchievements } from '../student-achievements.js'
+import { isHomeworkImageFilename } from '../homework-image.js'
+import { defaultNotificationPreferences } from '../notification-queue.js'
+import { createRetryAttempt, getStudentTests, startAssignment, submitAssignment } from '../test-service.js'
 
 const router = express.Router()
 
@@ -117,7 +120,14 @@ function groupData(db, student, company, group) {
     })),
     grades: grades.slice(0, 100),
     attendance: attendance.slice(0, 100),
-    homework: homework.slice(0, 100),
+    homework: homework.slice(0, 100).map((entry) => ({
+      id: entry.id,
+      date: entry.date,
+      title: entry.title || '',
+      status: entry.status,
+      note: entry.note || '',
+      imageFile: entry.imageFile || ''
+    })),
     plans: plans.slice(-100).reverse()
   }
 }
@@ -200,7 +210,16 @@ router.get('/dashboard', (req, res) => {
     groups,
     grades: gradeHistory,
     attendance,
-    homework,
+    homework: homework.map((entry) => ({
+      id: entry.id,
+      groupId: entry.groupId,
+      date: entry.date,
+      title: entry.title || '',
+      status: entry.status,
+      note: entry.note || '',
+      imageFile: entry.imageFile || ''
+    })),
+    tests: getStudentTests(req.db, req.student),
     achievements: studentAchievements(req.db, req.company, req.student, awardedIds),
     coinForecast,
     notifications: req.db.studentNotifications
@@ -208,9 +227,7 @@ router.get('/dashboard', (req, res) => {
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 30)
       .map(({ id, title, text, createdAt, type, status }) => ({ id, title, text, createdAt, type, status })),
-    preferences: req.student.notificationPreferences || {
-      homework: true, reminders: true, lessonSummary: true, achievements: true, store: true
-    },
+    preferences: { ...defaultNotificationPreferences(), ...(req.student.notificationPreferences || {}) },
     subscription: {
       studentPortal: Boolean(req.company.subscription?.studentPortal),
       educoin: Boolean(req.company.subscription?.educoin)
@@ -315,10 +332,68 @@ router.get('/messages', (req, res) => {
   res.json({ messages })
 })
 
+router.get('/homework-image/:filename', (req, res) => {
+  const filename = String(req.params.filename || '')
+  if (!isHomeworkImageFilename(filename)) return res.status(404).json({ error: 'Rasm topilmadi.' })
+  const owned = (req.db.homeworkChecks || []).some((entry) =>
+    entry.companyId === req.company.id && entry.studentId === req.student.id && entry.imageFile === filename
+  )
+  if (!owned) return res.status(404).json({ error: 'Rasm topilmadi.' })
+  res.sendFile(path.resolve(HOMEWORK_IMAGE_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Rasm topilmadi.' })
+  })
+})
+
+router.get('/tests', (req, res) => {
+  res.json({ tests: getStudentTests(req.db, req.student) })
+})
+
+router.post('/tests/:id/start', async (req, res, next) => {
+  try {
+    const result = await startAssignment({
+      assignmentId: String(req.params.id),
+      student: req.student,
+      attemptId: String(req.body?.attemptId || '')
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/tests/:id/submit', async (req, res, next) => {
+  try {
+    const result = await submitAssignment({
+      assignmentId: String(req.params.id),
+      student: req.student,
+      answers: req.body?.answers || {}
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/tests/:id/retry', async (req, res, next) => {
+  try {
+    const result = await createRetryAttempt({
+      assignmentId: String(req.params.id),
+      student: req.student,
+      previousAttemptId: String(req.body?.attemptId || '')
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.patch('/settings', async (req, res, next) => {
   try {
-    const allowed = ['homework', 'reminders', 'lessonSummary', 'achievements', 'store']
-    if (!req.body || typeof req.body !== 'object' || allowed.some((key) => typeof req.body[key] !== 'boolean')) {
+    const allowed = ['homework', 'tests', 'reminders', 'lessonSummary', 'achievements', 'store']
+    const entries = req.body && typeof req.body === 'object'
+      ? Object.entries(req.body).filter(([key]) => allowed.includes(key))
+      : []
+    if (!entries.length || entries.some(([, value]) => typeof value !== 'boolean')) {
       return res.status(400).json({ error: 'Bildirishnoma sozlamalari noto‘g‘ri.' })
     }
     const preferences = await mutateDatabase((db) => {
@@ -330,7 +405,7 @@ router.patch('/settings', async (req, res, next) => {
         error.status = 404
         throw error
       }
-      student.notificationPreferences = Object.fromEntries(allowed.map((key) => [key, req.body[key]]))
+      student.notificationPreferences = { ...defaultNotificationPreferences(), ...(student.notificationPreferences || {}), ...Object.fromEntries(entries) }
       return student.notificationPreferences
     })
     res.json({ message: 'Sozlamalar saqlandi.', preferences })

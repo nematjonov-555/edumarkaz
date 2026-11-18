@@ -9,3 +9,5 @@ server/uploads/profiles/*
 !server/uploads/profiles/.gitkeep
 server/uploads/products/*
 !server/uploads/products/.gitkeep
+server/uploads/homework/*
+!server/uploads/homework/.gitkeep

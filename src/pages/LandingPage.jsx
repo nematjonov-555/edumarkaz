@@ -8,7 +8,7 @@ import { api } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
 import {
-  LuArrowRight, LuArrowUpRight, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
+  LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
   LuCalendarCheck, LuChartNoAxesCombined, LuTarget, LuMessageCircle, LuSmartphone, LuLayers,
   LuClock, LuStar, LuQuote, LuChevronDown, LuMenu, LuX, LuTrendingUp, LuZap, LuBellRing,
   LuDatabase, LuLockKeyhole, LuRefreshCcw, LuBadgeCheck, LuBookOpen, LuGraduationCap,
@@ -207,7 +207,7 @@ function DashboardPreview() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/35">Boshqaruv paneli</p>
-                  <p className="mt-0.5 text-base font-extrabold text-white">Xush kelibsiz, Dilnoza</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">Xush kelibsiz, Muhammadali</p>
                 </div>
                 <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">Sentabr 2026</span>
               </div>
@@ -1723,6 +1723,7 @@ function Footer({ settings }) {
         <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-[10px] text-white/25 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} EduNur. Barcha huquqlar himoyalangan.</p>
           <div className="flex flex-wrap gap-5">
+            <a href="https://t.me/naziroff1" target="_blank" rel="noreferrer" className="hover:text-white">Developer: @naziroff1</a>
             <Link to="/oferta" className="hover:text-white">Ommaviy oferta</Link>
             <Link to="/maxfiylik" className="hover:text-white">Maxfiylik siyosati</Link>
             <span>O‘zbekiston Respublikasi qonunchiligiga muvofiq</span>
@@ -1733,9 +1734,57 @@ function Footer({ settings }) {
   )
 }
 
+function BackToTop() {
+  const [progress, setProgress] = useState(0)
+  const [show, setShow] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight
+      const p = h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0
+      setProgress(p)
+      setShow(window.scrollY > 480)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+  const radius = 16
+  const circumference = 2 * Math.PI * radius
+
+  return (
+    <>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-white/5">
+        <div className="h-full bg-gradient-to-r from-electric via-sky to-emerald-400 transition-[width] duration-150" style={{ width: `${progress}%` }} />
+      </div>
+      <button
+        type="button"
+        onClick={up}
+        aria-label="Yuqoriga qaytish"
+        className={`fixed bottom-6 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#081226]/90 text-white shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky/40 hover:text-sky max-[425px]:bottom-24 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+      >
+        <svg className="absolute inset-0 h-full w-full -rotate-90 p-1 text-sky" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2.5" />
+          <circle cx="18" cy="18" r={radius} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference - (progress / 100) * circumference} />
+        </svg>
+        <LuArrowUp className="relative h-4 w-4" />
+      </button>
+    </>
+  )
+}
+
 export default function LandingPage() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [navScrolled, setNavScrolled] = useState(0)
+  useEffect(() => {
+    const onScroll = () => setNavScrolled(Math.min(1, window.scrollY / 80))
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   useEffect(() => {
     api('/public/settings')
       .then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data.settings }))
@@ -1769,9 +1818,18 @@ export default function LandingPage() {
     targets.forEach((target) => observer.observe(target))
     return () => observer.disconnect()
   }, [])
+  const navP = menuOpen ? 1 : navScrolled
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-[#050914]/75 backdrop-blur-2xl">
+      <header
+        className="fixed inset-x-0 top-0 z-50"
+        style={{
+          backgroundColor: `rgba(5, 9, 20, ${0.78 * navP})`,
+          backdropFilter: `blur(${24 * navP}px)`,
+          WebkitBackdropFilter: `blur(${24 * navP}px)`,
+          borderBottom: `1px solid rgba(255, 255, 255, ${0.07 * navP})`
+        }}
+      >
         <div className="section flex h-[68px] items-center justify-between gap-4">
           <Brand light />
           <nav className="hidden items-center gap-7 lg:flex">
@@ -1835,6 +1893,7 @@ export default function LandingPage() {
       <ContactSection settings={settings} />
       <CtaSection />
       <Footer settings={settings} />
+      <BackToTop />
       <LandingMobileBar />
     </div>
   )

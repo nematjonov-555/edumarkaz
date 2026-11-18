@@ -4,9 +4,19 @@ import bcrypt from 'bcryptjs'
 import multer from 'multer'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
+import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, subscriptionActive } from '../auth.js'
 import { queueStudentNotification } from '../student-notifications.js'
+import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
+import {
+  createAssignment,
+  deleteManualQuestion,
+  generateAiBank,
+  getTeacherTestData,
+  parseTopics,
+  saveManualQuestions,
+  validateOptionCount
+} from '../test-service.js'
 import {
   cleanString,
   normalizeLogin,
@@ -1574,6 +1584,7 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
     const day = homeworkByDate.get(entry.date)
     if (!day.title && entry.title) day.title = entry.title
     day.records.push({ studentId: entry.studentId, status: entry.status, note: entry.note || '' })
+    if (entry.imageFile && !day.imageFile) day.imageFile = entry.imageFile
   }
   const gradesByDate = new Map()
   for (const entry of req.db.grades.filter((item) =>
@@ -1762,6 +1773,7 @@ router.get('/teacher/groups/:id', teacherOnly, (req, res) => {
     },
     homework: {
       title: homework[0]?.title || '',
+      imageFile: homework.find((h) => h.imageFile)?.imageFile || '',
       records: homework.map((h) => ({ studentId: h.studentId, status: h.status, note: h.note || '' })),
       updatedAt: homework.reduce((latest, h) => String(h.updatedAt || '') > latest ? String(h.updatedAt) : latest, '') || null
     },
@@ -1837,6 +1849,12 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
     const title = cleanString(req.body.title, 120)
     const records = Array.isArray(req.body.records) ? req.body.records : []
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
+    let imageFile = ''
+    try {
+      if (req.body.image) imageFile = await saveHomeworkImage(req.body.image)
+    } catch (error) {
+      return res.status(400).json({ error: error.message })
+    }
     const checked = await mutateDatabase((db) => {
       const group = teacherGroup(db, req, groupId)
       if (!group) {
@@ -1845,6 +1863,12 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
         throw error
       }
       const studentMap = new Map(teacherStudents(db, req, groupId).map((s) => [s.id, s]))
+      const previous = (db.homeworkChecks || []).filter(
+        (h) => h.companyId === req.company.id && h.groupId === groupId && h.date === date
+      )
+      const keptImage = imageFile || (req.body.removeImage ? '' : previous.find((entry) => entry.imageFile)?.imageFile || '')
+      const oldImages = [...new Set(previous.map((entry) => entry.imageFile).filter(Boolean))]
+        .filter((file) => file !== keptImage)
       const at = new Date().toISOString()
       const entries = records
         .filter((record) => record.studentId)
@@ -1868,6 +1892,7 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
             title,
             status: record.status,
             note: cleanString(record.note, 200),
+            imageFile: keptImage,
             checkedBy: req.user.id,
             checkedAt: at,
             updatedAt: at
@@ -1882,18 +1907,29 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
           queueStudentNotification(db, student, {
             type: 'homework',
             title: 'Yangi uyga vazifa',
-            text: `${title} — ${date}. Guruh: ${group.name}`,
-            dedupeKey: `homework:${req.company.id}:${groupId}:${student.id}:${date}:${title}`
+            text: `${title}\n${date} · ${group.name}${keptImage ? '\n(Rasmli vazifa)' : ''}`,
+            photoFile: keptImage,
+            dedupeKey: `homework:${req.company.id}:${groupId}:${student.id}:${date}:${title}:${keptImage}`
           })
         }
       }
       logActivity(db, req.user.id, req.user.role, 'homework-checked', `${group.name} — ${date} vazifalari tekshirildi`)
-      return entries
+      return { entries, oldImages }
     })
-    res.json({ message: 'Vazifa tekshiruvi saqlandi.', records: checked })
+    for (const file of checked.oldImages) await removeHomeworkImage(file)
+    res.json({ message: 'Vazifa tekshiruvi saqlandi.', records: checked.entries })
   } catch (error) {
     next(error)
   }
+})
+
+router.get('/teacher/homework-image/:filename', teacherOnly, (req, res) => {
+  if (!isHomeworkImageFilename(req.params.filename)) {
+    return res.status(404).json({ error: 'Rasm topilmadi.' })
+  }
+  res.sendFile(path.resolve(HOMEWORK_IMAGE_DIR, req.params.filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Rasm topilmadi.' })
+  })
 })
 
 router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) => {
@@ -1946,6 +1982,74 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
       return entries
     })
     res.json({ message: 'Baholar saqlandi.', records: saved })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/teacher/tests', teacherOnly, (req, res) => {
+  res.json(getTeacherTestData(req.db, { companyId: req.company.id, teacherId: req.user.id }))
+})
+
+router.post('/teacher/tests/questions', teacherOnly, async (req, res, next) => {
+  try {
+    const count = await saveManualQuestions({
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      topic: String(req.body.topic || '').toLowerCase(),
+      questions: req.body.questions || req.body.question
+    })
+    res.status(201).json({ message: `${count} ta savol saqlandi.`, count })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/teacher/tests/questions/:id', teacherOnly, async (req, res, next) => {
+  try {
+    const removed = await deleteManualQuestion({
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      questionId: String(req.params.id)
+    })
+    if (!removed) return res.status(404).json({ error: 'Savol topilmadi.' })
+    res.json({ message: 'Savol o‘chirildi.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/teacher/tests/ai/generate', teacherOnly, async (req, res, next) => {
+  try {
+    const counts = await generateAiBank({
+      companyId: req.company.id,
+      topics: req.body.topics,
+      optionCount: req.body.optionCount || 4
+    })
+    res.json({ message: 'AI savol banki tayyor.', counts })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/teacher/tests/assign', teacherOnly, async (req, res, next) => {
+  try {
+    const groupIds = Array.isArray(req.body.groupIds) ? req.body.groupIds : [req.body.groupId]
+    const groups = teacherGroups(req.db, req).filter((group) => groupIds.includes(group.id))
+    if (!groups.length) {
+      const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+      error.status = 404
+      throw error
+    }
+    parseTopics(req.body.topics)
+    validateOptionCount(req.body.optionCount)
+    const { assignment, studentCount } = await createAssignment({
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      groups,
+      payload: req.body
+    })
+    res.status(201).json({ message: `Test ${studentCount} o‘quvchiga yuborildi.`, assignment, studentCount })
   } catch (error) {
     next(error)
   }

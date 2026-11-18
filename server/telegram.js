@@ -2,9 +2,11 @@ import crypto from 'node:crypto'
 import { Agent } from 'undici'
 import { mutateDatabase, readDatabase } from './db.js'
 import { normalizePhone } from './utils.js'
+import { readHomeworkImage } from './homework-image.js'
+import { prepareRetryFromCallback } from './test-service.js'
+import { MINI_APP_URL, studentMiniAppUrl } from './urls.js'
 
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
-const MINI_APP_URL = String(process.env.TELEGRAM_MINI_APP_URL || '').trim()
 const telegramDispatcher = new Agent({ connect: { family: 4 } })
 let pollingStarted = false
 let updateOffset = 0
@@ -26,17 +28,6 @@ export function createMiniAppMenuButton(value) {
     type: 'web_app',
     text: 'O‘quvchi paneli',
     web_app: { url: url.toString() }
-  }
-}
-
-function studentMiniAppUrl(studentId) {
-  try {
-    const url = new URL(MINI_APP_URL)
-    if (url.protocol !== 'https:') return ''
-    url.searchParams.set('student', studentId)
-    return url.toString()
-  } catch {
-    return ''
   }
 }
 
@@ -82,6 +73,27 @@ export async function sendTelegramPhoto(chatId, imageDataUrl, caption) {
   form.append('chat_id', String(chatId))
   form.append('caption', String(caption || '').slice(0, 900))
   form.append('photo', new Blob([image], { type: 'image/png' }), 'edu-qr-card.png')
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+    method: 'POST',
+    body: form,
+    dispatcher: telegramDispatcher
+  })
+  const result = await response.json()
+  if (!response.ok || !result.ok) throw new Error(`Telegram sendPhoto so‘rovi bajarilmadi: ${result.description || response.statusText}`)
+  return result.result
+}
+
+export async function sendTelegramPhotoBuffer(chatId, buffer, caption, replyMarkup) {
+  if (!BOT_TOKEN) throw new Error('TELEGRAM_BOT_TOKEN sozlanmagan.')
+  const form = new FormData()
+  form.append('chat_id', String(chatId))
+  form.append('caption', String(caption || '').slice(0, 1000))
+  form.append('disable_web_page_preview', 'true')
+  if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup))
+  const mime = buffer.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    ? 'image/png'
+    : buffer.toString('ascii', 0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'
+  form.append('photo', new Blob([buffer], { type: mime }), `homework-image.${mime.split('/')[1]}`)
   const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
     method: 'POST',
     body: form,
@@ -149,7 +161,25 @@ async function linkByPhone(message) {
     : `${messageText}\nMini App tugmasini yoqish uchun bot egasi TELEGRAM_MINI_APP_URL sozlashi kerak.`, keyboard)
 }
 
+async function handleRetryCallback(callback) {
+  const data = String(callback?.data || '')
+  const match = /^retry:([a-zA-Z0-9-]+)$/.exec(data)
+  if (!match) return
+  const telegramUserId = String(callback?.from?.id || '')
+  const message = await prepareRetryFromCallback({ attemptId: match[1], telegramUserId })
+  try {
+    await telegramRequest('answerCallbackQuery', { callback_query_id: callback.id, text: message ? 'Qayta sinov tayyor.' : 'Bu amalga ruxsat yo‘q.' })
+    if (!message) return
+    if (message.chatId) {
+      await sendTelegramMessage(message.chatId, message.text, message.replyMarkup)
+    }
+  } catch (error) {
+    console.error('[Telegram bot] Callback xatoligi:', error.message)
+  }
+}
+
 async function handleUpdate(update) {
+  if (update.callback_query) return handleRetryCallback(update.callback_query)
   const message = update.message
   if (!message?.chat?.id) return
   if (message.contact) return linkByPhone(message)
@@ -162,7 +192,7 @@ async function poll() {
       const updates = await telegramRequest('getUpdates', {
         offset: updateOffset,
         timeout: 20,
-        allowed_updates: ['message']
+        allowed_updates: ['message', 'callback_query']
       })
       for (const update of updates) {
         updateOffset = Math.max(updateOffset, update.update_id + 1)
@@ -257,7 +287,9 @@ export async function deliverTelegramNotifications() {
   })
   for (const item of batch) {
     try {
-      await sendTelegramMessage(item.chatId, item.text)
+      const photo = item.photoFile ? await readHomeworkImage(item.photoFile) : null
+      if (photo) await sendTelegramPhotoBuffer(item.chatId, photo, item.text, item.replyMarkup)
+      else await sendTelegramMessage(item.chatId, item.text, item.replyMarkup)
       await mutateDatabase((db) => {
         const target = db.studentNotifications.find((entry) => entry.id === item.id)
         if (target) {

@@ -4,16 +4,18 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import { api } from '../lib/api.js'
+import { api, apiBlob } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../lib/format.js'
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
+import { Modal, Field } from '../components/ui.jsx'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
-  LuClock3, LuCircleHelp, LuWallet, LuCreditCard
+  LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus, LuSparkles,
+  LuImage, LuSend, LuListChecks, LuBot, LuUserRound
 } from 'react-icons/lu'
 
 const TABS = [
@@ -24,6 +26,32 @@ const TABS = [
   { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck },
   { id: 'finance', label: 'Moliya', icon: LuWallet }
 ]
+
+const TEST_TOPICS = [
+  { id: 'html', label: 'HTML' },
+  { id: 'css', label: 'CSS' },
+  { id: 'js', label: 'JavaScript' },
+  { id: 'react', label: 'React' }
+]
+
+const emptyQuestionForm = () => ({
+  topic: 'html',
+  text: '',
+  options: ['', '', '', ''],
+  correctIndex: 0,
+  optionCount: 4
+})
+
+const emptyTestWizard = (groups) => ({
+  title: '',
+  source: 'ai',
+  type: 'raminka',
+  groupIds: groups[0] ? [groups[0].id] : [],
+  topics: { html: 0, css: 0, js: 0, react: 10 },
+  optionCount: 4,
+  durationMinutes: 20,
+  delayMinutes: 2
+})
 
 const GRADE_COLORS = [
   'border-red-200 bg-red-50 text-red-700',
@@ -182,7 +210,7 @@ function scheduledDatesInMonth(date, days = []) {
   return dates.length ? dates : [date]
 }
 
-function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onSelectGroup }) {
+function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onSelectGroup }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pb-6 pt-5">
@@ -207,6 +235,11 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'plans' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuCalendarCheck className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'plans' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">Ish reja</span>
+        </button>
+        <button type="button" onClick={onTests}
+          className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'tests' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
+          <LuClipboardList className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'tests' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
+          <span className="flex-1">Testlar</span>
         </button>
         <button type="button" onClick={onFinance}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'finance' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
@@ -242,6 +275,7 @@ export default function TeacherPanel() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const photoInput = useRef(null)
+  const homeworkPreviewRef = useRef('')
   const [groups, setGroups] = useState([])
   const [groupId, setGroupId] = useState('')
   const [groupTelegramLink, setGroupTelegramLink] = useState('')
@@ -267,13 +301,41 @@ export default function TeacherPanel() {
   const [uploadingStudent, setUploadingStudent] = useState('')
   const [drawer, setDrawer] = useState(false)
   const [planMenuFor, setPlanMenuFor] = useState('')
+  const [homeworkImage, setHomeworkImage] = useState('')
+  const [homeworkImagePreview, setHomeworkImagePreview] = useState('')
+  const [homeworkRemoveImage, setHomeworkRemoveImage] = useState(false)
+  const [testData, setTestData] = useState(null)
+  const [testsLoading, setTestsLoading] = useState(false)
+  const [questionModalOpen, setQuestionModalOpen] = useState(false)
+  const [questionForm, setQuestionForm] = useState(emptyQuestionForm())
+  const [bulkQuestions, setBulkQuestions] = useState('')
+  const [wizardOpen, setWizardOpen] = useState(false)
+  const [wizard, setWizard] = useState(emptyTestWizard([]))
+  const [generatingAi, setGeneratingAi] = useState(false)
+  const [confirmDeleteQuestion, setConfirmDeleteQuestion] = useState('')
+
+  const loadTests = async () => {
+    setTestsLoading(true)
+    try {
+      setTestData(await api('/company/teacher/tests'))
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setTestsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (tab === 'tests' && !groupId) void loadTests()
+  }, [tab, groupId])
 
   const loadGroups = async () => {
     setLoadingGroups(true)
     setError('')
     try {
-      const result = await api('/company/teacher/groups')
-      setGroups(result.groups)
+    const result = await api('/company/teacher/groups')
+    setGroups(result.groups)
+    setWizard((current) => (current.groupIds.length ? current : emptyTestWizard(result.groups)))
       setGroupId((current) => current && result.groups.some((group) => group.id === current)
         ? current
         : '')
@@ -336,6 +398,9 @@ export default function TeacherPanel() {
       setHomework({})
       setGrades({})
       setHomeworkTitles({})
+      setHomeworkImage('')
+      setHomeworkImagePreview('')
+      setHomeworkRemoveImage(false)
       setLoadingGroup(false)
       return
     }
@@ -349,6 +414,22 @@ export default function TeacherPanel() {
       setHomework(nestedRecords(result.homework, (record) => ({ status: record.status, note: record.note || '' })))
       setHomeworkTitles(Object.fromEntries(result.homework.map((day) => [day.date, day.title || ''])))
       setGrades(nestedRecords(result.grades, (record) => ({ grade: record.grade, note: record.note || '' })))
+      const dayImage = result.homework.find((day) => day.date === date)?.imageFile
+      if (homeworkPreviewRef.current) URL.revokeObjectURL(homeworkPreviewRef.current)
+      homeworkPreviewRef.current = ''
+      setHomeworkImagePreview('')
+      setHomeworkImage('')
+      setHomeworkRemoveImage(false)
+      if (dayImage) {
+        try {
+          const blob = await apiBlob(`/company/teacher/homework-image/${encodeURIComponent(dayImage)}`)
+          const url = URL.createObjectURL(blob)
+          homeworkPreviewRef.current = url
+          setHomeworkImagePreview(url)
+        } catch {
+          setHomeworkImagePreview('')
+        }
+      }
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -467,6 +548,8 @@ export default function TeacherPanel() {
       payloads = targetDates.map((sessionDate) => ({
         date: sessionDate,
         title: homeworkTitles[sessionDate] || '',
+        image: sessionDate === date ? homeworkImage : '',
+        removeImage: sessionDate === date ? homeworkRemoveImage : false,
         records: data.students.map((student) => ({
           studentId: student.id,
           status: overrides[sessionDate]?.[student.id]?.status || 'tekshirilmagan',
@@ -505,6 +588,26 @@ export default function TeacherPanel() {
     }
   }
 
+  const applyHomeworkImage = (dataUrl) => {
+    if (homeworkPreviewRef.current) {
+      URL.revokeObjectURL(homeworkPreviewRef.current)
+      homeworkPreviewRef.current = ''
+    }
+    setHomeworkImage(dataUrl)
+    setHomeworkImagePreview(dataUrl)
+    setHomeworkRemoveImage(!dataUrl)
+  }
+
+  const pasteHomeworkImage = (event) => {
+    const items = Array.from(event.clipboardData?.items || [])
+    const image = items.find((item) => item.type.startsWith('image/'))?.getAsFile()
+    if (!image) return
+    event.preventDefault()
+    const reader = new FileReader()
+    reader.onload = () => applyHomeworkImage(String(reader.result || ''))
+    reader.readAsDataURL(image)
+  }
+
   const sendHomework = async () => {
     const homeworkTitle = homeworkTitles[date] || ''
     if (homeworkTitle.trim().length < 2) return toast.error('Uyga vazifa matnini kiriting.')
@@ -519,6 +622,112 @@ export default function TeacherPanel() {
     const updatedHomework = { ...homework, [date]: assigned }
     setHomework(updatedHomework)
     await save('homework', { dates: [date], homeworkOverride: updatedHomework })
+  }
+
+  const addQuestion = async (event) => {
+    event.preventDefault()
+    setSaving('question')
+    try {
+      await api('/company/teacher/tests/questions', {
+        method: 'POST',
+        body: {
+          topic: questionForm.topic,
+          question: {
+            text: questionForm.text,
+            options: questionForm.options.slice(0, questionForm.optionCount),
+            correctIndex: questionForm.correctIndex
+          }
+        }
+      })
+      toast.success('Savol saqlandi.')
+      setQuestionModalOpen(false)
+      setQuestionForm(emptyQuestionForm())
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving('')
+    }
+  }
+
+  const addBulkQuestions = async () => {
+    try {
+      const parsed = JSON.parse(bulkQuestions)
+      const list = Array.isArray(parsed) ? parsed : [parsed]
+      await api('/company/teacher/tests/questions', {
+        method: 'POST',
+        body: { topic: questionForm.topic, questions: list }
+      })
+      toast.success(`${list.length} ta savol saqlandi.`)
+      setBulkQuestions('')
+      setQuestionModalOpen(false)
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    }
+  }
+
+  const generateAiQuestions = async () => {
+    setGeneratingAi(true)
+    try {
+      const result = await api('/company/teacher/tests/ai/generate', {
+        method: 'POST',
+        body: {
+          topics: TEST_TOPICS.map((topic) => ({ topic: topic.id, count: 100 })),
+          optionCount: wizard.optionCount
+        }
+      })
+      toast.success(`AI savol banki tayyor: ${Object.values(result.counts).reduce((sum, count) => sum + count, 0)} ta.`)
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setGeneratingAi(false)
+    }
+  }
+
+  const removeQuestion = async (id) => {
+    try {
+      await api(`/company/teacher/tests/questions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      toast.success('Savol o‘chirildi.')
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setConfirmDeleteQuestion('')
+    }
+  }
+
+  const assignTest = async (event) => {
+    event.preventDefault()
+    const topics = TEST_TOPICS
+      .map((topic) => ({ topic: topic.id, count: Number(wizard.topics[topic.id] || 0) }))
+      .filter((entry) => entry.count > 0)
+    if (!wizard.groupIds.length) return toast.error('Kamida bitta guruh tanlang.')
+    if (!topics.length) return toast.error('Kamida bitta mavzudan savol sonini kiriting.')
+    setSaving('assign-test')
+    try {
+      const result = await api('/company/teacher/tests/assign', {
+        method: 'POST',
+        body: {
+          title: wizard.title,
+          groupIds: wizard.groupIds,
+          source: wizard.source,
+          type: wizard.type,
+          topics,
+          optionCount: Number(wizard.optionCount),
+          durationMinutes: Number(wizard.durationMinutes),
+          delayMinutes: Number(wizard.delayMinutes)
+        }
+      })
+      toast.success(result.message)
+      setWizardOpen(false)
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving('')
+    }
   }
 
   const addWorkPlan = async (event) => {
@@ -688,6 +897,7 @@ export default function TeacherPanel() {
         body: {
           date: sessionDate,
           title: titles?.[sessionDate] || homeworkTitles[sessionDate] || '',
+          image: sessionDate === date ? homeworkImage : '',
           records: data.students.map((student) => ({
             studentId: student.id,
             status: snapshot[sessionDate]?.[student.id]?.status || 'tekshirilmagan',
@@ -744,6 +954,7 @@ export default function TeacherPanel() {
             tab={tab}
             onHome={() => { setGroupId(''); setTab('students') }}
             onPlans={() => { setGroupId(''); setTab('plans') }}
+            onTests={() => { setGroupId(''); setTab('tests') }}
             onFinance={() => { setGroupId(''); setTab('finance') }}
             onSelectGroup={(id) => { setGroupId(id); setTab('students') }}
           />
@@ -762,6 +973,7 @@ export default function TeacherPanel() {
               tab={tab}
               onHome={() => { setGroupId(''); setTab('students'); setDrawer(false) }}
               onPlans={() => { setGroupId(''); setTab('plans'); setDrawer(false) }}
+              onTests={() => { setGroupId(''); setTab('tests'); setDrawer(false) }}
               onFinance={() => { setGroupId(''); setTab('finance'); setDrawer(false) }}
               onSelectGroup={(id) => { setGroupId(id); setTab('students'); setDrawer(false) }}
             />
@@ -777,7 +989,7 @@ export default function TeacherPanel() {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : selectedGroup?.name || 'O‘quvchilarim'}</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim'}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name} · O‘qituvchi paneli</p>
               </div>
             </div>
@@ -800,8 +1012,8 @@ export default function TeacherPanel() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">O‘qituvchi paneli</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : 'O‘quvchilarim'}</h1>
-            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.` : 'Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.'}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim'}</h1>
+            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.` : !groupId && tab === 'tests' ? 'Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.' : 'Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.'}</p>
           </div>
           <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
             <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />Yangilash
@@ -923,7 +1135,70 @@ export default function TeacherPanel() {
               </section>
             )}
 
-            {!groupId && tab !== 'finance' && tab !== 'plans' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {!groupId && tab === 'tests' && (
+              <div className="mt-5 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {TEST_TOPICS.map((topic) => (
+                    <div key={topic.id} className="card p-4">
+                      <p className="text-xs font-extrabold text-slate-500">{topic.label}</p>
+                      <p className="mt-2 text-2xl font-black text-slate-900">{testData?.manualCounts?.[topic.id] || 0}<span className="ml-1 text-xs font-bold text-slate-400">shaxsiy</span></p>
+                      <p className="mt-1 text-xs font-bold text-electric">AI: {testData?.aiCounts?.[topic.id] || 0}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <section className="card p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-900">Test savollari banki</h2>
+                      <p className="mt-1 text-xs text-slate-500">Shaxsiy savollaringizni qo‘shing yoki AI yaratgan 100 ta savoldan foydalaning.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setQuestionModalOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Savol qo‘shish</button>
+                      <button type="button" onClick={generateAiQuestions} disabled={generatingAi} className="btn-light"><LuSparkles className="h-4 w-4" />{generatingAi ? 'Yaratilmoqda...' : 'AI 100 ta savol'}</button>
+                      <button type="button" onClick={() => { setWizard(emptyTestWizard(groups)); setWizardOpen(true) }} className="btn-light"><LuSend className="h-4 w-4" />Test yuborish</button>
+                    </div>
+                  </div>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left text-xs">
+                      <thead className="text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="py-2">Mavzu</th><th className="py-2">Savol</th><th className="py-2">Variantlar</th><th className="py-2" /></tr></thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(testData?.manualQuestions || []).map((question) => (
+                          <tr key={question.id}>
+                            <td className="py-2 font-bold text-electric">{question.topic.toUpperCase()}</td>
+                            <td className="max-w-md py-2 pr-3 text-slate-700">{question.text}</td>
+                            <td className="py-2 text-slate-500">{question.options.length} · to‘g‘ri: {question.options[question.correctIndex]}</td>
+                            <td className="py-2 text-right"><button type="button" onClick={() => setConfirmDeleteQuestion(question.id)} aria-label="Savolni o‘chirish" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button></td>
+                          </tr>
+                        ))}
+                        {!testData?.manualQuestions?.length && <tr><td colSpan={4} className="py-6 text-center text-slate-400">Hali shaxsiy savol qo‘shilmadi.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="card p-4 sm:p-5">
+                  <h2 className="text-sm font-extrabold text-slate-900">Yuborilgan testlar</h2>
+                  <div className="mt-3 space-y-2">
+                    {(testData?.assignments || []).map((assignment) => (
+                      <div key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-slate-800">{assignment.title}</p>
+                          <p className="mt-1 text-[11px] text-slate-500">{assignment.groupNames?.join(', ')} · {assignment.questionCount} savol · {assignment.optionCount} variant · {assignment.durationMinutes} daqiqa</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${assignment.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-electric'}`}>{assignment.type === 'imtihon' ? 'Imtihon' : 'Raminka'}</span>
+                          <span className="text-[11px] font-bold text-slate-500">{assignment.submittedCount} topshirildi</span>
+                        </div>
+                      </div>
+                    ))}
+                    {!testData?.assignments?.length && <p className="text-sm text-slate-400">Hali test yuborilmadi.</p>}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {!groupId && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((group) => (
                 <button
                   type="button"
@@ -1064,6 +1339,16 @@ export default function TeacherPanel() {
                           <button type="button" onClick={sendHomework} disabled={saving === 'homework'} className="btn-primary">
                             {saving === 'homework' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuBookOpen className="h-4 w-4" />}Vazifani yuborish
                           </button>
+                        </div>
+                        <div tabIndex={0} onPaste={pasteHomeworkImage} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 outline-none focus:border-electric">
+                          {homeworkImagePreview
+                            ? <img src={homeworkImagePreview} alt="Vazifa rasmi" className="h-24 w-24 rounded-xl border border-slate-200 object-cover" />
+                            : <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-slate-400"><LuImage className="h-5 w-5" /></span>}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-extrabold text-slate-700">Rasmni Ctrl+V bilan joylashtiring</p>
+                            <p className="mt-1 text-[11px] text-slate-500">Nusxalangan rasmni shu maydonga bosib, Ctrl+V bosing. Rasm Telegram va miniappga ham yuboriladi.</p>
+                          </div>
+                          {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />O‘chirish</button>}
                         </div>
                         <p className="mb-3 text-xs font-semibold text-slate-500">Sana avtomatik aniqlanadi. O‘quvchi holatini belgilash bilan saqlanadi.</p>
                         <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing}
@@ -1231,6 +1516,103 @@ export default function TeacherPanel() {
         <div className="mt-6 flex items-center justify-end text-xs text-slate-400">
           <span>{dateUz(date)}</span>
         </div>
+
+        <Modal open={questionModalOpen} onClose={() => setQuestionModalOpen(false)} title="Yangi savol qo‘shish" description="Savol matnini va to‘g‘ri variantni belgilang." size="lg"
+          footer={<><button type="button" onClick={() => setQuestionModalOpen(false)} className="btn-light">Bekor qilish</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Saqlash</button></>}>
+          <form id="add-question-form" onSubmit={addQuestion} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Mavzu">
+                <select className="input" value={questionForm.topic} onChange={(event) => setQuestionForm((current) => ({ ...current, topic: event.target.value }))}>
+                  {TEST_TOPICS.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Variantlar soni">
+                <select className="input" value={questionForm.optionCount} onChange={(event) => setQuestionForm((current) => ({ ...current, optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}>
+                  {[2, 3, 4].map((count) => <option key={count} value={count}>{count} ta</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="Savol matni">
+              <textarea className="input min-h-20 resize-y" required value={questionForm.text} onChange={(event) => setQuestionForm((current) => ({ ...current, text: event.target.value }))} placeholder="Masalan: HTML da havola qaysi element bilan yaratiladi?" />
+            </Field>
+            <div className="space-y-2">
+              <span className="label">Javob variantlari · to‘g‘risini belgilang</span>
+              {questionForm.options.slice(0, questionForm.optionCount).map((option, index) => (
+                <label key={index} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2">
+                  <input type="radio" name="correctIndex" checked={questionForm.correctIndex === index} onChange={() => setQuestionForm((current) => ({ ...current, correctIndex: index }))} className="h-4 w-4 accent-blue-600" />
+                  <input className="input flex-1" required value={option} onChange={(event) => setQuestionForm((current) => ({ ...current, options: current.options.map((value, position) => position === index ? event.target.value : value) }))} placeholder={`${index + 1}-variant`} />
+                </label>
+              ))}
+            </div>
+            <Field label="Yoki bir nechta savolni JSON bilan qo‘shing" hint='Format: [{"text":"...","options":["A","B","C"],"correctIndex":0}]'>
+              <textarea className="input min-h-24 resize-y" value={bulkQuestions} onChange={(event) => setBulkQuestions(event.target.value)} placeholder='[{"text":"Savol?","options":["A","B","C","D"],"correctIndex":2}]' />
+            </Field>
+            {bulkQuestions.trim() && <button type="button" onClick={addBulkQuestions} className="btn-light w-full"><LuListChecks className="h-4 w-4" />JSON orqali saqlash</button>}
+          </form>
+        </Modal>
+
+        <Modal open={wizardOpen} onClose={() => setWizardOpen(false)} title="Test yuborish" description="Savol manbai, mavzular va vaqtni tanlang." size="lg"
+          footer={<><button type="button" onClick={() => setWizardOpen(false)} className="btn-light">Bekor qilish</button><button type="submit" form="assign-test-form" disabled={saving === 'assign-test'} className="btn-primary">{saving === 'assign-test' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSend className="h-4 w-4" />}Yuborish</button></>}>
+          <form id="assign-test-form" onSubmit={assignTest} className="space-y-4">
+            <Field label="Test nomi">
+              <input className="input" value={wizard.title} onChange={(event) => setWizard((current) => ({ ...current, title: event.target.value }))} placeholder="Masalan: HTML bo‘yicha raminka" />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Savol manbai">
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setWizard((current) => ({ ...current, source: 'manual' }))} className={`flex-1 rounded-xl border px-3 py-2 text-xs font-bold ${wizard.source === 'manual' ? 'border-electric bg-blue-50 text-electric' : 'border-slate-200 text-slate-500'}`}><LuUserRound className="mr-1 inline h-4 w-4" />Shaxs</button>
+                  <button type="button" onClick={() => setWizard((current) => ({ ...current, source: 'ai' }))} className={`flex-1 rounded-xl border px-3 py-2 text-xs font-bold ${wizard.source === 'ai' ? 'border-electric bg-blue-50 text-electric' : 'border-slate-200 text-slate-500'}`}><LuBot className="mr-1 inline h-4 w-4" />AI</button>
+                </div>
+              </Field>
+              <Field label="Test turi">
+                <select className="input" value={wizard.type} onChange={(event) => setWizard((current) => ({ ...current, type: event.target.value }))}>
+                  <option value="raminka">Raminka · baho qo‘yiladi</option>
+                  <option value="imtihon">Imtihon · 26/30 va 2 urinish</option>
+                </select>
+              </Field>
+            </div>
+            <Field label="Guruhlar">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {groups.map((group) => (
+                  <label key={group.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2 text-xs font-bold text-slate-600">
+                    <input type="checkbox" checked={wizard.groupIds.includes(group.id)} onChange={(event) => setWizard((current) => ({ ...current, groupIds: event.target.checked ? [...current.groupIds, group.id] : current.groupIds.filter((id) => id !== group.id) }))} className="h-4 w-4 accent-blue-600" />
+                    {group.name}
+                  </label>
+                ))}
+              </div>
+            </Field>
+            <div>
+              <span className="label">Mavzular va savol soni · jami {Object.values(wizard.topics).reduce((sum, count) => sum + Number(count || 0), 0)} ta</span>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TEST_TOPICS.map((topic) => (
+                  <label key={topic.id} className="block rounded-xl border border-slate-200 p-2 text-center">
+                    <span className="block text-[10px] font-extrabold text-slate-500">{topic.label}</span>
+                    <input type="number" min={0} max={100} className="input mt-1 text-center" value={wizard.topics[topic.id]} onChange={(event) => setWizard((current) => ({ ...current, topics: { ...current.topics, [topic.id]: Number(event.target.value) } }))} />
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Variantlar soni">
+                <select className="input" value={wizard.optionCount} onChange={(event) => setWizard((current) => ({ ...current, optionCount: Number(event.target.value) }))}>
+                  {[2, 3, 4].map((count) => <option key={count} value={count}>{count} ta</option>)}
+                </select>
+              </Field>
+              <Field label="Vaqt (daqiqa)">
+                <input type="number" min={1} max={300} className="input" value={wizard.durationMinutes} onChange={(event) => setWizard((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} />
+              </Field>
+              <Field label="Necha daqiqadan keyin boshlansin">
+                <input type="number" min={0} max={10080} className="input" value={wizard.delayMinutes} onChange={(event) => setWizard((current) => ({ ...current, delayMinutes: Number(event.target.value) }))} />
+              </Field>
+            </div>
+            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">Yuborilgach Telegram botga guruh nomi, savollar soni va davomiyligi chiqadi. O‘quvchi inline tugmani bosgach boshlanishigacha orqa sanoq ko‘radi.</p>
+          </form>
+        </Modal>
+
+        <Modal open={Boolean(confirmDeleteQuestion)} onClose={() => setConfirmDeleteQuestion('')} title="Savolni o‘chirish" size="sm"
+          footer={<><button type="button" onClick={() => setConfirmDeleteQuestion('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeQuestion(confirmDeleteQuestion)} className="btn-primary">O‘chirish</button></>}>
+          <p className="text-sm text-slate-500">Bu savol savol bankidan o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+        </Modal>
       </main>
       </div>
     </div>

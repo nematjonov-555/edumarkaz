@@ -5,9 +5,10 @@ import { Modal } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import {
-  LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronRight, LuClock3,
+  LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
-  LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet
+  LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet, LuClipboardList,
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer
 } from 'react-icons/lu'
 
 const BOTTOM_TABS = [
@@ -20,6 +21,7 @@ const BOTTOM_TABS = [
 const GROUP_SECTION_TABS = [
   { id: 'group', title: 'Guruh', icon: LuGraduationCap },
   { id: 'homework', title: 'Vazifalar', icon: LuBookOpen },
+  { id: 'tests', title: 'Testlar', icon: LuClipboardList },
   { id: 'calendar', title: 'Davomat', icon: LuCalendarDays },
   { id: 'grades', title: 'Baholar', icon: LuStar },
   { id: 'achievements', title: 'Yutuqlar', icon: LuAward },
@@ -30,6 +32,7 @@ const TAB_TITLES = {
   home: 'Bosh sahifa',
   group: 'Guruh',
   homework: 'Vazifalar',
+  tests: 'Testlar',
   calendar: 'Davomat',
   grades: 'Baholar',
   achievements: 'Yutuqlar',
@@ -41,6 +44,7 @@ const TAB_TITLES = {
 
 const PREFERENCE_LABELS = {
   homework: 'Yangi uyga vazifalar',
+  tests: 'Test va imtihon xabarlari',
   reminders: 'Darsdan 1 soat oldingi eslatma',
   lessonSummary: 'Dars tugagandagi xulosa',
   achievements: 'Yangi yutuq va nishonlar',
@@ -61,6 +65,29 @@ function Title({ children, hint }) {
   return <div className="mb-4"><h2 className="text-base font-black text-slate-900">{children}</h2>{hint && <p className="mt-1 text-xs leading-5 text-slate-500">{hint}</p>}</div>
 }
 
+function AuthImage({ path, headers, alt, className }) {
+  const [url, setUrl] = useState('')
+  const headerKey = JSON.stringify(headers)
+  useEffect(() => {
+    let disposed = false
+    let objectUrl = ''
+    fetch(`${API_BASE}${path}`, { headers })
+      .then((response) => response.ok ? response.blob() : null)
+      .then((blob) => {
+        if (!blob || disposed) return
+        objectUrl = URL.createObjectURL(blob)
+        setUrl(objectUrl)
+      })
+      .catch(() => {})
+    return () => {
+      disposed = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path, headerKey])
+  if (!url) return null
+  return <img src={url} alt={alt} className={className} />
+}
+
 function StudentPortal() {
   const [initData, setInitData] = useState('')
   const [studentId, setStudentId] = useState('')
@@ -74,6 +101,14 @@ function StudentPortal() {
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   const [qrModalOpen, setQrModalOpen] = useState(false)
+  const [activeTest, setActiveTest] = useState(null)
+  const [testAnswers, setTestAnswers] = useState({})
+  const [testResult, setTestResult] = useState(null)
+  const [testQuestionIndex, setTestQuestionIndex] = useState(0)
+  const [testNow, setTestNow] = useState(Date.now())
+  const [testBusy, setTestBusy] = useState(false)
+  const submittingTestRef = useRef(false)
+  const pendingTestRef = useRef(new URLSearchParams(window.location.search).get('test') || '')
   const qrRef = useRef(null)
   const photoUrlRef = useRef('')
   const headers = useMemo(() => ({
@@ -101,6 +136,13 @@ function StudentPortal() {
         ...profile,
         student: { ...profile.student, qrCode: profile.student.qrCode || auth.student?.qrCode || '' }
       })
+      const pendingTestId = pendingTestRef.current
+      if (pendingTestId) {
+        pendingTestRef.current = ''
+        const pendingTest = (profile.tests || []).find((test) => test.id === pendingTestId)
+        if (pendingTest) void startTest(pendingTest)
+        else setMessage('Bu test sizga yuborilmagan yoki allaqachon tugagan.')
+      }
       if (photo.ok) {
         const nextPhotoUrl = URL.createObjectURL(await photo.blob())
         if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
@@ -155,6 +197,82 @@ function StudentPortal() {
   const refresh = () => loadData()
   const currentGroup = dashboard?.groups.find((group) => group.id === selectedGroup) || dashboard?.groups[0]
   const allHomework = useMemo(() => dashboard?.homework || [], [dashboard])
+
+  async function startTest(test) {
+    setMessage('')
+    setTestBusy(true)
+    setTestResult(null)
+    try {
+      const result = await api(`/student/tests/${encodeURIComponent(test.id)}/start`, { method: 'POST', headers, body: {} })
+      setActiveTest(result.test)
+      setTestAnswers({})
+      setTestQuestionIndex(0)
+      setTestNow(Date.now())
+      submittingTestRef.current = false
+    } catch (requestError) {
+      setMessage(requestError.message)
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
+  async function retryTest(test) {
+    setMessage('')
+    setTestBusy(true)
+    try {
+      const attemptId = test.attempts?.find((attempt) => attempt.attemptNumber === 1)?.id
+      const result = await api(`/student/tests/${encodeURIComponent(test.id)}/retry`, {
+        method: 'POST',
+        headers,
+        body: { attemptId }
+      })
+      setActiveTest(result.test)
+      setTestResult(null)
+      setTestAnswers({})
+      setTestQuestionIndex(0)
+      setTestNow(Date.now())
+      submittingTestRef.current = false
+      await refresh()
+    } catch (requestError) {
+      setMessage(requestError.message)
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
+  async function submitTest() {
+    if (!activeTest || submittingTestRef.current) return
+    const startsAt = new Date(activeTest.startsAt).getTime()
+    if (Date.now() < startsAt) return
+    submittingTestRef.current = true
+    setTestBusy(true)
+    try {
+      const result = await api(`/student/tests/${encodeURIComponent(activeTest.id)}/submit`, {
+        method: 'POST',
+        headers,
+        body: { answers: testAnswers }
+      })
+      setTestResult(result.result)
+      setActiveTest(null)
+      await refresh()
+    } catch (requestError) {
+      setMessage(requestError.message)
+      submittingTestRef.current = false
+    } finally {
+      setTestBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!activeTest || testResult) return undefined
+    const timer = window.setInterval(() => setTestNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [activeTest, testResult])
+
+  useEffect(() => {
+    if (!activeTest || testResult) return
+    if (testNow >= new Date(activeTest.endsAt).getTime()) void submitTest()
+  }, [testNow, activeTest, testResult])
 
   useEffect(() => {
     if (tab !== 'store' || !dashboard?.subscription?.educoin) return
@@ -248,6 +366,104 @@ function StudentPortal() {
             ? <a href={`https://t.me/${TELEGRAM_BOT_USERNAME}`} className="mt-5 inline-flex rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white">Telegram botni ochish</a>
             : <p className="mt-5 text-xs font-semibold text-slate-400">Markazingiz yuborgan Telegram bot havolasidan kiring.</p>}
         </Card>
+      </main>
+    )
+  }
+
+  if (testResult) {
+    const passed = testResult.type !== 'imtihon' || testResult.passed
+    return (
+      <main className="min-h-screen bg-[#f5f7fb] px-4 py-8">
+        <Card className="mx-auto max-w-2xl">
+          <div className="text-center">
+            <span className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl ${passed ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+              {passed ? <LuCircleCheck className="h-8 w-8" /> : <LuCircleX className="h-8 w-8" />}
+            </span>
+            <h1 className="mt-4 text-xl font-black text-slate-900">{testResult.title}</h1>
+            <p className="mt-2 text-sm text-slate-500">Imkoniyat {testResult.attemptNumber}/2 · {testResult.type === 'imtihon' ? (testResult.passed ? 'Imtihondan o‘tdingiz' : 'Imtihondan yiqildingiz') : 'Raminka yakunlandi'}</p>
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-blue-50 p-3"><p className="text-[10px] font-bold text-blue-600">TO‘G‘RI</p><p className="mt-1 text-xl font-black text-blue-700">{testResult.correctCount}/{testResult.total}</p></div>
+              <div className="rounded-2xl bg-amber-50 p-3"><p className="text-[10px] font-bold text-amber-600">BALLO</p><p className="mt-1 text-xl font-black text-amber-700">{testResult.grade}/10</p></div>
+              <div className="rounded-2xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-slate-500">TURI</p><p className="mt-1 text-sm font-black text-slate-700">{testResult.type === 'imtihon' ? 'Imtihon' : 'Raminka'}</p></div>
+            </div>
+          </div>
+          {testResult.wrongAnswers?.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-sm font-black text-slate-900">Xato qilgan savollaringiz</h2>
+              <div className="mt-3 space-y-2">
+                {testResult.wrongAnswers.map((answer) => (
+                  <div key={answer.id} className="rounded-2xl border border-red-100 bg-red-50/50 p-3">
+                    <p className="text-xs font-extrabold text-slate-800">{answer.text}</p>
+                    <p className="mt-2 text-[11px] font-bold text-emerald-700">To‘g‘ri: {answer.options[answer.correctIndex]}</p>
+                    <p className="mt-1 text-[11px] font-bold text-red-600">Sizning javobingiz: {answer.chosenIndex === null ? 'javob berilmadi' : answer.options[answer.chosenIndex]}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="mt-6 flex gap-2">
+            {testResult.canRetry && <button type="button" onClick={() => retryTest({ id: testResult.assignmentId, attempts: [{ id: testResult.attemptId, attemptNumber: 1 }] })} className="btn-primary flex-1"><LuRefreshCw className="h-4 w-4" />Qayta sinov</button>}
+            <button type="button" onClick={() => { setTestResult(null); setTab('tests') }} className="btn-light flex-1">Yopish</button>
+          </div>
+        </Card>
+      </main>
+    )
+  }
+
+  if (activeTest) {
+    const questions = activeTest.questions || []
+    const question = questions[testQuestionIndex]
+    const startsAt = new Date(activeTest.startsAt).getTime()
+    const endsAt = new Date(activeTest.endsAt).getTime()
+    const waiting = testNow < startsAt
+    const startSeconds = Math.max(0, Math.ceil((startsAt - testNow) / 1000))
+    const endSeconds = Math.max(0, Math.ceil((endsAt - testNow) / 1000))
+    const answered = Object.keys(testAnswers).length
+    return (
+      <main className="min-h-screen bg-[#f5f7fb] px-4 py-6">
+        <div className="mx-auto max-w-2xl">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-black text-slate-900">{activeTest.title}</p>
+              <p className="mt-1 text-[11px] font-bold text-slate-500">Urinish {activeTest.attemptNumber}/2 · {questions.length} savol · {answered} ta javob berildi</p>
+            </div>
+            <span className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black ${endSeconds < 60 ? 'bg-red-100 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
+              {waiting ? `${Math.floor(startSeconds / 60)}:${String(startSeconds % 60).padStart(2, '0')}` : `${Math.floor(endSeconds / 60)}:${String(endSeconds % 60).padStart(2, '0')}`}
+            </span>
+          </div>
+          {waiting ? (
+            <Card className="text-center">
+              <LuTimer className="mx-auto h-12 w-12 text-blue-600" />
+              <h1 className="mt-4 text-lg font-black text-slate-900">Test boshlanishiga qoldi</h1>
+              <p className="mt-2 text-4xl font-black text-blue-700">{Math.floor(startSeconds / 60)}:{String(startSeconds % 60).padStart(2, '0')}</p>
+              <p className="mt-3 text-xs text-slate-500">Vaqt tugagach savollar avtomatik ochiladi. Sahifani yopmang.</p>
+            </Card>
+          ) : question ? (
+            <Card>
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-xs font-extrabold text-slate-500">Savol {testQuestionIndex + 1} / {questions.length}</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold uppercase text-slate-500">{question.topic}</span>
+              </div>
+              <h2 className="text-base font-black leading-6 text-slate-900">{question.text}</h2>
+              <div className="mt-5 space-y-2">
+                {question.options.map((option, index) => (
+                  <button key={index} type="button" onClick={() => setTestAnswers((current) => ({ ...current, [question.id]: index }))}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left text-sm font-bold transition ${testAnswers[question.id] === index ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs ${testAnswers[question.id] === index ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{String.fromCharCode(65 + index)}</span>
+                    {option}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-6 flex gap-2">
+                <button type="button" disabled={testQuestionIndex === 0} onClick={() => setTestQuestionIndex((index) => index - 1)} className="btn-light"><LuChevronLeft className="h-4 w-4" />Oldingi</button>
+                {testQuestionIndex < questions.length - 1
+                  ? <button type="button" onClick={() => setTestQuestionIndex((index) => index + 1)} className="btn-primary flex-1">Keyingi<LuChevronRight className="h-4 w-4" /></button>
+                  : <button type="button" onClick={submitTest} disabled={testBusy} className="btn-primary flex-1">{testBusy ? 'Yuborilmoqda...' : 'Testni tugatish'}<LuCheck className="h-4 w-4" /></button>}
+              </div>
+              <p className="mt-4 text-center text-[11px] font-semibold text-slate-400">Javobni istalgan vaqtda o‘zgartirishingiz mumkin. Vaqt tugaganda test avtomatik topshiriladi.</p>
+            </Card>
+          ) : <Card><p className="text-sm text-slate-500">Savollar topilmadi.</p></Card>}
+        </div>
       </main>
     )
   }
@@ -382,7 +598,35 @@ function StudentPortal() {
           </div>
         )}
 
-        {tab === 'homework' && <Card><Title hint="Bajarilgan va bajarilmagan uyga vazifalaringiz">Uyga vazifalar</Title><div className="space-y-2">{allHomework.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div><p className="text-sm font-extrabold">{item.title || 'Uyga vazifa'}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(item.date)}{item.note ? ` · ${item.note}` : ''}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${item.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{item.status}</span></div>)}{!allHomework.length && <p className="text-sm text-slate-400">Uyga vazifalar hozircha yo‘q.</p>}</div></Card>}
+        {tab === 'homework' && <Card><Title hint="Bajarilgan va bajarilmagan uyga vazifalaringiz">Uyga vazifalar</Title><div className="space-y-2">{allHomework.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{item.title || 'Uyga vazifa'}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(item.date)}{item.note ? ` · ${item.note}` : ''}</p>{item.imageFile && <AuthImage path={`/student/homework-image/${encodeURIComponent(item.imageFile)}`} headers={headers} alt="Vazifa rasmi" className="mt-3 max-h-64 rounded-xl border border-slate-100 object-contain" />}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${item.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{item.status}</span></div>)}{!allHomework.length && <p className="text-sm text-slate-400">Uyga vazifalar hozircha yo‘q.</p>}</div></Card>}
+
+        {tab === 'tests' && <div className="space-y-4">
+          <Card><Title hint="O‘qituvchi yuborgan raminkalar va imtihonlar">Testlar</Title><div className="space-y-2">{(dashboard.tests || []).map((test) => {
+            const active = test.attempts?.find((attempt) => attempt.status === 'active')
+            const submitted = test.attempts?.filter((attempt) => attempt.status === 'submitted') || []
+            const latest = submitted[submitted.length - 1]
+            return <div key={test.id} className="rounded-2xl border border-slate-100 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">{test.title}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{test.groupNames?.join(', ')} · {test.questionCount} savol · {test.optionCount} variant · {test.durationMinutes} daqiqa</p>
+                  <p className="mt-1 text-[10px] font-bold text-slate-400">Boshlanishi: {new Date(test.startsAt).toLocaleString('uz-UZ')}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${test.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{test.type === 'imtihon' ? 'Imtihon' : 'Raminka'}</span>
+                  {active
+                    ? <button type="button" disabled={testBusy} onClick={() => startTest(test)} className="rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-extrabold text-white"><LuPlay className="mr-1 inline h-3.5 w-3.5" />Davom etish</button>
+                    : test.canRetry
+                      ? <button type="button" disabled={testBusy} onClick={() => retryTest(test)} className="rounded-xl bg-amber-500 px-3 py-2 text-[11px] font-extrabold text-white"><LuRefreshCw className="mr-1 inline h-3.5 w-3.5" />Qayta sinov</button>
+                      : latest
+                        ? <span className="text-[11px] font-extrabold text-slate-500">{latest.correctCount}/{latest.total} · {latest.grade}/10</span>
+                        : <button type="button" disabled={Date.now() > new Date(test.endsAt).getTime()} onClick={() => startTest(test)} className="rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-extrabold text-white disabled:opacity-40">Boshlash</button>}
+                </div>
+              </div>
+              {submitted.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{submitted.map((attempt) => <span key={attempt.id} className="rounded-lg bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-500">{attempt.attemptNumber}-urinish: {attempt.correctCount}/{attempt.total} · {attempt.grade}/10 {attempt.passed === true ? '· o‘tdi' : attempt.passed === false ? '· yiqildi' : ''}</span>)}</div>}
+            </div>
+          })}{!(dashboard.tests || []).length && <p className="text-sm text-slate-400">Hozircha testlar yo‘q.</p>}</div></Card>
+        </div>}
 
         {tab === 'calendar' && <div className="space-y-4"><Card><Title hint="Dars kunlari ramka bilan, qayd qilingan davomat esa holati bilan ko‘rsatiladi.">{new Date().toLocaleDateString('uz-UZ', { month: 'long', year: 'numeric' })}</Title><div className="grid grid-cols-7 gap-1">{['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map((day) => <span key={day} className="py-2 text-center text-[10px] font-extrabold text-slate-400">{day}</span>)}{Array.from({ length: (new Date(new Date().getFullYear(), new Date().getMonth(), 1).getDay() + 6) % 7 }, (_, index) => <span key={`empty-${index}`} />)}{Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }, (_, index) => { const dayNumber = index + 1; const date = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`; const dayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date(new Date().getFullYear(), new Date().getMonth(), dayNumber).getDay()]; const scheduled = dashboard.groups.some((group) => group.days.includes(dayCode)); const attendance = dashboard.attendance.find((entry) => entry.date === date); return <div key={date} className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-xs font-bold ${attendance?.status === 'present' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : attendance ? 'border-amber-200 bg-amber-50 text-amber-700' : scheduled ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-transparent bg-slate-50 text-slate-500'}`}><span>{dayNumber}</span>{scheduled && <span className="mt-0.5 h-1 w-1 rounded-full bg-current" />}</div>})}</div><div className="mt-3 flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500"><span>Ramka — dars kuni</span><span className="text-emerald-700">Yashil — keldi</span><span className="text-amber-700">Sariq — davomat qaydi</span></div></Card><Card><Title hint="Oxirgi davomat qaydlari">Davomat tarixi</Title><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{dashboard.attendance.map((entry) => <div key={`${entry.groupId}-${entry.date}`} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><span className="text-xs font-bold">{formatDate(entry.date)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black ${entry.status === 'present' ? 'bg-emerald-100 text-emerald-700' : entry.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>{entry.status === 'present' ? 'Keldi' : entry.status === 'late' ? 'Kechikdi' : entry.status === 'excused' ? 'Sababli' : 'Kelmadi'}</span></div>)}{!dashboard.attendance.length && <p className="text-sm text-slate-400">Davomat qaydlari yo‘q.</p>}</div></Card></div>}
 

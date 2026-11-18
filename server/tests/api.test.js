@@ -9,6 +9,7 @@ process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/oquvchi'
 const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await import('../telegram.js')
 const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
+const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 
 function signedInitData(authDate, user) {
   const params = new URLSearchParams({
@@ -92,4 +93,19 @@ test('student notification queue respects preferences and deduplicates events', 
     dedupeKey: 'lesson:1'
   }), null)
   assert.equal(db.studentNotifications.length, 1)
+})
+
+test('test scoring does not count missing or malformed answers as option zero', () => {
+  assert.equal(answerIsCorrect(0, 0), true)
+  assert.equal(answerIsCorrect(undefined, 0), false)
+  assert.equal(answerIsCorrect(null, 0), false)
+  assert.equal(answerIsCorrect('0', 0), false)
+})
+
+test('only a failed first exam attempt can be retried', () => {
+  const exam = { type: 'imtihon' }
+  const failed = { attemptNumber: 1, status: 'submitted', passed: false }
+  assert.equal(canRetryAttempt(exam, failed), true)
+  assert.equal(canRetryAttempt(exam, { ...failed, passed: true }), false)
+  assert.equal(canRetryAttempt({ type: 'raminka' }, failed), false)
 })

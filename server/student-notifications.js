@@ -2,49 +2,15 @@ import { mutateDatabase, newId, readDatabase } from './db.js'
 import { deliverTelegramNotifications } from './telegram.js'
 import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentParts } from './student-coins.js'
 import { studentAchievements } from './student-achievements.js'
+import { notificationPreferences, queueStudentNotification } from './notification-queue.js'
+
+export { defaultNotificationPreferences, notificationPreferences, queueStudentNotification } from './notification-queue.js'
 
 const WEEKDAY_CODES = { Mon: 'Du', Tue: 'Se', Wed: 'Ch', Thu: 'Pa', Fri: 'Ju', Sat: 'Sh', Sun: 'Ya' }
 let schedulerStarted = false
 let lastAchievementScanDate = ''
 let lastAwardMonth = ''
 let lastAchievementAwardMonth = ''
-
-function preferences(student) {
-  return {
-    homework: true,
-    reminders: true,
-    lessonSummary: true,
-    achievements: true,
-    store: true,
-    ...(student.notificationPreferences || {})
-  }
-}
-
-export function queueStudentNotification(db, student, { type, title, text, dedupeKey }) {
-  const allowKey = type === 'homework' ? 'homework'
-    : type === 'lesson-reminder' ? 'reminders'
-      : type === 'lesson-summary' ? 'lessonSummary'
-        : type === 'achievement' ? 'achievements'
-          : type === 'store' ? 'store'
-            : null
-  if (allowKey && !preferences(student)[allowKey]) return null
-  db.studentNotifications = db.studentNotifications || []
-  if (dedupeKey && db.studentNotifications.some((entry) => entry.dedupeKey === dedupeKey)) return null
-  const notification = {
-    id: newId(),
-    companyId: student.companyId,
-    studentId: student.id,
-    chatId: student.telegramChatId || '',
-    type,
-    title,
-    text,
-    dedupeKey: dedupeKey || '',
-    status: student.telegramChatId ? 'queued' : 'unlinked',
-    createdAt: new Date().toISOString()
-  }
-  db.studentNotifications.push(notification)
-  return notification
-}
 
 function groupDatesMatch(group, dayCode) {
   return Array.isArray(group.days) && group.days.includes(dayCode)

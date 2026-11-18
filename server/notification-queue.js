@@ -1,0 +1,49 @@
+import { newId } from './db.js'
+
+export const NOTIFICATION_PREFERENCE_MAP = {
+  homework: 'homework',
+  test: 'tests',
+  'test-result': 'tests',
+  'lesson-reminder': 'reminders',
+  'lesson-summary': 'lessonSummary',
+  achievement: 'achievements',
+  store: 'store'
+}
+
+export function defaultNotificationPreferences() {
+  return {
+    homework: true,
+    tests: true,
+    reminders: true,
+    lessonSummary: true,
+    achievements: true,
+    store: true
+  }
+}
+
+export function notificationPreferences(student) {
+  return { ...defaultNotificationPreferences(), ...(student.notificationPreferences || {}) }
+}
+
+export function queueStudentNotification(db, student, { type, title, text, dedupeKey, replyMarkup, photoFile }) {
+  const allowKey = NOTIFICATION_PREFERENCE_MAP[type]
+  if (allowKey && !notificationPreferences(student)[allowKey]) return null
+  db.studentNotifications = db.studentNotifications || []
+  if (dedupeKey && db.studentNotifications.some((entry) => entry.dedupeKey === dedupeKey)) return null
+  const notification = {
+    id: newId(),
+    companyId: student.companyId,
+    studentId: student.id,
+    chatId: student.telegramChatId || '',
+    type,
+    title,
+    text,
+    dedupeKey: dedupeKey || '',
+    replyMarkup: replyMarkup || null,
+    photoFile: photoFile || '',
+    status: student.telegramChatId ? 'queued' : 'unlinked',
+    createdAt: new Date().toISOString()
+  }
+  db.studentNotifications.push(notification)
+  return notification
+}
