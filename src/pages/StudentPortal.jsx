@@ -6,22 +6,38 @@ import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronRight, LuClock3,
-  LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode, LuRefreshCw,
-  LuShoppingBag, LuStar, LuUserRound, LuWallet
+  LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
+  LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet
 } from 'react-icons/lu'
 
-const TABS = [
-  { id: 'home', title: 'Asosiy', icon: LuHouse },
+const BOTTOM_TABS = [
+  { id: 'home', title: 'Bosh sahifa', icon: LuHouse },
+  { id: 'store', title: 'EduCoin', icon: LuShoppingBag },
+  { id: 'messages', title: 'Xabarlar', icon: LuMessageCircle },
+  { id: 'settings', title: 'Sozlamalar', icon: LuUserRound }
+]
+
+const GROUP_SECTION_TABS = [
   { id: 'group', title: 'Guruh', icon: LuGraduationCap },
   { id: 'homework', title: 'Vazifalar', icon: LuBookOpen },
   { id: 'calendar', title: 'Davomat', icon: LuCalendarDays },
   { id: 'grades', title: 'Baholar', icon: LuStar },
   { id: 'achievements', title: 'Yutuqlar', icon: LuAward },
-  { id: 'qr', title: 'QR karta', icon: LuQrCode },
-  { id: 'store', title: 'Do‘kon', icon: LuShoppingBag },
-  { id: 'messages', title: 'Xabarlar', icon: LuMessageCircle },
-  { id: 'settings', title: 'Sozlamalar', icon: LuUserRound }
+  { id: 'qr', title: 'QR karta', icon: LuQrCode }
 ]
+
+const TAB_TITLES = {
+  home: 'Bosh sahifa',
+  group: 'Guruh',
+  homework: 'Vazifalar',
+  calendar: 'Davomat',
+  grades: 'Baholar',
+  achievements: 'Yutuqlar',
+  qr: 'QR karta',
+  store: 'EduCoin',
+  messages: 'Xabarlar',
+  settings: 'Sozlamalar'
+}
 
 const PREFERENCE_LABELS = {
   homework: 'Yangi uyga vazifalar',
@@ -240,11 +256,12 @@ function StudentPortal() {
   const achievements = dashboard.achievements || []
   const unlockedAchievements = achievements.filter((entry) => entry.unlocked).length
   const awardedAchievements = achievements.filter((entry) => entry.awarded).length
-  const tabTitle = TABS.find((item) => item.id === tab)?.title || 'Asosiy'
+  const tabTitle = TAB_TITLES[tab] || 'Bosh sahifa'
+  const inGroupSection = GROUP_SECTION_TABS.some((item) => item.id === tab)
   const navTo = (id) => {
     setTab(id)
     setMessage('')
-    if (id === 'group') setSelectedGroup(dashboard.groups[0]?.id || '')
+    if (id === 'group') setSelectedGroup((current) => current || dashboard.groups[0]?.id || '')
   }
 
   return (
@@ -266,11 +283,21 @@ function StudentPortal() {
 
       <div className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
         <div className="mb-5 flex items-center justify-between">
-          {tab !== 'home' ? <button type="button" onClick={() => navTo('home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />Orqaga</button> : <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600">O‘quvchi kabineti</p>}
+          {tab !== 'home' ? <button type="button" onClick={() => navTo(inGroupSection && tab !== 'group' ? 'group' : 'home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />Orqaga</button> : <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600">O‘quvchi kabineti</p>}
           <span className="text-xs font-bold text-slate-400">{tabTitle}</span>
         </div>
 
         {message && <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">{message}</div>}
+
+        {inGroupSection && (
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+            {GROUP_SECTION_TABS.map((item) => (
+              <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${tab === item.id ? 'bg-blue-600 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+                <item.icon className="h-4 w-4" />{item.title}
+              </button>
+            ))}
+          </div>
+        )}
 
         {tab === 'home' && (
           <div className="space-y-4">
@@ -387,8 +414,13 @@ function StudentPortal() {
       </Modal>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto">
-          {TABS.map((item) => <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[9px] font-extrabold ${tab === item.id ? 'bg-blue-50 text-blue-700' : 'text-slate-400'}`}><item.icon className="h-4 w-4" />{item.title}</button>)}
+        <div className="mx-auto flex max-w-5xl gap-1">
+          {BOTTOM_TABS.map((item) => (
+            <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-extrabold ${tab === item.id ? 'bg-blue-50 text-blue-700' : 'text-slate-400'}`}>
+              {item.id === 'store' ? <EduCoinIcon className="h-5 w-5 text-[10px]" /> : <item.icon className="h-5 w-5" />}
+              {item.title}
+            </button>
+          ))}
         </div>
       </nav>
     </main>
