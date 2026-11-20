@@ -11,6 +11,8 @@ import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from 
 import {
   createAssignment,
   deleteManualQuestion,
+  deleteManualQuestionsByIds,
+  deleteManualQuestionsByTopic,
   generateAiBank,
   getTeacherTestData,
   parseTopics,
@@ -2000,6 +2002,33 @@ router.post('/teacher/tests/questions', teacherOnly, async (req, res, next) => {
       questions: req.body.questions || req.body.question
     })
     res.status(201).json({ message: `${count} ta savol saqlandi.`, count })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/teacher/tests/questions', teacherOnly, async (req, res, next) => {
+  try {
+    const count = await deleteManualQuestionsByIds({
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      topic: String(req.body?.topic || '').toLowerCase(),
+      ids: req.body?.ids || []
+    })
+    res.json({ message: `${count} ta savol o‘chirildi.`, count })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/teacher/tests/questions/all/:topic', teacherOnly, async (req, res, next) => {
+  try {
+    const count = await deleteManualQuestionsByTopic({
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      topic: String(req.params.topic || '').toLowerCase()
+    })
+    res.json({ message: `${count} ta savol o‘chirildi.`, count })
   } catch (error) {
     next(error)
   }

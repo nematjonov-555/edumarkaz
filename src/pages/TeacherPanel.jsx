@@ -15,7 +15,7 @@ import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus, LuSparkles,
-  LuImage, LuSend, LuListChecks, LuBot, LuUserRound
+  LuImage, LuSend, LuListChecks, LuBot, LuUserRound, LuChevronLeft, LuChevronRight
 } from 'react-icons/lu'
 
 const TABS = [
@@ -34,8 +34,8 @@ const TEST_TOPICS = [
   { id: 'react', label: 'React' }
 ]
 
-const emptyQuestionForm = () => ({
-  topic: 'html',
+const emptyQuestionForm = (topic = 'html') => ({
+  topic,
   text: '',
   options: ['', '', '', ''],
   correctIndex: 0,
@@ -307,12 +307,28 @@ export default function TeacherPanel() {
   const [testData, setTestData] = useState(null)
   const [testsLoading, setTestsLoading] = useState(false)
   const [questionModalOpen, setQuestionModalOpen] = useState(false)
-  const [questionForm, setQuestionForm] = useState(emptyQuestionForm())
+  const [draftQuestions, setDraftQuestions] = useState([emptyQuestionForm()])
+  const [draftIndex, setDraftIndex] = useState(0)
   const [bulkQuestions, setBulkQuestions] = useState('')
   const [wizardOpen, setWizardOpen] = useState(false)
   const [wizard, setWizard] = useState(emptyTestWizard([]))
   const [generatingAi, setGeneratingAi] = useState(false)
   const [confirmDeleteQuestion, setConfirmDeleteQuestion] = useState('')
+  const [activeTopic, setActiveTopic] = useState('all')
+  const [confirmDeleteTopic, setConfirmDeleteTopic] = useState('')
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState([])
+  const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false)
+
+  const questionForm = draftQuestions[draftIndex] || emptyQuestionForm()
+  const updateQuestionForm = (patch) => setDraftQuestions((current) => {
+    const list = current.length ? current : [emptyQuestionForm()]
+    const next = typeof patch === 'function' ? patch(list[draftIndex] || emptyQuestionForm()) : patch
+    return list.map((question, index) => index === draftIndex ? { ...question, ...next } : question)
+  })
+  const lockedTopic = activeTopic !== 'all' ? activeTopic : ''
+  const visibleQuestions = (testData?.manualQuestions || []).filter((question) => activeTopic === 'all' || question.topic === activeTopic)
+
+  useEffect(() => { setSelectedQuestionIds([]) }, [activeTopic])
 
   const loadTests = async () => {
     setTestsLoading(true)
@@ -624,46 +640,96 @@ export default function TeacherPanel() {
     await save('homework', { dates: [date], homeworkOverride: updatedHomework })
   }
 
-  const addQuestion = async (event) => {
+  const openQuestionModal = (topic = lockedTopic) => {
+    setDraftQuestions([emptyQuestionForm(topic || 'html')])
+    setDraftIndex(0)
+    setBulkQuestions('')
+    setQuestionModalOpen(true)
+  }
+
+  const closeQuestionModal = () => {
+    setQuestionModalOpen(false)
+    setDraftQuestions([emptyQuestionForm(lockedTopic || 'html')])
+    setDraftIndex(0)
+    setBulkQuestions('')
+  }
+
+  const goNextQuestion = () => {
+    setDraftQuestions((current) => {
+      const list = current.length ? [...current] : [emptyQuestionForm()]
+      if (draftIndex >= list.length - 1) {
+        list.push({ ...emptyQuestionForm(), topic: questionForm.topic, optionCount: questionForm.optionCount })
+      }
+      return list
+    })
+    setDraftIndex((index) => index + 1)
+  }
+
+  const goPrevQuestion = () => setDraftIndex((index) => Math.max(0, index - 1))
+
+  const addBulkToDraft = () => {
+    try {
+      const parsed = JSON.parse(bulkQuestions)
+      const list = Array.isArray(parsed) ? parsed : [parsed]
+      const nextIndex = draftQuestions.length
+      const added = list.map((item) => {
+        const options = [0, 1, 2, 3].map((index) => String(item?.options?.[index]?.text ?? item?.options?.[index] ?? ''))
+        return {
+          topic: lockedTopic || questionForm.topic,
+          text: String(item?.text ?? item?.question ?? ''),
+          options,
+          correctIndex: Number(item?.correctIndex ?? item?.correct ?? 0),
+          optionCount: Math.min(4, Math.max(2, Array.isArray(item?.options) ? item.options.filter(Boolean).length : questionForm.optionCount))
+        }
+      }).filter((question) => question.text.trim())
+      if (!added.length) return toast.error('JSON ichida savol topilmadi.')
+      setDraftQuestions((current) => [...current, ...added])
+      setDraftIndex(nextIndex)
+      setBulkQuestions('')
+      toast.success(`${added.length} ta savol qo‘shildi. Saqlash tugmasi bilan yakunlang.`)
+    } catch (err) {
+      handleError(err, false)
+    }
+  }
+
+  const saveQuestions = async (event) => {
     event.preventDefault()
+    const prepared = draftQuestions.map((form) => ({
+      topic: form.topic,
+      text: String(form.text || '').trim(),
+      options: form.options.slice(0, form.optionCount).map((option) => String(option || '').trim()),
+      correctIndex: Number(form.correctIndex)
+    })).filter((question) => question.text || question.options.some(Boolean))
+    if (!prepared.length) return toast.error('Kamida bitta savol kiriting.')
+    const invalid = prepared.find((question) =>
+      question.text.length < 5 ||
+      question.options.length < 2 ||
+      question.options.length > 4 ||
+      question.options.some((option) => !option) ||
+      !Number.isInteger(question.correctIndex) ||
+      question.correctIndex < 0 ||
+      question.correctIndex >= question.options.length
+    )
+    if (invalid) return toast.error('Har bir savolda matn, barcha variantlar va to‘g‘ri javob to‘ldirilishi kerak.')
+    const grouped = prepared.reduce((acc, question) => {
+      const { topic, ...body } = question
+      acc[topic] = acc[topic] || []
+      acc[topic].push(body)
+      return acc
+    }, {})
     setSaving('question')
     try {
-      await api('/company/teacher/tests/questions', {
-        method: 'POST',
-        body: {
-          topic: questionForm.topic,
-          question: {
-            text: questionForm.text,
-            options: questionForm.options.slice(0, questionForm.optionCount),
-            correctIndex: questionForm.correctIndex
-          }
-        }
-      })
-      toast.success('Savol saqlandi.')
-      setQuestionModalOpen(false)
-      setQuestionForm(emptyQuestionForm())
+      let saved = 0
+      for (const [topic, questions] of Object.entries(grouped)) {
+        saved += (await api('/company/teacher/tests/questions', { method: 'POST', body: { topic, questions } })).count || 0
+      }
+      toast.success(`${saved} ta savol saqlandi.`)
+      closeQuestionModal()
       await loadTests()
     } catch (err) {
       handleError(err, false)
     } finally {
       setSaving('')
-    }
-  }
-
-  const addBulkQuestions = async () => {
-    try {
-      const parsed = JSON.parse(bulkQuestions)
-      const list = Array.isArray(parsed) ? parsed : [parsed]
-      await api('/company/teacher/tests/questions', {
-        method: 'POST',
-        body: { topic: questionForm.topic, questions: list }
-      })
-      toast.success(`${list.length} ta savol saqlandi.`)
-      setBulkQuestions('')
-      setQuestionModalOpen(false)
-      await loadTests()
-    } catch (err) {
-      handleError(err, false)
     }
   }
 
@@ -673,7 +739,7 @@ export default function TeacherPanel() {
       const result = await api('/company/teacher/tests/ai/generate', {
         method: 'POST',
         body: {
-          topics: TEST_TOPICS.map((topic) => ({ topic: topic.id, count: 100 })),
+          topics: (lockedTopic ? TEST_TOPICS.filter((topic) => topic.id === lockedTopic) : TEST_TOPICS).map((topic) => ({ topic: topic.id, count: 100 })),
           optionCount: wizard.optionCount
         }
       })
@@ -695,6 +761,36 @@ export default function TeacherPanel() {
       handleError(err, false)
     } finally {
       setConfirmDeleteQuestion('')
+    }
+  }
+
+  const removeTopicQuestions = async (topic) => {
+    try {
+      const result = await api(`/company/teacher/tests/questions/all/${encodeURIComponent(topic)}`, { method: 'DELETE' })
+      toast.success(`${topic.toUpperCase()} bo‘yicha ${result.count} ta savol o‘chirildi.`)
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setConfirmDeleteTopic('')
+    }
+  }
+
+  const removeSelectedQuestions = async () => {
+    setSaving('questions')
+    try {
+      const result = await api('/company/teacher/tests/questions', {
+        method: 'DELETE',
+        body: { ids: selectedQuestionIds, topic: activeTopic === 'all' ? '' : activeTopic }
+      })
+      toast.success(`${result.count} ta savol o‘chirildi.`)
+      setSelectedQuestionIds([])
+      await loadTests()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setConfirmDeleteSelected(false)
+      setSaving('')
     }
   }
 
@@ -1139,39 +1235,43 @@ export default function TeacherPanel() {
               <div className="mt-5 space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {TEST_TOPICS.map((topic) => (
-                    <div key={topic.id} className="card p-4">
+                    <button type="button" key={topic.id} aria-pressed={activeTopic === topic.id} onClick={() => setActiveTopic((current) => current === topic.id ? 'all' : topic.id)} className={`card p-4 text-left transition ${activeTopic === topic.id ? 'ring-2 ring-electric' : ''}`}>
                       <p className="text-xs font-extrabold text-slate-500">{topic.label}</p>
                       <p className="mt-2 text-2xl font-black text-slate-900">{testData?.manualCounts?.[topic.id] || 0}<span className="ml-1 text-xs font-bold text-slate-400">shaxsiy</span></p>
                       <p className="mt-1 text-xs font-bold text-electric">AI: {testData?.aiCounts?.[topic.id] || 0}</p>
-                    </div>
+                    </button>
                   ))}
                 </div>
 
                 <section className="card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-extrabold text-slate-900">Test savollari banki</h2>
-                      <p className="mt-1 text-xs text-slate-500">Shaxsiy savollaringizni qo‘shing yoki AI yaratgan 100 ta savoldan foydalaning.</p>
+                      <h2 className="text-sm font-extrabold text-slate-900">Test savollari banki {activeTopic !== 'all' && <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-electric">{TEST_TOPICS.find((topic) => topic.id === activeTopic)?.label}</span>}</h2>
+                      <p className="mt-1 text-xs text-slate-500">{activeTopic !== 'all' ? `Faqat ${TEST_TOPICS.find((topic) => topic.id === activeTopic)?.label} bo‘limi ko‘rsatiladi va saqlanadi.` : 'Shaxsiy savollaringizni qo‘shing yoki AI yaratgan 100 ta savoldan foydalaning.'}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setQuestionModalOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Savol qo‘shish</button>
-                      <button type="button" onClick={generateAiQuestions} disabled={generatingAi} className="btn-light"><LuSparkles className="h-4 w-4" />{generatingAi ? 'Yaratilmoqda...' : 'AI 100 ta savol'}</button>
+                      {activeTopic !== 'all' && <button type="button" onClick={() => setActiveTopic('all')} className="btn-light">Barcha mavzular</button>}
+                      <button type="button" onClick={() => openQuestionModal()} className="btn-primary"><LuPlus className="h-4 w-4" />Savol qo‘shish</button>
+                      <button type="button" onClick={generateAiQuestions} disabled={generatingAi} className="btn-light"><LuSparkles className="h-4 w-4" />{generatingAi ? 'Yaratilmoqda...' : `AI 100 ta savol${activeTopic !== 'all' ? ` · ${TEST_TOPICS.find((topic) => topic.id === activeTopic)?.label}` : ''}`}</button>
                       <button type="button" onClick={() => { setWizard(emptyTestWizard(groups)); setWizardOpen(true) }} className="btn-light"><LuSend className="h-4 w-4" />Test yuborish</button>
+                      {selectedQuestionIds.length > 0 && <button type="button" onClick={() => setConfirmDeleteSelected(true)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />Tanlanganlarni o‘chirish ({selectedQuestionIds.length})</button>}
+                      {activeTopic !== 'all' && visibleQuestions.length > 0 && <button type="button" onClick={() => setConfirmDeleteTopic(activeTopic)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />Hammasini o‘chirish</button>}
                     </div>
                   </div>
                   <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-left text-xs">
-                      <thead className="text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="py-2">Mavzu</th><th className="py-2">Savol</th><th className="py-2">Variantlar</th><th className="py-2" /></tr></thead>
+                    <table className="w-full min-w-[680px] text-left text-xs">
+                      <thead className="text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="w-8 py-2"><input type="checkbox" aria-label="Barchasini tanlash" className="h-4 w-4 accent-electric" disabled={!visibleQuestions.length} checked={visibleQuestions.length > 0 && visibleQuestions.every((question) => selectedQuestionIds.includes(question.id))} onChange={(event) => setSelectedQuestionIds(event.target.checked ? visibleQuestions.map((question) => question.id) : [])} /></th><th className="py-2">Mavzu</th><th className="py-2">Savol</th><th className="py-2">Variantlar</th><th className="py-2" /></tr></thead>
                       <tbody className="divide-y divide-slate-100">
-                        {(testData?.manualQuestions || []).map((question) => (
+                        {visibleQuestions.map((question) => (
                           <tr key={question.id}>
+                            <td className="py-2"><input type="checkbox" aria-label="Savolni tanlash" className="h-4 w-4 accent-electric" checked={selectedQuestionIds.includes(question.id)} onChange={(event) => setSelectedQuestionIds((current) => event.target.checked ? [...current, question.id] : current.filter((id) => id !== question.id))} /></td>
                             <td className="py-2 font-bold text-electric">{question.topic.toUpperCase()}</td>
                             <td className="max-w-md py-2 pr-3 text-slate-700">{question.text}</td>
                             <td className="py-2 text-slate-500">{question.options.length} · to‘g‘ri: {question.options[question.correctIndex]}</td>
                             <td className="py-2 text-right"><button type="button" onClick={() => setConfirmDeleteQuestion(question.id)} aria-label="Savolni o‘chirish" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button></td>
                           </tr>
                         ))}
-                        {!testData?.manualQuestions?.length && <tr><td colSpan={4} className="py-6 text-center text-slate-400">Hali shaxsiy savol qo‘shilmadi.</td></tr>}
+                        {!visibleQuestions.length && <tr><td colSpan={5} className="py-6 text-center text-slate-400">{activeTopic === 'all' ? 'Hali shaxsiy savol qo‘shilmadi.' : 'Bu bo‘limda hali shaxsiy savol yo‘q.'}</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -1517,37 +1617,41 @@ export default function TeacherPanel() {
           <span>{dateUz(date)}</span>
         </div>
 
-        <Modal open={questionModalOpen} onClose={() => setQuestionModalOpen(false)} title="Yangi savol qo‘shish" description="Savol matnini va to‘g‘ri variantni belgilang." size="lg"
-          footer={<><button type="button" onClick={() => setQuestionModalOpen(false)} className="btn-light">Bekor qilish</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Saqlash</button></>}>
-          <form id="add-question-form" onSubmit={addQuestion} className="space-y-3">
+        <Modal open={questionModalOpen} onClose={closeQuestionModal} title="Shaxs testi uchun savollar" description="Oldingi/Keyingi bilan savollar bo‘ylab yuring; Keyingi oxirgi savolda yangi bo‘sh savol qo‘shadi. Tayyor bo‘lganda Saqlashni bosing." size="lg"
+          footer={<><button type="button" onClick={closeQuestionModal} className="btn-light">Bekor qilish</button><div className="ml-auto flex flex-wrap gap-2"><button type="button" onClick={goPrevQuestion} disabled={draftIndex === 0} className="btn-light disabled:opacity-40"><LuChevronLeft className="mr-1 inline h-4 w-4" />Oldingi</button><button type="button" onClick={goNextQuestion} className="btn-light"><LuChevronRight className="mr-1 inline h-4 w-4" />Keyingi</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Saqlash</button></div></>}>
+          <form id="add-question-form" onSubmit={saveQuestions} className="space-y-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-blue-50 px-3 py-2">
+              <span className="text-xs font-extrabold text-electric">Savol {draftIndex + 1} / {draftQuestions.length}</span>
+              <div className="flex flex-wrap gap-1">{draftQuestions.map((item, index) => <button type="button" key={index} onClick={() => setDraftIndex(index)} className={`h-6 w-6 rounded-lg text-[10px] font-extrabold ${index === draftIndex ? 'bg-electric text-white' : 'bg-white text-slate-500'}`}>{index + 1}</button>)}</div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Mavzu">
-                <select className="input" value={questionForm.topic} onChange={(event) => setQuestionForm((current) => ({ ...current, topic: event.target.value }))}>
+                <select className="input disabled:opacity-60" disabled={Boolean(lockedTopic)} value={lockedTopic || questionForm.topic} onChange={(event) => updateQuestionForm({ topic: event.target.value })}>
                   {TEST_TOPICS.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
                 </select>
               </Field>
               <Field label="Variantlar soni">
-                <select className="input" value={questionForm.optionCount} onChange={(event) => setQuestionForm((current) => ({ ...current, optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}>
+                <select className="input" value={questionForm.optionCount} onChange={(event) => updateQuestionForm((current) => ({ optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}>
                   {[2, 3, 4].map((count) => <option key={count} value={count}>{count} ta</option>)}
                 </select>
               </Field>
             </div>
             <Field label="Savol matni">
-              <textarea className="input min-h-20 resize-y" required value={questionForm.text} onChange={(event) => setQuestionForm((current) => ({ ...current, text: event.target.value }))} placeholder="Masalan: HTML da havola qaysi element bilan yaratiladi?" />
+              <textarea className="input min-h-20 resize-y" value={questionForm.text} onChange={(event) => updateQuestionForm({ text: event.target.value })} placeholder="Masalan: HTML da havola qaysi element bilan yaratiladi?" />
             </Field>
             <div className="space-y-2">
               <span className="label">Javob variantlari · to‘g‘risini belgilang</span>
               {questionForm.options.slice(0, questionForm.optionCount).map((option, index) => (
                 <label key={index} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2">
-                  <input type="radio" name="correctIndex" checked={questionForm.correctIndex === index} onChange={() => setQuestionForm((current) => ({ ...current, correctIndex: index }))} className="h-4 w-4 accent-blue-600" />
-                  <input className="input flex-1" required value={option} onChange={(event) => setQuestionForm((current) => ({ ...current, options: current.options.map((value, position) => position === index ? event.target.value : value) }))} placeholder={`${index + 1}-variant`} />
+                  <input type="radio" name="correctIndex" checked={questionForm.correctIndex === index} onChange={() => updateQuestionForm({ correctIndex: index })} className="h-4 w-4 accent-blue-600" />
+                  <input className="input flex-1" value={option} onChange={(event) => updateQuestionForm((current) => ({ options: current.options.map((value, position) => position === index ? event.target.value : value) }))} placeholder={`${index + 1}-variant`} />
                 </label>
               ))}
             </div>
             <Field label="Yoki bir nechta savolni JSON bilan qo‘shing" hint='Format: [{"text":"...","options":["A","B","C"],"correctIndex":0}]'>
               <textarea className="input min-h-24 resize-y" value={bulkQuestions} onChange={(event) => setBulkQuestions(event.target.value)} placeholder='[{"text":"Savol?","options":["A","B","C","D"],"correctIndex":2}]' />
             </Field>
-            {bulkQuestions.trim() && <button type="button" onClick={addBulkQuestions} className="btn-light w-full"><LuListChecks className="h-4 w-4" />JSON orqali saqlash</button>}
+            {bulkQuestions.trim() && <button type="button" onClick={addBulkToDraft} className="btn-light w-full"><LuListChecks className="h-4 w-4" />JSON orqali qo‘shish</button>}
           </form>
         </Modal>
 
@@ -1612,6 +1716,16 @@ export default function TeacherPanel() {
         <Modal open={Boolean(confirmDeleteQuestion)} onClose={() => setConfirmDeleteQuestion('')} title="Savolni o‘chirish" size="sm"
           footer={<><button type="button" onClick={() => setConfirmDeleteQuestion('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeQuestion(confirmDeleteQuestion)} className="btn-primary">O‘chirish</button></>}>
           <p className="text-sm text-slate-500">Bu savol savol bankidan o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+        </Modal>
+
+        <Modal open={Boolean(confirmDeleteTopic)} onClose={() => setConfirmDeleteTopic('')} title="Bo‘limdagi barcha savollarni o‘chirish" size="sm"
+          footer={<><button type="button" onClick={() => setConfirmDeleteTopic('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeTopicQuestions(confirmDeleteTopic)} className="btn-primary">Hammasini o‘chirish</button></>}>
+          <p className="text-sm text-slate-500">Faqat {confirmDeleteTopic.toUpperCase()} bo‘limidagi savollar (shaxsiy va AI) o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+        </Modal>
+
+        <Modal open={confirmDeleteSelected} onClose={() => setConfirmDeleteSelected(false)} title="Tanlangan savollarni o‘chirish" size="sm"
+          footer={<><button type="button" onClick={() => setConfirmDeleteSelected(false)} className="btn-light">Bekor qilish</button><button type="button" onClick={removeSelectedQuestions} disabled={saving === 'questions'} className="btn-primary">{saving === 'questions' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}o‘chirish</button></>}>
+          <p className="text-sm text-slate-500">{selectedQuestionIds.length} ta tanlangan savol o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
         </Modal>
       </main>
       </div>

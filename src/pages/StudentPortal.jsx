@@ -380,7 +380,7 @@ function StudentPortal() {
               {passed ? <LuCircleCheck className="h-8 w-8" /> : <LuCircleX className="h-8 w-8" />}
             </span>
             <h1 className="mt-4 text-xl font-black text-slate-900">{testResult.title}</h1>
-            <p className="mt-2 text-sm text-slate-500">Imkoniyat {testResult.attemptNumber}/2 · {testResult.type === 'imtihon' ? (testResult.passed ? 'Imtihondan o‘tdingiz' : 'Imtihondan yiqildingiz') : 'Raminka yakunlandi'}</p>
+            <p className="mt-2 text-sm text-slate-500">{testResult.type === 'imtihon' ? `Imkoniyat ${testResult.attemptNumber}/2 · ${testResult.passed ? 'Imtihondan o‘tdingiz' : 'Imtihondan yiqildingiz'}` : 'Raminka yakunlandi'}</p>
             <div className="mt-5 grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-blue-50 p-3"><p className="text-[10px] font-bold text-blue-600">TO‘G‘RI</p><p className="mt-1 text-xl font-black text-blue-700">{testResult.correctCount}/{testResult.total}</p></div>
               <div className="rounded-2xl bg-amber-50 p-3"><p className="text-[10px] font-bold text-amber-600">BALLO</p><p className="mt-1 text-xl font-black text-amber-700">{testResult.grade}/10</p></div>
@@ -425,7 +425,7 @@ function StudentPortal() {
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
             <div className="min-w-0">
               <p className="truncate text-sm font-black text-slate-900">{activeTest.title}</p>
-              <p className="mt-1 text-[11px] font-bold text-slate-500">Urinish {activeTest.attemptNumber}/2 · {questions.length} savol · {answered} ta javob berildi</p>
+              <p className="mt-1 text-[11px] font-bold text-slate-500">{activeTest.type === 'imtihon' ? `Urinish ${activeTest.attemptNumber}/2 · ` : ''}{questions.length} savol · {answered} ta javob berildi</p>
             </div>
             <span className={`shrink-0 rounded-xl px-3 py-2 text-xs font-black ${endSeconds < 60 ? 'bg-red-100 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
               {waiting ? `${Math.floor(startSeconds / 60)}:${String(startSeconds % 60).padStart(2, '0')}` : `${Math.floor(endSeconds / 60)}:${String(endSeconds % 60).padStart(2, '0')}`}
@@ -623,7 +623,7 @@ function StudentPortal() {
                         : <button type="button" disabled={Date.now() > new Date(test.endsAt).getTime()} onClick={() => startTest(test)} className="rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-extrabold text-white disabled:opacity-40">Boshlash</button>}
                 </div>
               </div>
-              {submitted.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{submitted.map((attempt) => <span key={attempt.id} className="rounded-lg bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-500">{attempt.attemptNumber}-urinish: {attempt.correctCount}/{attempt.total} · {attempt.grade}/10 {attempt.passed === true ? '· o‘tdi' : attempt.passed === false ? '· yiqildi' : ''}</span>)}</div>}
+              {submitted.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{submitted.map((attempt) => <span key={attempt.id} className="rounded-lg bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-500">{test.type === 'imtihon' ? `${attempt.attemptNumber}-urinish: ` : ''}{attempt.correctCount}/{attempt.total} · {attempt.grade}/10 {attempt.passed === true ? '· o‘tdi' : attempt.passed === false ? '· yiqildi' : ''}</span>)}</div>}
             </div>
           })}{!(dashboard.tests || []).length && <p className="text-sm text-slate-400">Hozircha testlar yo‘q.</p>}</div></Card>
         </div>}

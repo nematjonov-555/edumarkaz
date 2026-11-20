@@ -608,7 +608,7 @@ function scoreAttempt(db, assignment, attempt, answers) {
     studentId: attempt.studentId,
     date: todayISO(),
     grade,
-    note: `${assignment.title} · ${correctCount}/${total} to‘g‘ri${passed === null ? '' : passed ? ' · o‘tdi' : ' · yiqildi'} (${attempt.attemptNumber}/2)`,
+    note: `${assignment.title} · ${correctCount}/${total} to‘g‘ri${passed === null ? '' : passed ? ' · o‘tdi' : ' · yiqildi'}${assignment.type === 'imtihon' ? ` (${attempt.attemptNumber}/2)` : ''}`,
     createdBy: assignment.teacherId,
     createdAt: at,
     updatedAt: at,
@@ -649,7 +649,7 @@ export async function submitAssignment({ assignmentId, student, answers }) {
     const canRetry = assignment.type === 'imtihon' && !result.passed && attempt.attemptNumber === 1
     const lines = [
       `${assignment.title}: ${result.correctCount}/${result.total} to‘g‘ri, ${result.grade}/10 ball.`,
-      `Imkoniyat: ${attempt.attemptNumber}/2.`,
+      ...(assignment.type === 'imtihon' ? [`Imkoniyat: ${attempt.attemptNumber}/2.`] : []),
       assignment.type === 'imtihon' ? (result.passed ? 'Imtihondan o‘tdingiz.' : 'Imtihondan yiqildingiz.') : 'Raminka yakunlandi.'
     ]
     const retryButton = canRetry
@@ -734,6 +734,31 @@ export async function deleteManualQuestion({ companyId, teacherId, questionId })
         (!question.teacherId || question.teacherId === teacherId))
     )
     return before !== (db.testQuestions || []).length
+  })
+}
+
+export async function deleteManualQuestionsByIds({ companyId, teacherId, topic, ids }) {
+  const idSet = new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))
+  if (!idSet.size) fail('Savollar tanlanmadi.')
+  return mutateDatabase((db) => {
+    const before = (db.testQuestions || []).length
+    db.testQuestions = (db.testQuestions || []).filter((question) =>
+      !(idSet.has(question.id) && question.companyId === companyId && question.source === 'manual' &&
+        (!topic || question.topic === topic) && (!question.teacherId || question.teacherId === teacherId))
+    )
+    return before - (db.testQuestions || []).length
+  })
+}
+
+export async function deleteManualQuestionsByTopic({ companyId, teacherId, topic }) {
+  if (!TEST_TOPIC_IDS.includes(topic)) fail('Mavzu noto‘g‘ri tanlangan.')
+  return mutateDatabase((db) => {
+    const before = (db.testQuestions || []).length
+    db.testQuestions = (db.testQuestions || []).filter((question) =>
+      !(question.companyId === companyId && question.topic === topic &&
+        (question.source !== 'manual' || !question.teacherId || question.teacherId === teacherId))
+    )
+    return before - (db.testQuestions || []).length
   })
 }
 
