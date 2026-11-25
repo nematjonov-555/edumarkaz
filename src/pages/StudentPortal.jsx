@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
-import { Switch } from '@heroui/react'
 import { api, API_BASE } from '../lib/api.js'
 import { Modal } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
@@ -841,7 +840,15 @@ function StudentPortal() {
 
         {tab === 'messages' && <Card><Title hint="Markaz va Telegram botdan kelgan xabarlar">Xabarlar</Title><div className="space-y-2">{dashboard.notifications.map((notification) => <div key={notification.id} className="rounded-2xl bg-slate-50 p-4"><p className="text-sm font-black">{notification.title || 'Xabarnoma'}</p><p className="mt-1 text-xs leading-5 text-slate-600">{notification.text}</p><p className="mt-2 text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString('uz-UZ') : ''}</p></div>)}{!dashboard.notifications.length && <p className="text-sm text-slate-400">Yangi xabarlar yo‘q.</p>}</div></Card>}
 
-        {tab === 'settings' && <Card><Title hint="Telegram botga qaysi xabarlarni olishni tanlang">Bildirishnomalar</Title><div className="space-y-2">{Object.entries(PREFERENCE_LABELS).map(([key, label]) => <div key={key} className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3"><Switch isSelected={Boolean(dashboard.preferences?.[key])} onChange={(value) => savePreferences(key, value)}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control><span className="text-xs font-bold">{label}</span></Switch.Content></Switch></div>)}</div></Card>}
+        {tab === 'settings' && <Card><Title hint="Telegram botga qaysi xabarlarni olishni tanlang">Bildirishnomalar</Title><div className="space-y-2">{Object.entries(PREFERENCE_LABELS).map(([key, label]) => {
+          const enabled = Boolean(dashboard.preferences?.[key])
+          return <div key={key} className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3">
+            <span className="text-xs font-bold">{label}</span>
+            <button type="button" role="switch" aria-checked={enabled} aria-label={label} onClick={() => savePreferences(key, !enabled)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${enabled ? 'bg-blue-600' : 'bg-slate-300'}`}>
+              <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
+        })}</div></Card>}
       </div>
 
       <Modal open={qrModalOpen} onClose={() => setQrModalOpen(false)} title="QR davomat kartasi" description="Skanerni kartaga tuting yoki o‘qituvchiga ko‘rsating." size="sm">
