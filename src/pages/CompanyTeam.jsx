@@ -5,10 +5,11 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ROLE_LABELS, initials, dateTimeUz, money, todayInput } from '../lib/format.js'
 import MoneyInput from '../components/MoneyInput.jsx'
+import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, CredentialModal, CopyButton, ButtonSelect } from '../components/ui.jsx'
 import {
   LuUsersRound, LuPlus, LuSearch, LuTrash2, LuKeyRound, LuRefreshCcw, LuShieldCheck,
-  LuUserRound, LuPhone, LuMail, LuCircleAlert, LuEye, LuEyeOff, LuSparkles
+  LuUserRound, LuPhone, LuMail, LuCircleAlert, LuEye, LuEyeOff, LuSparkles, LuFileSpreadsheet
 } from 'react-icons/lu'
 
 function makePassword() {
@@ -32,6 +33,7 @@ export default function CompanyTeam() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -163,6 +165,7 @@ export default function CompanyTeam() {
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+            {isBoss && <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />Excel import</button>}
             {isBoss && <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Xodim qo‘shish</button>}
           </div>
         }
@@ -366,6 +369,7 @@ export default function CompanyTeam() {
       </Modal>
 
       <CredentialModal open={Boolean(credentials)} onClose={() => setCredentials(null)} credentials={credentials} />
+      <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} mode="users" onImported={load} />
 
       <ConfirmDialog
         open={Boolean(remove)}

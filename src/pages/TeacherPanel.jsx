@@ -10,12 +10,12 @@ import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../li
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
-import { Modal, Field } from '../components/ui.jsx'
+import { Modal, Field, ButtonSelect } from '../components/ui.jsx'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus, LuSparkles,
-  LuImage, LuSend, LuListChecks, LuBot, LuUserRound, LuChevronLeft, LuChevronRight
+  LuImage, LuSend, LuListChecks, LuBot, LuUserRound, LuChevronLeft, LuChevronRight, LuActivity
 } from 'react-icons/lu'
 
 const TABS = [
@@ -95,7 +95,7 @@ function nestedRecords(days, getValue) {
   ]))
 }
 
-function MatrixRows({ students, dates, renderCell, renderActions, editingStudentId, onToggleEditing }) {
+function MatrixRows({ students, dates, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
   const today = todayInput()
   const autoDate = useMemo(() => {
     if (!dates.length) return today
@@ -104,9 +104,14 @@ function MatrixRows({ students, dates, renderCell, renderActions, editingStudent
   }, [dates, today])
   const [anchor, setAnchor] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
+  const [selectedDate, setSelectedDate] = useState(autoDate)
   const columns = `190px repeat(${dates.length}, 68px) 44px`
   const activeStudent = students.find((student) => student.id === editingStudentId)
   const activeDate = isMobile ? today : autoDate
+
+  useEffect(() => {
+    setSelectedDate(activeDate)
+  }, [activeDate])
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -157,9 +162,10 @@ function MatrixRows({ students, dates, renderCell, renderActions, editingStudent
           <p className="truncate text-xs font-extrabold text-slate-800">{activeStudent.fullName}</p>
           <button type="button" onClick={() => { setAnchor(null); onToggleEditing(activeStudent.id) }} className="rounded px-2 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100">Yopish</button>
         </div>
-        <p className="mb-1.5 text-[10px] font-semibold text-slate-500">Sana avtomatik aniqlandi</p>
-        <p className="mb-1.5 text-[10px] font-bold text-electric">{dateUz(activeDate)}</p>
-        {activeDate && <div className="mt-3 border-t border-slate-100 pt-3">{renderActions(activeStudent, activeDate)}</div>}
+        <p className="mb-1.5 text-[10px] font-semibold text-slate-500">Sana (oldingi kunlarni ham tanlash mumkin)</p>
+        <input type="date" aria-label="Belgilash sanasi" value={selectedDate || ''} onChange={(event) => { setSelectedDate(event.target.value); onSelectDate?.(event.target.value) }} className="input mb-2 w-full py-1.5 text-xs" />
+        <p className="mb-1.5 text-[10px] font-bold text-electric">{dateUz(selectedDate || activeDate)}</p>
+        {selectedDate && <div className="mt-3 border-t border-slate-100 pt-3">{renderActions(activeStudent, selectedDate)}</div>}
       </div>,
       document.body
     )}
@@ -288,6 +294,7 @@ export default function TeacherPanel() {
   const [homework, setHomework] = useState({})
   const [grades, setGrades] = useState({})
   const [homeworkTitles, setHomeworkTitles] = useState({})
+  const [extraDates, setExtraDates] = useState([])
   const [planTitle, setPlanTitle] = useState('')
   const [planDescription, setPlanDescription] = useState('')
   const [editingStudentId, setEditingStudentId] = useState('')
@@ -306,6 +313,9 @@ export default function TeacherPanel() {
   const [homeworkRemoveImage, setHomeworkRemoveImage] = useState(false)
   const [testData, setTestData] = useState(null)
   const [testsLoading, setTestsLoading] = useState(false)
+  const [monitorAssignmentId, setMonitorAssignmentId] = useState('')
+  const [monitorData, setMonitorData] = useState(null)
+  const [monitorLoading, setMonitorLoading] = useState(false)
   const [questionModalOpen, setQuestionModalOpen] = useState(false)
   const [draftQuestions, setDraftQuestions] = useState([emptyQuestionForm()])
   const [draftIndex, setDraftIndex] = useState(0)
@@ -344,6 +354,25 @@ export default function TeacherPanel() {
   useEffect(() => {
     if (tab === 'tests' && !groupId) void loadTests()
   }, [tab, groupId])
+
+  const loadMonitoring = async (assignmentId, silent = false) => {
+    if (!assignmentId) return
+    if (!silent) setMonitorLoading(true)
+    try {
+      setMonitorData(await api(`/company/teacher/tests/${encodeURIComponent(assignmentId)}/monitoring`))
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      if (!silent) setMonitorLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== 'tests' || !monitorAssignmentId) return undefined
+    void loadMonitoring(monitorAssignmentId)
+    const interval = window.setInterval(() => void loadMonitoring(monitorAssignmentId, true), 5000)
+    return () => window.clearInterval(interval)
+  }, [tab, monitorAssignmentId])
 
   const loadGroups = async () => {
     setLoadingGroups(true)
@@ -488,8 +517,13 @@ export default function TeacherPanel() {
     const today = todayInput()
     const values = new Set(lessonDates)
     if (today.startsWith(month)) values.add(today)
+    Object.keys(grades).forEach((value) => values.add(value))
+    Object.keys(attendance).forEach((value) => values.add(value))
+    Object.keys(homework).forEach((value) => values.add(value))
+    Object.keys(homeworkTitles).forEach((value) => values.add(value))
+    extraDates.forEach((value) => values.add(value))
     return [...values].sort()
-  }, [lessonDates, date])
+  }, [lessonDates, date, grades, attendance, homework, homeworkTitles, extraDates])
   const gradeSummary = useMemo(() => {
     const rows = data.students.map((student) => {
       let sum = 0
@@ -544,17 +578,21 @@ export default function TeacherPanel() {
     let payloads = []
     if (type === 'attendance') {
       const month = date.slice(0, 7)
-      const touchedDates = Object.keys(attendance).filter((sessionDate) =>
+      const touchedDates = options.dates || Object.keys(attendance).filter((sessionDate) =>
         sessionDate.startsWith(month) && Object.keys(attendance[sessionDate] || {}).length > 0
       )
-      const incompleteDate = touchedDates.find((sessionDate) =>
+      const incompleteDate = options.dates ? null : touchedDates.find((sessionDate) =>
         data.students.some((student) => !attendance[sessionDate]?.[student.id])
       )
       if (incompleteDate) return toast.error(`${incompleteDate.slice(8, 10)}.${incompleteDate.slice(5, 7)} sanasi uchun har bir o‘quvchini belgilang.`)
-      payloads = touchedDates.map((sessionDate) => ({
-        date: sessionDate,
-        records: data.students.map((student) => ({ studentId: student.id, status: attendance[sessionDate][student.id] }))
-      }))
+      payloads = touchedDates
+        .filter((sessionDate) => Object.keys(attendance[sessionDate] || {}).length > 0)
+        .map((sessionDate) => ({
+          date: sessionDate,
+          records: data.students
+            .filter((student) => attendance[sessionDate]?.[student.id])
+            .map((student) => ({ studentId: student.id, status: attendance[sessionDate][student.id] }))
+        }))
     } else if (type === 'homework') {
       const month = date.slice(0, 7)
       const targetDates = options.dates || [...new Set([...lessonDates, ...Object.keys(homeworkTitles), ...Object.keys(homework)])]
@@ -574,10 +612,12 @@ export default function TeacherPanel() {
       }))
     } else {
       const month = date.slice(0, 7)
-      const targetDates = Object.keys(grades).filter((sessionDate) => sessionDate.startsWith(month) &&
+      const targetDates = options.dates || Object.keys(grades).filter((sessionDate) => sessionDate.startsWith(month) &&
         data.students.some((student) => Number(grades[sessionDate]?.[student.id]?.grade) > 0)
       )
-      payloads = targetDates.map((sessionDate) => ({
+      payloads = targetDates.filter((sessionDate) =>
+        data.students.some((student) => Number(grades[sessionDate]?.[student.id]?.grade) > 0)
+      ).map((sessionDate) => ({
         date: sessionDate,
         records: data.students
           .filter((student) => Number(grades[sessionDate]?.[student.id]?.grade) > 0)
@@ -876,8 +916,6 @@ export default function TeacherPanel() {
 
   const saveGradeForDate = async (sessionDate, snapshot) => {
     if (!groupId) return
-    const month = date.slice(0, 7)
-    if (!sessionDate.startsWith(month)) return toast.error('Baho sanasi tanlangan oyga mos emas.')
     const records = data.students
       .filter((student) => Number(snapshot[sessionDate]?.[student.id]?.grade) > 0)
       .map((student) => ({
@@ -967,7 +1005,7 @@ export default function TeacherPanel() {
   }
 
   const saveAttendanceForDate = async (sessionDate, snapshot) => {
-    if (!groupId || !sessionDate.startsWith(date.slice(0, 7))) return
+    if (!groupId) return
     if (data.students.some((student) => !snapshot[sessionDate]?.[student.id])) return
     setSaving('attendance')
     try {
@@ -985,7 +1023,7 @@ export default function TeacherPanel() {
   }
 
   const saveHomeworkForDate = async (sessionDate, snapshot, titles) => {
-    if (!groupId || !sessionDate.startsWith(date.slice(0, 7))) return
+    if (!groupId) return
     setSaving('homework')
     try {
       await api(`/company/teacher/groups/${encodeURIComponent(groupId)}/homework`, {
@@ -1278,22 +1316,78 @@ export default function TeacherPanel() {
                 </section>
 
                 <section className="card p-4 sm:p-5">
-                  <h2 className="text-sm font-extrabold text-slate-900">Yuborilgan testlar</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-900">Yuborilgan testlar</h2>
+                      <p className="mt-1 text-[11px] text-slate-500">Kuzatish tugmasi bilan o‘quvchilarning javoblarini real vaqtda ko‘ring.</p>
+                    </div>
+                    {monitorAssignmentId && <button type="button" onClick={() => { setMonitorAssignmentId(''); setMonitorData(null) }} className="btn-light">Kuzatishni yopish</button>}
+                  </div>
                   <div className="mt-3 space-y-2">
                     {(testData?.assignments || []).map((assignment) => (
                       <div key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3">
                         <div className="min-w-0">
                           <p className="text-xs font-extrabold text-slate-800">{assignment.title}</p>
                           <p className="mt-1 text-[11px] text-slate-500">{assignment.groupNames?.join(', ')} · {assignment.questionCount} savol · {assignment.optionCount} variant · {assignment.durationMinutes} daqiqa</p>
+                          <p className="mt-1 text-[10px] font-bold text-slate-400">{assignment.submittedCount} topshirildi · {assignment.activeCount || 0} ishlamoqda · {assignment.disqualifiedCount || 0} chetlashtirildi · {assignment.studentCount || 0} o‘quvchi</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${assignment.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-electric'}`}>{assignment.type === 'imtihon' ? 'Imtihon' : 'Raminka'}</span>
-                          <span className="text-[11px] font-bold text-slate-500">{assignment.submittedCount} topshirildi</span>
+                          <button type="button" onClick={() => { setMonitorAssignmentId(assignment.id); setMonitorData(null) }} className="btn-light"><LuActivity className="h-4 w-4" />Kuzatish</button>
                         </div>
                       </div>
                     ))}
                     {!testData?.assignments?.length && <p className="text-sm text-slate-400">Hali test yuborilmadi.</p>}
                   </div>
+                  {monitorAssignmentId && (
+                    <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-slate-900">{monitorData?.assignment?.title || 'Test'}</h3>
+                          <p className="mt-1 text-[10px] font-bold text-slate-500">Har 5 sekundda avtomatik yangilanadi.</p>
+                        </div>
+                        <button type="button" onClick={() => loadMonitoring(monitorAssignmentId)} disabled={monitorLoading} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+                      </div>
+                      {monitorLoading && !monitorData ? <p className="mt-3 text-xs text-slate-500">Kuzatuv ma’lumotlari yuklanmoqda...</p> : (
+                        <div className="mt-3 space-y-2">
+                          {(monitorData?.students || []).map((student) => {
+                            const attempt = student.attempts?.[0]
+                            const labels = { not_started: 'Testga kirmagan', active: 'Testni boshlagan', submitted: 'Topshirgan', disqualified: 'Chetlashtirildi' }
+                            const tones = {
+                              not_started: 'bg-slate-100 text-slate-500',
+                              active: 'bg-blue-100 text-blue-700',
+                              submitted: 'bg-emerald-100 text-emerald-700',
+                              disqualified: 'bg-red-100 text-red-700'
+                            }
+                            return <div key={student.id} className={`rounded-xl border p-3 ${student.status === 'disqualified' ? 'border-red-200 bg-red-50/50' : 'border-slate-100 bg-white'}`}>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-extrabold text-slate-800">{student.fullName}</p>
+                                  <p className="mt-1 text-[10px] font-bold text-slate-500">
+                                    {student.enteredAt ? `Kirdi: ${new Date(student.enteredAt).toLocaleString('uz-UZ')}` : 'Testga kirmadi'}
+                                    {student.violations ? ` · Ogohlantirish: ${student.violations}/4` : ''}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${tones[student.status] || tones.not_started}`}>{labels[student.status] || student.status}</span>
+                                  <span className="text-[11px] font-extrabold text-slate-600">{student.correctCount}/{student.total} · {student.grade}/10</span>
+                                </div>
+                              </div>
+                              {attempt?.details?.length > 0 && <div className="mt-2 flex flex-wrap gap-1">
+                                {attempt.details.map((detail) => (
+                                  <span key={detail.id} title={`${detail.text} · tanlangan: ${detail.chosenIndex == null ? '—' : detail.options[detail.chosenIndex]} · to‘g‘ri: ${detail.options[detail.correctIndex]}`}
+                                    className={`rounded-lg px-2 py-1 text-[9px] font-bold ${detail.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                    {detail.text.length > 22 ? `${detail.text.slice(0, 22)}…` : detail.text} · {detail.correct ? 'to‘g‘ri' : 'xato'}
+                                  </span>
+                                ))}
+                              </div>}
+                            </div>
+                          })}
+                          {!monitorData?.students?.length && <p className="text-xs text-slate-400">Bu test uchun o‘quvchi topilmadi.</p>}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </section>
               </div>
             )}
@@ -1391,13 +1485,13 @@ export default function TeacherPanel() {
 
                     {tab === 'attendance' && (
                       <div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} ta dars kuni. Sana avtomatik aniqlanadi, belgilash bilan saqlanadi.</p>
+                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} ta dars kuni. Belgilash tugmasida istalgan sana tanlanadi.</p>
                         <div className="mb-4 flex flex-wrap gap-2">
                           {ATTENDANCE_STATUSES.map((status) => (
                             <span key={status.value} className={`badge ${status.soft}`}>{status.label}: {attendanceTotals[status.value]}</span>
                           ))}
                         </div>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing}
+                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const status = attendance[sessionDate]?.[student.id]
                             return (
@@ -1450,8 +1544,8 @@ export default function TeacherPanel() {
                           </div>
                           {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />O‘chirish</button>}
                         </div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">Sana avtomatik aniqlanadi. O‘quvchi holatini belgilash bilan saqlanadi.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing}
+                        <p className="mb-3 text-xs font-semibold text-slate-500">Belgilash tugmasida istalgan sana (jumladan oldingi kun) tanlanadi va holat shu sanaga saqlanadi.</p>
+                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const status = homework[sessionDate]?.[student.id]?.status || 'tekshirilmagan'
                             return (
@@ -1494,8 +1588,8 @@ export default function TeacherPanel() {
 
                     {tab === 'grades' && (
                       <div>
-                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · bo‘sh katakni bosib 1 dan 10 gacha baho tanlang. Sana avtomatik aniqlanadi va belgilangan baho o‘sha sanaga saqlanadi.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing}
+                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · bo‘sh katakni bosib 1 dan 10 gacha baho tanlang. Belgilash tugmasidagi sana maydonidan istalgan (jumladan oldingi) kunni tanlang.</p>
+                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
                             return (
@@ -1626,14 +1720,19 @@ export default function TeacherPanel() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Mavzu">
-                <select className="input disabled:opacity-60" disabled={Boolean(lockedTopic)} value={lockedTopic || questionForm.topic} onChange={(event) => updateQuestionForm({ topic: event.target.value })}>
-                  {TEST_TOPICS.map((topic) => <option key={topic.id} value={topic.id}>{topic.label}</option>)}
-                </select>
+                <ButtonSelect
+                  disabled={Boolean(lockedTopic)}
+                  value={lockedTopic || questionForm.topic}
+                  options={TEST_TOPICS.map((topic) => ({ value: topic.id, label: topic.label }))}
+                  onChange={(event) => updateQuestionForm({ topic: event.target.value })}
+                />
               </Field>
               <Field label="Variantlar soni">
-                <select className="input" value={questionForm.optionCount} onChange={(event) => updateQuestionForm((current) => ({ optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}>
-                  {[2, 3, 4].map((count) => <option key={count} value={count}>{count} ta</option>)}
-                </select>
+                <ButtonSelect
+                  value={questionForm.optionCount}
+                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ta` }))}
+                  onChange={(event) => updateQuestionForm((current) => ({ optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}
+                />
               </Field>
             </div>
             <Field label="Savol matni">
@@ -1669,10 +1768,14 @@ export default function TeacherPanel() {
                 </div>
               </Field>
               <Field label="Test turi">
-                <select className="input" value={wizard.type} onChange={(event) => setWizard((current) => ({ ...current, type: event.target.value }))}>
-                  <option value="raminka">Raminka · baho qo‘yiladi</option>
-                  <option value="imtihon">Imtihon · 26/30 va 2 urinish</option>
-                </select>
+                <ButtonSelect
+                  value={wizard.type}
+                  options={[
+                    { value: 'raminka', label: 'Raminka · baho qo‘yiladi' },
+                    { value: 'imtihon', label: 'Imtihon · 26/30 va 2 urinish' }
+                  ]}
+                  onChange={(event) => setWizard((current) => ({ ...current, type: event.target.value }))}
+                />
               </Field>
             </div>
             <Field label="Guruhlar">
@@ -1698,9 +1801,11 @@ export default function TeacherPanel() {
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Variantlar soni">
-                <select className="input" value={wizard.optionCount} onChange={(event) => setWizard((current) => ({ ...current, optionCount: Number(event.target.value) }))}>
-                  {[2, 3, 4].map((count) => <option key={count} value={count}>{count} ta</option>)}
-                </select>
+                <ButtonSelect
+                  value={wizard.optionCount}
+                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ta` }))}
+                  onChange={(event) => setWizard((current) => ({ ...current, optionCount: Number(event.target.value) }))}
+                />
               </Field>
               <Field label="Vaqt (daqiqa)">
                 <input type="number" min={1} max={300} className="input" value={wizard.durationMinutes} onChange={(event) => setWizard((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} />

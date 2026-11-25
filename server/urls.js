@@ -15,5 +15,5 @@ export function studentMiniAppUrl(studentId, assignmentId = '') {
 export function testInlineButton(studentId, assignmentId) {
   const url = studentMiniAppUrl(studentId, assignmentId)
   if (!url) return null
-  return { text: 'Testni ochish', web_app: { url } }
+  return { text: 'Testni boshlash', web_app: { url } }
 }

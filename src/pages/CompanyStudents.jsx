@@ -7,9 +7,10 @@ import { money, dateUz, STUDENT_STATUSES, todayInput } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, StatusBadge, ButtonSelect } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
+import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
   LuUsers, LuPlus, LuSearch, LuPencil, LuTrash2, LuPhone, LuWallet, LuCircleAlert,
-  LuFilter, LuRefreshCcw, LuUserRound, LuArrowUpRight, LuCamera
+  LuFilter, LuRefreshCcw, LuUserRound, LuArrowUpRight, LuCamera, LuFileSpreadsheet
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -36,6 +37,7 @@ export default function CompanyStudents() {
   const [status, setStatus] = useState('all')
   const [groupFilter, setGroupFilter] = useState('all')
   const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -187,6 +189,7 @@ export default function CompanyStudents() {
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />Excel import</button>
             <button type="button" onClick={openCreate} disabled={studentLimitReached} className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"><LuPlus className="h-4 w-4" />Yangi o‘quvchi</button>
           </div>
         }
@@ -344,6 +347,8 @@ export default function CompanyStudents() {
           <Field label="Izoh" className="sm:col-span-2"><textarea className="input min-h-[80px] resize-y" value={form.notes} onChange={set('notes')} /></Field>
         </form>
       </Modal>
+
+      <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} mode="students" onImported={load} />
 
       <ConfirmDialog
         open={Boolean(remove)}

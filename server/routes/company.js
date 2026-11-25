@@ -7,7 +7,9 @@ import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, subscriptionActive } from '../auth.js'
 import { queueStudentNotification } from '../student-notifications.js'
+import { deliverTelegramNotifications } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
+import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import {
   createAssignment,
   deleteManualQuestion,
@@ -67,6 +69,56 @@ function receiveProfilePhoto(req, res, next) {
 
 function photoExtension(mime) {
   return mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp'
+}
+
+const excelUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const extension = path.extname(file.originalname || '').toLowerCase()
+    const allowedExtensions = ['.xlsx', '.xls', '.csv']
+    const allowedMime = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+      'text/csv',
+      'application/octet-stream'
+    ]
+    if (!allowedExtensions.includes(extension) && !allowedMime.includes(file.mimetype)) {
+      const error = new Error('Faqat XLSX, XLS yoki CSV fayli yuklash mumkin.')
+      error.status = 400
+      return callback(error)
+    }
+    callback(null, true)
+  }
+})
+
+function receiveExcel(req, res, next) {
+  excelUpload.single('file')(req, res, (error) => {
+    if (error) return res.status(error.status || 400).json({ error: error.message || 'Faylni yuklab bo‘lmadi.' })
+    if (!req.file?.buffer) return res.status(400).json({ error: 'Excel faylini tanlang.' })
+    next()
+  })
+}
+
+const TRANSLIT = {
+  o: 'o', 'o\'': 'o', 'g': 'g', 'sh': 'sh', 'ch': 'ch', 'ng': 'ng',
+  a: 'a', b: 'b', d: 'd', e: 'e', f: 'f', h: 'h', i: 'i', j: 'j',
+  k: 'k', l: 'l', m: 'm', n: 'n', p: 'p', q: 'q', r: 'r', s: 's',
+  t: 't', u: 'u', v: 'v', x: 'x', y: 'y', z: 'z'
+}
+
+function loginFromImport(name, phone) {
+  const source = String(name || '')
+    .toLowerCase()
+    .replace(/[‘’`´']/g, '')
+    .replace(/[^\p{L}\p{N} ]/gu, ' ')
+  const parts = source.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => {
+    if (TRANSLIT[part]) return TRANSLIT[part]
+    return [...part].map((char) => TRANSLIT[char] || char).join('')
+  })
+  const digits = String(phone || '').replace(/\D/g, '').slice(-4)
+  const login = normalizeLogin([...parts, digits].filter(Boolean).join('.'))
+  return isValidLogin(login) ? login : `user${digits || Date.now().toString().slice(-6)}`
 }
 
 const canManage = (req) => ['boshliq', 'menejer'].includes(req.user.role)
@@ -273,6 +325,270 @@ router.use((req, res, next) => {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
   }
   next()
+})
+
+router.get('/import/template/:mode', manageOnly, (req, res, next) => {
+  try {
+    const mode = ['students', 'groups', 'users'].includes(req.params.mode) ? req.params.mode : 'students'
+    const buffer = buildImportTemplateBuffer(mode)
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    res.setHeader('Content-Disposition', `attachment; filename="${mode}-template.xlsx"`)
+    res.send(buffer)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/import/excel', manageOnly, receiveExcel, async (req, res, next) => {
+  try {
+    const mode = String(req.body?.mode || 'all')
+    if (!['all', 'students', 'groups', 'users'].includes(mode)) {
+      return res.status(400).json({ error: 'Import turi noto‘g‘ri.' })
+    }
+    if (mode !== 'students' && mode !== 'groups' && req.user.role !== 'boshliq') {
+      return res.status(403).json({ error: 'Xodimlarni faqat rahbar import qila oladi.' })
+    }
+    const parsed = parseImportWorkbook(req.file.buffer, mode, String(req.body?.sheet || ''))
+    const errors = []
+    const skipped = []
+    const nameKey = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
+    const phoneKey = (value) => String(value || '').replace(/\D/g, '')
+    const addError = (kind, row, message) => errors.push({ kind, row, message })
+
+    const students = parsed.students.map((entry) => {
+      const fullName = cleanString(entry.fullName, 100)
+      const phone = normalizePhone(entry.phone)
+      const parentPhone = normalizePhone(entry.parentPhone)
+      if (fullName.length < 3) addError('students', entry.row, 'Ism va familiya to‘liq yozilishi kerak.')
+      const phoneErr = phoneProblem(phone)
+      if (phoneErr) addError('students', entry.row, phoneErr)
+      if (parentPhone && phoneProblem(parentPhone)) addError('students', entry.row, 'Ota-ona telefon raqami noto‘g‘ri.')
+      if (!['faol', 'muzlatilgan', 'bitirgan'].includes(entry.status)) addError('students', entry.row, 'Holat noto‘g‘ri.')
+      if (!isValidISODate(entry.joinedAt)) addError('students', entry.row, 'Qabul sanasi noto‘g‘ri.')
+      if (entry.birthDate && !isValidISODate(entry.birthDate)) addError('students', entry.row, 'Tug‘ilgan sana noto‘g‘ri.')
+      if (entry.balance < 0 || entry.monthlyFee < 0) addError('students', entry.row, 'Balans yoki oylik summa noto‘g‘ri.')
+      return {
+        ...entry,
+        fullName,
+        phone,
+        parentName: cleanString(entry.parentName, 100),
+        parentPhone,
+        notes: cleanString(entry.notes, 800),
+        valid: fullName.length >= 3 && !phoneErr && (!parentPhone || !phoneProblem(parentPhone)) &&
+          ['faol', 'muzlatilgan', 'bitirgan'].includes(entry.status) && isValidISODate(entry.joinedAt) &&
+          (!entry.birthDate || isValidISODate(entry.birthDate)) && entry.balance >= 0 && entry.monthlyFee >= 0
+      }
+    })
+
+    const groups = parsed.groups.map((entry) => {
+      if (entry.name.length < 2) addError('groups', entry.row, 'Guruh nomi yozilishi kerak.')
+      if (!entry.course) addError('groups', entry.row, 'Kurs yo‘nalishi yozilishi kerak.')
+      if (entry.monthlyFee < 0) addError('groups', entry.row, 'Oylik to‘lov noto‘g‘ri.')
+      if (!validTelegramGroupLink(entry.telegramGroupLink)) addError('groups', entry.row, 'Telegram havolasi noto‘g‘ri.')
+      if (!isValidISODate(entry.startDate)) addError('groups', entry.row, 'Boshlanish sanasi noto‘g‘ri.')
+      if (entry.endDate && !isValidISODate(entry.endDate)) addError('groups', entry.row, 'Tugash sanasi noto‘g‘ri.')
+      if (!['faol', 'yakunlangan', 'kutilmoqda'].includes(entry.status)) addError('groups', entry.row, 'Holat noto‘g‘ri.')
+      return {
+        ...entry,
+        name: cleanString(entry.name, 100),
+        course: cleanString(entry.course, 100),
+        teacherName: cleanString(entry.teacherName, 100),
+        time: cleanString(entry.time, 40),
+        room: cleanString(entry.room, 60),
+        telegramGroupLink: cleanString(entry.telegramGroupLink, 200),
+        valid: entry.name.length >= 2 && Boolean(entry.course) && entry.monthlyFee >= 0 &&
+          validTelegramGroupLink(entry.telegramGroupLink) && isValidISODate(entry.startDate) &&
+          (!entry.endDate || isValidISODate(entry.endDate)) &&
+          ['faol', 'yakunlangan', 'kutilmoqda'].includes(entry.status)
+      }
+    })
+
+    const users = []
+    for (const entry of parsed.users) {
+      const fullName = cleanString(entry.fullName, 100)
+      const phone = normalizePhone(entry.phone)
+      if (fullName.length < 3) addError('users', entry.row, 'Xodim ismi to‘liq yozilishi kerak.')
+      const phoneErr = phoneProblem(phone)
+      if (phoneErr) addError('users', entry.row, phoneErr)
+      let login = normalizeLogin(entry.login) || loginFromImport(fullName, phone)
+      const password = entry.password || randomPassword()
+      const passErr = passwordProblem(password)
+      if (passErr) addError('users', entry.row, passErr)
+      const valid = fullName.length >= 3 && !phoneErr && !passErr
+      if (!valid) continue
+      users.push({
+        ...entry,
+        fullName,
+        phone,
+        login,
+        password,
+        passwordHash: await bcrypt.hash(password, 12),
+        role: entry.role,
+        valid
+      })
+    }
+
+    if (!students.length && !groups.length && !users.length) {
+      return res.status(400).json({ error: 'Faylda import qilinadigan ma’lumot topilmadi.', errors })
+    }
+
+    const result = await mutateDatabase((db) => {
+      const imported = { students: 0, groups: 0, users: 0 }
+      const credentials = []
+      const groupByName = new Map(activeGroups(db, req.company.id).map((group) => [nameKey(group.name), group]))
+      const userByName = new Map(db.users
+        .filter((user) => user.companyId === req.company.id && !user.deletedAt)
+        .map((user) => [nameKey(user.fullName), user]))
+      const loginTaken = new Set(db.users.filter((user) => !user.deletedAt).map((user) => user.login))
+      if (db.owner?.login) loginTaken.add(db.owner.login)
+      const studentKeys = new Set(activeStudents(db, req.company.id).map((student) => `${nameKey(student.fullName)}|${phoneKey(student.phone)}`))
+      let currentStudents = activeStudents(db, req.company.id).length
+      let currentTeachers = db.users.filter((user) => user.companyId === req.company.id && user.role === 'xodim' && !user.deletedAt).length
+      const maxStudents = Number(req.company.subscription?.maxStudents || 0)
+      const maxTeachers = Number(req.company.subscription?.maxTeachers || 0)
+
+      for (const entry of users) {
+        if (!entry.valid) continue
+        if (loginTaken.has(entry.login)) {
+          const base = entry.login
+          let suffix = 2
+          while (loginTaken.has(`${base}${suffix}`)) suffix += 1
+          entry.login = `${base}${suffix}`
+        }
+        if (db.users.some((user) => user.companyId === req.company.id && !user.deletedAt && phoneKey(user.phone) && phoneKey(user.phone) === phoneKey(entry.phone))) {
+          skipped.push({ kind: 'users', row: entry.row, message: 'Bu telefon raqamli xodim allaqachon bor.' })
+          continue
+        }
+        if (entry.role === 'xodim' && maxTeachers > 0 && currentTeachers >= maxTeachers) {
+          addError('users', entry.row, 'Tarif bo‘yicha o‘qituvchi limiti to‘ldi.')
+          continue
+        }
+        const user = {
+          id: newId(),
+          role: entry.role,
+          fullName: entry.fullName,
+          login: entry.login,
+          phone: entry.phone,
+          passwordHash: entry.passwordHash,
+          companyId: req.company.id,
+          ...(entry.role === 'xodim' ? { compensation: { type: 'percentage', value: 0 } } : {}),
+          createdAt: new Date().toISOString(),
+          createdBy: req.user.id,
+          lastLoginAt: null
+        }
+        db.users.push(user)
+        loginTaken.add(entry.login)
+        userByName.set(nameKey(entry.fullName), user)
+        if (entry.role === 'xodim') currentTeachers += 1
+        imported.users += 1
+        credentials.push({ row: entry.row, fullName: entry.fullName, login: entry.login, password: entry.password })
+      }
+
+      for (const entry of groups) {
+        if (!entry.valid) continue
+        if (groupByName.has(nameKey(entry.name))) {
+          skipped.push({ kind: 'groups', row: entry.row, message: 'Bu nomli guruh allaqachon bor.' })
+          continue
+        }
+        let teacherId = ''
+        if (entry.teacherName) {
+          const teacher = userByName.get(nameKey(entry.teacherName)) || db.users.find((user) =>
+            user.companyId === req.company.id && !user.deletedAt && user.role === 'xodim' &&
+            nameKey(user.fullName).includes(nameKey(entry.teacherName))
+          )
+          if (!teacher) {
+            addError('groups', entry.row, `"${entry.teacherName}" nomli o‘qituvchi topilmadi.`)
+            continue
+          }
+          teacherId = teacher.id
+        }
+        const group = {
+          id: newId(),
+          companyId: req.company.id,
+          name: entry.name,
+          course: entry.course,
+          teacherId,
+          days: entry.days,
+          time: entry.time,
+          room: entry.room,
+          monthlyFee: entry.monthlyFee,
+          telegramGroupLink: entry.telegramGroupLink,
+          capacity: entry.capacity,
+          startDate: entry.startDate,
+          endDate: entry.endDate,
+          status: entry.status,
+          createdAt: new Date().toISOString(),
+          createdBy: req.user.id
+        }
+        db.groups.push(group)
+        groupByName.set(nameKey(entry.name), group)
+        imported.groups += 1
+      }
+
+      for (const entry of students) {
+        if (!entry.valid) continue
+        const key = `${nameKey(entry.fullName)}|${phoneKey(entry.phone)}`
+        if (studentKeys.has(key)) {
+          skipped.push({ kind: 'students', row: entry.row, message: 'Bu o‘quvchi allaqachon bor.' })
+          continue
+        }
+        if (maxStudents > 0 && currentStudents >= maxStudents) {
+          addError('students', entry.row, 'Tarif bo‘yicha o‘quvchi limiti to‘ldi.')
+          continue
+        }
+        const groupIds = []
+        for (const groupName of entry.groups) {
+          const group = groupByName.get(nameKey(groupName))
+          if (!group) {
+            addError('students', entry.row, `"${groupName}" nomli guruh topilmadi.`)
+            break
+          }
+          groupIds.push(group.id)
+        }
+        if (entry.groups.length && groupIds.length !== entry.groups.length) continue
+        const student = {
+          id: newId(),
+          companyId: req.company.id,
+          fullName: entry.fullName,
+          phone: entry.phone,
+          parentName: entry.parentName,
+          parentPhone: entry.parentPhone,
+          groupId: groupIds[0] || null,
+          groupIds,
+          status: entry.status,
+          balance: entry.balance,
+          monthlyFee: entry.monthlyFee,
+          joinedAt: entry.joinedAt,
+          birthDate: entry.birthDate,
+          notes: entry.notes,
+          createdAt: new Date().toISOString(),
+          createdBy: req.user.id
+        }
+        db.students.push(student)
+        studentKeys.add(key)
+        currentStudents += 1
+        imported.students += 1
+      }
+
+      const total = imported.students + imported.groups + imported.users
+      if (total > 0) {
+        logActivity(db, req.user.id, req.user.role, 'excel-import', `Excel orqali ${imported.students} o‘quvchi, ${imported.groups} guruh, ${imported.users} xodim qo‘shildi`)
+      }
+      return { imported, credentials, total }
+    })
+
+    const hasImport = result.total > 0
+    res.status(hasImport || errors.length === 0 ? 201 : 400).json({
+      message: hasImport
+        ? `Import tugadi: ${result.imported.students} o‘quvchi, ${result.imported.groups} guruh, ${result.imported.users} xodim qo‘shildi.`
+        : 'Hech qanday ma’lumot import qilinmadi.',
+      ...result,
+      skipped,
+      errors
+    })
+  } catch (error) {
+    next(error)
+  }
 })
 
 function dailyRevenueSeries(payments, months = 6) {
@@ -1919,6 +2235,9 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
       return { entries, oldImages }
     })
     for (const file of checked.oldImages) await removeHomeworkImage(file)
+    void deliverTelegramNotifications().catch((error) => {
+      console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
+    })
     res.json({ message: 'Vazifa tekshiruvi saqlandi.', records: checked.entries })
   } catch (error) {
     next(error)
@@ -1991,6 +2310,17 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
 
 router.get('/teacher/tests', teacherOnly, (req, res) => {
   res.json(getTeacherTestData(req.db, { companyId: req.company.id, teacherId: req.user.id }))
+})
+
+router.get('/teacher/tests/:id/monitoring', teacherOnly, (req, res, next) => {
+  try {
+    const data = getTeacherTestData(req.db, { companyId: req.company.id, teacherId: req.user.id })
+    const assignment = data.assignments.find((item) => item.id === String(req.params.id))
+    if (!assignment) return res.status(404).json({ message: 'Test topilmadi.' })
+    res.json({ assignment, students: assignment.students })
+  } catch (error) {
+    next(error)
+  }
 })
 
 router.post('/teacher/tests/questions', teacherOnly, async (req, res, next) => {
@@ -2077,6 +2407,9 @@ router.post('/teacher/tests/assign', teacherOnly, async (req, res, next) => {
       teacherId: req.user.id,
       groups,
       payload: req.body
+    })
+    void deliverTelegramNotifications().catch((error) => {
+      console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
     })
     res.status(201).json({ message: `Test ${studentCount} o‘quvchiga yuborildi.`, assignment, studentCount })
   } catch (error) {

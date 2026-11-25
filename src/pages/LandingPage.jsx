@@ -27,6 +27,17 @@ const NAV = [
   { label: 'Bog‘lanish', href: '#boglanish' }
 ]
 
+const MARQUEE_ITEMS = [
+  { icon: LuSparkles, label: 'AI savollar', className: 'text-[#9acbff]' },
+  { icon: LuUsers, label: 'Lidlar va o‘quvchilar' },
+  { icon: LuWallet, label: 'To‘lovlar' },
+  { icon: LuCalendarCheck, label: 'Davomat' },
+  { icon: LuClipboardCheck, label: 'Test va baholar' },
+  { icon: LuSend, label: 'Telegram bot' },
+  { icon: LuChartNoAxesCombined, label: 'Hisobotlar' },
+  { icon: LuSmartphone, label: 'Mobil kirish' }
+]
+
 const IMAGES = {
   classroom: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80',
   study: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
@@ -311,10 +322,12 @@ function Hero({ settings }) {
           <div
             data-reveal-item
             data-reveal-from="right"
-            className="landing-preview-stage"
+            className="landing-preview-stage relative"
             onPointerMove={trackPreviewPointer}
             onPointerLeave={resetPreviewPointer}
           >
+            <div className="landing-orbit" aria-hidden="true" />
+            <div className="landing-orbit landing-orbit-reverse" aria-hidden="true" />
             <DashboardPreview />
           </div>
         </div>
@@ -331,6 +344,25 @@ function Hero({ settings }) {
               <p className="mt-1 text-xs font-medium text-white/40">{stat.label}</p>
             </div>
           ))}
+        </div>
+
+        <div data-reveal-item data-reveal-from="up" className="landing-marquee mt-12 py-5">
+          <div className="landing-marquee-track">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={copy === 1 ? 'true' : undefined}>
+                <span className="flex items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white sm:text-lg">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-lg text-sky">∞</span>
+                  Bitta tizim · cheksiz imkoniyat
+                </span>
+                {MARQUEE_ITEMS.map((item) => (
+                  <span key={`${copy}-${item.label}`} className={`flex items-center gap-2 whitespace-nowrap text-sm font-bold text-white/55 sm:text-base ${item.className || ''}`}>
+                    <item.icon className="h-4 w-4" />{item.label}
+                    <span className="ml-4 h-1.5 w-1.5 rounded-full bg-sky/50" />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

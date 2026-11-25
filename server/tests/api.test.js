@@ -10,6 +10,7 @@ const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await im
 const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
+const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 
 function signedInitData(authDate, user) {
   const params = new URLSearchParams({
@@ -108,4 +109,24 @@ test('only a failed first exam attempt can be retried', () => {
   assert.equal(canRetryAttempt(exam, failed), true)
   assert.equal(canRetryAttempt(exam, { ...failed, passed: true }), false)
   assert.equal(canRetryAttempt({ type: 'raminka' }, failed), false)
+})
+
+test('Excel import reads student, group and employee templates', () => {
+  const students = parseImportWorkbook(buildImportTemplateBuffer('students'), 'students').students
+  assert.equal(students.length, 1)
+  assert.equal(students[0].fullName, 'Ali Valiyev')
+  assert.equal(students[0].phone, '+998901234567')
+  assert.deepEqual(students[0].groups, ['Frontend-1'])
+  assert.equal(students[0].birthDate, '2010-05-12')
+  assert.equal(students[0].joinedAt, '2026-09-01')
+
+  const groups = parseImportWorkbook(buildImportTemplateBuffer('groups'), 'groups').groups
+  assert.deepEqual(groups[0].days, ['Du', 'Ch', 'Pa'])
+  assert.equal(groups[0].capacity, 20)
+  assert.equal(groups[0].monthlyFee, 350000)
+
+  const users = parseImportWorkbook(buildImportTemplateBuffer('users'), 'users').users
+  assert.equal(users[0].fullName, 'Sardor Ahmedov')
+  assert.equal(users[0].login, 'sardor001')
+  assert.equal(users[0].role, 'xodim')
 })

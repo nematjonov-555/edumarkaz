@@ -8,7 +8,7 @@ import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../stud
 import { studentAchievements } from '../student-achievements.js'
 import { isHomeworkImageFilename } from '../homework-image.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
-import { createRetryAttempt, getStudentTests, startAssignment, submitAssignment } from '../test-service.js'
+import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
 
 const router = express.Router()
 
@@ -367,6 +367,19 @@ router.post('/tests/:id/submit', async (req, res, next) => {
       assignmentId: String(req.params.id),
       student: req.student,
       answers: req.body?.answers || {}
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/tests/:id/violation', async (req, res, next) => {
+  try {
+    const result = await recordViolation({
+      assignmentId: String(req.params.id),
+      student: req.student,
+      reason: String(req.body?.reason || '')
     })
     res.json(result)
   } catch (error) {

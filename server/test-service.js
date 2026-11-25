@@ -12,6 +12,7 @@ export const TEST_TOPICS = [
 
 export const TEST_TOPIC_IDS = TEST_TOPICS.map((topic) => topic.id)
 export const EXAM_PASS_RATIO = 26 / 30
+export const MAX_TEST_VIOLATIONS = 4
 
 const fail = (message, status = 400) => {
   const error = new Error(message)
@@ -403,8 +404,8 @@ export function getStudentTests(db, student) {
       const ownAttempts = attempts
         .filter((attempt) => attempt.assignmentId === assignment.id)
         .sort((a, b) => a.attemptNumber - b.attemptNumber)
-        .map(({ id, attemptNumber, status, correctCount, grade, passed, submittedAt }) =>
-          ({ id, attemptNumber, status, correctCount, grade, passed, submittedAt }))
+        .map(({ id, attemptNumber, status, correctCount, grade, passed, submittedAt, violations, disqualifiedAt, disqualificationReason }) =>
+          ({ id, attemptNumber, status, correctCount, grade, passed, submittedAt, violations: Number(violations || 0), disqualifiedAt: disqualifiedAt || '', disqualificationReason: disqualificationReason || '' }))
       const failed = ownAttempts.find((attempt) => canRetryAttempt(assignment, attempt))
       return {
         ...publicAssignment(assignment),
@@ -452,7 +453,9 @@ export async function startAssignment({ assignmentId, student, attemptId }) {
         questionIds: pickRandom((assignment.questions || []).map((question) => question.id), assignment.questionCount, random),
         answers: {},
         status: 'active',
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        enteredAt: new Date().toISOString(),
+        violations: 0
       }
       db.testAttempts.push(attempt)
     }
@@ -461,9 +464,12 @@ export async function startAssignment({ assignmentId, student, attemptId }) {
       error.status = 404
       throw error
     }
+    attempt.enteredAt = attempt.enteredAt || attempt.createdAt
+    attempt.violations = Number(attempt.violations || 0)
     return {
       test: {
         id: assignment.id,
+        maxViolations: MAX_TEST_VIOLATIONS,
         title: assignment.title,
         type: assignment.type,
         source: assignment.source,
@@ -472,6 +478,7 @@ export async function startAssignment({ assignmentId, student, attemptId }) {
         durationMinutes: assignment.durationMinutes,
         questionCount: assignment.questionCount,
         optionCount: assignment.optionCount,
+        violationCount: attempt.violations,
         attemptNumber: attempt.attemptNumber,
         questions: attemptQuestions(assignment, attempt.questionIds).map((question) => ({
           id: question.id,
@@ -682,6 +689,83 @@ export async function submitAssignment({ assignmentId, student, answers }) {
   })
 }
 
+export async function recordViolation({ assignmentId, student, reason }) {
+  return mutateDatabase((db) => {
+    const assignment = (db.testAssignments || []).find((entry) => entry.id === assignmentId)
+    if (!assignmentForStudent(db, assignment, student)) {
+      const error = new Error('Test topilmadi yoki sizga yuborilmagan.')
+      error.status = 404
+      throw error
+    }
+    const attempt = (db.testAttempts || []).find((entry) =>
+      entry.assignmentId === assignmentId && entry.studentId === student.id &&
+      entry.companyId === student.companyId && entry.status === 'active'
+    )
+    if (!attempt) {
+      const error = new Error('Faol urinish topilmadi.')
+      error.status = 409
+      throw error
+    }
+    const at = new Date().toISOString()
+    attempt.violations = Number(attempt.violations || 0) + 1
+    attempt.lastViolationAt = at
+    attempt.violationReason = cleanString(reason, 160) || 'Test oynasidan chiqish'
+    if (attempt.violations < MAX_TEST_VIOLATIONS) {
+      return { count: attempt.violations, limit: MAX_TEST_VIOLATIONS, disqualified: false }
+    }
+    attempt.status = 'disqualified'
+    attempt.correctCount = 0
+    attempt.total = assignment.questionCount || (attempt.questionIds || []).length
+    attempt.grade = 0
+    if (assignment.type === 'imtihon') attempt.passed = false
+    attempt.submittedAt = at
+    attempt.disqualifiedAt = at
+    attempt.disqualificationReason = attempt.violationReason
+    attempt.updatedAt = at
+    db.grades = db.grades || []
+    db.grades.push({
+      id: newId(),
+      companyId: assignment.companyId,
+      groupId: assignment.groupIds?.[0] || '',
+      studentId: attempt.studentId,
+      date: todayISO(),
+      grade: 0,
+      note: `${assignment.title} · testdan chetlashtirildi (${attempt.violationReason})`,
+      createdBy: assignment.teacherId,
+      createdAt: at,
+      updatedAt: at,
+      testAttemptId: attempt.id
+    })
+    queueStudentNotification(db, student, {
+      type: 'test-result',
+      title: 'Testdan chetlashtirildi',
+      text: `${assignment.title}: ${attempt.violationReason} sababli testdan chetlashtirildingiz. Baho: 0/10.`,
+      dedupeKey: `test-disqualified:${attempt.id}`
+    })
+    return {
+      count: attempt.violations,
+      limit: MAX_TEST_VIOLATIONS,
+      disqualified: true,
+      attemptId: attempt.id,
+      result: {
+        attemptId: attempt.id,
+        assignmentId: assignment.id,
+        title: assignment.title,
+        type: assignment.type,
+        attemptNumber: attempt.attemptNumber,
+        correctCount: 0,
+        total: attempt.total,
+        grade: 0,
+        passed: assignment.type === 'imtihon' ? false : null,
+        canRetry: false,
+        disqualified: true,
+        disqualificationReason: attempt.violationReason,
+        wrongAnswers: []
+      }
+    }
+  })
+}
+
 export async function prepareRetryFromCallback({ attemptId, telegramUserId }) {
   return mutateDatabase((db) => {
     const previous = (db.testAttempts || []).find((entry) => entry.id === attemptId && entry.status === 'submitted')
@@ -771,10 +855,69 @@ export function getTeacherTestData(db, { companyId, teacherId }) {
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     .map((assignment) => {
       const attempts = (db.testAttempts || []).filter((attempt) => attempt.assignmentId === assignment.id)
+      const targetStudents = (db.students || []).filter((student) =>
+        !student.deletedAt && student.status === 'faol' && student.companyId === companyId &&
+        studentGroupIds(student).some((id) => (assignment.groupIds || []).includes(id))
+      )
+      const questionMap = getQuestionMap(assignment)
+      const students = targetStudents.map((student) => {
+        const own = attempts
+          .filter((attempt) => attempt.studentId === student.id)
+          .sort((a, b) => b.attemptNumber - a.attemptNumber)
+          .map((attempt) => {
+            const answers = attempt.answers || {}
+            const details = (attempt.questionIds || []).map((questionId) => {
+              const question = questionMap.get(questionId)
+              if (!question) return null
+              const chosenIndex = Number.isInteger(answers[questionId]) ? answers[questionId] : null
+              return {
+                id: question.id,
+                text: question.text,
+                topic: question.topic,
+                options: question.options,
+                correctIndex: question.correctIndex,
+                chosenIndex,
+                correct: chosenIndex === question.correctIndex
+              }
+            }).filter(Boolean)
+            return {
+              id: attempt.id,
+              attemptNumber: attempt.attemptNumber,
+              status: attempt.status,
+              enteredAt: attempt.enteredAt || attempt.createdAt || '',
+              submittedAt: attempt.submittedAt || '',
+              correctCount: Number(attempt.correctCount || 0),
+              total: Number(attempt.total || details.length || assignment.questionCount || 0),
+              grade: Number(attempt.grade || 0),
+              passed: attempt.passed ?? null,
+              violations: Number(attempt.violations || 0),
+              disqualificationReason: attempt.disqualificationReason || '',
+              details
+            }
+          })
+        const active = own.find((attempt) => attempt.status === 'active') || null
+        const latest = own[0] || null
+        return {
+          id: student.id,
+          fullName: student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'O‘quvchi',
+          status: active ? 'active' : latest?.status || 'not_started',
+          entered: Boolean(active || latest),
+          enteredAt: active?.enteredAt || latest?.enteredAt || '',
+          correctCount: latest?.correctCount ?? 0,
+          total: latest?.total ?? 0,
+          grade: latest?.grade ?? 0,
+          passed: latest?.passed ?? null,
+          violations: latest?.violations || 0,
+          attempts: own
+        }
+      })
       return {
         ...publicAssignment(assignment),
         submittedCount: attempts.filter((attempt) => attempt.status === 'submitted').length,
-        studentCount: assignment.groupIds?.length ? attempts.length : 0
+        disqualifiedCount: attempts.filter((attempt) => attempt.status === 'disqualified').length,
+        activeCount: attempts.filter((attempt) => attempt.status === 'active').length,
+        studentCount: targetStudents.length,
+        students
       }
     })
   return {

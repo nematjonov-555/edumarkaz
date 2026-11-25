@@ -5,9 +5,10 @@ import { handleError } from '../lib/handleError.js'
 import { money, DAYS, daysLabel, initials, todayInput } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, ButtonSelect } from '../components/ui.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
+import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
   LuCalendarCheck, LuPlus, LuSearch, LuPencil, LuTrash2, LuUsers, LuClock3,
-  LuMapPin, LuRefreshCcw, LuGraduationCap, LuUserRound, LuTriangleAlert
+  LuMapPin, LuRefreshCcw, LuGraduationCap, LuUserRound, LuTriangleAlert, LuFileSpreadsheet
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -39,6 +40,7 @@ export default function CompanyGroups() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -167,6 +169,7 @@ export default function CompanyGroups() {
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />Excel import</button>
             <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Yangi guruh</button>
           </div>
         }
@@ -299,6 +302,8 @@ export default function CompanyGroups() {
           )}
         </form>
       </Modal>
+
+      <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} mode="groups" onImported={load} />
 
       <ConfirmDialog
         open={Boolean(remove)}
