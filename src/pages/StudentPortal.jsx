@@ -845,7 +845,7 @@ function StudentPortal() {
           return <div key={key} className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3">
             <span className="text-xs font-bold">{label}</span>
             <button type="button" role="switch" aria-checked={enabled} aria-label={label} onClick={() => savePreferences(key, !enabled)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${enabled ? 'bg-blue-600' : 'bg-slate-300'}`}>
-              <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+              <span className={`absolute left-0 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
         })}</div></Card>}

@@ -95,7 +95,7 @@ function nestedRecords(days, getValue) {
   ]))
 }
 
-function MatrixRows({ students, dates, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
+function MatrixRows({ students, dates, currentDate, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
   const today = todayInput()
   const autoDate = useMemo(() => {
     if (!dates.length) return today
@@ -105,9 +105,9 @@ function MatrixRows({ students, dates, renderCell, renderActions, editingStudent
   const [anchor, setAnchor] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
   const [selectedDate, setSelectedDate] = useState(autoDate)
-  const columns = `190px repeat(${dates.length}, 68px) 44px`
+  const columns = `190px repeat(${dates.length}, 68px)`
   const activeStudent = students.find((student) => student.id === editingStudentId)
-  const activeDate = isMobile ? today : autoDate
+  const activeDate = isMobile ? currentDate : autoDate
 
   useEffect(() => {
     setSelectedDate(activeDate)
@@ -121,15 +121,17 @@ function MatrixRows({ students, dates, renderCell, renderActions, editingStudent
     return () => media.removeEventListener('change', update)
   }, [])
 
-  const togglePopover = (student, event) => {
-    if (editingStudentId === student.id) {
+  const openCellActions = (student, sessionDate, event) => {
+    if (editingStudentId === student.id && selectedDate === sessionDate) {
       setAnchor(null)
       onToggleEditing(student.id)
       return
     }
     const rect = event.currentTarget.getBoundingClientRect()
     setAnchor({ top: rect.top, right: rect.right })
-    onToggleEditing(student.id)
+    if (editingStudentId !== student.id) onToggleEditing(student.id)
+    setSelectedDate(sessionDate)
+    onSelectDate?.(sessionDate)
   }
 
   return (
@@ -139,18 +141,18 @@ function MatrixRows({ students, dates, renderCell, renderActions, editingStudent
         {students.map((student) => {
           const mobileDate = activeDate
           return (
-          <div key={student.id} className="grid grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-1.5 py-2 pl-2 pr-[8px] first:pt-2 md:grid-cols-[var(--calendar-columns)]" style={{ '--calendar-columns': columns }}>
+          <div key={student.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-2 pl-2 pr-[8px] first:pt-2 md:grid-cols-[var(--calendar-columns)]" style={{ '--calendar-columns': columns }}>
             <div className="sticky left-0 z-10 flex min-w-0 items-center bg-white px-2">
               <p className="truncate text-xs font-bold text-slate-800" title={student.fullName}>{student.fullName}</p>
             </div>
-            <div className="md:hidden">{mobileDate ? renderCell(student, mobileDate, false) : null}</div>
-            {dates.map((sessionDate) => (
-              <div key={`${student.id}-${sessionDate}`} className="hidden md:block">{renderCell(student, sessionDate, false)}</div>
-            ))}
-            <button type="button" aria-label={`${student.fullName} uchun belgilash`} title="Belgilash" aria-expanded={editingStudentId === student.id} onClick={(event) => togglePopover(student, event)}
-              className={`ml-[45px] grid h-10 w-10 place-items-center rounded-lg border transition ${editingStudentId === student.id ? 'border-electric bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/40 hover:text-electric'}`}>
-              <LuCheck className="h-4 w-4" />
+            <button type="button" aria-label={`${student.fullName}, ${mobileDate}: ochish`} onClick={(event) => openCellActions(student, mobileDate, event)} className="rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-electric md:hidden">
+              {mobileDate ? renderCell(student, mobileDate, false) : null}
             </button>
+            {dates.map((sessionDate) => (
+              <button key={`${student.id}-${sessionDate}`} type="button" aria-label={`${student.fullName}, ${sessionDate}: ochish`} onClick={(event) => openCellActions(student, sessionDate, event)} className="hidden rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-electric md:block">
+                {renderCell(student, sessionDate, false)}
+              </button>
+            ))}
           </div>
         )})}
       </div>
@@ -1423,7 +1425,7 @@ export default function TeacherPanel() {
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="sr-only" htmlFor="teacher-date">Sana</label>
-                    <input id="teacher-date" type="date" className="input hidden w-auto md:block" value={date} onChange={(event) => setDate(event.target.value)} />
+                    <input id="teacher-date" type="date" className="input w-auto" value={date} onChange={(event) => setDate(event.target.value)} />
                     <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label="Guruh ma’lumotlarini yangilash"><LuRefreshCcw className="h-4 w-4" /></button>
                   </div>
                 </div>
@@ -1485,13 +1487,13 @@ export default function TeacherPanel() {
 
                     {tab === 'attendance' && (
                       <div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} ta dars kuni. Belgilash tugmasida istalgan sana tanlanadi.</p>
+                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} ta dars kuni. Kerakli sana katagini bosib davomatni belgilang yoki tahrirlang.</p>
                         <div className="mb-4 flex flex-wrap gap-2">
                           {ATTENDANCE_STATUSES.map((status) => (
                             <span key={status.value} className={`badge ${status.soft}`}>{status.label}: {attendanceTotals[status.value]}</span>
                           ))}
                         </div>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const status = attendance[sessionDate]?.[student.id]
                             return (
@@ -1544,8 +1546,8 @@ export default function TeacherPanel() {
                           </div>
                           {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />O‘chirish</button>}
                         </div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">Belgilash tugmasida istalgan sana (jumladan oldingi kun) tanlanadi va holat shu sanaga saqlanadi.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <p className="mb-3 text-xs font-semibold text-slate-500">Kerakli sana katagini bosib vazifa holatini belgilang yoki avvalgi holatni tahrirlang. Boshqa sanani tanlash uchun yuqoridagi sana maydonidan foydalaning.</p>
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const status = homework[sessionDate]?.[student.id]?.status || 'tekshirilmagan'
                             return (
@@ -1588,8 +1590,8 @@ export default function TeacherPanel() {
 
                     {tab === 'grades' && (
                       <div>
-                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · bo‘sh katakni bosib 1 dan 10 gacha baho tanlang. Belgilash tugmasidagi sana maydonidan istalgan (jumladan oldingi) kunni tanlang.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · kerakli sana katagini bosib 1 dan 10 gacha baho qo‘ying yoki avvalgi bahoni tahrirlang. Boshqa sanani yuqoridagi sana maydonidan tanlang.</p>
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
                           renderActions={(student, sessionDate) => {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
                             return (
