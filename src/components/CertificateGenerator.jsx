@@ -3,6 +3,7 @@ import { QRCodeCanvas } from 'qrcode.react'
 import { toast } from 'sonner'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
+import { ConfirmDialog } from './ui.jsx'
 import { LuDownload, LuImage, LuLoaderCircle, LuQrCode, LuSave, LuTrash2 } from 'react-icons/lu'
 
 const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
@@ -58,6 +59,7 @@ export default function CertificateGenerator() {
   const [certificates, setCertificates] = useState([])
   const [generated, setGenerated] = useState(null)
   const [preview, setPreview] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState('')
 
@@ -139,6 +141,25 @@ export default function CertificateGenerator() {
     }
   }
 
+  const removeCertificate = async () => {
+    if (!confirmDelete) return
+    setSaving('delete')
+    try {
+      await api(`/company/certificates/${encodeURIComponent(confirmDelete.id)}`, { method: 'DELETE' })
+      if (generated?.certificate?.id === confirmDelete.id) {
+        setGenerated(null)
+        setPreview('')
+      }
+      toast.success('Sertifikat o‘chirildi.')
+      setConfirmDelete(null)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving('')
+    }
+  }
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <section className="card p-4 sm:p-5">
@@ -208,11 +229,12 @@ export default function CertificateGenerator() {
                 <p className="mt-1 truncate text-[11px] text-slate-500">{certificate.direction}</p>
                 <p className="mt-1 text-[10px] font-bold text-electric">{certificate.number}</p>
               </div>
-              {certificate.imageUrl ? (
-                <a href={withApiBase(certificate.imageUrl)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-electric" title="Sertifikatni ochish"><LuQrCode className="h-4 w-4" /></a>
-              ) : (
-                <LuTrash2 className="h-4 w-4 text-slate-200" />
-              )}
+              <div className="flex shrink-0 items-center gap-1">
+                {certificate.imageUrl && (
+                  <a href={withApiBase(certificate.imageUrl)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-electric" title="Sertifikatni ochish"><LuQrCode className="h-4 w-4" /></a>
+                )}
+                <button type="button" onClick={() => setConfirmDelete(certificate)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Sertifikatni o‘chirish"><LuTrash2 className="h-4 w-4" /></button>
+              </div>
             </div>
           ))}
           {!certificates.length && !loading && <p className="py-8 text-center text-xs text-slate-400">Hali sertifikat yaratilmadi.</p>}
@@ -234,6 +256,15 @@ export default function CertificateGenerator() {
           includeMargin
         />
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={removeCertificate}
+        title="Sertifikatni o‘chirish"
+        description={`${confirmDelete?.studentName || ''} · ${confirmDelete?.number || ''} sertifikati butunlay o‘chiriladi. QR orqali tekshirish ham ishlamaydi.`}
+        loading={saving === 'delete'}
+      />
     </div>
   )
 }

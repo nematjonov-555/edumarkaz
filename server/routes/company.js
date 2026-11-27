@@ -24,6 +24,7 @@ import {
 } from '../test-service.js'
 import {
   createCertificate,
+  deleteCertificate,
   getTemplate as getCertificateTemplate,
   listCertificates,
   saveCertificateImageFor,
@@ -2496,6 +2497,17 @@ router.patch('/certificates/:id/image', certificateAccess, async (req, res, next
       companyId: req.company.id,
       id: String(req.params.id),
       dataUrl: req.body.dataUrl
+    }))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/certificates/:id', certificateAccess, async (req, res, next) => {
+  try {
+    res.json(await deleteCertificate({
+      companyId: req.company.id,
+      id: String(req.params.id)
     }))
   } catch (error) {
     next(error)

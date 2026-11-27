@@ -177,6 +177,18 @@ export async function saveCertificateImageFor({ companyId, id, dataUrl }) {
   }
 }
 
+export async function deleteCertificate({ companyId, id }) {
+  const removed = await mutateDatabase((db) => {
+    const certificates = db.certificates || []
+    const index = certificates.findIndex((item) => item.companyId === companyId && item.id === id)
+    if (index < 0) fail('Sertifikat topilmadi.', 404)
+    const [record] = certificates.splice(index, 1)
+    return record
+  })
+  if (removed.imageFile) await removeCertificateImage(removed.imageFile)
+  return { message: 'Sertifikat o‘chirildi.' }
+}
+
 export async function listCertificates({ companyId }) {
   const db = await readDatabase()
   const certificates = companyCertificates(db, companyId)
