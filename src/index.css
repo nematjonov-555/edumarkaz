@@ -293,6 +293,29 @@ input[type='date']::-webkit-calendar-picker-indicator {
   }
 }
 
+.landing-infinity-trace {
+  animation: landing-infinity-trace 5s linear infinite;
+}
+
+@keyframes landing-infinity-trace {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.landing-infinity-glow {
+  animation: landing-infinity-glow 3s ease-in-out infinite;
+}
+
+@keyframes landing-infinity-glow {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-reveal,
   .landing-reveal.is-visible {
@@ -305,10 +328,16 @@ input[type='date']::-webkit-calendar-picker-indicator {
   .animate-float,
   .landing-orbit,
   .landing-orbit-reverse,
-  .landing-marquee-track {
+  .landing-marquee-track,
+  .landing-infinity-trace,
+  .landing-infinity-glow {
     animation: none !important;
     transform: none !important;
     transition: none !important;
+  }
+
+  .landing-infinity-dot {
+    display: none;
   }
 }
 

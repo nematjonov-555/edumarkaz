@@ -1169,6 +1169,93 @@ function AutomationSection() {
   )
 }
 
+function AnimationSection() {
+  const loopItems = ['Lid oqimi', 'Davomat', 'To‘lovlar', 'Eslatmalar', 'Hisobotlar', 'Telegram', 'Dars jadvali', 'O‘quvchilar']
+  const loopCards = [
+    { icon: LuRefreshCcw, title: 'Cheksiz sinxronlash', text: 'Har bir o‘zgarish tizimda darhol aks etadi — ma’lumot hech qachon eskirmaydi.', tone: 'text-sky' },
+    { icon: LuWorkflow, title: 'Uzluksiz jarayon', text: 'Lid, dars va to‘lov bosqichlari bir zanjirda to‘xtovsiz davom etadi.', tone: 'text-emerald-300' },
+    { icon: LuGauge, title: 'Ravon tajriba', text: 'Silliq o‘tishlar va tez javob: jamoa ishga to‘xtalishsiz shug‘ullanadi.', tone: 'text-violet-300' }
+  ]
+  const infinityPath = 'M60 50 C60 18 18 18 18 50 C18 82 60 82 60 50 C60 18 102 18 102 50 C102 82 60 82 60 50'
+  return (
+    <Section id="animatsiya" className="overflow-hidden border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <SectionHead
+          center
+          eyebrow="Animatsiya"
+          title="Harakat to‘xtamaydi, imkoniyat ham"
+          text="EduNur ichidagi jarayonlar cheksiz tsikl kabi ishlaydi: kiritish, qayta ishlash, natija va yana yangi boshlanish."
+        />
+
+        <div className="relative mx-auto mt-14 max-w-3xl">
+          <div className="relative mx-auto h-[260px] w-full max-w-[600px] sm:h-[330px]">
+            <div className="pointer-events-none absolute inset-0 grid-lines opacity-30" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-electric/15 blur-[80px]" />
+            <svg viewBox="0 0 120 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+              <defs>
+                <linearGradient id="infinityGradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#1d6bff" />
+                  <stop offset="50%" stopColor="#69b7ff" />
+                  <stop offset="100%" stopColor="#59e3c4" />
+                </linearGradient>
+                <filter id="infinityBlur" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="2" />
+                </filter>
+              </defs>
+              <path id="infinityPath" d={infinityPath} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="1.5" />
+              <path d={infinityPath} fill="none" stroke="url(#infinityGradient)" strokeWidth="6" filter="url(#infinityBlur)" className="landing-infinity-glow" />
+              <path d={infinityPath} fill="none" stroke="url(#infinityGradient)" strokeWidth="2" strokeLinecap="round" pathLength="100" strokeDasharray="16 84" className="landing-infinity-trace" />
+              <circle r="2.4" fill="#69b7ff" className="landing-infinity-dot">
+                <animateMotion dur="7s" repeatCount="indefinite"><mpath href="#infinityPath" /></animateMotion>
+              </circle>
+              <circle r="1.8" fill="#59e3c4" className="landing-infinity-dot">
+                <animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite"><mpath href="#infinityPath" /></animateMotion>
+              </circle>
+            </svg>
+            {[
+              { icon: LuUsers, label: 'Lid', className: 'left-0 top-8 animate-float', delay: '0s' },
+              { icon: LuCalendarCheck, label: 'Davomat', className: 'right-0 top-12 animate-float', delay: '.8s' },
+              { icon: LuWallet, label: 'To‘lov', className: 'bottom-10 left-4 animate-float', delay: '1.6s' },
+              { icon: LuChartNoAxesCombined, label: 'Hisobot', className: 'bottom-6 right-4 animate-float', delay: '2.4s' }
+            ].map((chip) => (
+              <div key={chip.label} className={`glass absolute flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg ${chip.className}`} style={{ animationDelay: chip.delay }}>
+                <chip.icon className="h-4 w-4 text-sky" />
+                <span className="text-[11px] font-extrabold text-white/80">{chip.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {loopCards.map((card) => (
+            <div key={card.title} className="glass relative overflow-hidden rounded-2xl p-5">
+              <span className="absolute -right-2 -top-5 text-7xl font-extrabold leading-none text-white/[0.04]">∞</span>
+              <IconTile icon={card.icon} tone="blue" />
+              <p className="mt-4 text-sm font-extrabold text-white">{card.title}</p>
+              <p className="mt-2 text-xs leading-5 text-white/40">{card.text}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="landing-marquee mt-12 py-4">
+          <div className="landing-marquee-track" style={{ animationDuration: '24s' }}>
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={copy === 1 ? 'true' : undefined}>
+                {loopItems.map((item) => (
+                  <span key={`${copy}-${item}`} className="flex items-center gap-8 whitespace-nowrap text-sm font-bold text-white/55">
+                    {item}
+                    <span className="text-lg text-sky">∞</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 function OnboardingSection() {
   const steps = [
     { icon: LuRocket, title: 'Ro‘yxatdan o‘tish', text: 'Platforma egasi markazni yaratadi va rahbarga kirish beradi.' },
@@ -1910,6 +1997,7 @@ export default function LandingPage() {
       <SubscriptionSection />
       <IntegrationsSection />
       <AutomationSection />
+      <AnimationSection />
       <OnboardingSection />
       <CaseStudySection />
       <TestimonialsSection />
