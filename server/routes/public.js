@@ -2,6 +2,7 @@ import express from 'express'
 import path from 'node:path'
 import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
 import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
+import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
 
 const router = express.Router()
 
@@ -160,6 +161,29 @@ router.post('/contact', async (req, res, next) => {
       return entry
     })
     res.status(201).json({ message: "Xabaringiz yuborildi. Tez orada bog'lanamiz.", entry: saved })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/certificates/image/:number/:filename', async (req, res, next) => {
+  try {
+    const buffer = await getPublicCertificateImage(req.params.number, req.params.filename)
+    if (!buffer) return res.status(404).json({ error: 'Sertifikat rasmi topilmadi.' })
+    const ext = String(req.params.filename || '').split('.').pop()
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg'
+    res.setHeader('Content-Type', mime)
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Cache-Control', 'private, max-age=3600')
+    res.send(buffer)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/certificates/:number', async (req, res, next) => {
+  try {
+    res.json(await getPublicCertificate(req.params.number))
   } catch (error) {
     next(error)
   }

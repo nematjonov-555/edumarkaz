@@ -26,6 +26,7 @@ import CompanySettings from './pages/CompanySettings.jsx'
 import CompanyBranches from './pages/CompanyBranches.jsx'
 import CompanyAttendance from './pages/CompanyAttendance.jsx'
 import CompanyStudentStore from './pages/CompanyStudentStore.jsx'
+import CompanyCertificates from './pages/CompanyCertificates.jsx'
 import TeacherPanel from './pages/TeacherPanel.jsx'
 import BillingPage from './pages/BillingPage.jsx'
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
@@ -133,6 +134,7 @@ export default function App() {
             <Route path="/panel/filiallar" element={<CompanyBranches />} />
             <Route path="/panel/davomat" element={<CompanyAttendance />} />
             <Route path="/panel/educoin-dokon" element={<CompanyStudentStore />} />
+            <Route path="/panel/sertifikatlar" element={<CompanyCertificates />} />
             <Route path="/panel/hisobotlar" element={<CompanyReports />} />
             <Route path="/panel/sozlamalar" element={<CompanySettings />} />
           </Route>

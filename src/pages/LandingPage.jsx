@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import { LandingMobileBar } from '../components/MobileTabBar.jsx'
-import { api } from '../lib/api.js'
+import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
 import {
@@ -15,7 +15,8 @@ import {
   LuBuilding2, LuPhone, LuMail, LuMapPin, LuSend, LuInstagram, LuCreditCard, LuCheckCheck,
   LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
   LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle,
-  LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare
+  LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare, LuQrCode,
+  LuDoorOpen
 } from 'react-icons/lu'
 
 const NAV = [
@@ -25,17 +26,6 @@ const NAV = [
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
   { label: 'Fikrlar', href: '#fikrlar' },
   { label: 'Bog‘lanish', href: '#boglanish' }
-]
-
-const MARQUEE_ITEMS = [
-  { icon: LuSparkles, label: 'AI savollar', className: 'text-[#9acbff]' },
-  { icon: LuUsers, label: 'Lidlar va o‘quvchilar' },
-  { icon: LuWallet, label: 'To‘lovlar' },
-  { icon: LuCalendarCheck, label: 'Davomat' },
-  { icon: LuClipboardCheck, label: 'Test va baholar' },
-  { icon: LuSend, label: 'Telegram bot' },
-  { icon: LuChartNoAxesCombined, label: 'Hisobotlar' },
-  { icon: LuSmartphone, label: 'Mobil kirish' }
 ]
 
 const IMAGES = {
@@ -344,25 +334,6 @@ function Hero({ settings }) {
               <p className="mt-1 text-xs font-medium text-white/40">{stat.label}</p>
             </div>
           ))}
-        </div>
-
-        <div data-reveal-item data-reveal-from="up" className="landing-marquee mt-12 py-5">
-          <div className="landing-marquee-track">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={copy === 1 ? 'true' : undefined}>
-                <span className="flex items-center gap-2 whitespace-nowrap text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-lg text-sky">∞</span>
-                  Bitta tizim · cheksiz imkoniyat
-                </span>
-                {MARQUEE_ITEMS.map((item) => (
-                  <span key={`${copy}-${item.label}`} className={`flex items-center gap-2 whitespace-nowrap text-sm font-bold text-white/55 sm:text-base ${item.className || ''}`}>
-                    <item.icon className="h-4 w-4" />{item.label}
-                    <span className="ml-4 h-1.5 w-1.5 rounded-full bg-sky/50" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </section>
@@ -1169,90 +1140,320 @@ function AutomationSection() {
   )
 }
 
-function AnimationSection() {
-  const loopItems = ['Lid oqimi', 'Davomat', 'To‘lovlar', 'Eslatmalar', 'Hisobotlar', 'Telegram', 'Dars jadvali', 'O‘quvchilar']
-  const loopCards = [
-    { icon: LuRefreshCcw, title: 'Cheksiz sinxronlash', text: 'Har bir o‘zgarish tizimda darhol aks etadi — ma’lumot hech qachon eskirmaydi.', tone: 'text-sky' },
-    { icon: LuWorkflow, title: 'Uzluksiz jarayon', text: 'Lid, dars va to‘lov bosqichlari bir zanjirda to‘xtovsiz davom etadi.', tone: 'text-emerald-300' },
-    { icon: LuGauge, title: 'Ravon tajriba', text: 'Silliq o‘tishlar va tez javob: jamoa ishga to‘xtalishsiz shug‘ullanadi.', tone: 'text-violet-300' }
+function EcosystemSection() {
+  const [activeNode, setActiveNode] = useState(null)
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const nodes = [
+    { key: 'owner', Icon: LuBuilding2, angle: -90, title: 'Boshliq', desc: 'Barcha filiallar, moliya va hisobotlarni bitta joydan boshqaradi.' },
+    { key: 'reception', Icon: LuDoorOpen, angle: -90 + 360 / 7, title: 'Resepshin', desc: 'To‘lov qabul qiladi, yangi o‘quvchi va lidlarni ro‘yxatga oladi.' },
+    { key: 'teacher', Icon: LuGraduationCap, angle: -90 + (360 / 7) * 2, title: 'O‘qituvchi', desc: 'Davomat, baho va kurs dasturini real vaqtda yuritadi.' },
+    { key: 'parent', Icon: LuMessageCircle, angle: -90 + (360 / 7) * 3, title: 'Ota-ona', desc: 'Telegram botda farzandining davomati, bahosi va qarzini ko‘radi.' },
+    { key: 'student', Icon: LuUsersRound, angle: -90 + (360 / 7) * 4, title: 'O‘quvchi', desc: 'QR karta orqali darsga kirganda davomat avtomatik belgilanadi.' },
+    { key: 'verify', Icon: LuShieldCheck, angle: -90 + (360 / 7) * 5, title: 'Tekshiruv', desc: 'To‘lov cheki va sertifikat QR kod orqali ochiq tekshiriladi.' },
+    { key: 'leads', Icon: LuUserCheck, angle: -90 + (360 / 7) * 6, title: 'Lidlar', desc: 'Saytdagi so‘rovnomalardan yangi mijozlar avtomatik tushadi.' }
   ]
-  const infinityPath = 'M60 50 C60 18 18 18 18 50 C18 82 60 82 60 50 C60 18 102 18 102 50 C102 82 60 82 60 50'
+  const flows = [
+    { key: 'qrAttendance', from: 'student', to: 'parent', label: 'Davomat' },
+    { key: 'attendance', from: 'teacher', to: 'parent', label: 'Davomat' },
+    { key: 'payment', from: 'reception', to: 'owner', label: 'To‘lov' }
+  ]
+  const flowSteps = ['O‘qituvchi davomat belgilaydi', 'Ota-ona Telegramda darhol ko‘radi', 'Boshliq hisobotda kuzatadi']
+  const stepIcons = [LuGraduationCap, LuMessageCircle, LuBuilding2]
+  const VIEW_W = 1080
+  const VIEW_H = 620
+  const CX = VIEW_W / 2
+  const CY = VIEW_H / 2
+  const RX = 430
+  const RY = 225
+  const CORE_RADIUS = 72
+  const nodePosition = (angle) => {
+    const rad = (angle * Math.PI) / 180
+    return { x: CX + Math.cos(rad) * RX, y: CY + Math.sin(rad) * RY }
+  }
+  const positions = Object.fromEntries(nodes.map((node) => [node.key, nodePosition(node.angle)]))
+  const trimToTarget = (from, to, distance) => {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const length = Math.hypot(dx, dy) || 1
+    return { x: to.x - (dx / length) * distance, y: to.y - (dy / length) * distance }
+  }
+  const trimToBox = (from, to) => {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const scale = Math.min(94 / (Math.abs(dx) || 1e-6), 62 / (Math.abs(dy) || 1e-6))
+    return { x: from.x + dx * scale, y: from.y + dy * scale }
+  }
+  const flowPaths = flows.map((flow) => {
+    const from = positions[flow.from]
+    const to = positions[flow.to]
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+    const control = { x: mid.x + (mid.x - CX) * 0.32, y: mid.y + (mid.y - CY) * 0.32 }
+    const start = trimToBox(from, control)
+    const end = trimToBox(to, control)
+    return {
+      ...flow,
+      path: `M${start.x},${start.y} Q${control.x},${control.y} ${end.x},${end.y}`,
+      labelX: 0.25 * start.x + 0.5 * control.x + 0.25 * end.x,
+      labelY: 0.25 * start.y + 0.5 * control.y + 0.25 * end.y,
+      labelWidth: Math.max(60, flow.label.length * 6.6 + 22)
+    }
+  })
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReduceMotion(media.matches)
+  }, [])
   return (
-    <Section id="animatsiya" className="overflow-hidden border-y border-white/[0.07] bg-white/[0.018]">
+    <section id="ecosystem" className="w-full border-y border-white/[0.07] bg-white/[0.018] py-20 lg:py-28">
       <div className="section">
-        <SectionHead
-          center
-          eyebrow="Animatsiya"
-          title="Harakat to‘xtamaydi, imkoniyat ham"
-          text="EduNur ichidagi jarayonlar cheksiz tsikl kabi ishlaydi: kiritish, qayta ishlash, natija va yana yangi boshlanish."
-        />
+        <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
+          <span className="eyebrow"><LuLayers className="h-3.5 w-3.5" />Ekotizim</span>
+          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Bitta markaz — <span className="text-sky">bitta bog‘langan tizim</span></h2>
+          <p className="text-base leading-7 text-white/50">EduNur har bir ishtirokchini bir-biriga real vaqtda bog‘laydi: o‘qituvchi davomat belgilaydi, ota-ona Telegramda darhol ko‘radi, boshliq hisobotda kuzatadi. Hech kim alohida ishlamaydi.</p>
+        </div>
 
-        <div className="relative mx-auto mt-14 max-w-3xl">
-          <div className="relative mx-auto h-[260px] w-full max-w-[600px] sm:h-[330px]">
-            <div className="pointer-events-none absolute inset-0 grid-lines opacity-30" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-electric/15 blur-[80px]" />
-            <svg viewBox="0 0 120 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+        <div className="mt-16 hidden justify-center md:flex">
+          <div className="relative w-full" style={{ maxWidth: VIEW_W }}>
+            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="h-auto w-full overflow-visible" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }} role="img" aria-label="EduNur ekotizimi">
               <defs>
-                <linearGradient id="infinityGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#1d6bff" />
-                  <stop offset="50%" stopColor="#69b7ff" />
-                  <stop offset="100%" stopColor="#59e3c4" />
-                </linearGradient>
-                <filter id="infinityBlur" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="2" />
-                </filter>
+                <marker id="eco-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#69b7ff" />
+                </marker>
               </defs>
-              <path id="infinityPath" d={infinityPath} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="1.5" />
-              <path d={infinityPath} fill="none" stroke="url(#infinityGradient)" strokeWidth="6" filter="url(#infinityBlur)" className="landing-infinity-glow" />
-              <path d={infinityPath} fill="none" stroke="url(#infinityGradient)" strokeWidth="2" strokeLinecap="round" pathLength="100" strokeDasharray="16 84" className="landing-infinity-trace" />
-              <circle r="2.4" fill="#69b7ff" className="landing-infinity-dot">
-                <animateMotion dur="7s" repeatCount="indefinite"><mpath href="#infinityPath" /></animateMotion>
-              </circle>
-              <circle r="1.8" fill="#59e3c4" className="landing-infinity-dot">
-                <animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite"><mpath href="#infinityPath" /></animateMotion>
-              </circle>
+              <ellipse cx={CX} cy={CY} rx={RX} ry={RY} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="2 7" opacity="0.22" />
+              {nodes.map((node) => {
+                const from = trimToTarget(positions[node.key], { x: CX, y: CY }, CORE_RADIUS + 4)
+                const to = trimToTarget({ x: CX, y: CY }, positions[node.key], 62)
+                const active = activeNode === node.key
+                const path = `M${from.x},${from.y} L${to.x},${to.y}`
+                return (
+                  <g key={node.key}>
+                    <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={active ? '#69b7ff' : '#64748b'} strokeWidth={active ? 2.5 : 1.75} strokeLinecap="round" className="transition-all duration-200" />
+                    {!reduceMotion && (
+                      <circle r={active ? 4 : 3} fill="#69b7ff">
+                        <animateMotion dur={`${3 + (node.angle % 5) * 0.3}s`} repeatCount="indefinite" path={path} />
+                      </circle>
+                    )}
+                  </g>
+                )
+              })}
+              {flowPaths.map((flow) => {
+                const active = activeNode === flow.from || activeNode === flow.to
+                return (
+                  <g key={flow.key}>
+                    <path d={flow.path} fill="none" stroke="#69b7ff" strokeWidth={active ? 2.5 : 2} strokeDasharray="5 5" markerEnd="url(#eco-arrow)" opacity={active ? 1 : 0.55} className="transition-all duration-200" />
+                    {!reduceMotion && (
+                      <circle r="3.5" fill="#69b7ff">
+                        <animateMotion dur="2.6s" repeatCount="indefinite" path={flow.path} />
+                      </circle>
+                    )}
+                    <g transform={`translate(${flow.labelX}, ${flow.labelY})`}>
+                      <rect x={-flow.labelWidth / 2} y="-12" width={flow.labelWidth} height="24" rx="12" fill="#08152b" stroke={active ? '#69b7ff' : '#264066'} className="transition-all duration-200" />
+                      <text x="0" y="4" textAnchor="middle" fontSize="11" fontWeight="600" fill="#bfdcff">{flow.label}</text>
+                    </g>
+                  </g>
+                )
+              })}
             </svg>
-            {[
-              { icon: LuUsers, label: 'Lid', className: 'left-0 top-8 animate-float', delay: '0s' },
-              { icon: LuCalendarCheck, label: 'Davomat', className: 'right-0 top-12 animate-float', delay: '.8s' },
-              { icon: LuWallet, label: 'To‘lov', className: 'bottom-10 left-4 animate-float', delay: '1.6s' },
-              { icon: LuChartNoAxesCombined, label: 'Hisobot', className: 'bottom-6 right-4 animate-float', delay: '2.4s' }
-            ].map((chip) => (
-              <div key={chip.label} className={`glass absolute flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg ${chip.className}`} style={{ animationDelay: chip.delay }}>
-                <chip.icon className="h-4 w-4 text-sky" />
-                <span className="text-[11px] font-extrabold text-white/80">{chip.label}</span>
-              </div>
-            ))}
+            <div
+              className="absolute flex flex-col items-center justify-center gap-0.5 rounded-full border border-white/10 bg-[#071026] text-white shadow-2xl shadow-black/30"
+              style={{ width: CORE_RADIUS * 2, height: CORE_RADIUS * 2, left: `${(CX / VIEW_W) * 100}%`, top: `${(CY / VIEW_H) * 100}%`, transform: 'translate(-50%, -50%)' }}
+            >
+              <span className="font-space text-2xl font-bold tracking-tight">EduNur</span>
+              <span className="text-[11px] text-white/40">Yagona markaz</span>
+            </div>
+            {nodes.map((node) => {
+              const point = positions[node.key]
+              const active = activeNode === node.key
+              return (
+                <button
+                  type="button"
+                  key={node.key}
+                  onMouseEnter={() => setActiveNode(node.key)}
+                  onMouseLeave={() => setActiveNode(null)}
+                  onFocus={() => setActiveNode(node.key)}
+                  onBlur={() => setActiveNode(null)}
+                  className={`absolute flex w-44 -translate-x-1/2 -translate-y-1/2 items-start gap-2.5 rounded-2xl border p-3 text-left transition-all duration-200 ${active ? 'z-10 scale-[1.04] border-sky/60 bg-[#0d1a33] shadow-2xl shadow-sky/10' : 'border-white/10 bg-[#071122]/90 shadow-xl shadow-black/20'}`}
+                  style={{ left: `${(point.x / VIEW_W) * 100}%`, top: `${(point.y / VIEW_H) * 100}%` }}
+                >
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 ${active ? 'bg-sky text-[#041022]' : 'bg-sky/15 text-sky'}`}>
+                    <node.Icon className="text-[18px]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold leading-tight text-white">{node.title}</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-snug text-white/40">{node.desc}</span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {loopCards.map((card) => (
-            <div key={card.title} className="glass relative overflow-hidden rounded-2xl p-5">
-              <span className="absolute -right-2 -top-5 text-7xl font-extrabold leading-none text-white/[0.04]">∞</span>
-              <IconTile icon={card.icon} tone="blue" />
-              <p className="mt-4 text-sm font-extrabold text-white">{card.title}</p>
-              <p className="mt-2 text-xs leading-5 text-white/40">{card.text}</p>
+        <div className="relative mt-10 flex flex-col gap-3 md:hidden">
+          <div className="absolute bottom-6 left-[36px] top-6 w-0.5 bg-sky/25" aria-hidden="true" />
+          {nodes.map((node) => (
+            <div key={node.key} className="relative flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+              <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky/15 text-sky">
+                <node.Icon className="text-[20px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-white">{node.title}</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-white/40">{node.desc}</p>
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="landing-marquee mt-12 py-4">
-          <div className="landing-marquee-track" style={{ animationDuration: '24s' }}>
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={copy === 1 ? 'true' : undefined}>
-                {loopItems.map((item) => (
-                  <span key={`${copy}-${item}`} className="flex items-center gap-8 whitespace-nowrap text-sm font-bold text-white/55">
-                    {item}
-                    <span className="text-lg text-sky">∞</span>
+        <div className="mx-auto mt-12 flex max-w-3xl flex-col items-stretch justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] px-4 py-4 sm:flex-row sm:items-center sm:gap-1">
+          {flowSteps.map((step, index) => {
+            const StepIcon = stepIcons[index] || LuGraduationCap
+            return (
+              <div key={step} className="flex flex-1 items-center gap-2">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-white/60 sm:text-sm">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#071122] text-sky">
+                    <StepIcon className="text-[14px]" />
                   </span>
-                ))}
+                  {step}
+                </div>
+                {index < flowSteps.length - 1 && <LuArrowRight className="mx-1 hidden shrink-0 text-sky/40 sm:block" />}
               </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function LivePanelSection() {
+  const [activeTab, setActiveTab] = useState(0)
+  const tabs = [
+    { label: 'Dashboard', icon: LuGauge },
+    { label: 'Davomat', icon: LuCalendarCheck },
+    { label: 'Jadval', icon: LuNotebookTabs },
+    { label: 'To‘lovlar', icon: LuWallet }
+  ]
+  return (
+    <section id="jonli-panel" className="border-y border-white/[0.07] bg-white/[0.018] py-20 sm:py-24">
+      <div className="section grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:items-start lg:gap-16">
+        <div>
+          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Panelni jonli ko‘ring</h2>
+          <p className="mt-3 text-sm leading-7 text-white/50 sm:text-base">Pastdagi bo‘limlarni bosing — real ilova qanday ishlashini shu yerning o‘zida his qiling.</p>
+          <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col">
+            {tabs.map((tab, index) => (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => setActiveTab(index)}
+                aria-pressed={activeTab === index}
+                className={`flex h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition sm:justify-start sm:px-4 sm:text-sm ${activeTab === index ? 'bg-white text-[#041022]' : 'border border-white/10 bg-white/[0.05] text-white/60 hover:bg-white/[0.1] hover:text-white'}`}
+              >
+                <tab.icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
             ))}
           </div>
         </div>
+
+        <div className="glass w-full overflow-hidden rounded-2xl border-white/10 bg-[#071026] shadow-2xl shadow-black/40">
+          <div className="flex h-10 items-center gap-1.5 border-b border-white/10 px-4">
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="ml-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">EduNur · {tabs[activeTab].label}</span>
+          </div>
+          <div key={activeTab} className="landing-demo-pop p-5 sm:p-6">
+            {activeTab === 0 && (
+              <div>
+                <p className="text-xs text-white/40">Bu oygi tushum</p>
+                <div className="mt-2 flex items-end gap-3">
+                  <p className="text-3xl font-extrabold text-white">27 495 202 <span className="text-sm font-normal text-white/40">UZS</span></p>
+                </div>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><LuTrendingUp className="h-3.5 w-3.5" />+18.4%</span>
+                <div className="mt-5 flex h-16 items-end gap-2">
+                  {[40, 55, 45, 70, 60, 85, 75].map((height, index) => (
+                    <div key={height} className="landing-demo-rise flex-1 rounded-t-md bg-gradient-to-t from-blue-600 to-sky" style={{ height: `${height}%`, animationDelay: `${index * 80}ms` }} />
+                  ))}
+                </div>
+                <div className="mt-5 divide-y divide-white/10 border-t border-white/10">
+                  <div className="flex items-center justify-between py-3">
+                    <div><p className="text-sm font-bold text-white">Yangi to‘lov</p><p className="mt-0.5 text-xs text-white/40">Ingliz tili — B2</p></div>
+                    <span className="text-sm font-bold text-emerald-300">+450 000</span>
+                  </div>
+                  <div className="flex items-center justify-between py-3">
+                    <div><p className="text-sm font-bold text-white">Davomat belgilandi</p><p className="mt-0.5 text-xs text-white/40">12-guruh, bugun</p></div>
+                    <span className="rounded-full bg-sky/10 px-2.5 py-1 text-[10px] font-bold text-sky">Bajarildi</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 1 && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-bold text-white">12-guruh · bugun</p>
+                  <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-bold text-emerald-200">18/20 keldi</span>
+                </div>
+                <div className="mt-5 grid gap-2">
+                  {[
+                    ['Ali Valiyev', 'Keldi', 'bg-emerald-400/10 text-emerald-200'],
+                    ['Sardor Rahmatov', 'Keldi', 'bg-emerald-400/10 text-emerald-200'],
+                    ['Madinabonu Karimova', 'Kechikdi', 'bg-amber-300/10 text-amber-200'],
+                    ['Javohir To‘rayev', 'Kelmadi', 'bg-rose-400/10 text-rose-200']
+                  ].map(([name, status, tone], index) => (
+                    <div key={name} className="landing-demo-pop flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" style={{ animationDelay: `${index * 90}ms` }}>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-[10px] font-black text-white/60">{name.split(' ').map((part) => part[0]).join('')}</span>
+                      <p className="flex-1 text-xs font-bold text-white/80">{name}</p>
+                      <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tone}`}>{status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 2 && (
+              <div>
+                <p className="text-sm font-bold text-white">Bugungi darslar</p>
+                <div className="mt-5 grid gap-2">
+                  {[
+                    ['09:00', 'Ingliz tili — B2', 'Dilnoza Karimova', '301-xona'],
+                    ['11:00', 'Matematika', 'Sardor Aliyev', '204-xona'],
+                    ['14:00', 'UX/UI asoslari', 'Nilufar O‘rayeva', 'Lab-2'],
+                    ['16:00', 'Test tayyorgarligi', 'Javohir Ergashev', '108-xona']
+                  ].map(([time, subject, teacher, room], index) => (
+                    <div key={time} className="landing-demo-pop flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" style={{ animationDelay: `${index * 90}ms` }}>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky"><LuClock className="h-4 w-4" /></span>
+                      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{subject}</p><p className="mt-0.5 truncate text-[10px] text-white/40">{teacher} · {room}</p></div>
+                      <span className="text-xs font-black text-sky">{time}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 3 && (
+              <div>
+                <p className="text-xs text-white/40">Jami tushum</p>
+                <p className="mt-2 text-3xl font-extrabold text-white">27 495 202 <span className="text-sm font-normal text-white/40">UZS</span></p>
+                <div className="mt-5 grid gap-2">
+                  {[
+                    ['Ingliz tili — B2', 'Ali Valiyev', '+450 000', 'To‘langan'],
+                    ['Matematika', 'Madinabonu Karimova', '+380 000', 'To‘langan'],
+                    ['UX/UI kursi', 'Javohir To‘rayev', '250 000', 'Qarz'],
+                    ['Test tayyorgarligi', 'Sardor Rahmatov', '+320 000', 'To‘langan']
+                  ].map(([course, student, amount, status], index) => (
+                    <div key={course} className="landing-demo-pop flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" style={{ animationDelay: `${index * 90}ms` }}>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky"><LuWallet className="h-4 w-4" /></span>
+                      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{course}</p><p className="mt-0.5 truncate text-[10px] text-white/40">{student}</p></div>
+                      <div className="text-right"><p className={`text-xs font-black ${status === 'Qarz' ? 'text-amber-200' : 'text-emerald-300'}`}>{amount}</p><p className="mt-0.5 text-[10px] text-white/35">{status}</p></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-    </Section>
+    </section>
   )
 }
 
@@ -1529,6 +1730,103 @@ function FaqSection() {
                 {open === index && <p className="px-4 pb-4 text-xs leading-6 text-white/45">{answer}</p>}
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function VerifySection() {
+  const [code, setCode] = useState('')
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const [checking, setChecking] = useState(false)
+  const imageUrl = result?.imageUrl?.startsWith('/api/') ? `${API_BASE}${result.imageUrl.slice(4)}` : result?.imageUrl
+
+  const verify = async (value = code) => {
+    const number = String(value || '').trim()
+    if (!number) return
+    setChecking(true)
+    setError('')
+    setResult(null)
+    try {
+      const data = await api(`/public/certificates/${encodeURIComponent(number)}`)
+      setResult(data.certificate)
+    } catch (err) {
+      setError(err?.message || 'Sertifikat topilmadi.')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get('cert')
+    if (value) {
+      setCode(value.toUpperCase())
+      void verify(value)
+      window.setTimeout(() => document.getElementById('tekshiruv')?.scrollIntoView({ behavior: 'smooth' }), 300)
+    }
+  }, [])
+
+  const submit = (event) => {
+    event.preventDefault()
+    void verify()
+  }
+  const points = [
+    { icon: LuZap, text: 'Bir soniyada tekshiruv natijasi' },
+    { icon: LuShieldCheck, text: 'Soxtalashtirishdan himoya' },
+    { icon: LuBadgeCheck, text: 'Ochiq va tushunarli ma’lumot' }
+  ]
+  return (
+    <Section id="tekshiruv" className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
+          <div>
+            <SectionHead eyebrow="Tekshiruv" title="Sertifikat haqiqiyligini bir soniyada tekshiring" text="Sertifikat raqamini kiriting yoki sertifikatdagi QR-kodni oching. Markaz nomi, o‘quvchi va yo‘nalish darhol chiqadi." />
+            <div className="mt-7 space-y-3">
+              {points.map((point) => (
+                <div key={point.text} className="flex items-center gap-3 text-sm font-semibold text-white/65">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky"><point.icon className="h-4 w-4" /></span>
+                  {point.text}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="glass rounded-[26px] p-6 sm:p-8">
+            <form onSubmit={submit} className="space-y-4">
+              <label className="block">
+                <span className="label-dark">Sertifikat raqami yoki QR kodi</span>
+                <div className="relative mt-1">
+                  <LuQrCode className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                  <input className="input-dark pl-10" placeholder="Masalan: EN-2026-004812" value={code} onChange={(event) => setCode(event.target.value)} required />
+                </div>
+              </label>
+              <button type="submit" className="btn-primary h-12 w-full">
+                Tekshirish <LuArrowRight className="h-4 w-4" />
+              </button>
+              <p className="text-center text-[10px] leading-5 text-white/25">Hujjatingizdagi QR-kodni kameraga qarating yoki raqamni qo‘lda kiriting.</p>
+            </form>
+            {checking && <p className="mt-4 text-center text-xs font-semibold text-sky">Tekshirilmoqda...</p>}
+            {error && <p className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-center text-xs font-bold text-red-300">{error}</p>}
+            {result && (
+              <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
+                <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-center text-xs font-extrabold text-emerald-300">
+                  Sertifikat haqiqiy
+                </div>
+                {imageUrl && (
+                  <a href={imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-white/10">
+                    <img src={imageUrl} alt="Tekshirilgan sertifikat" className="w-full" />
+                  </a>
+                )}
+                <dl className="grid gap-2 text-xs">
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">Sertifikat raqami</dt><dd className="font-bold text-white/80">{result.number}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">O‘quvchi</dt><dd className="font-bold text-white/80">{result.studentName}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">Yo‘nalish</dt><dd className="font-bold text-white/80">{result.direction}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">Markaz</dt><dd className="font-bold text-white/80">{result.companyName}</dd></div>
+                </dl>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1827,6 +2125,7 @@ function Footer({ settings }) {
               <Link to="/kirish" className="block text-xs text-white/35 transition hover:text-white">Tizimga kirish</Link>
               <Link to="/royxatdan-otish" className="block text-xs text-white/35 transition hover:text-white">Ro‘yxatdan o‘tish</Link>
               <a href="#boglanish" className="block text-xs text-white/35 transition hover:text-white">Yordam markazi</a>
+              <a href="#tekshiruv" className="block text-xs text-white/35 transition hover:text-white">Tekshiruv</a>
             </div>
           </div>
           <div>
@@ -1983,35 +2282,36 @@ export default function LandingPage() {
       </header>
 
       <Hero settings={settings} />
+      <EcosystemSection />
       <OverviewSection />
+      <LivePanelSection />
+      <StudentsSection />
       <CRMSection />
       <FinanceSection />
-      <StudentsSection />
-      <GroupsSection />
       <AttendanceSection />
+      <GroupsSection />
       <RolesSection />
       <ParentsSection />
       <AnalyticsSection />
       <MobileSection />
-      <SecuritySection />
-      <SubscriptionSection />
-      <IntegrationsSection />
       <AutomationSection />
-      <AnimationSection />
-      <OnboardingSection />
+      <IntegrationsSection />
+      <SecuritySection />
       <CaseStudySection />
       <TestimonialsSection />
+      <OnboardingSection />
+      <SubscriptionSection />
       <PricingSection settings={settings} />
       <AddonsSection />
       <RoiSection />
-      <FaqSection />
+      <VerifySection />
       <AboutSection />
       <ValuesSection />
       <RoadmapSection />
       <BranchesSection />
       <UpdatesSection />
+      <FaqSection />
       <ContactSection settings={settings} />
-      <CtaSection />
       <Footer settings={settings} />
       <BackToTop />
       <LandingMobileBar />

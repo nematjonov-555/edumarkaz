@@ -12,15 +12,23 @@ import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from 
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import {
   createAssignment,
+  createTestCategory,
   deleteManualQuestion,
   deleteManualQuestionsByIds,
   deleteManualQuestionsByTopic,
-  generateAiBank,
+  deleteTestCategory,
   getTeacherTestData,
-  parseTopics,
+  listTestCategories,
   saveManualQuestions,
   validateOptionCount
 } from '../test-service.js'
+import {
+  createCertificate,
+  getTemplate as getCertificateTemplate,
+  listCertificates,
+  saveCertificateImageFor,
+  saveTemplate as saveCertificateTemplate
+} from '../certificate-service.js'
 import {
   cleanString,
   normalizeLogin,
@@ -2378,14 +2386,31 @@ router.delete('/teacher/tests/questions/:id', teacherOnly, async (req, res, next
   }
 })
 
-router.post('/teacher/tests/ai/generate', teacherOnly, async (req, res, next) => {
+router.get('/test-categories', teacherOnly, (req, res) => {
+  res.json({ categories: listTestCategories(req.db, req.company.id) })
+})
+
+router.post('/test-categories', teacherOnly, async (req, res, next) => {
   try {
-    const counts = await generateAiBank({
+    const category = await createTestCategory({
       companyId: req.company.id,
-      topics: req.body.topics,
-      optionCount: req.body.optionCount || 4
+      name: req.body.name,
+      createdBy: req.user.id
     })
-    res.json({ message: 'AI savol banki tayyor.', counts })
+    res.status(201).json({ message: 'Bo‘lim yaratildi.', category })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/test-categories/:topic', teacherOnly, async (req, res, next) => {
+  try {
+    const result = await deleteTestCategory({
+      companyId: req.company.id,
+      topic: String(req.params.topic || '').toLowerCase(),
+      createdBy: req.user.id
+    })
+    res.json({ message: 'Bo‘lim o‘chirildi.', ...result })
   } catch (error) {
     next(error)
   }
@@ -2400,7 +2425,6 @@ router.post('/teacher/tests/assign', teacherOnly, async (req, res, next) => {
       error.status = 404
       throw error
     }
-    parseTopics(req.body.topics)
     validateOptionCount(req.body.optionCount)
     const { assignment, studentCount } = await createAssignment({
       companyId: req.company.id,
@@ -2412,6 +2436,65 @@ router.post('/teacher/tests/assign', teacherOnly, async (req, res, next) => {
       console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
     })
     res.status(201).json({ message: `Test ${studentCount} o‘quvchiga yuborildi.`, assignment, studentCount })
+  } catch (error) {
+    next(error)
+  }
+})
+
+const certificateAccess = (req, res, next) => {
+  if (canManage(req) || req.user.role === 'xodim') return next()
+  return res.status(403).json({ error: 'Sertifikatlar bo‘limiga kirish ruxsati yo‘q.' })
+}
+
+router.get('/certificates', certificateAccess, async (req, res, next) => {
+  try {
+    res.json(await listCertificates({ companyId: req.company.id }))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/certificates/template', certificateAccess, async (req, res, next) => {
+  try {
+    res.json(await getCertificateTemplate({ companyId: req.company.id }))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/certificates/template', certificateAccess, async (req, res, next) => {
+  try {
+    res.json(await saveCertificateTemplate({
+      companyId: req.company.id,
+      dataUrl: req.body.dataUrl,
+      name: req.body.name,
+      uploadedBy: req.user.id
+    }))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/certificates', certificateAccess, async (req, res, next) => {
+  try {
+    res.status(201).json(await createCertificate({
+      companyId: req.company.id,
+      studentName: req.body.studentName,
+      direction: req.body.direction,
+      createdBy: req.user.id
+    }))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/certificates/:id/image', certificateAccess, async (req, res, next) => {
+  try {
+    res.json(await saveCertificateImageFor({
+      companyId: req.company.id,
+      id: String(req.params.id),
+      dataUrl: req.body.dataUrl
+    }))
   } catch (error) {
     next(error)
   }

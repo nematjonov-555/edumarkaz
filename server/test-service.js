@@ -3,14 +3,8 @@ import { cleanString, todayISO } from './utils.js'
 import { queueStudentNotification } from './notification-queue.js'
 import { studentMiniAppUrl, testInlineButton } from './urls.js'
 
-export const TEST_TOPICS = [
-  { id: 'html', label: 'HTML' },
-  { id: 'css', label: 'CSS' },
-  { id: 'js', label: 'JavaScript' },
-  { id: 'react', label: 'React' }
-]
-
-export const TEST_TOPIC_IDS = TEST_TOPICS.map((topic) => topic.id)
+export const TEST_TOPICS = []
+export const TEST_TOPIC_IDS = []
 export const EXAM_PASS_RATIO = 26 / 30
 export const MAX_TEST_VIOLATIONS = 4
 
@@ -165,8 +159,68 @@ function pickRandom(values, count, random) {
   return shuffled(values, random).slice(0, count)
 }
 
-export function topicLabel(topic) {
-  return TEST_TOPICS.find((entry) => entry.id === topic)?.label || String(topic || '').toUpperCase()
+export function normalizeTopic(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`']/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60)
+}
+
+export function topicLabel(topic, db, companyId) {
+  const category = (db?.testCategories || []).find((entry) =>
+    entry.companyId === companyId && entry.topic === topic
+  )
+  return category?.name || String(topic || '').replace(/-/g, ' ')
+}
+
+export function listTestCategories(db, companyId) {
+  return (db.testCategories || [])
+    .filter((category) => category.companyId === companyId)
+    .map(({ id, name, topic, createdAt }) => ({ id, name, topic, createdAt }))
+}
+
+function categoryTopics(db, companyId) {
+  return listTestCategories(db, companyId).map((category) => ({
+    id: category.topic,
+    label: category.name,
+    topic: category.topic,
+    categoryId: category.id
+  }))
+}
+
+export async function createTestCategory({ companyId, name, createdBy }) {
+  const label = cleanString(name, 60)
+  if (label.length < 2) fail('Bo‘lim nomi kamida 2 belgi bo‘lishi kerak.')
+  const topic = normalizeTopic(label)
+  if (!topic) fail('Bo‘lim nomi noto‘g‘ri.')
+  return mutateDatabase((db) => {
+    db.testCategories = db.testCategories || []
+    if (db.testCategories.some((category) => category.companyId === companyId && category.topic === topic)) {
+      fail('Bunday nomli bo‘lim allaqachon mavjud.')
+    }
+    const category = { id: newId(), companyId, name: label, topic, createdBy, createdAt: new Date().toISOString() }
+    db.testCategories.push(category)
+    return { id: category.id, name: category.name, topic: category.topic }
+  })
+}
+
+export async function deleteTestCategory({ companyId, topic, createdBy }) {
+  return mutateDatabase((db) => {
+    const categories = db.testCategories || []
+    const category = categories.find((entry) => entry.companyId === companyId && entry.topic === topic)
+    if (!category) fail('Bo‘lim topilmadi.', 404)
+    db.testCategories = categories.filter((entry) => entry !== category)
+    const before = (db.testQuestions || []).length
+    db.testQuestions = (db.testQuestions || []).filter((question) =>
+      !(question.companyId === companyId && question.topic === topic && question.source === 'manual')
+    )
+    return { removedQuestions: before - (db.testQuestions || []).length }
+  })
 }
 
 export function generateAiQuestions(topic, limit, optionCount) {
@@ -224,17 +278,18 @@ function normalizeQuestion(raw, topic) {
   }
 }
 
-export function parseTopics(value) {
-  if (!Array.isArray(value)) fail('Mavzular tanlanmagan.')
+export function parseTopics(value, allowed = []) {
+  if (!Array.isArray(value)) fail('Bo‘limlar tanlanmagan.')
+  const allowedSet = new Set(allowed)
   const counts = new Map()
   for (const entry of value) {
-    const topic = String(entry?.topic || '').toLowerCase()
+    const topic = normalizeTopic(entry?.topic)
     const count = Number(entry?.count)
-    if (!TEST_TOPIC_IDS.includes(topic)) fail('Noto‘g‘ri mavzu tanlandi.')
-    if (!Number.isInteger(count) || count < 1 || count > 100) fail('Har bir mavzu uchun 1 dan 100 gacha savol sonini kiriting.')
+    if (!allowedSet.has(topic)) fail('Bo‘lim topilmadi yoki o‘chirilgan.')
+    if (!Number.isInteger(count) || count < 1 || count > 100) fail('Har bir bo‘lim uchun 1 dan 100 gacha savol sonini kiriting.')
     counts.set(topic, (counts.get(topic) || 0) + count)
   }
-  if (!counts.size) fail('Kamida bitta mavzu tanlang.')
+  if (!counts.size) fail('Kamida bitta bo‘lim tanlang.')
   return [...counts.entries()].map(([topic, count]) => ({ topic, count }))
 }
 
@@ -285,20 +340,6 @@ function publicAssignment(assignment) {
   return { ...rest, questionCount: Number(assignment.questionCount || questions?.length || 0) }
 }
 
-function ensureAiBank(db, companyId, teacherId, topics, optionCount) {
-  db.testQuestions = db.testQuestions || []
-  for (const { topic } of topics) {
-    const existing = db.testQuestions.filter((entry) =>
-      entry.companyId === companyId && entry.source === 'ai' && entry.topic === topic && entry.optionCount === optionCount
-    ).length
-    if (existing >= 100) continue
-    db.testQuestions = db.testQuestions.filter((entry) =>
-      !(entry.companyId === companyId && entry.source === 'ai' && entry.topic === topic && entry.optionCount === optionCount)
-    )
-    db.testQuestions.push(...generateAiQuestions(topic, 100, optionCount).map((question) => ({ ...question, companyId })))
-  }
-}
-
 function pickAssignmentQuestions(db, companyId, teacherId, topics, source, optionCount) {
   const random = makeRandom(seedFrom(`${companyId}:${teacherId}:${topics.map((t) => `${t.topic}${t.count}`).join(':')}:${Date.now()}`))
   const pool = []
@@ -307,11 +348,11 @@ function pickAssignmentQuestions(db, companyId, teacherId, topics, source, optio
       entry.companyId === companyId &&
       entry.topic === topic &&
       entry.source === source &&
-      (source === 'ai' ? entry.optionCount === optionCount : true) &&
-      (source === 'manual' ? !entry.teacherId || entry.teacherId === teacherId : true)
+      entry.optionCount === optionCount &&
+      (!entry.teacherId || entry.teacherId === teacherId)
     )
     if (topicQuestions.length < count) {
-      fail(`${topicLabel(topic)} bo‘yicha ${source === 'ai' ? 'AI' : 'saqlangan'} savollar yetarli emas (${topicQuestions.length}/${count}).`)
+      fail(`${topicLabel(topic, db, companyId)} bo‘yicha saqlangan savollar yetarli emas (${topicQuestions.length}/${count}).`)
     }
     pool.push(...topicQuestions)
   }
@@ -326,12 +367,8 @@ function pickAssignmentQuestions(db, companyId, teacherId, topics, source, optio
 }
 
 export async function createAssignment({ companyId, teacherId, groups, payload }) {
-  const topics = parseTopics(payload.topics)
   const optionCount = validateOptionCount(payload.optionCount)
   const type = payload.type === 'imtihon' ? 'imtihon' : 'raminka'
-  const source = payload.source === 'manual' ? 'manual' : 'ai'
-  const questionCount = assignmentQuestionCount(topics)
-  if (questionCount < 1 || questionCount > 100) fail('Jami savol soni 1 dan 100 gacha bo‘lishi kerak.')
   const durationMinutes = Number(payload.durationMinutes)
   if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 300) {
     fail('Test vaqti 1 dan 300 daqiqa gacha bo‘lishi kerak.')
@@ -344,8 +381,10 @@ export async function createAssignment({ companyId, teacherId, groups, payload }
   if (!groups.length) fail('Guruh tanlanmagan.')
 
   return mutateDatabase((db) => {
-    if (source === 'ai') ensureAiBank(db, companyId, teacherId, topics, optionCount)
-    const questions = pickAssignmentQuestions(db, companyId, teacherId, topics, source, optionCount)
+    const topics = parseTopics(payload.topics, categoryTopics(db, companyId).map(({ topic }) => topic))
+    const questionCount = assignmentQuestionCount(topics)
+    if (questionCount < 1 || questionCount > 100) fail('Jami savol soni 1 dan 100 gacha bo‘lishi kerak.')
+    const questions = pickAssignmentQuestions(db, companyId, teacherId, topics, 'manual', optionCount)
     const startsAtMs = Date.now() + delayMinutes * 60_000
     const assignment = {
       id: newId(),
@@ -354,7 +393,7 @@ export async function createAssignment({ companyId, teacherId, groups, payload }
       groupIds: groups.map((group) => group.id),
       groupNames: groups.map((group) => group.name),
       title,
-      source,
+      source: 'manual',
       type,
       topics,
       optionCount,
@@ -787,23 +826,15 @@ export async function prepareRetryFromCallback({ attemptId, telegramUserId }) {
   })
 }
 
-export async function generateAiBank({ companyId, topics, optionCount }) {
-  const parsed = parseTopics(topics)
-  const options = validateOptionCount(optionCount)
-  return mutateDatabase((db) => {
-    ensureAiBank(db, companyId, '', parsed, options)
-    return Object.fromEntries(parsed.map(({ topic }) => [topic, (db.testQuestions || []).filter((entry) =>
-      entry.companyId === companyId && entry.source === 'ai' && entry.topic === topic && entry.optionCount === options
-    ).length]))
-  })
-}
-
 export async function saveManualQuestions({ companyId, teacherId, topic, questions }) {
-  if (!TEST_TOPIC_IDS.includes(topic)) fail('Mavzu noto‘g‘ri tanlangan.')
+  const value = normalizeTopic(topic)
   const list = Array.isArray(questions) ? questions : [questions]
   if (!list.length) fail('Savol qo‘shilmadi.')
-  const normalized = list.map((question) => normalizeQuestion(question, topic))
   return mutateDatabase((db) => {
+    if (!(db.testCategories || []).some((category) => category.companyId === companyId && category.topic === value)) {
+      fail('Bo‘lim topilmadi yoki o‘chirilgan.')
+    }
+    const normalized = list.map((question) => normalizeQuestion(question, value))
     db.testQuestions = db.testQuestions || []
     db.testQuestions.push(...normalized.map((question) => ({ ...question, companyId, teacherId })))
     return normalized.length
@@ -835,11 +866,14 @@ export async function deleteManualQuestionsByIds({ companyId, teacherId, topic, 
 }
 
 export async function deleteManualQuestionsByTopic({ companyId, teacherId, topic }) {
-  if (!TEST_TOPIC_IDS.includes(topic)) fail('Mavzu noto‘g‘ri tanlangan.')
+  const value = normalizeTopic(topic)
   return mutateDatabase((db) => {
+    if (!(db.testCategories || []).some((category) => category.companyId === companyId && category.topic === value)) {
+      fail('Bo‘lim topilmadi yoki o‘chirilgan.')
+    }
     const before = (db.testQuestions || []).length
     db.testQuestions = (db.testQuestions || []).filter((question) =>
-      !(question.companyId === companyId && question.topic === topic &&
+      !(question.companyId === companyId && question.topic === value &&
         (question.source !== 'manual' || !question.teacherId || question.teacherId === teacherId))
     )
     return before - (db.testQuestions || []).length
@@ -849,7 +883,6 @@ export async function deleteManualQuestionsByTopic({ companyId, teacherId, topic
 export function getTeacherTestData(db, { companyId, teacherId }) {
   const questions = (db.testQuestions || []).filter((question) => question.companyId === companyId)
   const manual = questions.filter((question) => question.source === 'manual' && (!question.teacherId || question.teacherId === teacherId))
-  const aiCounts = Object.fromEntries(TEST_TOPIC_IDS.map((topic) => [topic, questions.filter((question) => question.source === 'ai' && question.topic === topic).length]))
   const assignments = (db.testAssignments || [])
     .filter((assignment) => assignment.companyId === companyId && assignment.teacherId === teacherId)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -921,9 +954,9 @@ export function getTeacherTestData(db, { companyId, teacherId }) {
       }
     })
   return {
-    topics: TEST_TOPICS,
-    manualCounts: Object.fromEntries(TEST_TOPIC_IDS.map((topic) => [topic, manual.filter((question) => question.topic === topic).length])),
-    aiCounts,
+    topics: categoryTopics(db, companyId),
+    manualCounts: Object.fromEntries(categoryTopics(db, companyId).map(({ topic }) => [topic, manual.filter((question) => question.topic === topic).length])),
+    aiCounts: {},
     manualQuestions: manual.slice(-200).reverse().map(({ id, topic, text, options, correctIndex, source }) =>
       ({ id, topic, text, options, correctIndex, source })),
     assignments: assignments.slice(0, 50)

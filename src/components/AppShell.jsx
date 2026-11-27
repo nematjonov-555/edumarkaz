@@ -13,7 +13,7 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 
@@ -23,6 +23,7 @@ const companyNav = [
   { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck },
   { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace },
   { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
+  { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward },
   { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget },
   { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard },
   { to: '/panel/moliya', label: 'Moliya', icon: LuWallet },
