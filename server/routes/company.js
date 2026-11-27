@@ -329,7 +329,9 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')
-  if (req.user.role === 'xodim' && !req.path.startsWith('/teacher') && !req.path.startsWith('/attendance') && !profileRoute) {
+  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates']
+  const allowed = teacherRoutes.some((route) => req.path.startsWith(route)) || profileRoute
+  if (req.user.role === 'xodim' && !allowed) {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
   }
   next()
