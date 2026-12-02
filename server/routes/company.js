@@ -5,11 +5,13 @@ import multer from 'multer'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
-import { authRequired, companyOnly, subscriptionActive } from '../auth.js'
+import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
+import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
+import { studentAchievements } from '../student-achievements.js'
 import {
   createAssignment,
   createTestCategory,
@@ -48,6 +50,10 @@ import {
 
 const router = express.Router()
 router.use(authRequired, companyOnly, subscriptionActive)
+router.use((req, res, next) => {
+  const feature = companyFeatureForRequest(req.path, req.method, req.query)
+  return feature ? featureRequired(feature)(req, res, next) : next()
+})
 const profileUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 3 * 1024 * 1024, files: 1 },
@@ -623,6 +629,10 @@ function dailyRevenueSeries(payments, months = 6) {
 router.get('/overview', async (req, res) => {
   const db = req.db
   const companyId = req.company.id
+  const studentsEnabled = moduleEnabled(req.company.subscription, 'students')
+  const financeEnabled = moduleEnabled(req.company.subscription, 'finance')
+  const leadsEnabled = moduleEnabled(req.company.subscription, 'leads')
+  const reportsEnabled = moduleEnabled(req.company.subscription, 'reports')
   const students = activeStudents(db, companyId)
   const groups = activeGroups(db, companyId)
   const payments = companyPayments(db, companyId)
@@ -640,26 +650,26 @@ router.get('/overview', async (req, res) => {
   const groupMap = new Map(groups.map((g) => [g.id, g.name]))
   res.json({
     overview: {
-      students: students.length,
-      activeStudents: students.filter((s) => s.status === 'faol').length,
-      groups: groups.length,
-      revenue,
-      debt,
-      activeLeads,
-      totalLeads: leads.length,
-      conversion: leads.length
+      students: studentsEnabled ? students.length : 0,
+      activeStudents: studentsEnabled ? students.filter((s) => s.status === 'faol').length : 0,
+      groups: studentsEnabled ? groups.length : 0,
+      revenue: financeEnabled ? revenue : 0,
+      debt: financeEnabled ? debt : 0,
+      activeLeads: leadsEnabled ? activeLeads : 0,
+      totalLeads: leadsEnabled ? leads.length : 0,
+      conversion: leadsEnabled && leads.length
         ? Math.round((leads.filter((l) => l.status === 'yozildi').length / leads.length) * 100)
         : 0,
-      revenueSeries: dailyRevenueSeries(payments),
-      recentStudents: recentStudents.map((s) => ({
+      revenueSeries: reportsEnabled ? dailyRevenueSeries(payments) : [],
+      recentStudents: studentsEnabled ? recentStudents.map((s) => ({
         ...s,
         groupIds: studentGroupIds(s),
         groupName: studentGroupIds(s).map((id) => groupMap.get(id)).filter(Boolean).join(', ') || "Guruhsiz"
-      })),
-      groupsSummary: groups.slice(0, 5).map((g) => ({
+      })) : [],
+      groupsSummary: studentsEnabled ? groups.slice(0, 5).map((g) => ({
         ...g,
         studentCount: students.filter((s) => studentInGroup(s, g.id)).length
-      })),
+      })) : [],
       subscription: subscriptionState(req.company)
     }
   })
@@ -993,7 +1003,7 @@ router.get('/attendance', attendanceAccess, async (req, res) => {
 
 router.post('/attendance/qr', attendanceAccess, async (req, res, next) => {
   try {
-    if (!req.company.subscription?.studentPortal) {
+    if (!moduleEnabled(req.company.subscription, 'studentPortal')) {
       return res.status(403).json({ error: 'QR davomat o‘quvchi paneli yoqilgan tarifda mavjud.' })
     }
     const qrCode = cleanString(req.body.qrCode, 300)
@@ -1071,7 +1081,7 @@ router.post('/attendance', attendanceAccess, async (req, res, next) => {
     const source = cleanString(req.body.source, 20)
     const records = Array.isArray(req.body.records) ? req.body.records : []
     if (source && source !== 'face') return res.status(400).json({ error: 'Davomat manbasi noto‘g‘ri.' })
-    if (source === 'face' && !req.company.subscription?.faceAttendance) {
+    if (source === 'face' && !moduleEnabled(req.company.subscription, 'faceAttendance')) {
       return res.status(403).json({ error: 'Face ID davomat tanlangan tarifda mavjud emas.' })
     }
     if (!groupId) return res.status(400).json({ error: 'Guruhni tanlang.' })
@@ -1901,7 +1911,9 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
   const students = teacherStudents(req.db, req, group.id)
     .map((student) => ({
       ...student,
-      monthlyPayment: monthlyPaymentInfo(req.db, req.company.id, student, group, month)
+      monthlyPayment: moduleEnabled(req.company.subscription, 'finance')
+        ? monthlyPaymentInfo(req.db, req.company.id, student, group, month)
+        : null
     }))
   const attendance = req.db.attendance
     .filter((entry) => entry.companyId === req.company.id && entry.groupId === group.id && entry.date.startsWith(month))
@@ -1928,6 +1940,10 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
   const currentPlan = currentPlanEntry
     ? { ...currentPlanEntry, lessonNo: planEntries.findIndex((plan) => plan.id === currentPlanEntry.id) + 1 }
     : null
+  const attendanceEnabled = moduleEnabled(req.company.subscription, 'attendance')
+  const homeworkEnabled = moduleEnabled(req.company.subscription, 'homework')
+  const gradesEnabled = moduleEnabled(req.company.subscription, 'grades')
+  const lessonPlansEnabled = moduleEnabled(req.company.subscription, 'lessonPlans')
   res.json({
     group: {
       id: group.id,
@@ -1937,15 +1953,15 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
       time: group.time || '',
       room: group.room || '',
       studentCount: students.length,
-      currentPlanId: currentPlan?.id || '',
-      currentPlan,
-      progress: { reached: currentPlan ? currentPlan.lessonNo : 0, total: planEntries.length }
+      currentPlanId: lessonPlansEnabled ? currentPlan?.id || '' : '',
+      currentPlan: lessonPlansEnabled ? currentPlan : null,
+      progress: lessonPlansEnabled ? { reached: currentPlan ? currentPlan.lessonNo : 0, total: planEntries.length } : null
     },
     month,
     students,
-    attendance,
-    homework: [...homeworkByDate.values()],
-    grades: [...gradesByDate.values()]
+    attendance: attendanceEnabled ? attendance : [],
+    homework: homeworkEnabled ? [...homeworkByDate.values()] : [],
+    grades: gradesEnabled ? [...gradesByDate.values()] : []
   })
 })
 
@@ -2085,6 +2101,9 @@ router.get('/teacher/groups/:id', teacherOnly, (req, res) => {
     .filter((h) => h.companyId === req.company.id && h.groupId === group.id && h.date === date)
   const grades = req.db.grades
     .filter((g) => g.companyId === req.company.id && g.groupId === group.id && g.date === date)
+  const attendanceEnabled = moduleEnabled(req.company.subscription, 'attendance')
+  const homeworkEnabled = moduleEnabled(req.company.subscription, 'homework')
+  const gradesEnabled = moduleEnabled(req.company.subscription, 'grades')
   res.json({
     group: {
       id: group.id,
@@ -2097,20 +2116,79 @@ router.get('/teacher/groups/:id', teacherOnly, (req, res) => {
     },
     date,
     students,
-    attendance: {
+    attendance: attendanceEnabled ? {
       records: attendance?.records || [],
       updatedAt: attendance?.updatedAt || null
-    },
-    homework: {
+    } : { records: [], updatedAt: null },
+    homework: homeworkEnabled ? {
       title: homework[0]?.title || '',
       imageFile: homework.find((h) => h.imageFile)?.imageFile || '',
       records: homework.map((h) => ({ studentId: h.studentId, status: h.status, note: h.note || '' })),
       updatedAt: homework.reduce((latest, h) => String(h.updatedAt || '') > latest ? String(h.updatedAt) : latest, '') || null
-    },
-    grades: {
+    } : { title: '', imageFile: '', records: [], updatedAt: null },
+    grades: gradesEnabled ? {
       records: grades.map((g) => ({ studentId: g.studentId, grade: g.grade, note: g.note || '' })),
       updatedAt: grades.reduce((latest, g) => String(g.updatedAt || '') > latest ? String(g.updatedAt) : latest, '') || null
-    }
+    } : { records: [], updatedAt: null }
+  })
+})
+
+router.get('/teacher/students/:id', teacherOnly, (req, res) => {
+  const student = activeStudents(req.db, req.company.id).find((entry) =>
+    entry.id === String(req.params.id) &&
+    entry.status === 'faol' &&
+    teacherGroups(req.db, req).some((group) => studentInGroup(entry, group.id))
+  )
+  if (!student) return res.status(404).json({ error: 'O‘quvchi topilmadi yoki sizga biriktirilmagan.' })
+  const groupIds = studentGroupIds(student).filter((id) => teacherGroup(req.db, req, id))
+  const groupMap = new Map(activeGroups(req.db, req.company.id).map((group) => [group.id, group.name]))
+  const attendance = moduleEnabled(req.company.subscription, 'attendance')
+    ? req.db.attendance
+      .filter((entry) => entry.companyId === req.company.id && groupIds.includes(entry.groupId))
+      .flatMap((entry) => (entry.records || [])
+        .filter((record) => record.studentId === student.id)
+        .map((record) => ({ date: entry.date, status: record.status })))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    : []
+  const homework = moduleEnabled(req.company.subscription, 'homework')
+    ? (req.db.homeworkChecks || [])
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === student.id && groupIds.includes(entry.groupId))
+      .map((entry) => ({ date: entry.date, title: entry.title || '', status: entry.status, note: entry.note || '' }))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    : []
+  const grades = moduleEnabled(req.company.subscription, 'grades')
+    ? (req.db.grades || [])
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === student.id && groupIds.includes(entry.groupId))
+      .map((entry) => ({ date: entry.date, grade: entry.grade, note: entry.note || '' }))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    : []
+  const coinTransactions = moduleEnabled(req.company.subscription, 'educoin')
+    ? (req.db.studentCoinTransactions || [])
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === student.id)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .slice(0, 20)
+    : []
+  const achievements = moduleEnabled(req.company.subscription, 'achievements')
+    ? studentAchievements(req.db, req.company, student)
+    : []
+  res.json({
+    student: {
+      id: student.id,
+      fullName: student.fullName,
+      profilePhoto: student.profilePhoto || '',
+      phone: student.phone || '',
+      parentName: student.parentName || '',
+      parentPhone: student.parentPhone || '',
+      groups: groupIds.map((id) => groupMap.get(id)).filter(Boolean)
+    },
+    attendance,
+    homework,
+    grades,
+    educoin: moduleEnabled(req.company.subscription, 'educoin') ? {
+      balance: coinTransactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0),
+      transactions: coinTransactions
+    } : null,
+    achievements
   })
 })
 
@@ -2518,7 +2596,7 @@ router.delete('/certificates/:id', certificateAccess, async (req, res, next) => 
 })
 
 function requireEducoin(req, res, next) {
-  if (!req.company.subscription?.educoin) {
+  if (!moduleEnabled(req.company.subscription, 'educoin')) {
     return res.status(403).json({ error: 'EduCoin va do‘kon ushbu markaz tarifida yoqilmagan.' })
   }
   next()

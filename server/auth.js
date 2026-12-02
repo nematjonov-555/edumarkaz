@@ -1,4 +1,5 @@
 import { readDatabase, publicUser, companySummary } from './db.js'
+import { moduleEnabled } from './features.js'
 import { hashToken, subscriptionState } from './utils.js'
 
 export const COMPANY_ROLES = ['boshliq', 'menejer', 'xodim']
@@ -54,6 +55,21 @@ export function companyOnly(req, res, next) {
     return res.status(403).json({ error: "Bu amal faqat o'quv markazi hisoblari uchun." })
   }
   next()
+}
+
+export function featureRequired(feature) {
+  return (req, res, next) => {
+    if (req.user?.role === 'owner') return next()
+    if (!req.company) return res.status(403).json({ error: 'Markaz topilmadi.' })
+    if (!moduleEnabled(req.company.subscription, feature)) {
+      return res.status(403).json({
+        error: "Bu imkoniyat joriy tarifda yoqilmagan. Markaz rahbari tarifni yangilashi mumkin.",
+        code: 'FEATURE_DISABLED',
+        feature
+      })
+    }
+    next()
+  }
 }
 
 export function subscriptionActive(req, res, next) {

@@ -147,6 +147,16 @@ html.landing-no-scrollbar body::-webkit-scrollbar {
   display: none;
 }
 
+html,
+body {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
 input[type='date']::-webkit-calendar-picker-indicator {
   opacity: 0.55;
 }

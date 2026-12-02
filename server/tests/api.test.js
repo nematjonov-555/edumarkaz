@@ -11,6 +11,16 @@ const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
+const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
+
+test('company feature map protects matching routes and respects plan modules', () => {
+  assert.equal(companyFeatureForRequest('/teacher/groups/group-1/grades', 'POST'), 'grades')
+  assert.equal(companyFeatureForRequest('/teacher/groups/group-1/homework', 'POST'), 'homework')
+  assert.equal(companyFeatureForRequest('/attendance', 'GET', { source: 'face' }), 'faceAttendance')
+  assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
+  assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
+  assert.equal(planModules({ modules: { grades: true }, educoin: false }).educoin, false)
+})
 
 function signedInitData(authDate, user) {
   const params = new URLSearchParams({

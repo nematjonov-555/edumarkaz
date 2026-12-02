@@ -5,6 +5,14 @@ import fs from 'node:fs/promises'
 import { readDatabase, mutateDatabase, newId, publicUser, companySummary, RECEIPT_DIR } from '../db.js'
 import { authRequired, ownerOnly } from '../auth.js'
 import {
+  MODULE_KEYS,
+  applyPlanModules,
+  applyPlanToSubscription,
+  cleanModuleMap,
+  planModules,
+  replaceLegacyCoinName
+} from '../features.js'
+import {
   normalizeLogin,
   isValidLogin,
   passwordProblem,
@@ -144,6 +152,7 @@ router.post('/companies', async (req, res, next) => {
           faceAttendance: Boolean(selectedPlan.faceAttendance),
           studentPortal: Boolean(selectedPlan.studentPortal),
           educoin: Boolean(selectedPlan.educoin),
+          modules: planModules(selectedPlan),
           paidThrough,
           paymentDetails: {
             cardNumber: cardNumber || req.db.settings.cardNumber,
@@ -278,15 +287,7 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
       }
       if (!target.subscription) target.subscription = {}
       if (selectedPlan) {
-        target.subscription.planId = selectedPlan.id
-        target.subscription.planName = selectedPlan.name
-        target.subscription.monthlyFee = Number(selectedPlan.monthlyPrice)
-        target.subscription.maxStudents = Number(selectedPlan.maxStudents ?? 0)
-        target.subscription.maxTeachers = Number(selectedPlan.maxTeachers ?? 0)
-        target.subscription.maxBranches = Number(selectedPlan.maxBranches ?? 0)
-        target.subscription.faceAttendance = Boolean(selectedPlan.faceAttendance)
-        target.subscription.studentPortal = Boolean(selectedPlan.studentPortal)
-        target.subscription.educoin = Boolean(selectedPlan.educoin)
+        applyPlanToSubscription(target.subscription, selectedPlan)
       } else if (monthlyFee !== undefined) {
         target.subscription.monthlyFee = Number(monthlyFee)
       }
@@ -546,7 +547,8 @@ router.put('/settings', async (req, res, next) => {
       }
       const ids = new Set()
       const plans = []
-      for (const rawPlan of req.body.pricingPlans) {
+      for (const rawPlanInput of req.body.pricingPlans) {
+        const rawPlan = replaceLegacyCoinName(rawPlanInput)
         const id = cleanString(rawPlan?.id, 40)
         const name = cleanString(rawPlan?.name, 60)
         const monthlyPrice = Number(rawPlan?.monthlyPrice)
@@ -561,13 +563,8 @@ router.put('/settings', async (req, res, next) => {
           !Number.isSafeInteger(maxBranches) || maxBranches < 0) {
           return res.status(400).json({ error: "Tarif ma'lumotlari noto'g'ri. Nomi, narxi, limitlari va xususiyatlarini tekshiring." })
         }
-        const modules = {}
-        if (rawPlan?.modules && typeof rawPlan.modules === 'object') {
-          for (const [key, value] of Object.entries(rawPlan.modules)) {
-            if (!/^[a-zA-Z][a-zA-Z0-9]{1,39}$/.test(key) || typeof value !== 'boolean') continue
-            modules[key] = value
-          }
-        }
+        const providedModules = cleanModuleMap(rawPlan?.modules)
+        const modules = Object.fromEntries(MODULE_KEYS.map((key) => [key, Boolean(providedModules[key])]))
         const faceAttendance = rawPlan?.faceAttendance !== undefined ? Boolean(rawPlan.faceAttendance) : Boolean(modules.faceAttendance)
         const studentPortal = rawPlan?.studentPortal !== undefined ? Boolean(rawPlan.studentPortal) : Boolean(modules.studentPortal)
         const educoin = rawPlan?.educoin !== undefined ? Boolean(rawPlan.educoin) : Boolean(modules.educoin)
@@ -610,6 +607,14 @@ router.put('/settings', async (req, res, next) => {
     }
     const settings = await mutateDatabase((db) => {
       db.settings = { ...db.settings, ...nextSettings }
+      if (nextSettings.pricingPlans) {
+        const planMap = new Map(nextSettings.pricingPlans.map((plan) => [plan.id, plan]))
+        for (const company of db.companies) {
+          if (company.deletedAt || !company.subscription?.planId) continue
+          const plan = planMap.get(company.subscription.planId)
+          if (plan) applyPlanModules(company.subscription, plan)
+        }
+      }
       logActivity(db, req.user.id, 'owner', 'settings-updated', "Ommaviy aloqa ma'lumotlari yangilandi")
       return db.settings
     })

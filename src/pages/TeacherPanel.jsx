@@ -20,13 +20,13 @@ import {
 } from 'react-icons/lu'
 
 const TABS = [
-  { id: 'students', label: 'O‘quvchilar', icon: LuUsers },
-  { id: 'attendance', label: 'Davomat', icon: LuCalendarCheck },
-  { id: 'homework', label: 'Vazifalar', icon: LuBookOpen },
-  { id: 'grades', label: 'Baholash', icon: LuClipboardCheck },
-  { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck },
-  { id: 'finance', label: 'Moliya', icon: LuWallet },
-  { id: 'certificates', label: 'Sertifikatlar', icon: LuAward }
+  { id: 'students', label: 'O‘quvchilar', icon: LuUsers, feature: 'students' },
+  { id: 'attendance', label: 'Davomat', icon: LuCalendarCheck, feature: 'attendance' },
+  { id: 'homework', label: 'Vazifalar', icon: LuBookOpen, feature: 'homework' },
+  { id: 'grades', label: 'Baholash', icon: LuClipboardCheck, feature: 'grades' },
+  { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck, feature: 'lessonPlans' },
+  { id: 'finance', label: 'Moliya', icon: LuWallet, feature: 'payroll' },
+  { id: 'certificates', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' }
 ]
 
 const emptyQuestionForm = (topic = '') => ({
@@ -225,6 +225,8 @@ function scheduledDatesInMonth(date, days = []) {
 }
 
 function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
+  const modules = account?.subscription?.modules || {}
+  const enabled = (key) => modules[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pb-6 pt-5">
@@ -245,30 +247,30 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
           <LuUsers className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'students' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">O‘quvchilarim</span>
         </button>
-        <button type="button" onClick={onPlans}
+        {enabled('lessonPlans') && <button type="button" onClick={onPlans}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'plans' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuCalendarCheck className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'plans' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">Ish reja</span>
-        </button>
-        <button type="button" onClick={onTests}
+        </button>}
+        {enabled('studentPortal') && <button type="button" onClick={onTests}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'tests' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuClipboardList className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'tests' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">Testlar</span>
-        </button>
-        <button type="button" onClick={onFinance}
+        </button>}
+        {enabled('payroll') && <button type="button" onClick={onFinance}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'finance' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuWallet className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'finance' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">Moliya</span>
-        </button>
-        <button type="button" onClick={onCertificates}
+        </button>}
+        {enabled('certificates') && <button type="button" onClick={onCertificates}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${tab === 'certificates' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuAward className={`h-[17px] w-[17px] shrink-0 ${tab === 'certificates' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">Sertifikatlar</span>
-        </button>
+        </button>}
         <p className="mb-2 mt-6 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">
-          Biriktirilgan guruhlar · {groups.length}
+          {enabled('students') ? `Biriktirilgan guruhlar · ${groups.length}` : 'O‘quvchilar moduli tarifda yoqilmagan'}
         </p>
-        {groups.length === 0 ? (
+        {!enabled('students') ? null : groups.length === 0 ? (
           <p className="rounded-xl px-3 py-2 text-[11px] leading-5 text-white/35">Hozircha guruh biriktirilmagan.</p>
         ) : groups.map((group) => (
           <button type="button" key={group.id} onClick={() => onSelectGroup(group.id)}
@@ -342,6 +344,11 @@ export default function TeacherPanel() {
   const [confirmDeleteCategory, setConfirmDeleteCategory] = useState('')
   const [selectedQuestionIds, setSelectedQuestionIds] = useState([])
   const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false)
+  const [studentProfile, setStudentProfile] = useState(null)
+  const [studentProfileLoading, setStudentProfileLoading] = useState(false)
+  const enabledFeatures = account?.subscription?.modules || {}
+  const featureEnabled = (key) => enabledFeatures[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
+  const visibleTabs = TABS.filter((item) => featureEnabled(item.feature))
 
   const questionForm = draftQuestions[draftIndex] || emptyQuestionForm()
   const updateQuestionForm = (patch) => setDraftQuestions((current) => {
@@ -402,6 +409,12 @@ export default function TeacherPanel() {
   }, [tab, monitorAssignmentId])
 
   const loadGroups = async () => {
+    if (!featureEnabled('students')) {
+      setGroups([])
+      setGroupId('')
+      setLoadingGroups(false)
+      return
+    }
     setLoadingGroups(true)
     setError('')
     try {
@@ -420,7 +433,26 @@ export default function TeacherPanel() {
 
   useEffect(() => {
     loadGroups()
-  }, [])
+  }, [featureEnabled('students')])
+
+  useEffect(() => {
+    if (visibleTabs.some((item) => item.id === tab)) return
+    setTab(visibleTabs[0]?.id || 'students')
+  }, [tab, account?.subscription?.modules])
+
+  const openStudentProfile = async (student) => {
+    setStudentProfileLoading(true)
+    setStudentProfile({ student, details: null })
+    try {
+      const details = await api(`/company/teacher/students/${encodeURIComponent(student.id)}`)
+      setStudentProfile({ student, details })
+    } catch (err) {
+      setStudentProfile(null)
+      toast.error(handleError(err, false))
+    } finally {
+      setStudentProfileLoading(false)
+    }
+  }
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -1513,7 +1545,7 @@ export default function TeacherPanel() {
                 </div>
 
                 <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-100 px-3 pt-2">
-                  {TABS.map((item) => (
+                  {visibleTabs.map((item) => (
                     <button
                       type="button"
                       key={item.id}
@@ -1537,7 +1569,9 @@ export default function TeacherPanel() {
                           <div key={student.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-10 w-10" />
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-slate-800">{student.fullName}</p>
+                              <button type="button" onClick={() => openStudentProfile(student)} className="truncate text-left text-sm font-bold text-slate-800 hover:text-electric hover:underline">
+                                {student.fullName}
+                              </button>
                               <p className="mt-0.5 text-xs text-slate-400">{student.phone || 'Telefon kiritilmagan'}{student.parentName ? ` · Ota-ona: ${student.parentName}` : ''}</p>
                               {student.monthlyPayment && <p className="mt-1 text-[10px] font-semibold text-slate-500">
                                 Oylik summa: {student.monthlyPayment.fee > 0 ? money(student.monthlyPayment.fee) : 'belgilanmagan'}
@@ -1794,6 +1828,47 @@ export default function TeacherPanel() {
         <div className="mt-6 flex items-center justify-end text-xs text-slate-400">
           <span>{dateUz(date)}</span>
         </div>
+
+        <Modal open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} title={studentProfile?.details?.student?.fullName || studentProfile?.student?.fullName || 'O‘quvchi profili'} description="Davomat, vazifalar, baholar va yutuqlar tarixi." size="lg"
+          footer={<button type="button" onClick={() => setStudentProfile(null)} className="btn-light">Yopish</button>}>
+          {studentProfileLoading || !studentProfile?.details ? (
+            <p className="py-8 text-center text-sm text-slate-500">O‘quvchi ma’lumotlari yuklanmoqda...</p>
+          ) : (
+            <div className="space-y-5">
+              <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+                <ProfileAvatar photo={studentProfile.details.student.profilePhoto} name={studentProfile.details.student.fullName} className="h-12 w-12" />
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900">{studentProfile.details.student.fullName}</p>
+                  <p className="text-xs text-slate-500">{studentProfile.details.student.phone || 'Telefon kiritilmagan'} · {studentProfile.details.student.groups.join(', ') || 'Guruh biriktirilmagan'}</p>
+                  {studentProfile.details.student.parentName && <p className="mt-1 text-xs text-slate-500">Ota-ona: {studentProfile.details.student.parentName} · {studentProfile.details.student.parentPhone}</p>}
+                </div>
+              </div>
+              {studentProfile.details.educoin && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs font-bold text-amber-800">EduCoin balansi: {studentProfile.details.educoin.balance}</p>
+                <p className="mt-1 text-[10px] text-amber-700">{studentProfile.details.educoin.transactions.slice(0, 3).map((entry) => entry.reason || entry.description || `${entry.amount} EduCoin`).join(' · ') || 'Hali tranzaksiya yo‘q.'}</p>
+              </div>}
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  ['Davomat', studentProfile.details.attendance.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.status}`)],
+                  ['Uy vazifalari', studentProfile.details.homework.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.status}${entry.title ? ` · ${entry.title}` : ''}`)],
+                  ['Baholar', studentProfile.details.grades.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.grade}/10`)]
+                ].map(([heading, rows]) => (
+                  <section key={heading} className="rounded-xl border border-slate-100 p-3">
+                    <h3 className="mb-2 text-xs font-extrabold text-slate-800">{heading}</h3>
+                    {rows.length ? rows.map((row) => <p key={row} className="border-t border-slate-100 py-1.5 text-[10px] text-slate-500">{row}</p>) : <p className="text-[10px] text-slate-400">Ma’lumot yo‘q.</p>}
+                  </section>
+                ))}
+              </div>
+              {!!studentProfile.details.achievements.length && <section>
+                <h3 className="mb-2 text-xs font-extrabold text-slate-800">Yutuqlar</h3>
+                <div className="flex flex-wrap gap-2">
+                  {studentProfile.details.achievements.filter((item) => item.unlocked).map((item) => <span key={item.id} className="rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">{item.icon} {item.title}</span>)}
+                  {!studentProfile.details.achievements.some((item) => item.unlocked) && <p className="text-[10px] text-slate-400">Hozircha yutuq ochilmagan.</p>}
+                </div>
+              </section>}
+            </div>
+          )}
+        </Modal>
 
         <Modal open={questionModalOpen} onClose={closeQuestionModal} title="Shaxs testi uchun savollar" description="Oldingi/Keyingi bilan savollar bo‘ylab yuring; Keyingi oxirgi savolda yangi bo‘sh savol qo‘shadi. Tayyor bo‘lganda Saqlashni bosing." size="lg"
           footer={<><button type="button" onClick={closeQuestionModal} className="btn-light">Bekor qilish</button><div className="ml-auto flex flex-wrap gap-2"><button type="button" onClick={goPrevQuestion} disabled={draftIndex === 0} className="btn-light disabled:opacity-40"><LuChevronLeft className="mr-1 inline h-4 w-4" />Oldingi</button><button type="button" onClick={goNextQuestion} className="btn-light"><LuChevronRight className="mr-1 inline h-4 w-4" />Keyingi</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Saqlash</button></div></>}>

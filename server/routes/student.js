@@ -6,6 +6,7 @@ import { subscriptionState } from '../utils.js'
 import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
 import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../student-coins.js'
 import { studentAchievements } from '../student-achievements.js'
+import { moduleEnabled } from '../features.js'
 import { isHomeworkImageFilename } from '../homework-image.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
 import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
@@ -19,7 +20,7 @@ function studentGroups(student) {
 function featureAllowed(company, feature = 'studentPortal') {
   if (!company || company.status === 'disabled') return false
   const subscription = subscriptionState(company)
-  return subscription.active && Boolean(company.subscription?.[feature])
+  return subscription.active && moduleEnabled(company.subscription, feature)
 }
 
 function loadStudent(db, initData, requestedId) {
@@ -190,6 +191,7 @@ router.get('/dashboard', (req, res) => {
   const coinTransactions = (req.db.studentCoinTransactions || [])
     .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  const coinEnabled = moduleEnabled(req.company.subscription, 'educoin')
   const coinForecast = featureAllowed(req.company, 'educoin')
     ? calculateMonthReward(req.db, req.company, req.student, tashkentMonthKey())
     : null
@@ -203,14 +205,14 @@ router.get('/dashboard', (req, res) => {
       photo: req.student.photo || req.student.photoUrl || '',
       phone: req.student.phone || '',
       companyName: req.company.name,
-      coinBalance: coinTransactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0),
+      coinBalance: coinEnabled ? coinTransactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0) : null,
       qrCode: req.student.qrToken ? `EDU:${req.student.id}:${req.student.qrToken}` : ''
     },
     company: { id: req.company.id, name: req.company.name },
     groups,
-    grades: gradeHistory,
-    attendance,
-    homework: homework.map((entry) => ({
+    grades: moduleEnabled(req.company.subscription, 'grades') ? gradeHistory : [],
+    attendance: moduleEnabled(req.company.subscription, 'attendance') ? attendance : [],
+    homework: moduleEnabled(req.company.subscription, 'homework') ? homework.map((entry) => ({
       id: entry.id,
       groupId: entry.groupId,
       date: entry.date,
@@ -218,9 +220,11 @@ router.get('/dashboard', (req, res) => {
       status: entry.status,
       note: entry.note || '',
       imageFile: entry.imageFile || ''
-    })),
+    })) : [],
     tests: getStudentTests(req.db, req.student),
-    achievements: studentAchievements(req.db, req.company, req.student, awardedIds),
+    achievements: moduleEnabled(req.company.subscription, 'achievements')
+      ? studentAchievements(req.db, req.company, req.student, awardedIds)
+      : [],
     coinForecast,
     notifications: req.db.studentNotifications
       .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status !== 'failed')

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { subscriptionModules } from './features.js'
 
 export function normalizeLogin(value) {
   return String(value || '').trim().toLowerCase()
@@ -70,6 +71,7 @@ export function subscriptionState(company) {
     faceAttendance: Boolean(company?.subscription?.faceAttendance),
     studentPortal: Boolean(company?.subscription?.studentPortal),
     educoin: Boolean(company?.subscription?.educoin),
+    modules: subscriptionModules(company?.subscription),
     daysLeft: paidThrough ? Math.ceil((new Date(`${paidThrough}T23:59:59Z`) - new Date()) / 86400000) : 0,
     paymentDetails: company?.subscription?.paymentDetails || {}
   }

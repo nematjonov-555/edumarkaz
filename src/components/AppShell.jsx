@@ -19,17 +19,17 @@ import { Modal, Spinner } from './ui.jsx'
 
 const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
-  { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers },
-  { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck },
-  { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace },
+  { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers, feature: 'students' },
+  { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck, feature: 'students' },
+  { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace, feature: 'attendance' },
   { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
-  { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward },
-  { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget },
-  { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard },
-  { to: '/panel/moliya', label: 'Moliya', icon: LuWallet },
-  { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck },
-  { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2 },
-  { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined },
+  { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' },
+  { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget, feature: 'leads' },
+  { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard, feature: 'finance' },
+  { to: '/panel/moliya', label: 'Moliya', icon: LuWallet, feature: 'finance' },
+  { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck, feature: 'team' },
+  { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2, feature: 'branches' },
+  { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined, feature: 'reports' },
   { to: '/panel/sozlamalar', label: 'Sozlamalar', icon: LuSettings },
   { to: '/tolov', label: 'Obuna va to‘lov', icon: LuCreditCard }
 ]
@@ -48,7 +48,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
       ? companyNav.filter((item) => item.to === '/tolov')
-      : companyNav.filter((item) => !item.feature || Boolean(subscription?.[item.feature]))
+      : companyNav.filter((item) => !item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature]))
   return (
     <nav className="space-y-1">
       {items.map((item) => (

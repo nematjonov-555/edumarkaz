@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { planModules, replaceLegacyCoinName, subscriptionModules } from './features.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT_DIR = path.resolve(__dirname, '..')
@@ -231,7 +232,8 @@ export async function initDatabase() {
       changed = true
     } else {
       const defaultPlans = new Map(DEFAULT_SETTINGS.pricingPlans.map((plan) => [plan.id, plan]))
-      db.settings.pricingPlans = db.settings.pricingPlans.map((plan) => {
+      db.settings.pricingPlans = db.settings.pricingPlans.map((originalPlan) => {
+        const plan = replaceLegacyCoinName(originalPlan)
         const defaults = defaultPlans.get(plan.id)
         const migrated = {
           ...plan,
@@ -261,7 +263,7 @@ export async function initDatabase() {
             ...(typeof plan.educoin === 'boolean' ? { educoin: plan.educoin } : {})
           }
         }
-        if (migrated.maxStudents !== plan.maxStudents || migrated.maxTeachers !== plan.maxTeachers || migrated.maxBranches !== plan.maxBranches || migrated.faceAttendance !== plan.faceAttendance || migrated.studentPortal !== plan.studentPortal || migrated.educoin !== plan.educoin || !plan.modules) changed = true
+        if (JSON.stringify(migrated) !== JSON.stringify(originalPlan)) changed = true
         return migrated
       })
     }
@@ -282,17 +284,16 @@ export async function initDatabase() {
       company.subscription.maxBranches = Number(plan?.maxBranches ?? 0)
       changed = true
     }
-    if (company.subscription.faceAttendance === undefined) {
-      company.subscription.faceAttendance = Boolean(plan?.faceAttendance)
+    const modules = plan ? planModules(plan) : subscriptionModules(company.subscription)
+    if (JSON.stringify(company.subscription.modules) !== JSON.stringify(modules)) {
+      company.subscription.modules = { ...modules }
       changed = true
     }
-    if (company.subscription.studentPortal === undefined) {
-      company.subscription.studentPortal = Boolean(plan?.studentPortal)
-      changed = true
-    }
-    if (company.subscription.educoin === undefined) {
-      company.subscription.educoin = Boolean(plan?.educoin)
-      changed = true
+    for (const key of ['faceAttendance', 'studentPortal', 'educoin']) {
+      if (company.subscription[key] !== Boolean(modules[key])) {
+        company.subscription[key] = Boolean(modules[key])
+        changed = true
+      }
     }
   }
   if (changed) await writeDatabase(db)
@@ -367,6 +368,7 @@ export function companySummary(db, company) {
       faceAttendance: Boolean(company.subscription?.faceAttendance),
       studentPortal: Boolean(company.subscription?.studentPortal),
       educoin: Boolean(company.subscription?.educoin),
+      modules: subscriptionModules(company.subscription),
       paidThrough,
       active,
       paymentDetails: company.subscription?.paymentDetails || {},
