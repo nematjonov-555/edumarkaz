@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, DAYS, daysLabel, initials, todayInput } from '../lib/format.js'
@@ -33,6 +34,7 @@ const STATUSES = [
 ]
 
 export default function CompanyGroups() {
+  const { t } = useLanguage()
   const [groups, setGroups] = useState([])
   const [teachers, setTeachers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -128,8 +130,8 @@ export default function CompanyGroups() {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (form.name.trim().length < 2) return toast.error('Guruh nomini kiriting.')
-    if (!form.course.trim()) return toast.error("Kurs yo‘nalishini kiriting.")
+    if (form.name.trim().length < 2) return toast.error(t('Guruh nomini kiriting.'))
+    if (!form.course.trim()) return toast.error(t("Kurs yo‘nalishini kiriting."))
     setSaving(true)
     try {
       const payload = { ...form, monthlyFee: Number(form.monthlyFee || 0), capacity: Number(form.capacity || 20) }
@@ -168,19 +170,19 @@ export default function CompanyGroups() {
         description="Kurs yo‘nalishlari, o‘qituvchilar, jadval va bandlikni boshqaring. Guruhga o‘quvchilar o‘quvchilar bo‘limidan biriktiriladi."
         action={
           <div className="flex gap-2">
-            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
-            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />Excel import</button>
-            <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Yangi guruh</button>
+            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
+            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />{t('Excel import')}</button>
+            <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Yangi guruh')}</button>
           </div>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Guruhlar', value: totals.groups, icon: LuCalendarCheck, tone: 'bg-blue-50 text-electric' },
-          { label: 'O‘quvchilar', value: totals.students, icon: LuUsers, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: 'Sig‘im', value: totals.capacity, icon: LuGraduationCap, tone: 'bg-violet-50 text-violet-600' },
-          { label: 'O‘rtacha oylik', value: money(totals.groups ? Math.round(totals.monthly / totals.groups) : 0), icon: LuUserRound, tone: 'bg-slate-100 text-slate-600' }
+          { label: t('Guruhlar'), value: totals.groups, icon: LuCalendarCheck, tone: 'bg-blue-50 text-electric' },
+          { label: t('O‘quvchilar'), value: totals.students, icon: LuUsers, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: t('Sig‘im'), value: totals.capacity, icon: LuGraduationCap, tone: 'bg-violet-50 text-violet-600' },
+          { label: t('O‘rtacha oylik'), value: money(totals.groups ? Math.round(totals.monthly / totals.groups) : 0), icon: LuUserRound, tone: 'bg-slate-100 text-slate-600' }
         ].map((item) => (
           <div key={item.label} className="card flex items-center justify-between p-4">
             <div>
@@ -195,7 +197,7 @@ export default function CompanyGroups() {
       <div className="card mt-4 flex flex-col gap-2 p-4 sm:flex-row">
         <div className="relative flex-1">
           <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input className="input pl-10" placeholder="Guruh, kurs, o‘qituvchi yoki xona..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="input pl-10" placeholder={t('Guruh, kurs, o‘qituvchi yoki xona...')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <ButtonSelect className="sm:max-w-[190px]" value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'all', label: 'Barcha holatlar' }, ...STATUSES]} />
       </div>
@@ -206,7 +208,7 @@ export default function CompanyGroups() {
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={LuCalendarCheck} title="Guruh topilmadi" description={groups.length ? "Filtrlarni o‘zgartiring yoki yangi guruh yarating." : "Birinchi guruhni yaratib, jadvalni belgilang."} action={!groups.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Guruh yaratish</button> : null} />
+          <EmptyState icon={LuCalendarCheck} title="Guruh topilmadi" description={groups.length ? "Filtrlarni o‘zgartiring yoki yangi guruh yarating." : "Birinchi guruhni yaratib, jadvalni belgilang."} action={!groups.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Guruh yaratish')}</button> : null} />
         </div>
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -223,21 +225,21 @@ export default function CompanyGroups() {
                       <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{group.course}</p>
                     </div>
                   </div>
-                  <span className={`badge ${statusMeta.color}`}>{statusMeta.label}</span>
+                  <span className={`badge ${statusMeta.color}`}>{t(statusMeta.label)}</span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="text-slate-400">O‘qituvchi</p><p className="mt-0.5 truncate font-bold text-slate-700">{group.teacherName}</p></div>
-                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="text-slate-400">Oylik to‘lov</p><p className="mt-0.5 font-bold text-slate-700">{money(group.monthlyFee)}</p></div>
-                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="flex items-center gap-1 text-slate-400"><LuClock3 className="h-3 w-3" />Vaqt</p><p className="mt-0.5 font-bold text-slate-700">{group.time || '—'}</p></div>
-                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="flex items-center gap-1 text-slate-400"><LuMapPin className="h-3 w-3" />Xona</p><p className="mt-0.5 font-bold text-slate-700">{group.room || '—'}</p></div>
+                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="text-slate-400">{t('O‘qituvchi')}</p><p className="mt-0.5 truncate font-bold text-slate-700">{group.teacherName}</p></div>
+                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="text-slate-400">{t('Oylik to‘lov')}</p><p className="mt-0.5 font-bold text-slate-700">{money(group.monthlyFee)}</p></div>
+                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="flex items-center gap-1 text-slate-400"><LuClock3 className="h-3 w-3" />{t('Vaqt')}</p><p className="mt-0.5 font-bold text-slate-700">{group.time || '—'}</p></div>
+                  <div className="rounded-lg bg-slate-50 p-2.5"><p className="flex items-center gap-1 text-slate-400"><LuMapPin className="h-3 w-3" />{t('Xona')}</p><p className="mt-0.5 font-bold text-slate-700">{group.room || '—'}</p></div>
                 </div>
 
                 <p className="mt-3 text-[10px] font-semibold text-slate-400">{daysLabel(group.days)}</p>
 
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                    <span>Bandlik</span>
+                    <span>{t('Bandlik')}</span>
                     <span className={fill >= 90 ? 'text-amber-600' : 'text-slate-500'}>{group.studentCount}/{group.capacity} ({fill}%)</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
@@ -246,7 +248,7 @@ export default function CompanyGroups() {
                 </div>
 
                 <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={() => openEdit(group)} className="btn-light flex-1 text-xs"><LuPencil className="h-3.5 w-3.5" />Tahrirlash</button>
+                  <button type="button" onClick={() => openEdit(group)} className="btn-light flex-1 text-xs"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>
                   <button type="button" onClick={() => setRemove(group)} className="btn-danger px-3 text-xs"><LuTrash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
@@ -263,10 +265,10 @@ export default function CompanyGroups() {
         size="lg"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>{t('Bekor qilish')}</button>
             <button type="submit" form="group-form" disabled={saving} className="btn-primary">
               {saving ? <Spinner className="h-4 w-4" /> : <LuPlus className="h-4 w-4" />}
-              {editing ? 'Saqlash' : 'Yaratish'}
+              {editing ? t('Saqlash') : t('Yaratish')}
             </button>
           </>
         }
@@ -288,7 +290,7 @@ export default function CompanyGroups() {
           <Field label="Boshlanish sanasi"><input type="date" className="input" value={form.startDate} onChange={set('startDate')} /></Field>
           <Field label="Tugash sanasi"><input type="date" className="input" value={form.endDate} onChange={set('endDate')} /></Field>
           <div className="sm:col-span-2">
-            <span className="label">Dars kunlari</span>
+            <span className="label">{t('Dars kunlari')}</span>
             <div className="flex flex-wrap gap-2">
               {DAYS.map((day) => (
                 <button key={day} type="button" onClick={() => toggleDay(day)} className={`h-9 w-10 rounded-lg border text-xs font-extrabold transition ${form.days.includes(day) ? 'border-electric bg-electric text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30'}`}>{day}</button>
@@ -297,7 +299,7 @@ export default function CompanyGroups() {
           </div>
           {editing && editing.studentCount > 0 && (
             <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold text-amber-700 sm:col-span-2">
-              <LuTriangleAlert className="h-4 w-4 shrink-0" />Bu guruhda {editing.studentCount} o‘quvchi bor. O‘chirish bloklanadi.
+              <LuTriangleAlert className="h-4 w-4 shrink-0" />{t('Bu guruhda')} {editing.studentCount} {t('o‘quvchi bor. O‘chirish bloklanadi.')}
             </p>
           )}
         </form>
@@ -311,7 +313,7 @@ export default function CompanyGroups() {
         onConfirm={confirmRemove}
         loading={removing}
         title="Guruhni o‘chirish"
-        description={`${remove?.name || ''} guruhi ro‘yxatdan yashiriladi. Guruhda o‘quvchi bo‘lsa server o‘chirishni bloklaydi.`}
+        description={`${remove?.name || ''}${t(' guruhi ro‘yxatdan yashiriladi. Guruhda o‘quvchi bo‘lsa server o‘chirishni bloklaydi.')}`}
         confirmText="O‘chirish"
       />
     </div>
