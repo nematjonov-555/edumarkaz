@@ -34,9 +34,9 @@ function planLimit(value) {
 }
 
 function CheckCell({ value }) {
-  if (value === true) return <LuCheck aria-label="Yoqilgan" className="mx-auto h-4 w-4 text-blue-600" />
-  if (value === false) return <span aria-label="O‘chirilgan" className="text-slate-300">−</span>
-  return <span className="text-sm font-bold text-slate-800">{value}</span>
+  if (value === true) return <LuCheck aria-label="Yoqilgan" className="mx-auto h-4 w-4 text-sky" />
+  if (value === false) return <span aria-label="O‘chirilgan" className="text-white/25">−</span>
+  return <span className="text-sm font-bold text-white/80">{value}</span>
 }
 
 export default function PricingPage() {
@@ -48,6 +48,8 @@ export default function PricingPage() {
   }, [])
 
   const plans = settings.pricingPlans?.length ? settings.pricingPlans : DEFAULT_PRICING_PLANS
+  const markedPopularIndex = plans.findIndex((plan) => plan.popular)
+  const popularPlanIndex = markedPopularIndex >= 0 ? markedPopularIndex : Math.min(1, plans.length - 1)
 
   return (
     <div className="landing-bg min-h-screen text-white">
@@ -92,11 +94,12 @@ export default function PricingPage() {
           </div>
 
           <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
-            {plans.map((plan) => {
+            {plans.map((plan, index) => {
               const enabledItems = PLAN_MODULE_GROUPS.flatMap((group) => group.items).filter((item) => planModuleEnabled(plan, item.key))
+              const isPopular = index === popularPlanIndex
               return (
-                <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${plan.popular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
-                  {plan.badge && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">{plan.badge}</span>}
+                <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
+                  {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">Eng ommabop</span>}
                   <h2 className="text-2xl font-extrabold text-white">{plan.name}</h2>
                   <div className="mt-3 flex items-end gap-1.5">
                     <span className="text-4xl font-extrabold text-white">{money(plan.monthlyPrice)}</span>
@@ -120,26 +123,18 @@ export default function PricingPage() {
                   <div className="mt-6">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">Asosiy imkoniyatlar</p>
                     <div className="mt-2.5 space-y-2">
-                      {(plan.features || []).slice(0, 8).map((item) => (
-                        <div key={item} className="flex items-start gap-2 text-sm text-white/65">
+                      {enabledItems.slice(0, 6).map((item) => (
+                        <div key={item.key} className="flex items-start gap-2 text-sm text-white/65">
                           <LuCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                          <span>{item}</span>
+                          <span>{item.label}</span>
                         </div>
                       ))}
+                      {enabledItems.length > 6 && <p className="pl-6 text-xs font-semibold text-white/40">va yana {enabledItems.length - 6} ta imkoniyat</p>}
+                      {!enabledItems.length && <p className="text-sm text-white/40">Hozircha yoqilgan modul yo‘q.</p>}
                     </div>
                   </div>
 
-                  <div className="mt-5">
-                    <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">Modullar</p>
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {enabledItems.slice(0, 10).map((item) => (
-                        <span key={item.key} className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-bold text-white/55">{item.label}</span>
-                      ))}
-                      {enabledItems.length > 10 && <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-bold text-white/35">+{enabledItems.length - 10} ta</span>}
-                    </div>
-                  </div>
-
-                  <Link to="/boglanish" className={`mt-7 w-full text-center ${plan.popular ? 'btn-primary' : 'btn-ghost'}`}>{plan.cta || 'Shu tarifni tanlash'}</Link>
+                  <Link to="/boglanish" className={`mt-7 w-full text-center ${isPopular ? 'btn-primary' : 'btn-ghost'}`}>{plan.cta || 'Shu tarifni tanlash'}</Link>
                 </article>
               )
             })}
@@ -165,43 +160,43 @@ export default function PricingPage() {
             <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Tariflarni taqqoslash</h2>
             <p className="mt-3 text-sm text-white/50">Har bir tarifga nima kirishi — limitlar va barcha imkoniyatlar bitta jadvalda.</p>
           </div>
-          <div className="mt-8 overflow-x-auto bg-white shadow-[0_12px_40px_rgba(2,8,23,0.12)]">
-            <table className="min-w-[860px] w-full border-collapse text-left text-slate-800">
+          <div className="mt-8 overflow-x-auto rounded-[28px] border border-white/10 bg-white/[0.03]">
+            <table className="min-w-[860px] w-full border-collapse text-left text-white">
               <thead>
-                <tr className="border-b border-slate-200 bg-white">
-                  <th className="w-[34%] px-6 py-5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Imkoniyat</th>
+                <tr className="border-b border-white/10 bg-white/[0.03]">
+                  <th className="w-[34%] px-6 py-5 text-xs font-extrabold uppercase tracking-wide text-white/45">Imkoniyat</th>
                   {plans.map((plan) => (
-                    <th key={plan.id || plan.name} className="border-l border-slate-100 px-5 py-5 text-center text-sm font-extrabold text-slate-900">
+                    <th key={plan.id || plan.name} className="border-l border-white/10 px-5 py-5 text-center text-sm font-extrabold text-white">
                       <span className="block">{plan.name}</span>
-                      <span className="mt-1 block text-xs font-semibold text-slate-500">{money(plan.monthlyPrice)} so‘m/oy</span>
+                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(plan.monthlyPrice)} so‘m/oy</span>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-slate-100 bg-slate-50/70">
-                  <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Limitlar</td>
+                <tr className="border-b border-white/10 bg-white/[0.02]">
+                  <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">Limitlar</td>
                 </tr>
                 {[
                   ['Filial', plans.map((plan) => planLimit(plan.maxBranches))],
                   ["O'quvchi", plans.map((plan) => planLimit(plan.maxStudents))],
                   ["O'qituvchi", plans.map((plan) => planLimit(plan.maxTeachers))]
                 ].map(([label, values]) => (
-                  <tr key={label} className="border-b border-slate-100">
-                    <td className="px-6 py-3 text-sm text-slate-700">{label}</td>
-                    {values.map((value, index) => <td key={index} className="border-l border-slate-100 px-5 py-3 text-center"><CheckCell value={value} /></td>)}
+                  <tr key={label} className="border-b border-white/[0.07]">
+                    <td className="px-6 py-3 text-sm text-white/70">{label}</td>
+                    {values.map((value, index) => <td key={index} className="border-l border-white/[0.07] px-5 py-3 text-center"><CheckCell value={value} /></td>)}
                   </tr>
                 ))}
                 {PLAN_MODULE_GROUPS.map((section) => (
                   <Fragment key={section.title}>
-                    <tr className="border-b border-slate-100 bg-slate-50/70">
-                      <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500">{section.title}</td>
+                    <tr className="border-b border-white/10 bg-white/[0.02]">
+                      <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">{section.title}</td>
                     </tr>
                     {section.items.map((item) => (
-                      <tr key={item.key} className="border-b border-slate-100 last:border-0">
-                        <td className="px-6 py-3 text-sm text-slate-700">{item.label}</td>
+                      <tr key={item.key} className="border-b border-white/[0.07] last:border-0">
+                        <td className="px-6 py-3 text-sm text-white/70">{item.label}</td>
                         {plans.map((plan) => (
-                          <td key={plan.id || plan.name} className="border-l border-slate-100 px-5 py-3 text-center"><CheckCell value={planModuleEnabled(plan, item.key)} /></td>
+                          <td key={plan.id || plan.name} className="border-l border-white/[0.07] px-5 py-3 text-center"><CheckCell value={planModuleEnabled(plan, item.key)} /></td>
                         ))}
                       </tr>
                     ))}
