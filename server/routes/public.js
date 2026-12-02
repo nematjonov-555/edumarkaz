@@ -39,6 +39,7 @@ router.get('/settings', async (req, res, next) => {
         secondaryPhone: settings.secondaryPhone,
         email: settings.email,
         telegram: settings.telegram,
+        supportTelegramLink: settings.supportTelegramLink || DEFAULT_SETTINGS.supportTelegramLink,
         ownerContactLink: settings.ownerContactLink,
         address: settings.address,
         workingHours: settings.workingHours,

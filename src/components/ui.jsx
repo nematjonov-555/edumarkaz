@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
+import {
+  LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle, LuChevronLeft, LuChevronRight, LuCalendarDays
+} from 'react-icons/lu'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -42,6 +44,145 @@ export function MonthSelector({ value, language, onChange, t }) {
       <button type="button" onClick={() => shiftMonth(1)} aria-label={t('Keyingi oy')} disabled={month >= currentMonth} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30">
         <LuChevronRight className="h-4 w-4" />
       </button>
+    </div>
+  )
+}
+
+export function DatePicker({ value, onChange, min, max, disabled = false, required = false, className = '', ariaLabel }) {
+  const { language, t } = useLanguage()
+  const [open, setOpen] = useState(false)
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
+  const pickerRef = useRef(null)
+  const calendarRef = useRef(null)
+  const triggerRef = useRef(null)
+  const [calendarPosition, setCalendarPosition] = useState(null)
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+  const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? new Date(`${value}T00:00:00`) : null
+  const [year, monthNumber] = visibleMonth.split('-').map(Number)
+  const firstDay = new Date(year, monthNumber - 1, 1)
+  const leadingDays = (firstDay.getDay() + 6) % 7
+  const daysInMonth = new Date(year, monthNumber, 0).getDate()
+  const monthLabel = firstDay.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+
+  useEffect(() => {
+    if (!open) return undefined
+    const closeOutside = (event) => {
+      if (!pickerRef.current?.contains(event.target) && !calendarRef.current?.contains(event.target)) setOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const width = Math.min(320, window.innerWidth - 16)
+      const height = Math.min(320, window.innerHeight - 16)
+      const spaceBelow = window.innerHeight - rect.bottom - 8
+      const spaceAbove = rect.top - 8
+      const openAbove = spaceBelow < height && spaceAbove > spaceBelow
+      const top = Math.max(8, Math.min(
+        openAbove ? rect.top - height - 8 : rect.bottom + 8,
+        window.innerHeight - height - 8
+      ))
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
+      setCalendarPosition({ left, top, width, maxHeight: height })
+    }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [open, visibleMonth])
+
+  const canNavigate = (amount) => {
+    const next = new Date(year, monthNumber - 1 + amount, 1)
+    const nextKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+    return (!min || nextKey >= min.slice(0, 7)) && (!max || nextKey <= max.slice(0, 7))
+  }
+  const isDisabledDate = (date) => Boolean((min && date < min) || (max && date > max))
+  const openCalendar = () => {
+    const initial = selectedDate || new Date()
+    setVisibleMonth(`${initial.getFullYear()}-${String(initial.getMonth() + 1).padStart(2, '0')}`)
+    setOpen((current) => !current)
+  }
+  const changeInput = (event) => {
+    const next = event.target.value
+    onChange(next)
+    if (next) setVisibleMonth(next.slice(0, 7))
+  }
+
+  return (
+    <div ref={pickerRef} className="relative">
+      <div className="relative">
+        <input
+          type="date"
+          className={`input w-full pr-11 ${className}`}
+          value={value || ''}
+          onChange={changeInput}
+          min={min}
+          max={max}
+          disabled={disabled}
+          required={required}
+          aria-label={t(ariaLabel || 'Sana')}
+        />
+        <button ref={triggerRef} type="button" onClick={openCalendar} disabled={disabled} aria-label={t('Sana tanlash')} aria-expanded={open}
+          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-electric disabled:opacity-40">
+          <LuCalendarDays className="h-4 w-4" />
+        </button>
+      </div>
+      {open && calendarPosition && createPortal(
+        <div ref={calendarRef} role="dialog" aria-label={t('Sana tanlash')} style={{ position: 'fixed', left: calendarPosition.left, top: calendarPosition.top, width: calendarPosition.width, maxHeight: calendarPosition.maxHeight }}
+          className="z-[120] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <button type="button" onClick={() => canNavigate(-1) && setVisibleMonth(() => {
+              const next = new Date(year, monthNumber - 2, 1)
+              return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+            })} disabled={!canNavigate(-1)} aria-label={t('Oldingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+              <LuChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-sm font-extrabold capitalize text-slate-800">{monthLabel}</span>
+            <button type="button" onClick={() => canNavigate(1) && setVisibleMonth(() => {
+              const next = new Date(year, monthNumber, 1)
+              return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+            })} disabled={!canNavigate(1)} aria-label={t('Keyingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+              <LuChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map((day) => <span key={day} className="py-1.5 text-center text-[10px] font-bold text-slate-400">{t(day)}</span>)}
+            {Array.from({ length: leadingDays }, (_, index) => <span key={`empty-${index}`} />)}
+            {Array.from({ length: daysInMonth }, (_, index) => {
+              const day = index + 1
+              const date = `${visibleMonth}-${String(day).padStart(2, '0')}`
+              const today = new Date()
+              const isToday = date === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+              const isSelected = date === value
+              return (
+                <button key={date} type="button" disabled={disabled || isDisabledDate(date)} onClick={() => { onChange(date); setOpen(false) }}
+                  aria-pressed={isSelected} className={`grid h-9 place-items-center rounded-lg text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-25 ${isSelected ? 'bg-electric text-white' : isToday ? 'border border-electric text-electric' : 'text-slate-700 hover:bg-blue-50 hover:text-electric'}`}>
+                  {day}
+                </button>
+              )
+            })}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

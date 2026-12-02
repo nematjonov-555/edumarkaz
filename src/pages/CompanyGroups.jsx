@@ -4,7 +4,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, DAYS, daysLabel, initials, todayInput } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, ButtonSelect, DatePicker } from '../components/ui.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
 import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
@@ -287,8 +287,8 @@ export default function CompanyGroups() {
           <Field label="Holat">
             <ButtonSelect value={form.status} onChange={set('status')} options={STATUSES} />
           </Field>
-          <Field label="Boshlanish sanasi"><input type="date" className="input" value={form.startDate} onChange={set('startDate')} /></Field>
-          <Field label="Tugash sanasi"><input type="date" className="input" value={form.endDate} onChange={set('endDate')} /></Field>
+          <div><span className="label">{t('Boshlanish sanasi')}</span><DatePicker value={form.startDate} onChange={(value) => setForm((current) => ({ ...current, startDate: value }))} /></div>
+          <div><span className="label">{t('Tugash sanasi')}</span><DatePicker value={form.endDate} onChange={(value) => setForm((current) => ({ ...current, endDate: value }))} /></div>
           <div className="sm:col-span-2">
             <span className="label">{t('Dars kunlari')}</span>
             <div className="flex flex-wrap gap-2">

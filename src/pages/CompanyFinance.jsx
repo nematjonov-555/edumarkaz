@@ -6,7 +6,7 @@ import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import {
   LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
   LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck
@@ -331,7 +331,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Summa (so‘m) *"><MoneyInput className="input" value={form.amount} onValueChange={(value) => setForm((current) => ({ ...current, amount: value }))} required /></Field>
-            <Field label="To‘lov sanasi"><input type="date" className="input" value={form.paidAt} onChange={set('paidAt')} /></Field>
+            <div><span className="label">{t('To‘lov sanasi')}</span><DatePicker value={form.paidAt} onChange={(value) => setForm((current) => ({ ...current, paidAt: value }))} /></div>
             <Field label="To‘lov usuli">
               <ButtonSelect value={form.method} onChange={set('method')} options={PAYMENT_METHODS} />
             </Field>

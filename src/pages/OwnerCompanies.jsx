@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, initials } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, CredentialModal, CopyButton } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, CredentialModal, CopyButton, DatePicker } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import {
   LuBuilding2, LuPlus, LuSearch, LuArrowRight, LuUsers, LuCalendarCheck, LuWallet,
@@ -333,7 +333,7 @@ export default function OwnerCompanies() {
                 </div>
               </div>}
               <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={form.subscriptionType === 'demo' ? 'Demo tugash sanasi (14 kun)' : 'Obuna amal qilish sanasi'}><input type="date" className="input" value={form.paidThrough} disabled={form.subscriptionType === 'demo'} onChange={(e) => setForm({ ...form, paidThrough: e.target.value })} /></Field>
+              <div><span className="label">{t(form.subscriptionType === 'demo' ? 'Demo tugash sanasi (14 kun)' : 'Obuna amal qilish sanasi')}</span><DatePicker value={form.paidThrough} disabled={form.subscriptionType === 'demo'} onChange={(value) => setForm((current) => ({ ...current, paidThrough: value }))} /></div>
               {form.subscriptionType === 'paid' && <>
                 <Field label="Karta raqami"><input className="input" placeholder={t('8600 0000 0000 0000')} value={form.cardNumber} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} /></Field>
                 <Field label="Karta egasi"><input className="input" placeholder={t('MCHJ nomi')} value={form.cardholderName} onChange={(e) => setForm({ ...form, cardholderName: e.target.value })} /></Field>

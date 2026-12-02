@@ -5,7 +5,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, STUDENT_STATUSES, todayInput } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, StatusBadge, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, StatusBadge, ButtonSelect, DatePicker } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
 import ExcelImportModal from '../components/ExcelImportModal.jsx'
@@ -322,7 +322,7 @@ export default function CompanyStudents() {
         <form id="student-form" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           <Field label="F.I.Sh. *" className="sm:col-span-2"><input className="input" value={form.fullName} onChange={set('fullName')} required /></Field>
           <Field label="Telefon *"><input className="input" placeholder="+998 90 000 00 00" value={form.phone} onChange={set('phone')} required /></Field>
-          <Field label="Tug‘ilgan sana"><input type="date" className="input" value={form.birthDate} onChange={set('birthDate')} /></Field>
+          <div><span className="label">{t('Tug‘ilgan sana')}</span><DatePicker value={form.birthDate} onChange={(value) => setForm((current) => ({ ...current, birthDate: value }))} /></div>
           <Field label="Ota-ona ismi"><input className="input" value={form.parentName} onChange={set('parentName')} /></Field>
           <Field label="Ota-ona telefoni"><input className="input" value={form.parentPhone} onChange={set('parentPhone')} /></Field>
           <Field label="Guruhlar" className="sm:col-span-2">
@@ -345,7 +345,7 @@ export default function CompanyStudents() {
           </Field>
           <Field label="Oylik to‘lov (so‘m)" hint="Bo‘sh yoki 0 qoldirilsa, har bir guruh tarifi ishlatiladi."><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
           <Field label="Qarzdorlik / avans (so‘m)" hint="Musbat qiymat qarzdorlikni bildiradi."><MoneyInput className="input" value={form.balance} onValueChange={(value) => setForm((current) => ({ ...current, balance: value }))} /></Field>
-          <Field label="Qabul sanasi"><input type="date" className="input" value={form.joinedAt} onChange={set('joinedAt')} /></Field>
+          <div><span className="label">{t('Qabul sanasi')}</span><DatePicker value={form.joinedAt} onChange={(value) => setForm((current) => ({ ...current, joinedAt: value }))} /></div>
           <Field label="Izoh" className="sm:col-span-2"><textarea className="input min-h-[80px] resize-y" value={form.notes} onChange={set('notes')} /></Field>
         </form>
       </Modal>

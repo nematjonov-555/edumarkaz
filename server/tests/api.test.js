@@ -17,6 +17,7 @@ const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, 
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
+const { isValidSupportTelegramLink } = await import('../support-link.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -130,6 +131,16 @@ test('student history returns all selected-month records without leaking other s
     grades: [{ companyId: 'company-1', studentId: 'student-1', date: '2026-11-20', grade: 9 }],
     homework: [{ id: 'hw-1', groupId: 'old-group', date: '2026-11-15', title: 'Essay', status: 'topshirildi', note: '', imageFile: '' }]
   })
+})
+
+test('support Telegram setting only accepts secure Telegram profile links', () => {
+  assert.equal(isValidSupportTelegramLink('https://t.me/my_support'), true)
+  assert.equal(isValidSupportTelegramLink('https://telegram.me/my_support'), true)
+  assert.equal(isValidSupportTelegramLink('http://t.me/my_support'), false)
+  assert.equal(isValidSupportTelegramLink('https://t.me.evil.example/my_support'), false)
+  assert.equal(isValidSupportTelegramLink('https://attacker@t.me/my_support'), false)
+  assert.equal(isValidSupportTelegramLink('https://t.me:8443/my_support'), false)
+  assert.equal(isValidSupportTelegramLink('https://t.me/'), false)
 })
 
 function signedInitData(authDate, user) {

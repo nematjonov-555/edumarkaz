@@ -78,6 +78,7 @@ export const DEFAULT_SETTINGS = {
   secondaryPhone: '+998 90 123 45 67',
   email: 'salom@edumarkaz.uz',
   telegram: 'https://t.me/edumarkaz_support',
+  supportTelegramLink: 'https://t.me/edumarkaz_support',
   ownerContactLink: 'https://t.me/edumarkaz_support',
   address: "Toshkent shahri, Amir Temur ko'chasi 108, 4-qavat",
   workingHours: 'Dushanba–Shanba, 09:00–19:00',

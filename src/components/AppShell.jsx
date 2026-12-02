@@ -7,6 +7,7 @@ import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
+import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import ProfileAvatar from './ProfileAvatar.jsx'
 import { ROLE_LABELS, initials, money } from '../lib/format.js'
 import {
@@ -83,6 +84,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
 
 function SidebarContent({ kind, account, onNavigate }) {
   const { t } = useLanguage()
+  const supportLink = useSupportTelegramLink()
   const isOwner = kind === 'owner'
   const subscription = account?.subscription
   return (
@@ -113,7 +115,7 @@ function SidebarContent({ kind, account, onNavigate }) {
             <Link to="/tolov" className="mt-2 flex items-center gap-1 text-[10px] font-bold text-sky hover:text-white">{t('To‘lov sahifasi')} <LuChevronRight className="h-3 w-3" /></Link>
           </div>
         )}
-        <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
+        <a href={supportLink} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
           <LuHeadphones className="h-4 w-4 text-sky" /> {t('Qo‘llab-quvvatlash')}
         </a>
       </div>

@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import { login, registerOwner } from '../store/authSlice.js'
+import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuCheck, LuEye, LuEyeOff, LuKeyRound, LuLockKeyhole, LuShieldCheck,
@@ -118,6 +119,7 @@ function AuthLayout({ children, title, subtitle }) {
 
 export function LoginPage() {
   const { t } = useLanguage()
+  const supportLink = useSupportTelegramLink()
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account, ownerExists } = useSelector((state) => state.auth)
@@ -188,7 +190,7 @@ export function LoginPage() {
         {t('Hisobingiz yo‘qmi?')} {ownerExists ? t('Markaz hisobini platforma egasi yaratadi.') : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>}
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/20">
-        <LuCircleHelp className="h-3.5 w-3.5" /> {t('Yordam kerakmi?')} <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="text-white/40 hover:text-sky">{t('Qo‘llab-quvvatlash')}</a>
+        <LuCircleHelp className="h-3.5 w-3.5" /> {t('Yordam kerakmi?')} <a href={supportLink} target="_blank" rel="noreferrer" className="text-white/40 hover:text-sky">{t('Qo‘llab-quvvatlash')}</a>
       </div>
       <ResetHelp open={resetOpen} onClose={() => setResetOpen(false)} />
     </AuthLayout>

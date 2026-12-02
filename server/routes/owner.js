@@ -29,6 +29,7 @@ import {
   logActivity,
   subscriptionState
 } from '../utils.js'
+import { isValidSupportTelegramLink } from '../support-link.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
@@ -549,13 +550,13 @@ router.put('/settings', async (req, res, next) => {
   try {
     const fields = [
       'brandName', 'tagline', 'phone', 'secondaryPhone', 'email', 'telegram',
-      'ownerContactLink', 'address', 'workingHours', 'instagram', 'cardNumber',
+      'supportTelegramLink', 'ownerContactLink', 'address', 'workingHours', 'instagram', 'cardNumber',
       'cardholderName', 'paymentNote', 'companyLabel', 'heroStudents', 'heroCenters', 'heroCities',
       'pricingTitle', 'pricingDescription', 'pricingMonthlyLabel', 'pricingYearlyLabel', 'pricingFootnote'
     ]
     const limits = {
       brandName: 60, tagline: 160, phone: 30, secondaryPhone: 30, email: 120, telegram: 300,
-      ownerContactLink: 300, address: 250, workingHours: 80, instagram: 300, cardNumber: 40,
+      supportTelegramLink: 300, ownerContactLink: 300, address: 250, workingHours: 80, instagram: 300, cardNumber: 40,
       cardholderName: 100, paymentNote: 300, companyLabel: 30, heroStudents: 20, heroCenters: 20, heroCities: 20,
       pricingTitle: 120, pricingDescription: 400, pricingMonthlyLabel: 30, pricingYearlyLabel: 30, pricingFootnote: 300
     }
@@ -633,6 +634,9 @@ router.put('/settings', async (req, res, next) => {
     }
     if (nextSettings.ownerContactLink && !/^https?:\/\//.test(nextSettings.ownerContactLink)) {
       return res.status(400).json({ error: "Bog'lanish havolasi http yoki https bilan boshlanishi kerak." })
+    }
+    if (nextSettings.supportTelegramLink && !isValidSupportTelegramLink(nextSettings.supportTelegramLink)) {
+      return res.status(400).json({ error: 'Qo‘llab-quvvatlash uchun xavfsiz Telegram havolasini kiriting.' })
     }
     const settings = await mutateDatabase((db) => {
       db.settings = { ...db.settings, ...nextSettings }

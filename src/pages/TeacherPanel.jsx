@@ -10,10 +10,11 @@ import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../li
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
-import { Modal, Field, ButtonSelect, MonthSelector } from '../components/ui.jsx'
+import { Modal, Field, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import { isStandaloneApp } from '../lib/appEnvironment.js'
+import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
@@ -166,15 +167,10 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
           <button type="button" onClick={() => { setAnchor(null); onToggleEditing(activeStudent.id) }} className="rounded px-2 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100">{t("Yopish")}</button>
         </div>
         <p className="mb-1.5 text-[10px] font-semibold text-slate-500">{t("Sana (oldingi kunlarni ham tanlash mumkin)")}</p>
-        <input type="date" aria-label={t('Belgilash sanasi')} max={today} value={selectedDate || ''} onChange={(event) => {
-          const value = event.target.value
-          if (value > today) {
-            toast.error(t('Kelajakdagi sanani tanlab bo‘lmaydi.'))
-            return
-          }
+        <DatePicker ariaLabel="Belgilash sanasi" max={today} value={selectedDate || ''} onChange={(value) => {
           setSelectedDate(value)
           onSelectDate?.(value)
-        }} className="input mb-2 w-full py-1.5 text-xs" />
+        }} className="mb-2 py-1.5 text-xs" />
         <p className="mb-1.5 text-[10px] font-bold text-electric">{dateUz(selectedDate || activeDate)}</p>
         {selectedDate && <div className="mt-3 border-t border-slate-100 pt-3">{renderActions(activeStudent, selectedDate)}</div>}
       </div>,
@@ -234,6 +230,7 @@ function canGradeAttendance(status) {
 
 function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
   const { language, t } = useLanguage()
+  const supportLink = useSupportTelegramLink()
   const modules = account?.subscription?.modules || {}
   const enabled = (key) => modules[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   return (
@@ -294,7 +291,7 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
         <Link to={localizedPath('/oqituvchi/sozlamalar', language)} className="mb-2 flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/45 transition hover:bg-white/5 hover:text-white">
           <LuSettings className="h-4 w-4 text-sky" />{t('Sozlamalar')}
         </Link>
-        <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
+        <a href={supportLink} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
           <LuHeadphones className="h-4 w-4 text-sky" />{' '}{t("Qo‘llab-quvvatlash")}</a>
         <p className="px-2 pt-2 text-[9px] text-white/20">{t("EduNur · O‘qituvchi kabineti")}</p>
       </div>
@@ -1311,10 +1308,10 @@ export default function TeacherPanel() {
                 <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
                   <form onSubmit={addWorkPlan} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                     <h3 className="text-sm font-extrabold text-slate-900">{t("Yangi ish reja")}</h3>
-                    <label className="mt-4 block">
+                    <div className="mt-4">
                       <span className="label">{t("Sana")}</span>
-                      <input type="date" className="input" value={date} onChange={(event) => setDate(event.target.value)} required />
-                    </label>
+                      <DatePicker value={date} onChange={setDate} required />
+                    </div>
                     <label className="mt-3 block">
                       <span className="label">{t("Mavzu / reja nomi")}</span>
                       <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />

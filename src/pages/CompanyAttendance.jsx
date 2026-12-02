@@ -6,7 +6,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { todayInput, dateUz, ATTENDANCE_STATUSES, initials } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, ButtonSelect, DatePicker } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import {
   LuCalendarCheck, LuCheck, LuClock3, LuX, LuShieldCheck, LuUsers, LuRefreshCcw,
@@ -470,7 +470,7 @@ export default function CompanyAttendance() {
             <span className="label">{t('Sana')}</span>
             <div className="flex gap-2">
               <button type="button" onClick={() => shiftDate(-1)} className="btn-light px-3"><LuChevronLeft className="h-4 w-4" /></button>
-              <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DatePicker value={date} onChange={setDate} className="min-w-0" />
               <button type="button" onClick={() => shiftDate(1)} className="btn-light px-3"><LuChevronRight className="h-4 w-4" /></button>
             </div>
           </div>

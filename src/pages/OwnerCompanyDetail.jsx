@@ -6,7 +6,7 @@ import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, dateTimeUz, ROLE_LABELS, BILLING_STATUS } from '../lib/format.js'
 import {
-  PageLoader, ErrorState, Modal, Field, Spinner, CredentialModal, ConfirmDialog, CopyButton, StatusBadge, ButtonSelect
+  PageLoader, ErrorState, Modal, Field, Spinner, CredentialModal, ConfirmDialog, CopyButton, StatusBadge, ButtonSelect, DatePicker
 } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import {
@@ -273,7 +273,7 @@ export default function OwnerCompanyDetail() {
                 {' '}· {(plans.find((plan) => plan.id === subscription.planId)?.maxBranches ?? company.subscription.maxBranches) || t('cheksiz')} {t('filial')}
               </p>
             </div>
-            <Field label={subscription.trial ? 'Demo tugash sanasi' : 'To‘langan muddat'}><input type="date" className="input" value={subscription.paidThrough} disabled={subscription.trial} onChange={(e) => setSubscription({ ...subscription, paidThrough: e.target.value })} /></Field>
+            <div><span className="label">{t(subscription.trial ? 'Demo tugash sanasi' : 'To‘langan muddat')}</span><DatePicker value={subscription.paidThrough} disabled={subscription.trial} onChange={(value) => setSubscription((current) => ({ ...current, paidThrough: value }))} /></div>
             <Field label="Karta raqami"><input className="input" value={subscription.cardNumber} onChange={(e) => setSubscription({ ...subscription, cardNumber: e.target.value })} /></Field>
             <Field label="Karta egasi"><input className="input" value={subscription.cardholderName} onChange={(e) => setSubscription({ ...subscription, cardholderName: e.target.value })} /></Field>
             <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" value={subscription.note} onChange={(e) => setSubscription({ ...subscription, note: e.target.value })} /></Field>

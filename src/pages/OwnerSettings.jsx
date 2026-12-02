@@ -8,7 +8,7 @@ import { PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
 import { useLanguage } from '../lib/language.jsx'
 import {
   LuSettings, LuBuilding2, LuPhone, LuCreditCard, LuSave, LuExternalLink, LuCheck,
-  LuGlobe, LuMail, LuMapPin, LuClock3, LuInstagram, LuSend, LuMonitorDown
+  LuGlobe, LuMail, LuMapPin, LuClock3, LuInstagram, LuSend, LuMonitorDown, LuHeadphones
 } from 'react-icons/lu'
 
 const UBUNTU_APP_URL = 'https://github.com/nematjonov-555/edumarkaz/releases/latest/download/EduNur.AppImage'
@@ -20,6 +20,7 @@ const empty = {
   secondaryPhone: '',
   email: '',
   telegram: '',
+  supportTelegramLink: 'https://t.me/edumarkaz_support',
   ownerContactLink: '',
   address: '',
   workingHours: '',
@@ -67,6 +68,7 @@ export default function OwnerSettings() {
     try {
       const data = await api('/owner/settings', { method: 'PUT', body: form })
       setForm({ ...empty, ...data.settings })
+      window.dispatchEvent(new CustomEvent('edumarkaz:support-link-updated', { detail: data.settings.supportTelegramLink }))
       toast.success(data.message)
     } catch (err) {
       handleError(err, false)
@@ -175,6 +177,19 @@ export default function OwnerSettings() {
                 {t('Landing sahifadagi markaz, o‘quvchi va shaharlar soni bazadagi haqiqiy ma’lumotlardan avtomatik hisoblanadi.')}
               </p>
             </div>
+          </div>
+
+          <div className="card p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-sky-600"><LuHeadphones className="h-4 w-4" /></span>
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">{t('Qo‘llab-quvvatlash tugmasi')}</h2>
+                <p className="text-[10px] text-slate-400">{t('Ilovadagi qo‘llab-quvvatlash tugmasi shu Telegram manzilini ochadi.')}</p>
+              </div>
+            </div>
+            <Field label={t('Qo‘llab-quvvatlash Telegram havolasi *')} hint={t('Shaxsiy Telegram profilingiz yoki username havolasini kiriting.')}>
+              <input type="url" className="input" placeholder="https://t.me/username" value={form.supportTelegramLink} onChange={set('supportTelegramLink')} required />
+            </Field>
           </div>
 
           <div className="card p-5">
