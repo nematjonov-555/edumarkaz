@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import { login, registerOwner } from '../store/authSlice.js'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuCheck, LuEye, LuEyeOff, LuKeyRound, LuLockKeyhole, LuShieldCheck,
   LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuHouse, LuGraduationCap, LuArrowLeft
@@ -42,18 +43,23 @@ function ResetHelp({ open, onClose }) {
 }
 
 function AuthBottomBar() {
+  const { t } = useLanguage()
   return (
     <nav className="fixed inset-x-3 bottom-3 z-50 hidden max-[425px]:flex items-center justify-between rounded-2xl border border-white/15 bg-[#081226]/95 px-2 py-2 shadow-2xl backdrop-blur-2xl">
-      <Link to="/" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuHouse className="h-[18px] w-[18px]" />Sayt</Link>
-      <Link to="/kirish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white"><LuLockKeyhole className="h-[18px] w-[18px] text-sky" />Kirish</Link>
-      <Link to="/royxatdan-otish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuUserRound className="h-[18px] w-[18px]" />Ro‘yxat</Link>
+      <Link to="/" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuHouse className="h-[18px] w-[18px]" />{t('Sayt')}</Link>
+      <Link to="/kirish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white"><LuLockKeyhole className="h-[18px] w-[18px] text-sky" />{t('Kirish')}</Link>
+      <Link to="/royxatdan-otish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuUserRound className="h-[18px] w-[18px]" />{t('Ro‘yxat')}</Link>
     </nav>
   )
 }
 
 function AuthLayout({ children, title, subtitle }) {
+  const { t } = useLanguage()
   return (
     <div className="landing-bg relative min-h-screen overflow-hidden text-white">
+      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <LanguageSelector dark />
+      </div>
       <div className="pointer-events-none absolute inset-0 grid-lines opacity-30" />
       <div className="pointer-events-none absolute -left-40 top-0 h-[500px] w-[500px] rounded-full bg-electric/20 blur-[130px]" />
       <div className="pointer-events-none absolute -right-40 bottom-0 h-[500px] w-[500px] rounded-full bg-sky/10 blur-[130px]" />
@@ -62,13 +68,13 @@ function AuthLayout({ children, title, subtitle }) {
           <div className="hidden lg:block">
             <Brand light />
             <div className="mt-10 max-w-lg">
-              <span className="eyebrow"><LuSparkles className="h-3.5 w-3.5" />Xavfsiz kirish</span>
+              <span className="eyebrow"><LuSparkles className="h-3.5 w-3.5" />{t('Xavfsiz kirish')}</span>
               <h1 className="mt-5 text-5xl font-extrabold leading-[1.08] tracking-tight">
-                Markazingiz boshqaruvi{' '}
-                <span className="bg-gradient-to-r from-sky to-white bg-clip-text text-transparent">shu yerdan boshlanadi</span>
+                {t('Markazingiz boshqaruvi')}{' '}
+                <span className="bg-gradient-to-r from-sky to-white bg-clip-text text-transparent">{t('shu yerdan boshlanadi')}</span>
               </h1>
               <p className="mt-5 text-[15px] leading-7 text-white/50">
-                {subtitle || "CRM, moliya, davomat va hisobotlar — bitta himoyalangan platformada. Rolingizga mos panel avtomatik ochiladi."}
+                {t(subtitle || "CRM, moliya, davomat va hisobotlar — bitta himoyalangan platformada. Rolingizga mos panel avtomatik ochiladi.")}
               </p>
               <div className="mt-8 space-y-3">
                 {[
@@ -76,7 +82,7 @@ function AuthLayout({ children, title, subtitle }) {
                   'Har bir markaz ma’lumotlari izolyatsiya qilingan',
                   'Parollar bcrypt bilan xavfsiz xeshlanadi'
                 ].map((item) => (
-                  <div key={item} className="flex items-center gap-2.5 text-sm text-white/55"><span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400/10 text-emerald-300"><LuCheck className="h-3 w-3" /></span>{item}</div>
+                  <div key={item} className="flex items-center gap-2.5 text-sm text-white/55"><span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400/10 text-emerald-300"><LuCheck className="h-3 w-3" /></span>{t(item)}</div>
                 ))}
               </div>
               <div className="mt-9 overflow-hidden rounded-2xl border border-white/10">
@@ -87,20 +93,20 @@ function AuthLayout({ children, title, subtitle }) {
           <div className="mx-auto w-full max-w-md">
             <div className="mb-7 flex items-center justify-between lg:hidden">
               <Brand light />
-              <Link to="/" className="text-xs font-bold text-white/40 hover:text-white">Saytga qaytish</Link>
+              <Link to="/" className="text-xs font-bold text-white/40 hover:text-white">{t('Saytga qaytish')}</Link>
             </div>
             <div className="rounded-[26px] border border-white/15 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-2xl sm:p-8">
               <div className="mb-4 flex justify-end">
                 <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/45 transition hover:text-white">
-                  <LuArrowLeft className="h-3.5 w-3.5" />Qaytish
+                  <LuArrowLeft className="h-3.5 w-3.5" />{t('Qaytish')}
                 </Link>
               </div>
               <div className="mb-6">
-                <h2 className="text-2xl font-extrabold tracking-tight text-white">{title}</h2>
+                <h2 className="text-2xl font-extrabold tracking-tight text-white">{t(title)}</h2>
               </div>
               {children}
             </div>
-            <p className="mt-5 text-center text-[11px] text-white/25">Davom etish orqali Ommaviy oferta va Maxfiylik siyosatiga rozilik bildirasiz.</p>
+            <p className="mt-5 text-center text-[11px] text-white/25">{t('Davom etish orqali Ommaviy oferta va Maxfiylik siyosatiga rozilik bildirasiz.')}</p>
           </div>
         </div>
       </div>
@@ -110,6 +116,7 @@ function AuthLayout({ children, title, subtitle }) {
 }
 
 export function LoginPage() {
+  const { t } = useLanguage()
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account, ownerExists } = useSelector((state) => state.auth)
@@ -143,21 +150,21 @@ export function LoginPage() {
     <AuthLayout title="Tizimga kirish" subtitle="Hisobingizga kirib, markazingiz boshqaruv paneliga o‘ting.">
       {!ownerExists && (
         <div className="mb-5 rounded-xl border border-sky/20 bg-sky/10 p-4">
-          <p className="text-xs font-extrabold text-sky">Platforma hali sozlanmagan</p>
-          <p className="mt-1 text-[11px] leading-5 text-white/45">Birinchi ro‘yxatdan o‘tgan foydalanuvchi platforma egasi bo‘ladi.</p>
-          <Link to="/royxatdan-otish" className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-white">Egasi hisobini yaratish <LuArrowRight className="h-3 w-3" /></Link>
+          <p className="text-xs font-extrabold text-sky">{t('Platforma hali sozlanmagan')}</p>
+          <p className="mt-1 text-[11px] leading-5 text-white/45">{t('Birinchi ro‘yxatdan o‘tgan foydalanuvchi platforma egasi bo‘ladi.')}</p>
+          <Link to="/royxatdan-otish" className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-white">{t('Egasi hisobini yaratish')} <LuArrowRight className="h-3 w-3" /></Link>
         </div>
       )}
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
-          <span className="label-dark">Login</span>
+          <span className="label-dark">{t('Login')}</span>
           <div className="relative">
             <LuUserRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
             <input className="input-dark pl-10" placeholder="login" autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
           </div>
         </label>
         <label className="block">
-          <span className="label-dark">Parol</span>
+          <span className="label-dark">{t('Parol')}</span>
           <div className="relative">
             <LuLockKeyhole className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
             <input type={show ? 'text' : 'password'} className="input-dark px-10" placeholder="••••••••" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
@@ -168,19 +175,19 @@ export function LoginPage() {
         </label>
         {error && <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-white/30"><LuShieldCheck className="h-3.5 w-3.5" />Xavfsiz ulanish</span>
-          <button type="button" onClick={() => setResetOpen(true)} className="text-[10px] font-bold text-sky hover:text-white">Parolni unutdingizmi?</button>
+          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-white/30"><LuShieldCheck className="h-3.5 w-3.5" />{t('Xavfsiz ulanish')}</span>
+          <button type="button" onClick={() => setResetOpen(true)} className="text-[10px] font-bold text-sky hover:text-white">{t('Parolni unutdingizmi?')}</button>
         </div>
         <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
           {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuArrowRight className="h-4 w-4" />}
-          {loading ? 'Kirilmoqda...' : 'Kirish'}
+          {loading ? t('Kirilmoqda...') : t('Kirish')}
         </button>
       </form>
       <div className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-white/35">
-        Hisobingiz yo‘qmi? {ownerExists ? "Markaz hisobini platforma egasi yaratadi." : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">Platforma egasi bo‘lish</Link>}
+        {t('Hisobingiz yo‘qmi?')} {ownerExists ? t('Markaz hisobini platforma egasi yaratadi.') : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>}
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/20">
-        <LuCircleHelp className="h-3.5 w-3.5" /> Yordam kerakmi? <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="text-white/40 hover:text-sky">Qo‘llab-quvvatlash</a>
+        <LuCircleHelp className="h-3.5 w-3.5" /> {t('Yordam kerakmi?')} <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="text-white/40 hover:text-sky">{t('Qo‘llab-quvvatlash')}</a>
       </div>
       <ResetHelp open={resetOpen} onClose={() => setResetOpen(false)} />
     </AuthLayout>
@@ -188,6 +195,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  const { t } = useLanguage()
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account, ownerExists } = useSelector((state) => state.auth)
@@ -225,9 +233,9 @@ export function RegisterPage() {
       <AuthLayout title="Ro‘yxatdan o‘tish yopilgan">
         <div className="rounded-2xl border border-amber-300/20 bg-amber-300/10 p-5 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-300/10 text-amber-200"><LuShieldCheck className="h-7 w-7" /></span>
-          <p className="mt-4 text-sm font-extrabold text-white">Platforma egasi allaqachon mavjud</p>
-          <p className="mt-2 text-xs leading-6 text-white/45">Xavfsizlik uchun ommaviy ro‘yxatdan o‘tish yopilgan. Markaz hisobini platforma egasi yaratadi. Agar sizga hisob kerak bo‘lsa, u bilan bog‘laning.</p>
-          <Link to="/kirish" className="btn-primary mt-5 w-full">Tizimga kirish <LuArrowRight className="h-4 w-4" /></Link>
+          <p className="mt-4 text-sm font-extrabold text-white">{t('Platforma egasi allaqachon mavjud')}</p>
+          <p className="mt-2 text-xs leading-6 text-white/45">{t('Xavfsizlik uchun ommaviy ro‘yxatdan o‘tish yopilgan. Markaz hisobini platforma egasi yaratadi. Agar sizga hisob kerak bo‘lsa, u bilan bog‘laning.')}</p>
+          <Link to="/kirish" className="btn-primary mt-5 w-full">{t('Tizimga kirish')} <LuArrowRight className="h-4 w-4" /></Link>
         </div>
       </AuthLayout>
     )
@@ -237,30 +245,30 @@ export function RegisterPage() {
     <AuthLayout title="Platforma egasi bo‘lish" subtitle="Birinchi ro‘yxatdan o‘tgan foydalanuvchi platforma egasi bo‘ladi va markazlarni boshqaradi.">
       <form onSubmit={submit} className="space-y-3.5">
         <label className="block">
-          <span className="label-dark">To‘liq ism *</span>
+          <span className="label-dark">{t('To‘liq ism *')}</span>
           <input className="input-dark" placeholder="Ism Familiya" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
         </label>
         <label className="block">
-          <span className="label-dark">Telefon *</span>
+          <span className="label-dark">{t('Telefon *')}</span>
           <div className="relative">
             <LuPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
             <input className="input-dark pl-10" placeholder="+998 90 123 45 67" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
           </div>
         </label>
         <label className="block">
-          <span className="label-dark">Login *</span>
+          <span className="label-dark">{t('Login *')}</span>
           <input className="input-dark" placeholder="masalan: egasi" autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
         </label>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <label className="block">
-            <span className="label-dark">Parol *</span>
+            <span className="label-dark">{t('Parol')} *</span>
             <div className="relative">
               <input type={show ? 'text' : 'password'} className="input-dark pr-10" placeholder="Kamida 8 belgi" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
               <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70">{show ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}</button>
             </div>
           </label>
           <label className="block">
-            <span className="label-dark">Tasdiqlash *</span>
+            <span className="label-dark">{t('Tasdiqlash *')}</span>
             <input type="password" className="input-dark" placeholder="Yana kiriting" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
           </label>
         </div>
@@ -268,7 +276,7 @@ export function RegisterPage() {
         {error && <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
         <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
           {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}
-          {loading ? 'Yaratilmoqda...' : 'Egasi hisobini yaratish'}
+          {loading ? t('Yaratilmoqda...') : t('Egasi hisobini yaratish')}
         </button>
       </form>
       <div className="mt-5 flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-[10px] leading-5 text-white/35">
@@ -276,7 +284,7 @@ export function RegisterPage() {
         Bir vaqtda bir nechta ro‘yxatdan o‘tish so‘rovi kelsa ham faqat bittasi egasi bo‘ladi — bu serverda atomik tekshiriladi.
       </div>
       <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/35">
-        Hisobingiz bormi? <Link to="/kirish" className="font-bold text-sky hover:text-white">Kirish</Link>
+        {t('Hisobingiz bormi?')} <Link to="/kirish" className="font-bold text-sky hover:text-white">{t('Kirish')}</Link>
       </div>
     </AuthLayout>
   )

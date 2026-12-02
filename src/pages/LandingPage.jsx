@@ -260,6 +260,7 @@ function DashboardPreview() {
 }
 
 function Hero({ settings }) {
+  const { t } = useLanguage()
   const trackPreviewPointer = (event) => {
     if (event.pointerType === 'touch') return
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -285,28 +286,28 @@ function Hero({ settings }) {
         <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_.98fr]">
           <div data-reveal-item data-reveal-from="left">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />O‘quv markazlari uchun №1 CRM/ERP</span>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white/45">Yangi avlod platformasi</span>
+              <span className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{t('O‘quv markazlari uchun №1 CRM/ERP')}</span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white/45">{t('Yangi avlod platformasi')}</span>
             </div>
             <h1 className="mt-6 text-[42px] font-extrabold leading-[1.05] tracking-[-0.04em] text-white sm:text-6xl lg:text-[68px]">
-              Markazingizni{' '}
-              <span className="bg-gradient-to-r from-sky via-[#9acbff] to-white bg-clip-text text-transparent">bitta ekranda</span>{' '}
-              boshqaring.
+              {t('Markazingizni')}{' '}
+              <span className="bg-gradient-to-r from-sky via-[#9acbff] to-white bg-clip-text text-transparent">{t('bitta ekranda')}</span>{' '}
+              {t('boshqaring.')}
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-7 text-white/60 sm:text-lg sm:leading-8">
-              Lidlardan to‘lovgacha, davomatdan hisobotgacha — o‘quv markazingizning barcha jarayonlari bir tizimda. Excel, daftar va tarqoq chatlardan voz keching.
+              {t('Lidlardan to‘lovgacha, davomatdan hisobotgacha — o‘quv markazingizning barcha jarayonlari bir tizimda. Excel, daftar va tarqoq chatlardan voz keching.')}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#boglanish" className="btn-primary h-12 px-6 text-[15px]">
-                Bepul demo olish <LuArrowRight className="h-4 w-4" />
+                {t('Bepul demo olish')} <LuArrowRight className="h-4 w-4" />
               </a>
               <Link to="/kirish" className="btn-ghost h-12 px-6 text-[15px]">
-                Tizimga kirish <LuArrowUpRight className="h-4 w-4" />
+                {t('Tizimga kirish')} <LuArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
             <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-white/45">
               {['14 kun bepul sinov', 'Karta talab qilinmaydi', 'O‘zbek tilida qo‘llab-quvvatlash'].map((item) => (
-                <span key={item} className="flex items-center gap-1.5"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{item}</span>
+                <span key={item} className="flex items-center gap-1.5"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{t(item)}</span>
               ))}
             </div>
           </div>
@@ -332,7 +333,7 @@ function Hero({ settings }) {
           ].map((stat) => (
             <div key={stat.label}>
               <p className="text-2xl font-extrabold text-white sm:text-3xl"><AnimatedCounter value={stat.value} suffix={stat.suffix} /></p>
-              <p className="mt-1 text-xs font-medium text-white/40">{stat.label}</p>
+              <p className="mt-1 text-xs font-medium text-white/40">{t(stat.label)}</p>
             </div>
           ))}
         </div>

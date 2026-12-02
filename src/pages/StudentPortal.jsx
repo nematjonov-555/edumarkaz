@@ -4,6 +4,7 @@ import { api, API_BASE } from '../lib/api.js'
 import { Modal } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
@@ -101,6 +102,7 @@ function AuthImage({ path, headers, alt, className }) {
 }
 
 function StudentPortal() {
+  const { t } = useLanguage()
   const [initData, setInitData] = useState('')
   const [studentId, setStudentId] = useState('')
   const [dashboard, setDashboard] = useState(null)
@@ -622,7 +624,7 @@ function StudentPortal() {
     if (homeTestFilter === 'done') return test.attempts?.some((attempt) => attempt.status === 'submitted' || attempt.status === 'disqualified')
     return true
   })
-  const tabTitle = TAB_TITLES[tab] || 'Bosh sahifa'
+  const tabTitle = t(TAB_TITLES[tab] || 'Bosh sahifa')
   const inGroupSection = GROUP_SECTION_TABS.some((item) => item.id === tab)
   const navTo = (id) => {
     setTab(id)
@@ -643,13 +645,16 @@ function StudentPortal() {
               <p className="truncate text-[11px] font-semibold text-slate-500">{student.companyName}</p>
             </div>
           </div>
-          <button type="button" onClick={refresh} aria-label="Yangilash" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600"><LuRefreshCw className="h-4 w-4" /></button>
+          <div className="flex items-center gap-2">
+            <LanguageSelector />
+            <button type="button" onClick={refresh} aria-label={t('Yangilash')} title={t('Yangilash')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600"><LuRefreshCw className="h-4 w-4" /></button>
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
         <div className="mb-5 flex items-center justify-between">
-          {tab !== 'home' ? <button type="button" onClick={() => navTo(inGroupSection && tab !== 'group' ? 'group' : 'home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />Orqaga</button> : <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600">O‘quvchi kabineti</p>}
+          {tab !== 'home' ? <button type="button" onClick={() => navTo(inGroupSection && tab !== 'group' ? 'group' : 'home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />{t('Orqaga')}</button> : <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600">{t('O‘quvchi kabineti')}</p>}
           <span className="text-xs font-bold text-slate-400">{tabTitle}</span>
         </div>
 
@@ -659,7 +664,7 @@ function StudentPortal() {
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {GROUP_SECTION_TABS.map((item) => (
               <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${tab === item.id ? 'bg-blue-600 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
-                <item.icon className="h-4 w-4" />{item.title}
+                <item.icon className="h-4 w-4" />{t(item.title)}
               </button>
             ))}
           </div>
@@ -670,7 +675,7 @@ function StudentPortal() {
             <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0d2b63] via-blue-700 to-cyan-500 p-5 text-white shadow-xl shadow-blue-900/10 sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold text-white/65">Xush kelibsiz!</p>
+                  <p className="text-xs font-bold text-white/65">{t('Xush kelibsiz!')}</p>
                   <h1 className="mt-2 max-w-xl text-2xl font-black leading-tight sm:text-3xl">{student.fullName}</h1>
                   <p className="mt-2 text-sm text-white/70">{student.companyName}</p>
                 </div>
@@ -678,18 +683,18 @@ function StudentPortal() {
               </div>
               <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  ['Guruhlar', dashboard.groups.length],
-                  ['Baholar', dashboard.grades.length],
-                  ['Davomat', `${dashboard.attendance.filter((entry) => entry.status === 'present').length} dars`],
+                  [t('Guruhlar'), dashboard.groups.length],
+                  [t('Baholar'), dashboard.grades.length],
+                  [t('Davomat'), `${dashboard.attendance.filter((entry) => entry.status === 'present').length} ${t('dars')}`],
                   ['EduCoin', dashboard.subscription.educoin ? student.coinBalance : '—']
-                ].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 p-3"><p className="text-[10px] font-bold text-white/60">{label === 'EduCoin' && <EduCoinIcon className="mr-1 inline-grid h-3 w-3 align-[-2px] text-[8px]" />}{label}</p><p className="mt-1 text-lg font-black">{value}</p></div>)}
+                ].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 p-3"><p className="text-[10px] font-bold text-white/60">{label === t('EduCoin') && <EduCoinIcon className="mr-1 inline-grid h-3 w-3 align-[-2px] text-[8px]" />}{label}</p><p className="mt-1 text-lg font-black">{value}</p></div>)}
               </div>
             </div>
             <Card className="border-orange-100 bg-gradient-to-br from-orange-50 to-white">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[.15em] text-orange-600">O‘qish zanjiri</p>
-                  <h2 className="mt-1 flex items-center gap-2 text-lg font-black text-slate-900"><LuFlame className="h-5 w-5 text-orange-500" />{streakDays} kun ketma-ket davomat</h2>
+                  <p className="text-[10px] font-black uppercase tracking-[.15em] text-orange-600">{t('O‘qish zanjiri')}</p>
+                  <h2 className="mt-1 flex items-center gap-2 text-lg font-black text-slate-900"><LuFlame className="h-5 w-5 text-orange-500" />{streakDays} {t('kun ketma-ket davomat')}</h2>
                   <p className="mt-1 text-xs font-semibold text-slate-500">Kichik qadamlar har kuni natija beradi. Bugungi maqsad — davomat va bitta vazifa.</p>
                 </div>
                 <div className="flex gap-1.5">
@@ -706,10 +711,10 @@ function StudentPortal() {
             {(dashboard.tests || []).length > 0 && (
               <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Title hint="O‘qituvchi yuborgan testlar shu yerda ko‘rinadi">Siz uchun testlar</Title>
+                  <Title hint={t('O‘qituvchi yuborgan testlar shu yerda ko‘rinadi')}>{t('Siz uchun testlar')}</Title>
                   <div className="flex gap-1.5">
                     {[['all', 'Barcha'], ['active', 'Faol'], ['done', 'Tugagan']].map(([value, label]) => (
-                      <button key={value} type="button" onClick={() => setHomeTestFilter(value)} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold transition ${homeTestFilter === value ? 'bg-blue-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'}`}>{label}</button>
+                      <button key={value} type="button" onClick={() => setHomeTestFilter(value)} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold transition ${homeTestFilter === value ? 'bg-blue-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'}`}>{t(label)}</button>
                     ))}
                   </div>
                 </div>
@@ -742,7 +747,7 @@ function StudentPortal() {
                 </div>
               </Card>
             )}
-            <button type="button" onClick={() => setQrModalOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-sm"><LuQrCode className="h-5 w-5" />QR kartani ko‘rsatish</button>
+            <button type="button" onClick={() => setQrModalOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-sm"><LuQrCode className="h-5 w-5" />{t('QR kartani ko‘rsatish')}</button>
             {dashboard.groups.map((group) => (
               <button key={`shortcut-${group.id}`} type="button" onClick={() => { setSelectedGroup(group.id); navTo('group') }} className="flex w-full items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-3 text-left text-sm font-black text-blue-700 shadow-sm"><span className="flex min-w-0 items-center gap-2"><LuGraduationCap className="h-5 w-5 shrink-0" /><span className="truncate">{group.name}</span></span><LuChevronRight className="h-5 w-5 shrink-0" /></button>
             ))}
@@ -883,7 +888,7 @@ function StudentPortal() {
           {BOTTOM_TABS.map((item) => (
             <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-extrabold ${tab === item.id ? 'bg-blue-50 text-blue-700' : 'text-slate-400'}`}>
               {item.id === 'store' ? <EduCoinIcon className="h-5 w-5 text-[10px]" /> : <item.icon className="h-5 w-5" />}
-              {item.title}
+              {t(item.title)}
             </button>
           ))}
         </div>
