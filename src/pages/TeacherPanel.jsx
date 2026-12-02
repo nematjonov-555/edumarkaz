@@ -388,6 +388,7 @@ export default function TeacherPanel() {
   const enabledFeatures = account?.subscription?.modules || {}
   const featureEnabled = (key) => enabledFeatures[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   const visibleTabs = TABS.filter((item) => featureEnabled(item.feature))
+  const testsEnabled = featureEnabled('studentPortal')
 
   const questionForm = draftQuestions[draftIndex] || emptyQuestionForm()
   const updateQuestionForm = (patch) => setDraftQuestions((current) => {
@@ -475,9 +476,9 @@ export default function TeacherPanel() {
   }, [featureEnabled('students')])
 
   useEffect(() => {
-    if (visibleTabs.some((item) => item.id === tab)) return
+    if (visibleTabs.some((item) => item.id === tab) || (tab === 'tests' && testsEnabled)) return
     setTab(visibleTabs[0]?.id || 'students')
-  }, [tab, account?.subscription?.modules])
+  }, [tab, account?.subscription?.modules, testsEnabled])
 
   const openStudentProfile = async (student) => {
     setStudentProfileLoading(true)
