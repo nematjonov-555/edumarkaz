@@ -122,9 +122,9 @@ export default function CompanySettings() {
               </div>
             </div>
             <div className="grid gap-2 text-xs">
-              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">Telefon</span><span className="font-bold text-slate-700">{settings.phone || '—'}</span></p>
-              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">Email</span><span className="font-bold text-slate-700">{settings.email || '—'}</span></p>
-              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">Ish vaqti</span><span className="font-bold text-slate-700">{settings.workingHours || '—'}</span></p>
+              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">{t('Telefon')}</span><span className="font-bold text-slate-700">{settings.phone || '—'}</span></p>
+              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">{t('Email')}</span><span className="font-bold text-slate-700">{settings.email || '—'}</span></p>
+              <p className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-slate-400">{t('Ish vaqti')}</span><span className="font-bold text-slate-700">{settings.workingHours || '—'}</span></p>
               <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5"><LuMapPin className="mt-0.5 h-3.5 w-3.5 text-slate-400" /><span className="text-slate-600">{settings.address || t('Manzil kiritilmagan')}</span></p>
             </div>
             {settings.ownerContactLink && (

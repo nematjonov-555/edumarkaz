@@ -91,6 +91,7 @@ function nestedRecords(days, getValue) {
 }
 
 function MatrixRows({ students, dates, currentDate, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
+  const { t } = useLanguage()
   const today = todayInput()
   const autoDate = useMemo(() => {
     if (!dates.length) return today
@@ -148,7 +149,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
               {mobileDate ? renderCell(student, mobileDate, false) : null}
             </button>
             {dates.map((sessionDate) => (
-              <button key={`${student.id}-${sessionDate}`} type="button" aria-label={`${student.fullName}, ${sessionDate}: ochish`} onClick={(event) => openCellActions(student, sessionDate, event)} className="hidden rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-electric md:block">
+              <button key={`${student.id}-${sessionDate}`} type="button" aria-label={`${student.fullName}, ${sessionDate}: ${t('Yacheykani ochish')}`} onClick={(event) => openCellActions(student, sessionDate, event)} className="hidden rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-electric md:block">
                 {renderCell(student, sessionDate, false)}
               </button>
             ))}
@@ -157,17 +158,17 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
       </div>
     </div>
     {activeStudent && anchor && createPortal(
-      <div role="dialog" aria-label={`${activeStudent.fullName} uchun belgilash`} className="fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
+      <div role="dialog" aria-label={`${t('Davomat belgilash')}: ${activeStudent.fullName}`} className="fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
         style={{ right: Math.max(12, window.innerWidth - anchor.right), top: Math.max(12, Math.min(anchor.top - 240, window.innerHeight - 260)) }}>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="truncate text-xs font-extrabold text-slate-800">{activeStudent.fullName}</p>
-          <button type="button" onClick={() => { setAnchor(null); onToggleEditing(activeStudent.id) }} className="rounded px-2 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100">Yopish</button>
+          <button type="button" onClick={() => { setAnchor(null); onToggleEditing(activeStudent.id) }} className="rounded px-2 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100">{t("Yopish")}</button>
         </div>
-        <p className="mb-1.5 text-[10px] font-semibold text-slate-500">Sana (oldingi kunlarni ham tanlash mumkin)</p>
-        <input type="date" aria-label="Belgilash sanasi" max={today} value={selectedDate || ''} onChange={(event) => {
+        <p className="mb-1.5 text-[10px] font-semibold text-slate-500">{t("Sana (oldingi kunlarni ham tanlash mumkin)")}</p>
+        <input type="date" aria-label={t('Belgilash sanasi')} max={today} value={selectedDate || ''} onChange={(event) => {
           const value = event.target.value
           if (value > today) {
-            toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+            toast.error(t('Kelajakdagi sanani tanlab bo‘lmaydi.'))
             return
           }
           setSelectedDate(value)
@@ -183,18 +184,19 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
 }
 
 function TeacherFinance({ payroll, loading }) {
-  if (loading) return <p className="rounded-xl border border-slate-100 p-6 text-center text-sm text-slate-500">Moliya hisoboti yuklanmoqda...</p>
-  if (!payroll) return <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">Moliya ma’lumotlari topilmadi.</p>
+  const { t } = useLanguage()
+  if (loading) return <p className="rounded-xl border border-slate-100 p-6 text-center text-sm text-slate-500">{t("Moliya hisoboti yuklanmoqda...")}</p>
+  if (!payroll) return <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">{t("Moliya ma’lumotlari topilmadi.")}</p>
   const items = [
-    { label: 'Jami o‘quvchilar soni', value: payroll.studentCount, hint: `${payroll.groupCount} ta guruh`, icon: LuUsers },
+    { label: 'Jami o‘quvchilar soni', value: payroll.studentCount, hint: `${payroll.groupCount} ${t('ta guruh')}`, icon: LuUsers },
     { label: 'Oylik to‘lov miqdori', value: money(payroll.monthlyTuitionDue), hint: 'Belgilangan oylik to‘lovlar jami', icon: LuWallet },
     { label: 'Shu oyda yig‘ildi', value: money(payroll.collectedAmount), hint: 'Haqiqiy qabul qilingan to‘lovlar', icon: LuCreditCard },
     {
       label: 'Shu oydagi maoshingiz',
       value: money(payroll.salaryAmount),
       hint: payroll.compensation.type === 'percentage'
-        ? `${payroll.compensation.value}% × ${money(payroll.collectedAmount)} tushumdan`
-        : `Belgilangan summa: ${money(payroll.compensation.value)}`,
+        ? `${payroll.compensation.value}% × ${money(payroll.collectedAmount)} ${t('tushumdan')}`
+        : `${t('Belgilangan summa:')} ${money(payroll.compensation.value)}`,
       icon: LuWallet
     }
   ]
@@ -203,9 +205,9 @@ function TeacherFinance({ payroll, loading }) {
       {items.map((item) => (
         <div key={item.label} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-electric"><item.icon className="h-4 w-4" /></span>
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</p>
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{t(item.label)}</p>
           <p className="mt-1 text-lg font-extrabold text-slate-900">{item.value}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{item.hint}</p>
+          <p className="mt-1 text-[10px] text-slate-500">{t(item.hint)}</p>
         </div>
       ))}
     </div>
@@ -226,6 +228,7 @@ function scheduledDatesInMonth(date, days = []) {
 }
 
 function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
+  const { t } = useLanguage()
   const modules = account?.subscription?.modules || {}
   const enabled = (key) => modules[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   return (
@@ -233,46 +236,46 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
       <div className="px-5 pb-6 pt-5">
         <Brand light to="/oqituvchi" />
         <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">O‘qituvchi</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">{t("O‘qituvchi")}</p>
           <p className="mt-1 truncate text-sm font-extrabold text-white">{account?.user?.fullName}</p>
           <div className="mt-1.5 flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10px] font-semibold text-white/40">O‘qituvchi paneli</span>
+            <span className="text-[10px] font-semibold text-white/40">{t("O‘qituvchi paneli")}</span>
           </div>
         </div>
       </div>
       <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
-        <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">Mening bo‘limim</p>
+        <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">{t("Mening bo‘limim")}</p>
         <button type="button" onClick={onHome}
           className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'students' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuUsers className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'students' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-          <span className="flex-1">O‘quvchilarim</span>
+          <span className="flex-1">{t("O‘quvchilarim")}</span>
         </button>
         {enabled('lessonPlans') && <button type="button" onClick={onPlans}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'plans' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuCalendarCheck className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'plans' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-          <span className="flex-1">Ish reja</span>
+          <span className="flex-1">{t("Ish reja")}</span>
         </button>}
         {enabled('studentPortal') && <button type="button" onClick={onTests}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'tests' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuClipboardList className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'tests' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-          <span className="flex-1">Testlar</span>
+          <span className="flex-1">{t("Testlar")}</span>
         </button>}
         {enabled('payroll') && <button type="button" onClick={onFinance}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'finance' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuWallet className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'finance' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-          <span className="flex-1">Moliya</span>
+          <span className="flex-1">{t("Moliya")}</span>
         </button>}
         {enabled('certificates') && <button type="button" onClick={onCertificates}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${tab === 'certificates' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuAward className={`h-[17px] w-[17px] shrink-0 ${tab === 'certificates' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-          <span className="flex-1">Sertifikatlar</span>
+          <span className="flex-1">{t("Sertifikatlar")}</span>
         </button>}
         <p className="mb-2 mt-6 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">
-          {enabled('students') ? `Biriktirilgan guruhlar · ${groups.length}` : 'O‘quvchilar moduli tarifda yoqilmagan'}
+          {enabled('students') ? `${t('Biriktirilgan guruhlar')} · ${groups.length}` : t('O‘quvchilar moduli tarifda yoqilmagan')}
         </p>
         {!enabled('students') ? null : groups.length === 0 ? (
-          <p className="rounded-xl px-3 py-2 text-[11px] leading-5 text-white/35">Hozircha guruh biriktirilmagan.</p>
+          <p className="rounded-xl px-3 py-2 text-[11px] leading-5 text-white/35">{t("Hozircha guruh biriktirilmagan.")}</p>
         ) : groups.map((group) => (
           <button type="button" key={group.id} onClick={() => onSelectGroup(group.id)}
             className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[12px] font-bold transition-all duration-200 ${groupId === group.id ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
@@ -284,16 +287,15 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
       </div>
       <div className="border-t border-white/10 p-4">
         <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
-          <LuHeadphones className="h-4 w-4 text-sky" /> Qo‘llab-quvvatlash
-        </a>
-        <p className="px-2 pt-2 text-[9px] text-white/20">EduNur · O‘qituvchi kabineti</p>
+          <LuHeadphones className="h-4 w-4 text-sky" />{' '}{t("Qo‘llab-quvvatlash")}</a>
+        <p className="px-2 pt-2 text-[9px] text-white/20">{t("EduNur · O‘qituvchi kabineti")}</p>
       </div>
     </div>
   )
 }
 
 export default function TeacherPanel() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -992,7 +994,7 @@ export default function TeacherPanel() {
 
   const selectExtraDate = (value) => {
     if (!value) return
-    if (value > todayInput()) return toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+    if (value > todayInput()) return toast.error(t('Kelajakdagi sanani tanlab bo‘lmaydi.'))
     setExtraDates((current) => current.includes(value) ? current : [...current, value])
   }
 
@@ -1187,7 +1189,7 @@ export default function TeacherPanel() {
 
       {drawer && (
         <div className="fixed inset-0 z-[90] lg:hidden">
-          <button type="button" aria-label="Menyuni yopish" className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <button type="button" aria-label={t('Menyuni yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/70"><LuX className="h-4 w-4" /></button>
             <TeacherSidebar
@@ -1210,23 +1212,23 @@ export default function TeacherPanel() {
         <header className="sticky top-0 z-30 border-b border-white/70 bg-white/70 backdrop-blur-2xl">
           <div className="flex h-[68px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
-              <button type="button" onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden" aria-label="Menyuni ochish">
+              <button type="button" onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden" aria-label={t('Menyuni ochish')}>
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim')}</p>
-                <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name} · {t('O‘qituvchilar paneli')}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name}{' '}{t("·")}{' '}{t('O‘qituvchilar paneli')}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <LanguageSelector />
               <span className="hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />
-              <button type="button" onClick={() => photoInput.current?.click()} title="Profil rasmini o‘zgartirish" disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
+              <button type="button" onClick={() => photoInput.current?.click()} title={t('Profil rasmini o‘zgartirish')} disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
                 <ProfileAvatar photo={account?.user?.profilePhoto} name={account?.user?.fullName} className="h-9 w-9" />
                 <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-white text-electric">{uploadingPhoto ? <span className="h-2.5 w-2.5 animate-spin rounded-full border-2 border-electric/30 border-t-electric" /> : <LuCamera className="h-2.5 w-2.5" />}</span>
               </button>
-              <button type="button" onClick={exit} title="Chiqish" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500">
+              <button type="button" onClick={exit} title={t('Chiqish')} className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500">
                 <LuLogOut className="h-4 w-4" />
               </button>
             </div>
@@ -1237,13 +1239,12 @@ export default function TeacherPanel() {
           <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">O‘qituvchi paneli</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim'}</h1>
-            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.` : !groupId && tab === 'tests' ? 'Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.' : 'Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.'}</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">{t("O‘qituvchi paneli")}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim')}</h1>
+            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
           <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
-            <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />Yangilash
-          </button>
+            <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />{t("Yangilash")}</button>
         </div>
 
         {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
@@ -1251,26 +1252,26 @@ export default function TeacherPanel() {
         {selectedGroup && groupId && (
           <form onSubmit={saveGroupTelegramLink} className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1">
-              <span className="label">Guruh Telegram havolasi</span>
+              <span className="label">{t("Guruh Telegram havolasi")}</span>
               <input type="url" className="input" value={groupTelegramLink} onChange={(event) => setGroupTelegramLink(event.target.value)} placeholder="https://t.me/..." />
             </label>
-            <button type="submit" disabled={savingGroupLink} className="btn-primary shrink-0">{savingGroupLink ? 'Saqlanmoqda...' : 'Havolani saqlash'}</button>
+            <button type="submit" disabled={savingGroupLink} className="btn-primary shrink-0">{t(savingGroupLink ? 'Saqlanmoqda...' : 'Havolani saqlash')}</button>
           </form>
         )}
 
         {loadingGroups ? (
-          <div className="card p-6 text-sm text-slate-500">Guruhlar yuklanmoqda...</div>
+          <div className="card p-6 text-sm text-slate-500">{t("Guruhlar yuklanmoqda...")}</div>
         ) : groups.length === 0 && !['finance', 'plans'].includes(tab) ? (
           <div className="card p-8 text-center">
             <LuGraduationCap className="mx-auto h-8 w-8 text-slate-300" />
-            <p className="mt-3 font-bold text-slate-700">Sizga hali guruh biriktirilmagan</p>
-            <p className="mt-1 text-sm text-slate-500">Markaz rahbariga murojaat qiling.</p>
+            <p className="mt-3 font-bold text-slate-700">{t("Sizga hali guruh biriktirilmagan")}</p>
+            <p className="mt-1 text-sm text-slate-500">{t("Markaz rahbariga murojaat qiling.")}</p>
           </div>
         ) : (
           <>
             {!groupId && tab === 'finance' && (
               <section className="card mt-5 p-4 sm:p-5">
-                <h2 className="mb-4 text-sm font-extrabold text-slate-900">{date.slice(0, 7)} oyi moliyasi</h2>
+                <h2 className="mb-4 text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi moliyasi")}</h2>
                 <TeacherFinance payroll={payroll} loading={payrollLoading} />
               </section>
             )}
@@ -1278,35 +1279,34 @@ export default function TeacherPanel() {
               <section className="card mt-5 p-4 sm:p-5">
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-extrabold text-slate-900">Ish reja</h2>
-                    <p className="mt-1 text-xs text-slate-500">{date.slice(0, 7)} oyi uchun umumiy reja. 1-dars = 1-mavzu tartibida barcha guruhlarga amal qiladi va qaysi sanada o‘tilishi ko‘rinadi.</p>
+                    <h2 className="text-lg font-extrabold text-slate-900">{t("Ish reja")}</h2>
+                    <p className="mt-1 text-xs text-slate-500">{date.slice(0, 7)}{' '}{t("oyi uchun umumiy reja. 1-dars = 1-mavzu tartibida barcha guruhlarga amal qiladi va qaysi sanada o‘tilishi ko‘rinadi.")}</p>
                   </div>
-                  <button type="button" onClick={async () => { for (const g of groups) { const a = autoPlanForGroup(g); if (a && a.id !== g.currentPlanId) await assignGroupPlan(g.id, a.id) } }} className="btn-light px-3 py-2 text-xs">Avtomatik belgilash</button>
+                  <button type="button" onClick={async () => { for (const g of groups) { const a = autoPlanForGroup(g); if (a && a.id !== g.currentPlanId) await assignGroupPlan(g.id, a.id) } }} className="btn-light px-3 py-2 text-xs">{t("Avtomatik belgilash")}</button>
                 </div>
                 <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
                   <form onSubmit={addWorkPlan} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                    <h3 className="text-sm font-extrabold text-slate-900">Yangi ish reja</h3>
+                    <h3 className="text-sm font-extrabold text-slate-900">{t("Yangi ish reja")}</h3>
                     <label className="mt-4 block">
-                      <span className="label">Sana</span>
+                      <span className="label">{t("Sana")}</span>
                       <input type="date" className="input" value={date} onChange={(event) => setDate(event.target.value)} required />
                     </label>
                     <label className="mt-3 block">
-                      <span className="label">Mavzu / reja nomi</span>
-                      <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder="Masalan: Yangi mavzuni o‘tish" required />
+                      <span className="label">{t("Mavzu / reja nomi")}</span>
+                      <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />
                     </label>
                     <label className="mt-3 block">
-                      <span className="label">Izoh</span>
-                      <textarea className="input min-h-24 resize-y" value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} placeholder="Dars bo‘yicha qisqa reja..." />
+                      <span className="label">{t("Izoh")}</span>
+                      <textarea className="input min-h-24 resize-y" value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} placeholder={t('Dars bo‘yicha qisqa reja...')} />
                     </label>
                     <button type="submit" disabled={saving === 'plans'} className="btn-primary mt-3 w-full">
-                      {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Barcha guruhlarga qo‘shish
-                    </button>
+                      {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Barcha guruhlarga qo‘shish")}</button>
                   </form>
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">Guruhlar bo‘yicha mavzu</h3>
+                      <h3 className="text-sm font-extrabold text-slate-900">{t("Guruhlar bo‘yicha mavzu")}</h3>
                       <div className="mt-3 space-y-2">
-                        {groups.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">Guruhlar yo‘q.</p> : groups.map((group) => {
+                        {groups.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">{t("Guruhlar yo‘q.")}</p> : groups.map((group) => {
                           const autoPlan = autoPlanForGroup(group)
                           const menuKey = `all-${group.id}`
                           return (
@@ -1315,19 +1315,19 @@ export default function TeacherPanel() {
                                 <div className="min-w-0">
                                   <p className="truncate text-xs font-extrabold text-slate-800">{group.name}</p>
                                   <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                                    {group.currentPlan ? `Hozir: ${group.currentPlan.lessonNo ? `${group.currentPlan.lessonNo}-dars · ` : ''}${group.currentPlan.title}` : 'Hozirgi mavzu belgilanmagan'}
-                                    {autoPlan ? ` · Avto: ${autoPlan.lessonNo ? `${autoPlan.lessonNo}-dars` : autoPlan.title}` : ''}
+                                    {group.currentPlan ? `${t('Hozir:')} ${group.currentPlan.lessonNo ? `${group.currentPlan.lessonNo} ${t('dars raqami')} · ` : ''}${group.currentPlan.title}` : t('Hozirgi mavzu belgilanmagan')}
+                                    {autoPlan ? ` · ${t('Avto:')} ${autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')}` : autoPlan.title}` : ''}
                                   </p>
                                 </div>
-                                <button type="button" onClick={() => setPlanMenuFor(planMenuFor === menuKey ? '' : menuKey)} className="btn-light h-9 px-3 text-xs">Mavzuni belgilash</button>
+                                <button type="button" onClick={() => setPlanMenuFor(planMenuFor === menuKey ? '' : menuKey)} className="btn-light h-9 px-3 text-xs">{t("Mavzuni belgilash")}</button>
                               </div>
                               {planMenuFor === menuKey && (
                                 <div className="absolute right-3 top-[calc(100%-4px)] z-20 w-72 max-w-[calc(100%-1.5rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                                  <button type="button" onClick={() => { assignGroupPlan(group.id, ''); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">Mavzu tanlanmagan</button>
-                                  {autoPlan && <button type="button" onClick={() => { assignGroupPlan(group.id, autoPlan.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">Avtomatik: {autoPlan.lessonNo ? `${autoPlan.lessonNo}-dars · ` : ''}{autoPlan.title}</button>}
+                                  <button type="button" onClick={() => { assignGroupPlan(group.id, ''); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">{t("Mavzu tanlanmagan")}</button>
+                                  {autoPlan && <button type="button" onClick={() => { assignGroupPlan(group.id, autoPlan.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">{t("Avtomatik:")}{' '}{autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')} · ` : ''}{autoPlan.title}</button>}
                                   <div className="my-1 max-h-48 overflow-y-auto border-t border-slate-100 pt-1">
                                     {plans.map((plan) => (
-                                      <button type="button" key={plan.id} onClick={() => { assignGroupPlan(group.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${group.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.lessonNo ? `${plan.lessonNo}-dars: ` : ''}{plan.title}</button>
+                                      <button type="button" key={plan.id} onClick={() => { assignGroupPlan(group.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${group.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</button>
                                     ))}
                                   </div>
                                 </div>
@@ -1338,19 +1338,19 @@ export default function TeacherPanel() {
                       </div>
                     </div>
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)} oyi ish rejalari (sana bo‘yicha)</h3>
+                      <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi ish rejalari (sana bo‘yicha)")}</h3>
                       {plans.length === 0 ? (
-                        <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Bu oy uchun ish reja qo‘shilmagan.</p>
+                        <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">{t("Bu oy uchun ish reja qo‘shilmagan.")}</p>
                       ) : (
                         <div className="mt-3 space-y-2">
                           {planSchedule.map((plan) => (
                             <div key={plan.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-white p-3">
                               <div>
-                                <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo ? `${plan.lessonNo}-dars: ` : ''}{plan.title}</p>
-                                <p className="mt-1 text-[10px] font-semibold text-electric">{plan.lessonDate ? `${dateUz(plan.lessonDate)} · ` : ''}Barcha guruhlar</p>
+                                <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</p>
+                                <p className="mt-1 text-[10px] font-semibold text-electric">{plan.lessonDate ? `${dateUz(plan.lessonDate)} · ` : ''}{t("Barcha guruhlar")}</p>
                                 {plan.description && <p className="mt-2 text-xs leading-5 text-slate-500">{plan.description}</p>}
                               </div>
-                              <button type="button" onClick={() => removeWorkPlan(plan.id)} title="Rejani o‘chirish" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
+                              <button type="button" onClick={() => removeWorkPlan(plan.id)} title={t('Rejani o‘chirish')} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
                             </div>
                           ))}
                         </div>
@@ -1366,12 +1366,12 @@ export default function TeacherPanel() {
                 <section className="card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-extrabold text-slate-900">Test bo‘limlari</h2>
-                      <p className="mt-1 text-xs text-slate-500">Avval o‘zingiz nom bergan bo‘limni yarating, keyin unga qo‘lda savol qo‘shing.</p>
+                      <h2 className="text-sm font-extrabold text-slate-900">{t("Test bo‘limlari")}</h2>
+                      <p className="mt-1 text-xs text-slate-500">{t("Avval o‘zingiz nom bergan bo‘limni yarating, keyin unga qo‘lda savol qo‘shing.")}</p>
                     </div>
                     <form onSubmit={createCategory} className="flex flex-wrap gap-2">
-                      <input className="input w-44" value={newCategoryName} onChange={(event) => setNewCategoryName(event.target.value)} placeholder="Masalan: Beginner" />
-                      <button type="submit" disabled={saving === 'category'} className="btn-primary"><LuPlus className="h-4 w-4" />Bo‘lim yaratish</button>
+                      <input className="input w-44" value={newCategoryName} onChange={(event) => setNewCategoryName(event.target.value)} placeholder={t('Masalan: Beginner')} />
+                      <button type="submit" disabled={saving === 'category'} className="btn-primary"><LuPlus className="h-4 w-4" />{t("Bo‘lim yaratish")}</button>
                     </form>
                   </div>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1379,43 +1379,43 @@ export default function TeacherPanel() {
                       <div key={topic.id} className={`card flex items-center justify-between gap-2 p-3 transition ${activeTopic === topic.id ? 'ring-2 ring-electric' : ''}`}>
                         <button type="button" onClick={() => setActiveTopic((current) => current === topic.id ? 'all' : topic.id)} className="min-w-0 flex-1 text-left">
                           <p className="truncate text-xs font-extrabold text-slate-500">{topic.label}</p>
-                          <p className="mt-2 text-2xl font-black text-slate-900">{testData?.manualCounts?.[topic.id] || 0}<span className="ml-1 text-xs font-bold text-slate-400">savol</span></p>
+                          <p className="mt-2 text-2xl font-black text-slate-900">{testData?.manualCounts?.[topic.id] || 0}<span className="ml-1 text-xs font-bold text-slate-400">{t("savol")}</span></p>
                         </button>
-                        <button type="button" onClick={() => setConfirmDeleteCategory(topic.id)} title="Bo‘limni o‘chirish" className="rounded-lg p-2 text-slate-300 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setConfirmDeleteCategory(topic.id)} title={t('Bo‘limni o‘chirish')} className="rounded-lg p-2 text-slate-300 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button>
                       </div>
                     ))}
-                    {!testTopics.length && <p className="sm:col-span-2 xl:col-span-4 rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Hali bo‘lim yo‘q. Yuqoridan birinchi bo‘lim nomini kiriting.</p>}
+                    {!testTopics.length && <p className="sm:col-span-2 xl:col-span-4 rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">{t("Hali bo‘lim yo‘q. Yuqoridan birinchi bo‘lim nomini kiriting.")}</p>}
                   </div>
                 </section>
 
                 <section className="card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-extrabold text-slate-900">Test savollari banki {activeTopic !== 'all' && <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-electric">{activeTopicLabel}</span>}</h2>
-                      <p className="mt-1 text-xs text-slate-500">{activeTopic !== 'all' ? `Faqat ${activeTopicLabel} bo‘limi ko‘rsatiladi va saqlanadi.` : 'Barcha bo‘limlardagi qo‘lda kiritilgan savollar ko‘rsatiladi.'}</p>
+                      <h2 className="text-sm font-extrabold text-slate-900">{t("Test savollari banki")}{' '}{activeTopic !== 'all' && <span className="ml-2 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-electric">{activeTopicLabel}</span>}</h2>
+                      <p className="mt-1 text-xs text-slate-500">{activeTopic !== 'all' ? `${t('Faqat')} ${activeTopicLabel} ${t('bo‘limi ko‘rsatiladi va saqlanadi.')}` : t('Barcha bo‘limlardagi qo‘lda kiritilgan savollar ko‘rsatiladi.')}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {activeTopic !== 'all' && <button type="button" onClick={() => setActiveTopic('all')} className="btn-light">Barcha bo‘limlar</button>}
-                      <button type="button" onClick={() => openQuestionModal()} disabled={!testTopics.length} className="btn-primary"><LuPlus className="h-4 w-4" />Savol qo‘shish</button>
-                      <button type="button" onClick={() => { setWizard(emptyTestWizard(groups)); setWizardOpen(true) }} disabled={!testTopics.length} className="btn-light"><LuSend className="h-4 w-4" />Test yuborish</button>
-                      {selectedQuestionIds.length > 0 && <button type="button" onClick={() => setConfirmDeleteSelected(true)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />Tanlanganlarni o‘chirish ({selectedQuestionIds.length})</button>}
-                      {activeTopic !== 'all' && visibleQuestions.length > 0 && <button type="button" onClick={() => setConfirmDeleteTopic(activeTopic)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />Hammasini o‘chirish</button>}
+                      {activeTopic !== 'all' && <button type="button" onClick={() => setActiveTopic('all')} className="btn-light">{t("Barcha bo‘limlar")}</button>}
+                      <button type="button" onClick={() => openQuestionModal()} disabled={!testTopics.length} className="btn-primary"><LuPlus className="h-4 w-4" />{t("Savol qo‘shish")}</button>
+                      <button type="button" onClick={() => { setWizard(emptyTestWizard(groups)); setWizardOpen(true) }} disabled={!testTopics.length} className="btn-light"><LuSend className="h-4 w-4" />{t("Test yuborish")}</button>
+                      {selectedQuestionIds.length > 0 && <button type="button" onClick={() => setConfirmDeleteSelected(true)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />{t("Tanlanganlarni o‘chirish (")}{selectedQuestionIds.length}{t(")")}</button>}
+                      {activeTopic !== 'all' && visibleQuestions.length > 0 && <button type="button" onClick={() => setConfirmDeleteTopic(activeTopic)} className="btn-light text-red-600"><LuTrash2 className="h-4 w-4" />{t("Hammasini o‘chirish")}</button>}
                     </div>
                   </div>
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full min-w-[680px] text-left text-xs">
-                      <thead className="text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="w-8 py-2"><input type="checkbox" aria-label="Barchasini tanlash" className="h-4 w-4 accent-electric" disabled={!visibleQuestions.length} checked={visibleQuestions.length > 0 && visibleQuestions.every((question) => selectedQuestionIds.includes(question.id))} onChange={(event) => setSelectedQuestionIds(event.target.checked ? visibleQuestions.map((question) => question.id) : [])} /></th><th className="py-2">Mavzu</th><th className="py-2">Savol</th><th className="py-2">Variantlar</th><th className="py-2" /></tr></thead>
+                      <thead className="text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="w-8 py-2"><input type="checkbox" aria-label={t('Barchasini tanlash')} className="h-4 w-4 accent-electric" disabled={!visibleQuestions.length} checked={visibleQuestions.length > 0 && visibleQuestions.every((question) => selectedQuestionIds.includes(question.id))} onChange={(event) => setSelectedQuestionIds(event.target.checked ? visibleQuestions.map((question) => question.id) : [])} /></th><th className="py-2">{t("Mavzu")}</th><th className="py-2">{t("Savol")}</th><th className="py-2">{t("Variantlar")}</th><th className="py-2" /></tr></thead>
                       <tbody className="divide-y divide-slate-100">
                         {visibleQuestions.map((question) => (
                           <tr key={question.id}>
-                            <td className="py-2"><input type="checkbox" aria-label="Savolni tanlash" className="h-4 w-4 accent-electric" checked={selectedQuestionIds.includes(question.id)} onChange={(event) => setSelectedQuestionIds((current) => event.target.checked ? [...current, question.id] : current.filter((id) => id !== question.id))} /></td>
+                            <td className="py-2"><input type="checkbox" aria-label={t('Savolni tanlash')} className="h-4 w-4 accent-electric" checked={selectedQuestionIds.includes(question.id)} onChange={(event) => setSelectedQuestionIds((current) => event.target.checked ? [...current, question.id] : current.filter((id) => id !== question.id))} /></td>
                             <td className="py-2 font-bold text-electric">{testTopics.find((entry) => entry.id === question.topic)?.label || question.topic}</td>
                             <td className="max-w-md py-2 pr-3 text-slate-700">{question.text}</td>
-                            <td className="py-2 text-slate-500">{question.options.length} · to‘g‘ri: {question.options[question.correctIndex]}</td>
-                            <td className="py-2 text-right"><button type="button" onClick={() => setConfirmDeleteQuestion(question.id)} aria-label="Savolni o‘chirish" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button></td>
+                            <td className="py-2 text-slate-500">{question.options.length}{' '}{t("· to‘g‘ri:")}{' '}{question.options[question.correctIndex]}</td>
+                            <td className="py-2 text-right"><button type="button" onClick={() => setConfirmDeleteQuestion(question.id)} aria-label={t('Savolni o‘chirish')} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-4 w-4" /></button></td>
                           </tr>
                         ))}
-                        {!visibleQuestions.length && <tr><td colSpan={5} className="py-6 text-center text-slate-400">{activeTopic === 'all' ? 'Hali shaxsiy savol qo‘shilmadi.' : 'Bu bo‘limda hali shaxsiy savol yo‘q.'}</td></tr>}
+                        {!visibleQuestions.length && <tr><td colSpan={5} className="py-6 text-center text-slate-400">{t(activeTopic === 'all' ? 'Hali shaxsiy savol qo‘shilmadi.' : 'Bu bo‘limda hali shaxsiy savol yo‘q.')}</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -1424,37 +1424,37 @@ export default function TeacherPanel() {
                 <section className="card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-extrabold text-slate-900">Yuborilgan testlar</h2>
-                      <p className="mt-1 text-[11px] text-slate-500">Kuzatish tugmasi bilan o‘quvchilarning javoblarini real vaqtda ko‘ring.</p>
+                      <h2 className="text-sm font-extrabold text-slate-900">{t("Yuborilgan testlar")}</h2>
+                      <p className="mt-1 text-[11px] text-slate-500">{t("Kuzatish tugmasi bilan o‘quvchilarning javoblarini real vaqtda ko‘ring.")}</p>
                     </div>
-                    {monitorAssignmentId && <button type="button" onClick={() => { setMonitorAssignmentId(''); setMonitorData(null) }} className="btn-light">Kuzatishni yopish</button>}
+                    {monitorAssignmentId && <button type="button" onClick={() => { setMonitorAssignmentId(''); setMonitorData(null) }} className="btn-light">{t("Kuzatishni yopish")}</button>}
                   </div>
                   <div className="mt-3 space-y-2">
                     {(testData?.assignments || []).map((assignment) => (
                       <div key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3">
                         <div className="min-w-0">
                           <p className="text-xs font-extrabold text-slate-800">{assignment.title}</p>
-                          <p className="mt-1 text-[11px] text-slate-500">{assignment.groupNames?.join(', ')} · {assignment.questionCount} savol · {assignment.optionCount} variant · {assignment.durationMinutes} daqiqa</p>
-                          <p className="mt-1 text-[10px] font-bold text-slate-400">{assignment.submittedCount} topshirildi · {assignment.activeCount || 0} ishlamoqda · {assignment.disqualifiedCount || 0} chetlashtirildi · {assignment.studentCount || 0} o‘quvchi</p>
+                          <p className="mt-1 text-[11px] text-slate-500">{assignment.groupNames?.join(', ')}{' '}{t("·")}{' '}{assignment.questionCount}{' '}{t("savol ·")}{' '}{assignment.optionCount}{' '}{t("variant ·")}{' '}{assignment.durationMinutes}{' '}{t("daqiqa")}</p>
+                          <p className="mt-1 text-[10px] font-bold text-slate-400">{assignment.submittedCount}{' '}{t("topshirildi ·")}{' '}{assignment.activeCount || 0}{' '}{t("ishlamoqda ·")}{' '}{assignment.disqualifiedCount || 0}{' '}{t("chetlashtirildi ·")}{' '}{assignment.studentCount || 0}{' '}{t("o‘quvchi")}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${assignment.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-electric'}`}>{assignment.type === 'imtihon' ? 'Imtihon' : 'Raminka'}</span>
-                          <button type="button" onClick={() => { setMonitorAssignmentId(assignment.id); setMonitorData(null) }} className="btn-light"><LuActivity className="h-4 w-4" />Kuzatish</button>
+                          <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${assignment.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-electric'}`}>{t(assignment.type === 'imtihon' ? 'Imtihon' : 'Raminka')}</span>
+                          <button type="button" onClick={() => { setMonitorAssignmentId(assignment.id); setMonitorData(null) }} className="btn-light"><LuActivity className="h-4 w-4" />{t("Kuzatish")}</button>
                         </div>
                       </div>
                     ))}
-                    {!testData?.assignments?.length && <p className="text-sm text-slate-400">Hali test yuborilmadi.</p>}
+                    {!testData?.assignments?.length && <p className="text-sm text-slate-400">{t("Hali test yuborilmadi.")}</p>}
                   </div>
                   {monitorAssignmentId && (
                     <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-extrabold text-slate-900">{monitorData?.assignment?.title || 'Test'}</h3>
-                          <p className="mt-1 text-[10px] font-bold text-slate-500">Har 5 sekundda avtomatik yangilanadi.</p>
+                          <p className="mt-1 text-[10px] font-bold text-slate-500">{t("Har 5 sekundda avtomatik yangilanadi.")}</p>
                         </div>
-                        <button type="button" onClick={() => loadMonitoring(monitorAssignmentId)} disabled={monitorLoading} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+                        <button type="button" onClick={() => loadMonitoring(monitorAssignmentId)} disabled={monitorLoading} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t("Yangilash")}</button>
                       </div>
-                      {monitorLoading && !monitorData ? <p className="mt-3 text-xs text-slate-500">Kuzatuv ma’lumotlari yuklanmoqda...</p> : (
+                      {monitorLoading && !monitorData ? <p className="mt-3 text-xs text-slate-500">{t("Kuzatuv ma’lumotlari yuklanmoqda...")}</p> : (
                         <div className="mt-3 space-y-2">
                           {(monitorData?.students || []).map((student) => {
                             const attempt = student.attempts?.[0]
@@ -1470,26 +1470,26 @@ export default function TeacherPanel() {
                                 <div className="min-w-0">
                                   <p className="truncate text-xs font-extrabold text-slate-800">{student.fullName}</p>
                                   <p className="mt-1 text-[10px] font-bold text-slate-500">
-                                    {student.enteredAt ? `Kirdi: ${new Date(student.enteredAt).toLocaleString('uz-UZ')}` : 'Testga kirmadi'}
-                                    {student.violations ? ` · Ogohlantirish: ${student.violations}/4` : ''}
+                                    {student.enteredAt ? `${t('Kirdi:')} ${new Date(student.enteredAt).toLocaleString(language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US')}` : t('Testga kirmadi')}
+                                    {student.violations ? ` · ${t('Ogohlantirish:')} ${student.violations}/4` : ''}
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${tones[student.status] || tones.not_started}`}>{labels[student.status] || student.status}</span>
-                                  <span className="text-[11px] font-extrabold text-slate-600">{student.correctCount}/{student.total} · {student.grade}/10</span>
+                                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${tones[student.status] || tones.not_started}`}>{t(labels[student.status] || student.status)}</span>
+                                  <span className="text-[11px] font-extrabold text-slate-600">{student.correctCount}{t("/")}{student.total}{' '}{t("·")}{' '}{student.grade}{t("/10")}</span>
                                 </div>
                               </div>
                               {attempt?.details?.length > 0 && <div className="mt-2 flex flex-wrap gap-1">
                                 {attempt.details.map((detail) => (
-                                  <span key={detail.id} title={`${detail.text} · tanlangan: ${detail.chosenIndex == null ? '—' : detail.options[detail.chosenIndex]} · to‘g‘ri: ${detail.options[detail.correctIndex]}`}
+                                  <span key={detail.id} title={`${detail.text} · ${t('tanlangan:')} ${detail.chosenIndex == null ? '—' : detail.options[detail.chosenIndex]} · ${t('to‘g‘ri:')} ${detail.options[detail.correctIndex]}`}
                                     className={`rounded-lg px-2 py-1 text-[9px] font-bold ${detail.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                    {detail.text.length > 22 ? `${detail.text.slice(0, 22)}…` : detail.text} · {detail.correct ? 'to‘g‘ri' : 'xato'}
+                                    {detail.text.length > 22 ? `${detail.text.slice(0, 22)}…` : detail.text}{' '}{t("·")}{' '}{t(detail.correct ? 'to‘g‘ri' : 'xato')}
                                   </span>
                                 ))}
                               </div>}
                             </div>
                           })}
-                          {!monitorData?.students?.length && <p className="text-xs text-slate-400">Bu test uchun o‘quvchi topilmadi.</p>}
+                          {!monitorData?.students?.length && <p className="text-xs text-slate-400">{t("Bu test uchun o‘quvchi topilmadi.")}</p>}
                         </div>
                       )}
                     </div>
@@ -1518,9 +1518,9 @@ export default function TeacherPanel() {
                       <span className="block truncate text-sm font-extrabold text-slate-900">{group.name}</span>
                       <span className="mt-0.5 block text-xs font-semibold text-slate-500">{group.course}</span>
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-electric">{group.studentCount} o‘quvchi</span>
+                    <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-electric">{group.studentCount}{' '}{t("o‘quvchi")}</span>
                   </div>
-                  <span className="mt-3 block text-[11px] text-slate-400">{daysLabel(group.days)} · {group.time || 'Vaqt belgilanmagan'}</span>
+                  <span className="mt-3 block text-[11px] text-slate-400">{daysLabel(group.days)}{' '}{t("·")}{' '}{group.time || t('Vaqt belgilanmagan')}</span>
                 </button>
               ))}
             </div>}
@@ -1529,21 +1529,21 @@ export default function TeacherPanel() {
               <section className="card mt-5 overflow-hidden">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div>
-                    <button type="button" onClick={() => setGroupId('')} className="mb-2 inline-flex items-center gap-1 text-[10px] font-bold text-electric"><LuArrowLeft className="h-3 w-3" />Guruhlar</button>
+                    <button type="button" onClick={() => setGroupId('')} className="mb-2 inline-flex items-center gap-1 text-[10px] font-bold text-electric"><LuArrowLeft className="h-3 w-3" />{t("Guruhlar")}</button>
                     <h2 className="text-lg font-extrabold text-slate-900">{selectedGroup.name}</h2>
-                    <p className="mt-1 text-xs text-slate-500">{selectedGroup.course} · {selectedGroup.room || 'Xona belgilanmagan'} · {data.students.length} o‘quvchi</p>
+                    <p className="mt-1 text-xs text-slate-500">{selectedGroup.course}{' '}{t("·")}{' '}{selectedGroup.room || t('Xona belgilanmagan')}{' '}{t("·")}{' '}{data.students.length}{' '}{t("o‘quvchi")}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="sr-only" htmlFor="teacher-date">Sana</label>
+                    <label className="sr-only" htmlFor="teacher-date">{t("Sana")}</label>
                     <input id="teacher-date" type="date" max={todayInput()} className="input w-auto" value={date} onChange={(event) => {
                       const value = event.target.value
                       if (value > todayInput()) {
-                        toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+                        toast.error(t('Kelajakdagi sanani tanlab bo‘lmaydi.'))
                         return
                       }
                       setDate(value)
                     }} />
-                    <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label="Guruh ma’lumotlarini yangilash"><LuRefreshCcw className="h-4 w-4" /></button>
+                    <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label={t('Guruh ma’lumotlarini yangilash')}><LuRefreshCcw className="h-4 w-4" /></button>
                   </div>
                 </div>
 
@@ -1561,9 +1561,9 @@ export default function TeacherPanel() {
                 </div>
 
                 {loadingGroup ? (
-                  <div className="p-8 text-center text-sm text-slate-500">Guruh ma’lumotlari yuklanmoqda...</div>
+                  <div className="p-8 text-center text-sm text-slate-500">{t("Guruh ma’lumotlari yuklanmoqda...")}</div>
                 ) : data.students.length === 0 && !['plans', 'finance'].includes(tab) ? (
-                  <div className="p-8 text-center text-sm text-slate-500">Guruhda faol o‘quvchilar yo‘q.</div>
+                  <div className="p-8 text-center text-sm text-slate-500">{t("Guruhda faol o‘quvchilar yo‘q.")}</div>
                 ) : (
                   <div className="p-4 sm:p-5">
                     {tab === 'students' && (
@@ -1575,9 +1575,8 @@ export default function TeacherPanel() {
                               <button type="button" onClick={() => openStudentProfile(student)} className="truncate text-left text-sm font-bold text-slate-800 hover:text-electric hover:underline">
                                 {student.fullName}
                               </button>
-                              <p className="mt-0.5 text-xs text-slate-400">{student.phone || 'Telefon kiritilmagan'}{student.parentName ? ` · Ota-ona: ${student.parentName}` : ''}</p>
-                              {student.monthlyPayment && <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                                Oylik summa: {student.monthlyPayment.fee > 0 ? money(student.monthlyPayment.fee) : 'belgilanmagan'}
+                              <p className="mt-0.5 text-xs text-slate-400">{student.phone || t('Telefon kiritilmagan')}{student.parentName ? ` · ${t('Ota-ona:')} ${student.parentName}` : ''}</p>
+                              {student.monthlyPayment && <p className="mt-1 text-[10px] font-semibold text-slate-500">{t("Oylik summa:")}{' '}                              {student.monthlyPayment.fee > 0 ? money(student.monthlyPayment.fee) : t('belgilanmagan')}
                               </p>}
                             </div>
                             <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -1588,15 +1587,15 @@ export default function TeacherPanel() {
                                       : student.monthlyPayment.status === 'overdue' ? 'bg-red-50 text-red-700'
                                         : 'bg-slate-100 text-slate-600'
                                 }`}>
-                                  {student.monthlyPayment.status === 'paid' ? 'To‘langan'
+                                  {t(student.monthlyPayment.status === 'paid' ? 'To‘langan'
                                     : student.monthlyPayment.status === 'pending' ? 'Kutilmoqda'
                                       : student.monthlyPayment.status === 'overdue' ? 'Qarzdor'
-                                        : 'Summa belgilanmagan'}
+                                        : 'Summa belgilanmagan')}
                                 </span>
                               )}
                               <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-bold text-slate-500 transition hover:border-electric/30 hover:text-electric">
                                 <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" disabled={uploadingStudent === student.id} onChange={(event) => uploadStudentPhoto(student.id, event)} />
-                                {uploadingStudent === student.id ? 'Yuklanmoqda...' : <><LuCamera className="h-3.5 w-3.5" />Rasm</>}
+                                {uploadingStudent === student.id ? t('Yuklanmoqda...') : <><LuCamera className="h-3.5 w-3.5" />{t("Rasm")}</>}
                               </label>
                             </div>
                           </div>
@@ -1606,10 +1605,10 @@ export default function TeacherPanel() {
 
                     {tab === 'attendance' && (
                       <div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} ta dars kuni. Kerakli sana katagini bosib davomatni belgilang yoki tahrirlang.</p>
+                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)}{' '}{t("·")}{' '}{lessonDates.length}{' '}{t("ta dars kuni. Kerakli sana katagini bosib davomatni belgilang yoki tahrirlang.")}</p>
                         <div className="mb-4 flex flex-wrap gap-2">
                           {ATTENDANCE_STATUSES.map((status) => (
-                            <span key={status.value} className={`badge ${status.soft}`}>{status.label}: {attendanceTotals[status.value]}</span>
+                            <span key={status.value} className={`badge ${status.soft}`}>{t(status.label)}{t(":")}{' '}{attendanceTotals[status.value]}</span>
                           ))}
                         </div>
                         <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
@@ -1618,10 +1617,10 @@ export default function TeacherPanel() {
                             return (
                               <div className="flex flex-wrap gap-2">
                                 {ATTENDANCE_BUTTONS.map(({ value, label, Icon, tone }) => (
-                                  <button type="button" key={value} title={`${sessionDate}: ${label}`} aria-label={`${student.fullName}, ${sessionDate}: ${label}`} aria-pressed={status === value}
+                                  <button type="button" key={value} title={`${sessionDate}: ${t(label)}`} aria-label={`${student.fullName}, ${sessionDate}: ${t(label)}`} aria-pressed={status === value}
                                     onClick={() => changeAttendance(sessionDate, student.id, value)}
                                     className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
-                                    <Icon className="h-3.5 w-3.5" />{label}
+                                    <Icon className="h-3.5 w-3.5" />{t(label)}
                                   </button>
                                 ))}
                               </div>
@@ -1633,14 +1632,14 @@ export default function TeacherPanel() {
                             const tone = { present: 'border-emerald-200 bg-emerald-50', absent: 'border-red-200 bg-red-50', late: 'border-amber-200 bg-amber-50', excused: 'border-slate-200 bg-slate-100' }[status] || 'border-slate-200 bg-white'
                             return (
                               <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`}>
-                                <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}.{sessionDate.slice(5, 7)}</p>
+                                <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
                                 <div className="grid flex-1 place-items-center">
                                   {StatusIcon && <StatusIcon className={`h-5 w-5 ${status === 'present' ? 'text-emerald-600' : status === 'absent' ? 'text-red-600' : status === 'late' ? 'text-amber-600' : 'text-slate-600'}`} />}
                                 </div>
                               </div>
                             )
                           }} />
-                        <p className="mt-4 text-xs font-semibold text-slate-500">{saving === 'attendance' ? 'Davomat saqlanmoqda...' : 'Belgilash bilan avtomatik saqlanadi (barcha o‘quvchilar belgilanganda).'}</p>
+                        <p className="mt-4 text-xs font-semibold text-slate-500">{t(saving === 'attendance' ? 'Davomat saqlanmoqda...' : 'Belgilash bilan avtomatik saqlanadi (barcha o‘quvchilar belgilanganda).')}</p>
                       </div>
                     )}
 
@@ -1648,24 +1647,23 @@ export default function TeacherPanel() {
                       <div>
                         <div className="mb-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
                           <label className="block">
-                            <span className="label">Uyga vazifa · {dateUz(date)}</span>
-                            <input className="input" placeholder="Masalan: 5-mashq, 20-bet" value={homeworkTitles[date] || ''} onChange={(event) => setHomeworkTitles((current) => ({ ...current, [date]: event.target.value }))} />
+                            <span className="label">{t("Uyga vazifa ·")}{' '}{dateUz(date)}</span>
+                            <input className="input" placeholder={t('Masalan: 5-mashq, 20-bet')} value={homeworkTitles[date] || ''} onChange={(event) => setHomeworkTitles((current) => ({ ...current, [date]: event.target.value }))} />
                           </label>
                           <button type="button" onClick={sendHomework} disabled={saving === 'homework'} className="btn-primary">
-                            {saving === 'homework' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuBookOpen className="h-4 w-4" />}Vazifani yuborish
-                          </button>
+                            {saving === 'homework' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuBookOpen className="h-4 w-4" />}{t("Vazifani yuborish")}</button>
                         </div>
                         <div tabIndex={0} onPaste={pasteHomeworkImage} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 outline-none focus:border-electric">
                           {homeworkImagePreview
-                            ? <img src={homeworkImagePreview} alt="Vazifa rasmi" className="h-24 w-24 rounded-xl border border-slate-200 object-cover" />
+                            ? <img src={homeworkImagePreview} alt={t('Vazifa rasmi')} className="h-24 w-24 rounded-xl border border-slate-200 object-cover" />
                             : <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-slate-400"><LuImage className="h-5 w-5" /></span>}
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-extrabold text-slate-700">Rasmni Ctrl+V bilan joylashtiring</p>
-                            <p className="mt-1 text-[11px] text-slate-500">Nusxalangan rasmni shu maydonga bosib, Ctrl+V bosing. Rasm Telegram va miniappga ham yuboriladi.</p>
+                            <p className="text-xs font-extrabold text-slate-700">{t("Rasmni Ctrl+V bilan joylashtiring")}</p>
+                            <p className="mt-1 text-[11px] text-slate-500">{t("Nusxalangan rasmni shu maydonga bosib, Ctrl+V bosing. Rasm Telegram va miniappga ham yuboriladi.")}</p>
                           </div>
-                          {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />O‘chirish</button>}
+                          {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />{t("O‘chirish")}</button>}
                         </div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">Kerakli sana katagini bosib vazifa holatini belgilang yoki avvalgi holatni tahrirlang. Boshqa sanani tanlash uchun yuqoridagi sana maydonidan foydalaning.</p>
+                        <p className="mb-3 text-xs font-semibold text-slate-500">{t("Kerakli sana katagini bosib vazifa holatini belgilang yoki avvalgi holatni tahrirlang. Boshqa sanani tanlash uchun yuqoridagi sana maydonidan foydalaning.")}</p>
                         <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const status = homework[sessionDate]?.[student.id]?.status || 'tekshirilmagan'
@@ -1674,18 +1672,15 @@ export default function TeacherPanel() {
                                 <button type="button" title={`${sessionDate}: bajarildi`} aria-label={`${student.fullName}, ${sessionDate}: bajarildi`} aria-pressed={status === 'topshirildi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'topshirildi')}
                                   className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'topshirildi' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
-                                  <LuCheck className="h-3.5 w-3.5" />Bajarildi
-                                </button>
+                                  <LuCheck className="h-3.5 w-3.5" />{t("Bajarildi")}</button>
                                 <button type="button" title={`${sessionDate}: bajarilmadi`} aria-label={`${student.fullName}, ${sessionDate}: bajarilmadi`} aria-pressed={status === 'topshirilmadi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'topshirilmadi')}
                                   className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'topshirilmadi' ? 'border-red-500 bg-red-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
-                                  <LuCircleHelp className="h-3.5 w-3.5" />Bajarilmadi
-                                </button>
+                                  <LuCircleHelp className="h-3.5 w-3.5" />{t("Bajarilmadi")}</button>
                                 <button type="button" title={`${sessionDate}: kechikdi`} aria-label={`${student.fullName}, ${sessionDate}: kechikdi`} aria-pressed={status === 'kechikdi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'kechikdi')}
                                   className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'kechikdi' ? 'border-amber-500 bg-amber-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
-                                  <LuClock3 className="h-3.5 w-3.5" />Kechikdi
-                                </button>
+                                  <LuClock3 className="h-3.5 w-3.5" />{t("Kechikdi")}</button>
                               </div>
                             )
                           }}
@@ -1696,20 +1691,20 @@ export default function TeacherPanel() {
                             const tone = { topshirildi: 'border-emerald-200 bg-emerald-50', topshirilmadi: 'border-red-200 bg-red-50', kechikdi: 'border-amber-200 bg-amber-50', yuborildi: 'border-blue-200 bg-blue-50' }[status] || 'border-slate-200 bg-white'
                             return (
                               <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`} title={record?.note || ''}>
-                                <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}.{sessionDate.slice(5, 7)}</p>
+                                <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
                                 <div className="grid flex-1 place-items-center">
                                   {StatusIcon && <StatusIcon className={`h-5 w-5 ${status === 'topshirildi' ? 'text-emerald-600' : status === 'topshirilmadi' ? 'text-red-600' : status === 'kechikdi' ? 'text-amber-600' : 'text-blue-600'}`} />}
                                 </div>
                               </div>
                             )
                           }} />
-                        <p className="mt-4 text-xs font-semibold text-slate-500">{saving === 'homework' ? 'Vazifa holati saqlanmoqda...' : 'Holat belgilanishi bilan avtomatik saqlanadi.'}</p>
+                        <p className="mt-4 text-xs font-semibold text-slate-500">{t(saving === 'homework' ? 'Vazifa holati saqlanmoqda...' : 'Holat belgilanishi bilan avtomatik saqlanadi.')}</p>
                       </div>
                     )}
 
                     {tab === 'grades' && (
                       <div>
-                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · kerakli sana katagini bosib 1 dan 10 gacha baho qo‘ying yoki avvalgi bahoni tahrirlang. Boshqa sanani yuqoridagi sana maydonidan tanlang.</p>
+                        <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)}{' '}{t("oyi · kerakli sana katagini bosib 1 dan 10 gacha baho qo‘ying yoki avvalgi bahoni tahrirlang. Boshqa sanani yuqoridagi sana maydonidan tanlang.")}</p>
                         <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
@@ -1730,34 +1725,34 @@ export default function TeacherPanel() {
                             const tone = grade ? GRADE_COLORS[grade - 1] : 'border-slate-200 bg-white text-slate-400'
                             return (
                               <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`}>
-                                <p className="text-center text-[9px] font-bold opacity-70">{sessionDate.slice(8, 10)}.{sessionDate.slice(5, 7)}</p>
+                                <p className="text-center text-[9px] font-bold opacity-70">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
                                 <div className="grid flex-1 place-items-center">
                                   {grade > 0 && <span className="text-lg font-extrabold">{grade}</span>}
                                 </div>
                               </div>
                             )
                           }} />
-                        <p className="mt-4 text-xs font-semibold text-slate-500">{saving === 'grades' ? 'Baho saqlanmoqda...' : 'Baholar belgilanishi bilan avtomatik saqlanadi.'}</p>
+                        <p className="mt-4 text-xs font-semibold text-slate-500">{t(saving === 'grades' ? 'Baho saqlanmoqda...' : 'Baholar belgilanishi bilan avtomatik saqlanadi.')}</p>
                         <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                          <h3 className="text-sm font-extrabold text-slate-900">Oylik reyting</h3>
-                          <p className="mt-1 text-xs text-slate-500">O‘rtacha baho asosida 1-, 2-, 3-o‘rinlar va umumiy tartib.</p>
+                          <h3 className="text-sm font-extrabold text-slate-900">{t("Oylik reyting")}</h3>
+                          <p className="mt-1 text-xs text-slate-500">{t("O‘rtacha baho asosida 1-, 2-, 3-o‘rinlar va umumiy tartib.")}</p>
                           <div className="mt-3 overflow-x-auto">
                             <table className="w-full min-w-[420px] text-left text-xs">
                               <thead>
                                 <tr className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                                  <th className="px-2 py-2">O‘rin</th>
-                                  <th className="px-2 py-2">O‘quvchi</th>
-                                  <th className="px-2 py-2">O‘rtacha</th>
-                                  <th className="px-2 py-2">Baholar</th>
+                                  <th className="px-2 py-2">{t("O‘rin")}</th>
+                                  <th className="px-2 py-2">{t("O‘quvchi")}</th>
+                                  <th className="px-2 py-2">{t("O‘rtacha")}</th>
+                                  <th className="px-2 py-2">{t("Baholar")}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
                                 {gradeSummary.map((row) => (
                                   <tr key={row.id} className={row.rank === 1 ? 'bg-amber-50/60' : row.rank === 2 ? 'bg-slate-50' : row.rank === 3 ? 'bg-orange-50/50' : ''}>
-                                    <td className="px-2 py-2 font-extrabold text-slate-700">{row.rank ? <span className="inline-flex items-center gap-1.5"><RankMedal rank={row.rank} className="h-5 w-5 text-[9px]" />{row.rank}-o‘rin</span> : '—'}</td>
+                                    <td className="px-2 py-2 font-extrabold text-slate-700">{row.rank ? <span className="inline-flex items-center gap-1.5"><RankMedal rank={row.rank} className="h-5 w-5 text-[9px]" />{row.rank}{t("-o‘rin")}</span> : '—'}</td>
                                     <td className="px-2 py-2 font-semibold text-slate-800">{row.fullName}</td>
                                     <td className="px-2 py-2 font-extrabold text-electric">{row.count ? row.average.toFixed(1) : '—'}</td>
-                                    <td className="px-2 py-2 text-slate-500">{row.count} ta</td>
+                                    <td className="px-2 py-2 text-slate-500">{row.count}{' '}{t("ta")}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -1770,40 +1765,40 @@ export default function TeacherPanel() {
                     {tab === 'plans' && (
                       <div className="space-y-5">
                         <div className="relative rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                          <h3 className="text-sm font-extrabold text-slate-900">Guruhning hozirgi mavzusi</h3>
-                          <p className="mt-1 text-[11px] text-slate-500">Ish reja umumiy (1-dars = 1-mavzu). Dars sanasiga ko‘ra avtomatik belgilanadi, xohlasangiz tugma orqali o‘zgartiring.</p>
+                          <h3 className="text-sm font-extrabold text-slate-900">{t("Guruhning hozirgi mavzusi")}</h3>
+                          <p className="mt-1 text-[11px] text-slate-500">{t("Ish reja umumiy (1-dars = 1-mavzu). Dars sanasiga ko‘ra avtomatik belgilanadi, xohlasangiz tugma orqali o‘zgartiring.")}</p>
                           <div className="mt-3 flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => setPlanMenuFor(planMenuFor === `group-${selectedGroup.id}` ? '' : `group-${selectedGroup.id}`)} className="btn-light h-10 px-4 text-sm">Mavzuni belgilash</button>
-                            {(() => { const a = autoPlanForGroup(selectedGroup); return a ? <button type="button" onClick={() => assignGroupPlan(selectedGroup.id, a.id)} className="text-xs font-bold text-electric hover:underline">Avtomatik: {a.lessonNo ? `${a.lessonNo}-dars` : a.title}</button> : null })()}
-                            {selectedGroup?.progress?.total ? <span className="text-xs font-semibold text-slate-500">{selectedGroup.progress.reached}/{selectedGroup.progress.total} mavzu</span> : null}
+                            <button type="button" onClick={() => setPlanMenuFor(planMenuFor === `group-${selectedGroup.id}` ? '' : `group-${selectedGroup.id}`)} className="btn-light h-10 px-4 text-sm">{t("Mavzuni belgilash")}</button>
+                            {(() => { const a = autoPlanForGroup(selectedGroup); return a ? <button type="button" onClick={() => assignGroupPlan(selectedGroup.id, a.id)} className="text-xs font-bold text-electric hover:underline">{t("Avtomatik:")}{' '}{a.lessonNo ? `${a.lessonNo} ${t('dars raqami')}` : a.title}</button> : null })()}
+                            {selectedGroup?.progress?.total ? <span className="text-xs font-semibold text-slate-500">{selectedGroup.progress.reached}{t("/")}{selectedGroup.progress.total}{' '}{t("mavzu")}</span> : null}
                           </div>
-                          <p className="mt-2 text-xs font-semibold text-slate-700">{selectedGroup?.currentPlan ? `Hozir: ${selectedGroup.currentPlan.lessonNo ? `${selectedGroup.currentPlan.lessonNo}-dars · ` : ''}${selectedGroup.currentPlan.title}` : 'Hozirgi mavzu belgilanmagan'}</p>
+                          <p className="mt-2 text-xs font-semibold text-slate-700">{selectedGroup?.currentPlan ? `${t('Hozir:')} ${selectedGroup.currentPlan.lessonNo ? `${selectedGroup.currentPlan.lessonNo} ${t('dars raqami')} · ` : ''}${selectedGroup.currentPlan.title}` : t('Hozirgi mavzu belgilanmagan')}</p>
                           {planMenuFor === `group-${selectedGroup.id}` && (
                             <div className="absolute left-4 top-[calc(100%-8px)] z-20 w-80 max-w-[calc(100%-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                              <button type="button" onClick={() => { assignGroupPlan(selectedGroup.id, ''); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">Mavzu tanlanmagan</button>
-                              {(() => { const a = autoPlanForGroup(selectedGroup); return a ? <button type="button" onClick={() => { assignGroupPlan(selectedGroup.id, a.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">Avtomatik: {a.lessonNo ? `${a.lessonNo}-dars · ` : ''}{a.title}</button> : null })()}
+                              <button type="button" onClick={() => { assignGroupPlan(selectedGroup.id, ''); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">{t("Mavzu tanlanmagan")}</button>
+                              {(() => { const a = autoPlanForGroup(selectedGroup); return a ? <button type="button" onClick={() => { assignGroupPlan(selectedGroup.id, a.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">{t("Avtomatik:")}{' '}{a.lessonNo ? `${a.lessonNo} ${t('dars raqami')} · ` : ''}{a.title}</button> : null })()}
                               <div className="my-1 max-h-56 overflow-y-auto border-t border-slate-100 pt-1">
                                 {plans.map((plan) => (
-                                  <button type="button" key={plan.id} onClick={() => { assignGroupPlan(selectedGroup.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${selectedGroup?.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.lessonNo ? `${plan.lessonNo}-dars: ` : ''}{plan.title}</button>
+                                  <button type="button" key={plan.id} onClick={() => { assignGroupPlan(selectedGroup.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${selectedGroup?.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</button>
                                 ))}
                               </div>
                             </div>
                           )}
                         </div>
                         <div>
-                          <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)} oyi ish rejalari (sana bo‘yicha)</h3>
+                          <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi ish rejalari (sana bo‘yicha)")}</h3>
                           {plans.length === 0 ? (
-                            <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Bu oy uchun ish reja qo‘shilmagan. «Ish reja» bo‘limidan qo‘shing.</p>
+                            <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">{t("Bu oy uchun ish reja qo‘shilmagan. «Ish reja» bo‘limidan qo‘shing.")}</p>
                           ) : (
                             <div className="mt-3 space-y-2">
                               {planSchedule.map((plan) => (
                                 <div key={plan.id} className={`flex items-start justify-between gap-3 rounded-xl border p-3 ${selectedGroup?.currentPlanId === plan.id ? 'border-electric/40 bg-blue-50/40' : 'border-slate-100 bg-white'}`}>
                                   <div>
-                                    <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo ? `${plan.lessonNo}-dars: ` : ''}{plan.title}</p>
-                                    <p className="mt-1 text-[10px] font-semibold text-electric">{plan.lessonDate ? `${dateUz(plan.lessonDate)} · ` : ''}Barcha guruhlar</p>
+                                    <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</p>
+                                    <p className="mt-1 text-[10px] font-semibold text-electric">{plan.lessonDate ? `${dateUz(plan.lessonDate)} · ` : ''}{t("Barcha guruhlar")}</p>
                                     {plan.description && <p className="mt-2 text-xs leading-5 text-slate-500">{plan.description}</p>}
                                   </div>
-                                  {selectedGroup?.currentPlanId === plan.id && <span className="shrink-0 rounded-full bg-electric/10 px-2 py-1 text-[10px] font-bold text-electric">Hozirgi</span>}
+                                  {selectedGroup?.currentPlanId === plan.id && <span className="shrink-0 rounded-full bg-electric/10 px-2 py-1 text-[10px] font-bold text-electric">{t("Hozirgi")}</span>}
                                 </div>
                               ))}
                             </div>
@@ -1814,8 +1809,8 @@ export default function TeacherPanel() {
                     {tab === 'finance' && (
                       <div>
                         <div className="mb-4">
-                          <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)} oyi moliyasi</h3>
-                          <p className="mt-1 text-xs text-slate-500">Barcha biriktirilgan guruhlaringizdagi faol o‘quvchilar va ular to‘lagan summalar.</p>
+                          <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi moliyasi")}</h3>
+                          <p className="mt-1 text-xs text-slate-500">{t("Barcha biriktirilgan guruhlaringizdagi faol o‘quvchilar va ular to‘lagan summalar.")}</p>
                         </div>
                         <TeacherFinance payroll={payroll} loading={payrollLoading} />
                       </div>
@@ -1832,41 +1827,41 @@ export default function TeacherPanel() {
           <span>{dateUz(date)}</span>
         </div>
 
-        <Modal open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} title={studentProfile?.details?.student?.fullName || studentProfile?.student?.fullName || 'O‘quvchi profili'} description="Davomat, vazifalar, baholar va yutuqlar tarixi." size="lg"
-          footer={<button type="button" onClick={() => setStudentProfile(null)} className="btn-light">Yopish</button>}>
+        <Modal open={Boolean(studentProfile)} onClose={() => setStudentProfile(null)} title={studentProfile?.details?.student?.fullName || studentProfile?.student?.fullName || t('O‘quvchi profili')} description="Davomat, vazifalar, baholar va yutuqlar tarixi." size="lg"
+          footer={<button type="button" onClick={() => setStudentProfile(null)} className="btn-light">{t("Yopish")}</button>}>
           {studentProfileLoading || !studentProfile?.details ? (
-            <p className="py-8 text-center text-sm text-slate-500">O‘quvchi ma’lumotlari yuklanmoqda...</p>
+            <p className="py-8 text-center text-sm text-slate-500">{t("O‘quvchi ma’lumotlari yuklanmoqda...")}</p>
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                 <ProfileAvatar photo={studentProfile.details.student.profilePhoto} name={studentProfile.details.student.fullName} className="h-12 w-12" />
                 <div className="min-w-0">
                   <p className="font-bold text-slate-900">{studentProfile.details.student.fullName}</p>
-                  <p className="text-xs text-slate-500">{studentProfile.details.student.phone || 'Telefon kiritilmagan'} · {studentProfile.details.student.groups.join(', ') || 'Guruh biriktirilmagan'}</p>
-                  {studentProfile.details.student.parentName && <p className="mt-1 text-xs text-slate-500">Ota-ona: {studentProfile.details.student.parentName} · {studentProfile.details.student.parentPhone}</p>}
+                  <p className="text-xs text-slate-500">{studentProfile.details.student.phone || t('Telefon kiritilmagan')}{' '}{t("·")}{' '}{studentProfile.details.student.groups.join(', ') || t('Guruh biriktirilmagan')}</p>
+                  {studentProfile.details.student.parentName && <p className="mt-1 text-xs text-slate-500">{t("Ota-ona:")}{' '}{studentProfile.details.student.parentName}{' '}{t("·")}{' '}{studentProfile.details.student.parentPhone}</p>}
                 </div>
               </div>
               {studentProfile.details.educoin && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-bold text-amber-800">EduCoin balansi: {studentProfile.details.educoin.balance}</p>
-                <p className="mt-1 text-[10px] text-amber-700">{studentProfile.details.educoin.transactions.slice(0, 3).map((entry) => entry.reason || entry.description || `${entry.amount} EduCoin`).join(' · ') || 'Hali tranzaksiya yo‘q.'}</p>
+                <p className="text-xs font-bold text-amber-800">{t("EduCoin balansi:")}{' '}{studentProfile.details.educoin.balance}</p>
+                <p className="mt-1 text-[10px] text-amber-700">{studentProfile.details.educoin.transactions.slice(0, 3).map((entry) => entry.reason || entry.description || `${entry.amount} EduCoin`).join(' · ') || t('Hali tranzaksiya yo‘q.')}</p>
               </div>}
               <div className="grid gap-4 sm:grid-cols-3">
                 {[
-                  ['Davomat', studentProfile.details.attendance.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.status}`)],
-                  ['Uy vazifalari', studentProfile.details.homework.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.status}${entry.title ? ` · ${entry.title}` : ''}`)],
+                  ['Davomat', studentProfile.details.attendance.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${t(entry.status)}`)],
+                  ['Uy vazifalari', studentProfile.details.homework.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${t(entry.status)}${entry.title ? ` · ${entry.title}` : ''}`)],
                   ['Baholar', studentProfile.details.grades.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.grade}/10`)]
                 ].map(([heading, rows]) => (
                   <section key={heading} className="rounded-xl border border-slate-100 p-3">
-                    <h3 className="mb-2 text-xs font-extrabold text-slate-800">{heading}</h3>
-                    {rows.length ? rows.map((row) => <p key={row} className="border-t border-slate-100 py-1.5 text-[10px] text-slate-500">{row}</p>) : <p className="text-[10px] text-slate-400">Ma’lumot yo‘q.</p>}
+                    <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t(heading)}</h3>
+                    {rows.length ? rows.map((row) => <p key={row} className="border-t border-slate-100 py-1.5 text-[10px] text-slate-500">{row}</p>) : <p className="text-[10px] text-slate-400">{t("Ma’lumot yo‘q.")}</p>}
                   </section>
                 ))}
               </div>
               {!!studentProfile.details.achievements.length && <section>
-                <h3 className="mb-2 text-xs font-extrabold text-slate-800">Yutuqlar</h3>
+                <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t("Yutuqlar")}</h3>
                 <div className="flex flex-wrap gap-2">
                   {studentProfile.details.achievements.filter((item) => item.unlocked).map((item) => <span key={item.id} className="rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">{item.icon} {item.title}</span>)}
-                  {!studentProfile.details.achievements.some((item) => item.unlocked) && <p className="text-[10px] text-slate-400">Hozircha yutuq ochilmagan.</p>}
+                  {!studentProfile.details.achievements.some((item) => item.unlocked) && <p className="text-[10px] text-slate-400">{t("Hozircha yutuq ochilmagan.")}</p>}
                 </div>
               </section>}
             </div>
@@ -1874,10 +1869,10 @@ export default function TeacherPanel() {
         </Modal>
 
         <Modal open={questionModalOpen} onClose={closeQuestionModal} title="Shaxs testi uchun savollar" description="Oldingi/Keyingi bilan savollar bo‘ylab yuring; Keyingi oxirgi savolda yangi bo‘sh savol qo‘shadi. Tayyor bo‘lganda Saqlashni bosing." size="lg"
-          footer={<><button type="button" onClick={closeQuestionModal} className="btn-light">Bekor qilish</button><div className="ml-auto flex flex-wrap gap-2"><button type="button" onClick={goPrevQuestion} disabled={draftIndex === 0} className="btn-light disabled:opacity-40"><LuChevronLeft className="mr-1 inline h-4 w-4" />Oldingi</button><button type="button" onClick={goNextQuestion} className="btn-light"><LuChevronRight className="mr-1 inline h-4 w-4" />Keyingi</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}Saqlash</button></div></>}>
+          footer={<><button type="button" onClick={closeQuestionModal} className="btn-light">{t("Bekor qilish")}</button><div className="ml-auto flex flex-wrap gap-2"><button type="button" onClick={goPrevQuestion} disabled={draftIndex === 0} className="btn-light disabled:opacity-40"><LuChevronLeft className="mr-1 inline h-4 w-4" />{t("Oldingi")}</button><button type="button" onClick={goNextQuestion} className="btn-light"><LuChevronRight className="mr-1 inline h-4 w-4" />{t("Keyingi")}</button><button type="submit" form="add-question-form" disabled={saving === 'question'} className="btn-primary">{saving === 'question' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Saqlash")}</button></div></>}>
           <form id="add-question-form" onSubmit={saveQuestions} className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-xl bg-blue-50 px-3 py-2">
-              <span className="text-xs font-extrabold text-electric">Savol {draftIndex + 1} / {draftQuestions.length}</span>
+              <span className="text-xs font-extrabold text-electric">{t("Savol")}{' '}{draftIndex + 1}{' '}{t("/")}{' '}{draftQuestions.length}</span>
               <div className="flex flex-wrap gap-1">{draftQuestions.map((item, index) => <button type="button" key={index} onClick={() => setDraftIndex(index)} className={`h-6 w-6 rounded-lg text-[10px] font-extrabold ${index === draftIndex ? 'bg-electric text-white' : 'bg-white text-slate-500'}`}>{index + 1}</button>)}</div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1892,16 +1887,16 @@ export default function TeacherPanel() {
               <Field label="Variantlar soni">
                 <ButtonSelect
                   value={questionForm.optionCount}
-                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ta` }))}
+                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ${t('ta')}` }))}
                   onChange={(event) => updateQuestionForm((current) => ({ optionCount: Number(event.target.value), correctIndex: Math.min(current.correctIndex, Number(event.target.value) - 1) }))}
                 />
               </Field>
             </div>
             <Field label="Savol matni">
-              <textarea className="input min-h-20 resize-y" value={questionForm.text} onChange={(event) => updateQuestionForm({ text: event.target.value })} placeholder="Savol matnini kiriting" />
+              <textarea className="input min-h-20 resize-y" value={questionForm.text} onChange={(event) => updateQuestionForm({ text: event.target.value })} placeholder={t('Savol matnini kiriting')} />
             </Field>
             <div className="space-y-2">
-              <span className="label">Javob variantlari · to‘g‘risini belgilang</span>
+              <span className="label">{t("Javob variantlari · to‘g‘risini belgilang")}</span>
               {questionForm.options.slice(0, questionForm.optionCount).map((option, index) => (
                 <label key={index} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2">
                   <input type="radio" name="correctIndex" checked={questionForm.correctIndex === index} onChange={() => updateQuestionForm({ correctIndex: index })} className="h-4 w-4 accent-blue-600" />
@@ -1910,17 +1905,17 @@ export default function TeacherPanel() {
               ))}
             </div>
             <Field label="Yoki bir nechta savolni JSON bilan qo‘shing" hint='Format: [{"text":"...","options":["A","B","C"],"correctIndex":0}]'>
-              <textarea className="input min-h-24 resize-y" value={bulkQuestions} onChange={(event) => setBulkQuestions(event.target.value)} placeholder='[{"text":"Savol?","options":["A","B","C","D"],"correctIndex":2}]' />
+              <textarea className="input min-h-24 resize-y" value={bulkQuestions} onChange={(event) => setBulkQuestions(event.target.value)} placeholder={t('[{"text":"Savol?","options":["A","B","C","D"],"correctIndex":2}]')} />
             </Field>
-            {bulkQuestions.trim() && <button type="button" onClick={addBulkToDraft} className="btn-light w-full"><LuListChecks className="h-4 w-4" />JSON orqali qo‘shish</button>}
+            {bulkQuestions.trim() && <button type="button" onClick={addBulkToDraft} className="btn-light w-full"><LuListChecks className="h-4 w-4" />{t("JSON orqali qo‘shish")}</button>}
           </form>
         </Modal>
 
         <Modal open={wizardOpen} onClose={() => setWizardOpen(false)} title="Test yuborish" description="Bo‘limlar, savol soni va vaqtni tanlang." size="lg"
-          footer={<><button type="button" onClick={() => setWizardOpen(false)} className="btn-light">Bekor qilish</button><button type="submit" form="assign-test-form" disabled={saving === 'assign-test'} className="btn-primary">{saving === 'assign-test' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSend className="h-4 w-4" />}Yuborish</button></>}>
+          footer={<><button type="button" onClick={() => setWizardOpen(false)} className="btn-light">{t("Bekor qilish")}</button><button type="submit" form="assign-test-form" disabled={saving === 'assign-test'} className="btn-primary">{saving === 'assign-test' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSend className="h-4 w-4" />}{t("Yuborish")}</button></>}>
           <form id="assign-test-form" onSubmit={assignTest} className="space-y-4">
             <Field label="Test nomi">
-              <input className="input" value={wizard.title} onChange={(event) => setWizard((current) => ({ ...current, title: event.target.value }))} placeholder="Masalan: Beginner bo‘yicha raminka" />
+              <input className="input" value={wizard.title} onChange={(event) => setWizard((current) => ({ ...current, title: event.target.value }))} placeholder={t('Masalan: Beginner bo‘yicha raminka')} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Test turi">
@@ -1945,7 +1940,7 @@ export default function TeacherPanel() {
               </div>
             </Field>
             <div>
-              <span className="label">Bo‘limlar va savol soni · jami {Object.values(wizard.topics).reduce((sum, count) => sum + Number(count || 0), 0)} ta</span>
+              <span className="label">{t("Bo‘limlar va savol soni · jami")}{' '}{Object.values(wizard.topics).reduce((sum, count) => sum + Number(count || 0), 0)}{' '}{t("ta")}</span>
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {testTopics.map((topic) => (
                   <label key={topic.id} className="block rounded-xl border border-slate-200 p-2 text-center">
@@ -1959,7 +1954,7 @@ export default function TeacherPanel() {
               <Field label="Variantlar soni">
                 <ButtonSelect
                   value={wizard.optionCount}
-                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ta` }))}
+                  options={[2, 3, 4].map((count) => ({ value: count, label: `${count} ${t('ta')}` }))}
                   onChange={(event) => setWizard((current) => ({ ...current, optionCount: Number(event.target.value) }))}
                 />
               </Field>
@@ -1970,28 +1965,28 @@ export default function TeacherPanel() {
                 <input type="number" min={0} max={10080} className="input" value={wizard.delayMinutes} onChange={(event) => setWizard((current) => ({ ...current, delayMinutes: Number(event.target.value) }))} />
               </Field>
             </div>
-            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">Yuborilgach Telegram botga guruh nomi, savollar soni va davomiyligi chiqadi. O‘quvchi inline tugmani bosgach boshlanishigacha orqa sanoq ko‘radi.</p>
+            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">{t("Yuborilgach Telegram botga guruh nomi, savollar soni va davomiyligi chiqadi. O‘quvchi inline tugmani bosgach boshlanishigacha orqa sanoq ko‘radi.")}</p>
           </form>
         </Modal>
 
         <Modal open={Boolean(confirmDeleteQuestion)} onClose={() => setConfirmDeleteQuestion('')} title="Savolni o‘chirish" size="sm"
-          footer={<><button type="button" onClick={() => setConfirmDeleteQuestion('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeQuestion(confirmDeleteQuestion)} className="btn-primary">O‘chirish</button></>}>
-          <p className="text-sm text-slate-500">Bu savol savol bankidan o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+          footer={<><button type="button" onClick={() => setConfirmDeleteQuestion('')} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={() => removeQuestion(confirmDeleteQuestion)} className="btn-primary">{t("O‘chirish")}</button></>}>
+          <p className="text-sm text-slate-500">{t("Bu savol savol bankidan o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
         </Modal>
 
         <Modal open={Boolean(confirmDeleteTopic)} onClose={() => setConfirmDeleteTopic('')} title="Bo‘limdagi barcha savollarni o‘chirish" size="sm"
-          footer={<><button type="button" onClick={() => setConfirmDeleteTopic('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeTopicQuestions(confirmDeleteTopic)} className="btn-primary">Hammasini o‘chirish</button></>}>
-          <p className="text-sm text-slate-500">Faqat {activeTopicLabel} bo‘limidagi shaxsiy savollar o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+          footer={<><button type="button" onClick={() => setConfirmDeleteTopic('')} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={() => removeTopicQuestions(confirmDeleteTopic)} className="btn-primary">{t("Hammasini o‘chirish")}</button></>}>
+          <p className="text-sm text-slate-500">{t("Faqat")}{' '}{activeTopicLabel}{' '}{t("bo‘limidagi shaxsiy savollar o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
         </Modal>
 
         <Modal open={Boolean(confirmDeleteCategory)} onClose={() => setConfirmDeleteCategory('')} title="Bo‘limni o‘chirish" size="sm"
-          footer={<><button type="button" onClick={() => setConfirmDeleteCategory('')} className="btn-light">Bekor qilish</button><button type="button" onClick={() => removeCategory(confirmDeleteCategory)} disabled={saving === 'category'} className="btn-primary">Bo‘limni o‘chirish</button></>}>
-          <p className="text-sm text-slate-500">Bu bo‘lim va unga tegishli barcha shaxsiy savollar o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+          footer={<><button type="button" onClick={() => setConfirmDeleteCategory('')} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={() => removeCategory(confirmDeleteCategory)} disabled={saving === 'category'} className="btn-primary">{t("Bo‘limni o‘chirish")}</button></>}>
+          <p className="text-sm text-slate-500">{t("Bu bo‘lim va unga tegishli barcha shaxsiy savollar o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
         </Modal>
 
         <Modal open={confirmDeleteSelected} onClose={() => setConfirmDeleteSelected(false)} title="Tanlangan savollarni o‘chirish" size="sm"
-          footer={<><button type="button" onClick={() => setConfirmDeleteSelected(false)} className="btn-light">Bekor qilish</button><button type="button" onClick={removeSelectedQuestions} disabled={saving === 'questions'} className="btn-primary">{saving === 'questions' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}o‘chirish</button></>}>
-          <p className="text-sm text-slate-500">{selectedQuestionIds.length} ta tanlangan savol o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.</p>
+          footer={<><button type="button" onClick={() => setConfirmDeleteSelected(false)} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={removeSelectedQuestions} disabled={saving === 'questions'} className="btn-primary">{saving === 'questions' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}{t("o‘chirish")}</button></>}>
+          <p className="text-sm text-slate-500">{selectedQuestionIds.length}{' '}{t("ta tanlangan savol o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
         </Modal>
       </main>
       </div>

@@ -126,18 +126,19 @@ function Section({ id, children, className = '' }) {
 }
 
 function SectionHead({ eyebrow, title, text, center = false, className = '' }) {
+  const { t } = useLanguage()
   return (
     <div className={`${center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl'} ${className}`}>
       {eyebrow && (
         <span className="eyebrow">
           <LuSparkles className="h-3.5 w-3.5" />
-          {eyebrow}
+          {t(eyebrow)}
         </span>
       )}
       <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[44px]">
-        {title}
+        {t(title)}
       </h2>
-      {text && <p className="mt-4 text-[15px] leading-7 text-white/55 sm:text-base">{text}</p>}
+      {text && <p className="mt-4 text-[15px] leading-7 text-white/55 sm:text-base">{t(text)}</p>}
     </div>
   )
 }
@@ -173,6 +174,7 @@ function FloatingChart() {
 }
 
 function DashboardPreview() {
+  const { t } = useLanguage()
   return (
     <div className="landing-preview-card relative mx-auto max-w-[560px]">
       <div className="absolute -right-4 bottom-20 z-10 hidden rounded-2xl border border-white/15 bg-[#0a1730]/92 p-3.5 shadow-2xl backdrop-blur-xl sm:block animate-float" style={{ animationDelay: '1.2s' }}>
@@ -181,8 +183,8 @@ function DashboardPreview() {
             <LuUsers className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bugun darsda</p>
-            <p className="text-sm font-extrabold text-white">186 o‘quvchi</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">{t("Bugun darsda")}</p>
+            <p className="text-sm font-extrabold text-white">{t("186 o‘quvchi")}</p>
           </div>
         </div>
       </div>
@@ -195,7 +197,7 @@ function DashboardPreview() {
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
             </div>
-            <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/35">app.edumarkaz.uz</span>
+            <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/35">{t("app.edumarkaz.uz")}</span>
             <span className="h-5 w-5 rounded-md bg-white/5" />
           </div>
           <div className="flex">
@@ -208,10 +210,10 @@ function DashboardPreview() {
             <div className="min-w-0 flex-1 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/35">Boshqaruv paneli</p>
-                  <p className="mt-0.5 text-base font-extrabold text-white">Xush kelibsiz, Muhammadali</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/35">{t("Boshqaruv paneli")}</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">{t("Xush kelibsiz, Muhammadali")}</p>
                 </div>
-                <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">Sentabr 2026</span>
+                <span className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">{t("Sentabr 2026")}</span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 {[
@@ -220,7 +222,7 @@ function DashboardPreview() {
                   { label: 'Oylik tushum', value: '86.4 mln', tone: 'text-white' }
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.045] p-2.5">
-                    <p className="text-[8px] font-bold uppercase tracking-wide text-white/35">{item.label}</p>
+                    <p className="text-[8px] font-bold uppercase tracking-wide text-white/35">{t(item.label)}</p>
                     <p className={`mt-1 text-sm font-extrabold ${item.tone}`}>{item.value}</p>
                   </div>
                 ))}
@@ -228,13 +230,13 @@ function DashboardPreview() {
               <div className="mt-3 grid gap-2 sm:grid-cols-[1.3fr_.8fr]">
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-bold text-white/70">Tushum dinamikasi</p>
-                    <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-bold text-emerald-300">+18.4%</span>
+                    <p className="text-[10px] font-bold text-white/70">{t("Tushum dinamikasi")}</p>
+                    <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-bold text-emerald-300">{t("+18.4%")}</span>
                   </div>
                   <FloatingChart />
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                  <p className="text-[10px] font-bold text-white/70">Yangi lidlar</p>
+                  <p className="text-[10px] font-bold text-white/70">{t("Yangi lidlar")}</p>
                   <div className="mt-2 space-y-2">
                     {[
                       ['Sardor A.', 'Telegram', 'bg-sky'],
@@ -247,7 +249,7 @@ function DashboardPreview() {
                       </div>
                     ))}
                   </div>
-                  <div className="mt-3 rounded-lg bg-electric/15 px-2 py-1.5 text-[8px] font-bold text-sky">+12 ta yangi so‘rov</div>
+                  <div className="mt-3 rounded-lg bg-electric/15 px-2 py-1.5 text-[8px] font-bold text-sky">{t("+12 ta yangi so‘rov")}</div>
                 </div>
               </div>
             </div>
@@ -343,6 +345,7 @@ function Hero({ settings }) {
 }
 
 function OverviewSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -362,27 +365,27 @@ function OverviewSection() {
               ].map((item) => (
                 <div key={item.title} className="glass rounded-2xl p-5 transition hover:-translate-y-1 hover:border-white/20">
                   <IconTile icon={item.icon} />
-                  <p className="mt-3 font-extrabold text-white">{item.title}</p>
-                  <p className="mt-1.5 text-sm leading-6 text-white/45">{item.text}</p>
+                  <p className="mt-3 font-extrabold text-white">{t(item.title)}</p>
+                  <p className="mt-1.5 text-sm leading-6 text-white/45">{t(item.text)}</p>
                 </div>
               ))}
             </div>
           </div>
           <div className="relative">
             <div className="overflow-hidden rounded-[28px] border border-white/15 p-2">
-              <img src={IMAGES.classroom} alt="O‘quv markazi jamoasi" className="h-[390px] w-full rounded-[22px] object-cover sm:h-[460px]" loading="lazy" />
+              <img src={IMAGES.classroom} alt={t('O‘quv markazi jamoasi')} className="h-[390px] w-full rounded-[22px] object-cover sm:h-[460px]" loading="lazy" />
             </div>
             <div className="absolute -bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/95 p-4 shadow-2xl backdrop-blur-xl sm:left-8 sm:right-8">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bir oyda tejangan vaqt</p>
-                  <p className="mt-1 text-2xl font-extrabold text-white">38 soat</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">{t("Bir oyda tejangan vaqt")}</p>
+                  <p className="mt-1 text-2xl font-extrabold text-white">{t("38 soat")}</p>
                 </div>
                 <div className="flex -space-x-2">
                   {[IMAGES.teacher, IMAGES.study, IMAGES.team].map((src) => (
-                    <img key={src} src={src} alt="Foydalanuvchi" className="h-9 w-9 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
+                    <img key={src} src={src} alt={t('Foydalanuvchi')} className="h-9 w-9 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
                   ))}
-                  <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-[#08152b] bg-electric text-[10px] font-extrabold text-white">+28</span>
+                  <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-[#08152b] bg-electric text-[10px] font-extrabold text-white">{t("+28")}</span>
                 </div>
               </div>
             </div>
@@ -394,6 +397,7 @@ function OverviewSection() {
 }
 
 function CRMSection() {
+  const { t } = useLanguage()
   const columns = [
     { title: 'Yangi', count: 8, tone: 'border-sky/30 bg-sky/5', cards: [['Sardor Aliyev', 'Telegram'], ['Madina Karimova', 'Instagram']] },
     { title: 'Sinov darsi', count: 5, tone: 'border-amber-300/25 bg-amber-300/5', cards: [['Javohir Tursunov', 'Tavsiya'], ['Nilufar Ergasheva', 'Sayt']] },
@@ -407,10 +411,10 @@ function CRMSection() {
             <div className="glass rounded-[26px] p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-white/35">CRM · Lidlar oqimi</p>
-                  <p className="mt-1 text-lg font-extrabold text-white">Bugungi murojaatlar</p>
+                  <p className="text-xs font-bold text-white/35">{t("CRM · Lidlar oqimi")}</p>
+                  <p className="mt-1 text-lg font-extrabold text-white">{t("Bugungi murojaatlar")}</p>
                 </div>
-                <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">25 ta lid</span>
+                <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">{t("25 ta lid")}</span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
                 {columns.map((col) => (
@@ -426,18 +430,18 @@ function CRMSection() {
                           <p className="mt-1 text-[8px] text-white/30">{source}</p>
                           <div className="mt-2 flex items-center justify-between">
                             <span className="h-4 w-4 rounded-full bg-white/10" />
-                            <span className="text-[8px] font-bold text-sky">14:30</span>
+                            <span className="text-[8px] font-bold text-sky">{t("14:30")}</span>
                           </div>
                         </div>
                       ))}
-                      <div className="rounded-lg border border-dashed border-white/10 px-2 py-1.5 text-center text-[8px] font-bold text-white/25">+ yana</div>
+                      <div className="rounded-lg border border-dashed border-white/10 px-2 py-1.5 text-center text-[8px] font-bold text-white/25">{t("+ yana")}</div>
                     </div>
                   </div>
                 ))}
               </div>
               <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-electric/10 p-3">
-                <div className="flex items-center gap-2 text-[10px] font-bold text-sky"><LuZap className="h-3.5 w-3.5" />Avtomatik eslatma yoqilgan</div>
-                <span className="rounded bg-electric px-2 py-1 text-[8px] font-bold text-white">Faol</span>
+                <div className="flex items-center gap-2 text-[10px] font-bold text-sky"><LuZap className="h-3.5 w-3.5" />{t("Avtomatik eslatma yoqilgan")}</div>
+                <span className="rounded bg-electric px-2 py-1 text-[8px] font-bold text-white">{t("Faol")}</span>
               </div>
             </div>
           </div>
@@ -460,7 +464,7 @@ function CRMSection() {
                 </div>
               ))}
             </div>
-            <a href="#boglanish" className="btn-ghost mt-7">CRM’ni sinab ko‘rish <LuArrowRight className="h-4 w-4" /></a>
+            <a href="#boglanish" className="btn-ghost mt-7">{t("CRM’ni sinab ko‘rish")}{' '}<LuArrowRight className="h-4 w-4" /></a>
           </div>
         </div>
       </div>
@@ -469,6 +473,7 @@ function CRMSection() {
 }
 
 function FinanceSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -489,8 +494,8 @@ function FinanceSection() {
                 <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <IconTile icon={item.icon} tone="green" />
                   <div>
-                    <p className="text-sm font-extrabold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                   </div>
                 </div>
               ))}
@@ -501,27 +506,27 @@ function FinanceSection() {
             <div className="relative glass-strong rounded-[26px] p-5">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-xs font-bold text-white/40">Joriy oy tushumi</p>
-                  <p className="mt-2 text-3xl font-extrabold text-white">86 450 000 <span className="text-sm font-bold text-white/35">so‘m</span></p>
+                  <p className="text-xs font-bold text-white/40">{t("Joriy oy tushumi")}</p>
+                  <p className="mt-2 text-3xl font-extrabold text-white">{t("86 450 000")}{' '}<span className="text-sm font-bold text-white/35">{t("so‘m")}</span></p>
                 </div>
-                <span className="rounded-lg bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">+18.4%</span>
+                <span className="rounded-lg bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-300">{t("+18.4%")}</span>
               </div>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">Naqd</p>
-                  <p className="mt-1.5 text-lg font-extrabold text-white">41.2 mln</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">{t("Naqd")}</p>
+                  <p className="mt-1.5 text-lg font-extrabold text-white">{t("41.2 mln")}</p>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[48%] rounded-full bg-emerald-400" /></div>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">Karta</p>
-                  <p className="mt-1.5 text-lg font-extrabold text-white">45.2 mln</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/35">{t("Karta")}</p>
+                  <p className="mt-1.5 text-lg font-extrabold text-white">{t("45.2 mln")}</p>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[52%] rounded-full bg-sky" /></div>
                 </div>
               </div>
               <div className="mt-3 rounded-xl border border-white/10 bg-[#071122] p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-white/65">So‘nggi to‘lovlar</p>
-                  <span className="text-[10px] font-bold text-sky">Barchasi</span>
+                  <p className="text-xs font-bold text-white/65">{t("So‘nggi to‘lovlar")}</p>
+                  <span className="text-[10px] font-bold text-sky">{t("Barchasi")}</span>
                 </div>
                 <div className="mt-3 space-y-3">
                   {[
@@ -537,7 +542,7 @@ function FinanceSection() {
                           <p className="text-[8px] text-white/30">{method}</p>
                         </div>
                       </div>
-                      <p className="text-[10px] font-extrabold text-white">{amount} <span className="text-white/30">so‘m</span></p>
+                      <p className="text-[10px] font-extrabold text-white">{amount} <span className="text-white/30">{t("so‘m")}</span></p>
                     </div>
                   ))}
                 </div>
@@ -551,22 +556,23 @@ function FinanceSection() {
 }
 
 function StudentsSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
           <div className="relative order-2 lg:order-1">
             <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
-              <img src={IMAGES.study} alt="O‘quvchilar" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+              <img src={IMAGES.study} alt={t('O‘quvchilar')} className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
               <div className="absolute inset-0 rounded-[26px] bg-gradient-to-t from-[#050914] via-transparent to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/92 p-4 backdrop-blur-xl">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">O‘quvchi profili</p>
-                    <p className="mt-1 text-sm font-extrabold text-white">Aziza Rahimova</p>
-                    <p className="mt-0.5 text-[10px] text-white/35">Ingliz tili · Intermediate B2</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">{t("O‘quvchi profili")}</p>
+                    <p className="mt-1 text-sm font-extrabold text-white">{t("Aziza Rahimova")}</p>
+                    <p className="mt-0.5 text-[10px] text-white/35">{t("Ingliz tili · Intermediate B2")}</p>
                   </div>
-                  <span className="rounded-lg bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">Faol</span>
+                  <span className="rounded-lg bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">{t("Faol")}</span>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   {[['Davomat', '96%'], ['To‘lov', 'Yopilgan'], ['Ball', '88/100']].map(([label, value]) => (
@@ -594,8 +600,8 @@ function StudentsSection() {
               ].map((item) => (
                 <div key={item.title} className="glass rounded-2xl p-4">
                   <IconTile icon={item.icon} tone="blue" />
-                  <p className="mt-3 text-sm font-extrabold text-white">{item.title}</p>
-                  <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  <p className="mt-3 text-sm font-extrabold text-white">{t(item.title)}</p>
+                  <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                 </div>
               ))}
             </div>
@@ -607,6 +613,7 @@ function StudentsSection() {
 }
 
 function GroupsSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -628,7 +635,7 @@ function GroupsSection() {
                     <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/15 text-sky"><LuBookOpen className="h-5 w-5" /></span>
                     <div>
                       <p className="text-sm font-bold text-white">{name}</p>
-                      <p className="mt-0.5 text-[11px] text-white/35">{teacher} · {days}</p>
+                      <p className="mt-0.5 text-[11px] text-white/35">{teacher}{' '}{t("·")}{' '}{days}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -640,16 +647,16 @@ function GroupsSection() {
             </div>
           </div>
           <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
-            <img src={IMAGES.teacher} alt="Dars jarayoni" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+            <img src={IMAGES.teacher} alt={t('Dars jarayoni')} className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
             <div className="absolute inset-0 rounded-[26px] bg-gradient-to-t from-[#050914]/90 via-transparent to-transparent" />
             <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#08152b]/90 p-4 backdrop-blur-xl">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">Bugungi darslar</p>
-                <p className="mt-1 text-lg font-extrabold text-white">17 ta guruh</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-white/40">{t("Bugungi darslar")}</p>
+                <p className="mt-1 text-lg font-extrabold text-white">{t("17 ta guruh")}</p>
               </div>
               <div className="flex -space-x-2">
                 {[IMAGES.study, IMAGES.office, IMAGES.collaboration].map((src) => (
-                  <img key={src} src={src} alt="O‘qituvchi" className="h-8 w-8 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
+                  <img key={src} src={src} alt={t('O‘qituvchi')} className="h-8 w-8 rounded-full border-2 border-[#08152b] object-cover" loading="lazy" />
                 ))}
               </div>
             </div>
@@ -661,6 +668,7 @@ function GroupsSection() {
 }
 
 function AttendanceSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
@@ -668,10 +676,10 @@ function AttendanceSection() {
           <div className="glass rounded-[26px] p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Davomat</p>
-                <p className="mt-1 text-lg font-extrabold text-white">IELTS Intensive A1</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Davomat")}</p>
+                <p className="mt-1 text-lg font-extrabold text-white">{t("IELTS Intensive A1")}</p>
               </div>
-              <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">Bugun, 14:00</span>
+              <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-white/50">{t("Bugun, 14:00")}</span>
             </div>
             <div className="mt-4 space-y-2">
               {[
@@ -691,8 +699,8 @@ function AttendanceSection() {
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between rounded-xl bg-electric/10 p-3.5">
-              <div className="text-[10px] font-semibold text-white/50">Bugungi davomat: 18/20</div>
-              <span className="text-[10px] font-extrabold text-emerald-300">90%</span>
+              <div className="text-[10px] font-semibold text-white/50">{t("Bugungi davomat: 18/20")}</div>
+              <span className="text-[10px] font-extrabold text-emerald-300">{t("90%")}</span>
             </div>
           </div>
           <div>
@@ -722,6 +730,7 @@ function AttendanceSection() {
 }
 
 function RolesSection() {
+  const { t } = useLanguage()
   const roles = [
     { icon: LuShieldCheck, title: 'Boshliq / Rahbar', text: 'Butun markaz, moliya, xodimlar va strategik hisobotlar ustidan to‘liq nazorat.', tone: 'blue' },
     { icon: LuTarget, title: 'Menejer', text: 'CRM, o‘quvchilar, guruhlar va to‘lovlarni boshqaradi. Faqat o‘z vakolati doirasida.', tone: 'violet' },
@@ -743,20 +752,18 @@ function RolesSection() {
               <p className="mt-4 text-lg font-extrabold text-white">{role.title}</p>
               <p className="mt-2 text-sm leading-6 text-white/45">{role.text}</p>
               <div className="mt-5 flex items-center gap-2 text-[10px] font-bold text-white/30">
-                <LuLockKeyhole className="h-3.5 w-3.5" /> Server tomonida himoyalangan
-              </div>
+                <LuLockKeyhole className="h-3.5 w-3.5" />{' '}{t("Server tomonida himoyalangan")}</div>
             </div>
           ))}
         </div>
-        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5 text-center text-sm text-white/45">
-          Platforma egasi alohida administrator bo‘lib, markazlarni yaratadi, obunalarni nazorat qiladi va to‘lovlarni tasdiqlaydi.
-        </div>
+        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5 text-center text-sm text-white/45">{t("Platforma egasi alohida administrator bo‘lib, markazlarni yaratadi, obunalarni nazorat qiladi va to‘lovlarni tasdiqlaydi.")}</div>
       </div>
     </Section>
   )
 }
 
 function ParentsSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
@@ -776,8 +783,8 @@ function ParentsSection() {
                 <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <IconTile icon={item.icon} tone="amber" />
                   <div>
-                    <p className="text-sm font-extrabold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                   </div>
                 </div>
               ))}
@@ -790,28 +797,20 @@ function ParentsSection() {
                 <div className="rounded-[30px] border border-white/10 bg-[#0a1730] px-4 pb-5 pt-3">
                   <div className="mx-auto h-1.5 w-20 rounded-full bg-white/15" />
                   <div className="mt-5 flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-electric to-sky text-[11px] font-extrabold text-white">EM</span>
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-electric to-sky text-[11px] font-extrabold text-white">{t("EM")}</span>
                     <div>
-                      <p className="text-xs font-extrabold text-white">EduNur</p>
-                      <p className="text-[8px] text-emerald-300">onlayn</p>
+                      <p className="text-xs font-extrabold text-white">{t("EduNur")}</p>
+                      <p className="text-[8px] text-emerald-300">{t("onlayn")}</p>
                     </div>
                   </div>
                   <div className="mt-5 space-y-2.5">
-                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">
-                      Assalomu alaykum! Aziza bugungi IELTS darsiga qatnashdi. Davomat 96% ni tashkil etmoqda.
-                    </div>
-                    <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-electric p-3 text-[10px] leading-5 text-white">
-                      Rahmat! To‘lovni ham keyingi hafta amalga oshiramiz.
-                    </div>
-                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">
-                      Eslatib o‘tamiz: keyingi oy to‘lovi 5-sentabrgacha. Saytdan karta orqali to‘lashingiz mumkin.
-                    </div>
-                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] leading-5 text-emerald-100/80">
-                      To‘lov muvaffaqiyatli qabul qilindi. Rahmat!
-                    </div>
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">{t("Assalomu alaykum! Aziza bugungi IELTS darsiga qatnashdi. Davomat 96% ni tashkil etmoqda.")}</div>
+                    <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-electric p-3 text-[10px] leading-5 text-white">{t("Rahmat! To‘lovni ham keyingi hafta amalga oshiramiz.")}</div>
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.06] p-3 text-[10px] leading-5 text-white/65">{t("Eslatib o‘tamiz: keyingi oy to‘lovi 5-sentabrgacha. Saytdan karta orqali to‘lashingiz mumkin.")}</div>
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] leading-5 text-emerald-100/80">{t("To‘lov muvaffaqiyatli qabul qilindi. Rahmat!")}</div>
                   </div>
                   <div className="mt-4 flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
-                    <span className="flex-1 text-[9px] text-white/25">Xabar yozing...</span>
+                    <span className="flex-1 text-[9px] text-white/25">{t("Xabar yozing...")}</span>
                     <LuSend className="h-3.5 w-3.5 text-sky" />
                   </div>
                 </div>
@@ -825,6 +824,7 @@ function ParentsSection() {
 }
 
 function EduCoinSection() {
+  const { t } = useLanguage()
   const benefits = [
     { icon: LuStar, title: 'Ball yig‘ing', text: 'Baholar, davomat va vazifalar uchun har oy EduCoin avtomatik hisoblanadi.' },
     { icon: LuWallet, title: 'Do‘konda almashtiring', text: 'Markaz do‘konidagi sovg‘alar, sertifikatlar va chegirmalarga almashtiring.' },
@@ -841,22 +841,22 @@ function EduCoinSection() {
                 <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <IconTile icon={item.icon} tone="amber" />
                   <div>
-                    <p className="text-sm font-extrabold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <Link to="/boglanish" className="btn-primary mt-7 h-11 px-6">EduCoin’ni yoqish <LuArrowRight className="h-4 w-4" /></Link>
+            <Link to="/boglanish" className="btn-primary mt-7 h-11 px-6">{t("EduCoin’ni yoqish")}{' '}<LuArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="relative">
             <div className="absolute -inset-8 rounded-full bg-amber-400/10 blur-3xl" />
             <div className="relative rounded-[28px] border border-amber-300/20 bg-gradient-to-br from-amber-400/15 via-white/[0.04] to-transparent p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-200/70">O‘quvchi balansi</p>
-                  <p className="mt-2 flex items-center gap-2 text-4xl font-extrabold text-white">1 240 <span className="grid h-9 w-9 place-items-center rounded-full bg-amber-400 text-sm font-black text-amber-950">EC</span></p>
-                  <p className="mt-1 text-xs font-semibold text-emerald-300">+180 coin shu oy</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-200/70">{t("O‘quvchi balansi")}</p>
+                  <p className="mt-2 flex items-center gap-2 text-4xl font-extrabold text-white">{t("1 240")}{' '}<span className="grid h-9 w-9 place-items-center rounded-full bg-amber-400 text-sm font-black text-amber-950">{t("EC")}</span></p>
+                  <p className="mt-1 text-xs font-semibold text-emerald-300">{t("+180 coin shu oy")}</p>
                 </div>
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-400/15 text-amber-300"><LuWallet className="h-6 w-6" /></span>
               </div>
@@ -868,13 +868,13 @@ function EduCoinSection() {
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                     <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400/15 text-amber-300"><item.icon className="h-4 w-4" /></span>
-                    <span className="flex-1 text-xs font-bold text-white/70">{item.label}</span>
+                    <span className="flex-1 text-xs font-bold text-white/70">{t(item.label)}</span>
                     <span className="text-xs font-extrabold text-amber-200">{item.value}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-5 rounded-2xl border border-white/10 bg-[#071122]/70 p-4">
-                <div className="flex items-center justify-between text-[10px] font-bold text-white/40"><span>Do‘kon sovg‘alari</span><span>3 ta mavjud</span></div>
+                <div className="flex items-center justify-between text-[10px] font-bold text-white/40"><span>{t("Do‘kon sovg‘alari")}</span><span>{t("3 ta mavjud")}</span></div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   {['Bloknot', 'Krujka', 'Sertifikat'].map((item) => (
                     <div key={item} className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-center text-[9px] font-bold text-white/55">{item}</div>
@@ -890,6 +890,7 @@ function EduCoinSection() {
 }
 
 function AnalyticsSection() {
+  const { t } = useLanguage()
   const [months, setMonths] = useState('12')
   const bars = [42, 55, 48, 68, 72, 84, 78, 92, 88, 105, 98, 118]
   const visibleBars = months === '12' ? bars : bars.slice(-6)
@@ -900,14 +901,14 @@ function AnalyticsSection() {
           <div className="glass rounded-[26px] p-5">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Hisobot markazi</p>
-                <p className="mt-1.5 text-xl font-extrabold text-white">Oylik ko‘rsatkichlar</p>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Hisobot markazi")}</p>
+                <p className="mt-1.5 text-xl font-extrabold text-white">{t("Oylik ko‘rsatkichlar")}</p>
               </div>
               <ButtonSelect className="w-24" value={months} onChange={(event) => setMonths(event.target.value)} options={[{ value: '12', label: '12 oy' }, { value: '6', label: '6 oy' }]} />
             </div>
             <div className="mt-5 flex items-baseline gap-2">
-              <p className="text-3xl font-extrabold text-white">124.8 mln</p>
-              <span className="rounded bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-300">+22.6%</span>
+              <p className="text-3xl font-extrabold text-white">{t("124.8 mln")}</p>
+              <span className="rounded bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-300">{t("+22.6%")}</span>
             </div>
             <div className="mt-6 flex h-44 items-end gap-2">
               {visibleBars.map((height, i) => (
@@ -917,7 +918,7 @@ function AnalyticsSection() {
               ))}
             </div>
             <div className="mt-2 flex justify-between text-[8px] font-medium text-white/25">
-              <span>Okt</span><span>Noy</span><span>Dek</span><span>Yan</span><span>Fev</span><span>Mar</span><span>Apr</span><span>May</span><span>Iyun</span><span>Iyl</span><span>Avg</span><span>Sen</span>
+              <span>{t("Okt")}</span><span>{t("Noy")}</span><span>{t("Dek")}</span><span>{t("Yan")}</span><span>{t("Fev")}</span><span>{t("Mar")}</span><span>{t("Apr")}</span><span>{t("May")}</span><span>{t("Iyun")}</span><span>{t("Iyl")}</span><span>{t("Avg")}</span><span>{t("Sen")}</span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               {[['O‘rtacha chek', '642 000'], ['Qaytish', '74%'], ['Yangi o‘quvchi', '86']].map(([label, value]) => (
@@ -955,31 +956,30 @@ function AnalyticsSection() {
 }
 
 function MobileSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
         <div className="overflow-hidden rounded-[30px] border border-white/12 bg-white/[0.04]">
           <div className="grid lg:grid-cols-2">
             <div className="relative min-h-[340px] overflow-hidden">
-              <img src={IMAGES.mobile} alt="Mobil boshqaruv" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+              <img src={IMAGES.mobile} alt={t('Mobil boshqaruv')} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#08152b]/80 lg:bg-gradient-to-r" />
               <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#071122]/90 p-4 backdrop-blur-xl lg:hidden">
-                <p className="text-sm font-extrabold text-white">Mobil boshqaruv</p>
-                <p className="mt-1 text-xs text-white/40">Har qanday qurilmada ishlaydi.</p>
+                <p className="text-sm font-extrabold text-white">{t("Mobil boshqaruv")}</p>
+                <p className="mt-1 text-xs text-white/40">{t("Har qanday qurilmada ishlaydi.")}</p>
               </div>
             </div>
             <div className="p-7 sm:p-10 lg:p-12">
-              <span className="eyebrow"><LuSmartphone className="h-3.5 w-3.5" />Mobil qulaylik</span>
-              <h2 className="mt-4 text-3xl font-extrabold leading-tight text-white sm:text-4xl">Markazingiz cho‘ntagingizda</h2>
-              <p className="mt-4 text-sm leading-7 text-white/50">
-                Telefon yoki planshet orqali davomatni belgilang, yangi lidni qabul qiling yoki moliyaviy ko‘rsatkichni tekshiring. Interfeys 425px gacha bo‘lgan ekranlar uchun ham qulay.
-              </p>
+              <span className="eyebrow"><LuSmartphone className="h-3.5 w-3.5" />{t("Mobil qulaylik")}</span>
+              <h2 className="mt-4 text-3xl font-extrabold leading-tight text-white sm:text-4xl">{t("Markazingiz cho‘ntagingizda")}</h2>
+              <p className="mt-4 text-sm leading-7 text-white/50">{t("Telefon yoki planshet orqali davomatni belgilang, yangi lidni qabul qiling yoki moliyaviy ko‘rsatkichni tekshiring. Interfeys 425px gacha bo‘lgan ekranlar uchun ham qulay.")}</p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 {['Mobil bottom navigatsiya', 'Tez davomat', 'Tezkor to‘lov', 'Onlayn bildirishnoma'].map((item) => (
                   <div key={item} className="flex items-center gap-2 text-xs font-semibold text-white/60"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{item}</div>
                 ))}
               </div>
-              <a href="#boglanish" className="btn-primary mt-7">Mobil demo <LuArrowRight className="h-4 w-4" /></a>
+              <a href="#boglanish" className="btn-primary mt-7">{t("Mobil demo")}{' '}<LuArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
         </div>
@@ -989,6 +989,7 @@ function MobileSection() {
 }
 
 function SecuritySection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -1009,8 +1010,8 @@ function SecuritySection() {
                 <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <IconTile icon={item.icon} tone="green" />
                   <div>
-                    <p className="text-sm font-extrabold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                   </div>
                 </div>
               ))}
@@ -1022,8 +1023,8 @@ function SecuritySection() {
               <div className="mx-auto grid h-20 w-20 place-items-center rounded-[24px] border border-white/15 bg-electric/15 text-sky shadow-glow">
                 <LuShieldCheck className="h-10 w-10" />
               </div>
-              <p className="mt-5 text-center text-lg font-extrabold text-white">Xavfsizlik markazi</p>
-              <p className="mt-1 text-center text-xs text-white/35">Barcha tizimlar faol</p>
+              <p className="mt-5 text-center text-lg font-extrabold text-white">{t("Xavfsizlik markazi")}</p>
+              <p className="mt-1 text-center text-xs text-white/35">{t("Barcha tizimlar faol")}</p>
               <div className="mt-6 space-y-2.5">
                 {[
                   ['Ma’lumotlar bazasi', 'Shifrlangan'],
@@ -1046,6 +1047,7 @@ function SecuritySection() {
 }
 
 function SubscriptionSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
@@ -1054,16 +1056,16 @@ function SubscriptionSection() {
             <div className="glass rounded-[26px] p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Obuna va to‘lov</p>
-                  <p className="mt-1.5 text-xl font-extrabold text-white">To‘lovni tasdiqlash</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Obuna va to‘lov")}</p>
+                  <p className="mt-1.5 text-xl font-extrabold text-white">{t("To‘lovni tasdiqlash")}</p>
                 </div>
-                <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-300">Ko‘rib chiqilmoqda</span>
+                <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-300">{t("Ko‘rib chiqilmoqda")}</span>
               </div>
               <div className="mt-4 rounded-2xl border border-white/10 bg-[#071122] p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] text-white/35">To‘lov summasi</p>
-                    <p className="mt-1 text-2xl font-extrabold text-white">899 000 <span className="text-xs text-white/30">so‘m</span></p>
+                    <p className="text-[10px] text-white/35">{t("To‘lov summasi")}</p>
+                    <p className="mt-1 text-2xl font-extrabold text-white">{t("899 000")}{' '}<span className="text-xs text-white/30">{t("so‘m")}</span></p>
                   </div>
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/15 text-sky"><LuCreditCard className="h-5 w-5" /></span>
                 </div>
@@ -1077,8 +1079,7 @@ function SubscriptionSection() {
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] font-semibold text-emerald-100/75">
-                <LuCheckCheck className="h-4 w-4 shrink-0" /> To‘lov cheki yuborildi. Egasi tasdiqlagach dostup avtomatik tiklanadi.
-              </div>
+                <LuCheckCheck className="h-4 w-4 shrink-0" />{' '}{t("To‘lov cheki yuborildi. Egasi tasdiqlagach dostup avtomatik tiklanadi.")}</div>
             </div>
           </div>
           <div className="order-1 lg:order-2">
@@ -1111,6 +1112,7 @@ function SubscriptionSection() {
 }
 
 function IntegrationsSection() {
+  const { t } = useLanguage()
   const integrations = [
     { name: 'Telegram', desc: 'Xabar va eslatmalar', icon: LuSend },
     { name: 'Instagram', desc: 'Lid manbalari', icon: LuInstagram },
@@ -1136,8 +1138,8 @@ function IntegrationsSection() {
               <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white/[0.06] text-sky transition group-hover:bg-electric/15">
                 <item.icon className="h-5 w-5" />
               </div>
-              <p className="mt-3 text-sm font-extrabold text-white">{item.name}</p>
-              <p className="mt-1 text-[10px] text-white/35">{item.desc}</p>
+              <p className="mt-3 text-sm font-extrabold text-white">{t(item.name)}</p>
+              <p className="mt-1 text-[10px] text-white/35">{t(item.desc)}</p>
             </div>
           ))}
         </div>
@@ -1147,6 +1149,7 @@ function IntegrationsSection() {
 }
 
 function AutomationSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
@@ -1167,15 +1170,15 @@ function AutomationSection() {
                 <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <IconTile icon={item.icon} tone="amber" />
                   <div>
-                    <p className="text-sm font-extrabold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
           <div className="glass rounded-[26px] p-5 sm:p-7">
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Avtomatik oqim</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Avtomatik oqim")}</p>
             <div className="mt-6 space-y-0">
               {[
                 ['Yangi lid keladi', 'Instagram yoki Telegram orqali', '09:00'],
@@ -1198,8 +1201,7 @@ function AutomationSection() {
               ))}
             </div>
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-3 text-[10px] font-semibold text-emerald-100/70">
-              <LuZap className="h-4 w-4" /> O‘rtacha 14 soat/hafta vaqt tejaladi
-            </div>
+              <LuZap className="h-4 w-4" />{' '}{t("O‘rtacha 14 soat/hafta vaqt tejaladi")}</div>
           </div>
         </div>
       </div>
@@ -1208,6 +1210,7 @@ function AutomationSection() {
 }
 
 function EcosystemSection() {
+  const { t } = useLanguage()
   const [activeNode, setActiveNode] = useState(null)
   const [reduceMotion, setReduceMotion] = useState(false)
   const nodes = [
@@ -1273,14 +1276,14 @@ function EcosystemSection() {
     <section id="ecosystem" className="w-full border-y border-white/[0.07] bg-white/[0.018] py-20 lg:py-28">
       <div className="section">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
-          <span className="eyebrow"><LuLayers className="h-3.5 w-3.5" />Ekotizim</span>
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Bitta markaz — <span className="text-sky">bitta bog‘langan tizim</span></h2>
-          <p className="text-base leading-7 text-white/50">EduNur har bir ishtirokchini bir-biriga real vaqtda bog‘laydi: o‘qituvchi davomat belgilaydi, ota-ona Telegramda darhol ko‘radi, boshliq hisobotda kuzatadi. Hech kim alohida ishlamaydi.</p>
+          <span className="eyebrow"><LuLayers className="h-3.5 w-3.5" />{t("Ekotizim")}</span>
+          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{t("Bitta markaz —")}{' '}<span className="text-sky">{t("bitta bog‘langan tizim")}</span></h2>
+          <p className="text-base leading-7 text-white/50">{t("EduNur har bir ishtirokchini bir-biriga real vaqtda bog‘laydi: o‘qituvchi davomat belgilaydi, ota-ona Telegramda darhol ko‘radi, boshliq hisobotda kuzatadi. Hech kim alohida ishlamaydi.")}</p>
         </div>
 
         <div className="mt-16 hidden justify-center md:flex">
           <div className="relative w-full" style={{ maxWidth: VIEW_W }}>
-            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="h-auto w-full overflow-visible" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }} role="img" aria-label="EduNur ekotizimi">
+            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="h-auto w-full overflow-visible" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }} role="img" aria-label={t('EduNur ekotizimi')}>
               <defs>
                 <marker id="eco-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                   <path d="M0,0 L10,5 L0,10 z" fill="#69b7ff" />
@@ -1325,8 +1328,8 @@ function EcosystemSection() {
               className="absolute flex flex-col items-center justify-center gap-0.5 rounded-full border border-white/10 bg-[#071026] text-white shadow-2xl shadow-black/30"
               style={{ width: CORE_RADIUS * 2, height: CORE_RADIUS * 2, left: `${(CX / VIEW_W) * 100}%`, top: `${(CY / VIEW_H) * 100}%`, transform: 'translate(-50%, -50%)' }}
             >
-              <span className="font-space text-2xl font-bold tracking-tight">EduNur</span>
-              <span className="text-[11px] text-white/40">Yagona markaz</span>
+              <span className="font-space text-2xl font-bold tracking-tight">{t("EduNur")}</span>
+              <span className="text-[11px] text-white/40">{t("Yagona markaz")}</span>
             </div>
             {nodes.map((node) => {
               const point = positions[node.key]
@@ -1392,6 +1395,7 @@ function EcosystemSection() {
 }
 
 function LivePanelSection() {
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState(0)
   const tabs = [
     { label: 'Dashboard', icon: LuGauge },
@@ -1403,8 +1407,8 @@ function LivePanelSection() {
     <section id="jonli-panel" className="border-y border-white/[0.07] bg-white/[0.018] py-20 sm:py-24">
       <div className="section grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:items-start lg:gap-16">
         <div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Panelni jonli ko‘ring</h2>
-          <p className="mt-3 text-sm leading-7 text-white/50 sm:text-base">Pastdagi bo‘limlarni bosing — real ilova qanday ishlashini shu yerning o‘zida his qiling.</p>
+          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{t("Panelni jonli ko‘ring")}</h2>
+          <p className="mt-3 text-sm leading-7 text-white/50 sm:text-base">{t("Pastdagi bo‘limlarni bosing — real ilova qanday ishlashini shu yerning o‘zida his qiling.")}</p>
           <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col">
             {tabs.map((tab, index) => (
               <button
@@ -1426,16 +1430,16 @@ function LivePanelSection() {
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-            <span className="ml-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">EduNur · {tabs[activeTab].label}</span>
+            <span className="ml-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">{t("EduNur ·")}{' '}{tabs[activeTab].label}</span>
           </div>
           <div key={activeTab} className="landing-demo-pop p-5 sm:p-6">
             {activeTab === 0 && (
               <div>
-                <p className="text-xs text-white/40">Bu oygi tushum</p>
+                <p className="text-xs text-white/40">{t("Bu oygi tushum")}</p>
                 <div className="mt-2 flex items-end gap-3">
-                  <p className="text-3xl font-extrabold text-white">27 495 202 <span className="text-sm font-normal text-white/40">UZS</span></p>
+                  <p className="text-3xl font-extrabold text-white">{t("27 495 202")}{' '}<span className="text-sm font-normal text-white/40">{t("UZS")}</span></p>
                 </div>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><LuTrendingUp className="h-3.5 w-3.5" />+18.4%</span>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-300"><LuTrendingUp className="h-3.5 w-3.5" />{t("+18.4%")}</span>
                 <div className="mt-5 flex h-16 items-end gap-2">
                   {[40, 55, 45, 70, 60, 85, 75].map((height, index) => (
                     <div key={height} className="landing-demo-rise flex-1 rounded-t-md bg-gradient-to-t from-blue-600 to-sky" style={{ height: `${height}%`, animationDelay: `${index * 80}ms` }} />
@@ -1443,12 +1447,12 @@ function LivePanelSection() {
                 </div>
                 <div className="mt-5 divide-y divide-white/10 border-t border-white/10">
                   <div className="flex items-center justify-between py-3">
-                    <div><p className="text-sm font-bold text-white">Yangi to‘lov</p><p className="mt-0.5 text-xs text-white/40">Ingliz tili — B2</p></div>
-                    <span className="text-sm font-bold text-emerald-300">+450 000</span>
+                    <div><p className="text-sm font-bold text-white">{t("Yangi to‘lov")}</p><p className="mt-0.5 text-xs text-white/40">{t("Ingliz tili — B2")}</p></div>
+                    <span className="text-sm font-bold text-emerald-300">{t("+450 000")}</span>
                   </div>
                   <div className="flex items-center justify-between py-3">
-                    <div><p className="text-sm font-bold text-white">Davomat belgilandi</p><p className="mt-0.5 text-xs text-white/40">12-guruh, bugun</p></div>
-                    <span className="rounded-full bg-sky/10 px-2.5 py-1 text-[10px] font-bold text-sky">Bajarildi</span>
+                    <div><p className="text-sm font-bold text-white">{t("Davomat belgilandi")}</p><p className="mt-0.5 text-xs text-white/40">{t("12-guruh, bugun")}</p></div>
+                    <span className="rounded-full bg-sky/10 px-2.5 py-1 text-[10px] font-bold text-sky">{t("Bajarildi")}</span>
                   </div>
                 </div>
               </div>
@@ -1457,8 +1461,8 @@ function LivePanelSection() {
             {activeTab === 1 && (
               <div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold text-white">12-guruh · bugun</p>
-                  <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-bold text-emerald-200">18/20 keldi</span>
+                  <p className="text-sm font-bold text-white">{t("12-guruh · bugun")}</p>
+                  <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-bold text-emerald-200">{t("18/20 keldi")}</span>
                 </div>
                 <div className="mt-5 grid gap-2">
                   {[
@@ -1479,7 +1483,7 @@ function LivePanelSection() {
 
             {activeTab === 2 && (
               <div>
-                <p className="text-sm font-bold text-white">Bugungi darslar</p>
+                <p className="text-sm font-bold text-white">{t("Bugungi darslar")}</p>
                 <div className="mt-5 grid gap-2">
                   {[
                     ['09:00', 'Ingliz tili — B2', 'Dilnoza Karimova', '301-xona'],
@@ -1489,7 +1493,7 @@ function LivePanelSection() {
                   ].map(([time, subject, teacher, room], index) => (
                     <div key={time} className="landing-demo-pop flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3" style={{ animationDelay: `${index * 90}ms` }}>
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky"><LuClock className="h-4 w-4" /></span>
-                      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{subject}</p><p className="mt-0.5 truncate text-[10px] text-white/40">{teacher} · {room}</p></div>
+                      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{subject}</p><p className="mt-0.5 truncate text-[10px] text-white/40">{teacher}{' '}{t("·")}{' '}{room}</p></div>
                       <span className="text-xs font-black text-sky">{time}</span>
                     </div>
                   ))}
@@ -1499,8 +1503,8 @@ function LivePanelSection() {
 
             {activeTab === 3 && (
               <div>
-                <p className="text-xs text-white/40">Jami tushum</p>
-                <p className="mt-2 text-3xl font-extrabold text-white">27 495 202 <span className="text-sm font-normal text-white/40">UZS</span></p>
+                <p className="text-xs text-white/40">{t("Jami tushum")}</p>
+                <p className="mt-2 text-3xl font-extrabold text-white">{t("27 495 202")}{' '}<span className="text-sm font-normal text-white/40">{t("UZS")}</span></p>
                 <div className="mt-5 grid gap-2">
                   {[
                     ['Ingliz tili — B2', 'Ali Valiyev', '+450 000', 'To‘langan'],
@@ -1525,6 +1529,7 @@ function LivePanelSection() {
 }
 
 function OnboardingSection() {
+  const { t } = useLanguage()
   const steps = [
     { icon: LuRocket, title: 'Ro‘yxatdan o‘tish', text: 'Platforma egasi markazni yaratadi va rahbarga kirish beradi.' },
     { icon: LuBuilding2, title: 'Markazni sozlash', text: 'Guruhlar, xodimlar, kurslar va to‘lov qoidalari kiritiladi.' },
@@ -1543,10 +1548,10 @@ function OnboardingSection() {
         <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
             <div key={step.title} className="relative glass rounded-2xl p-5">
-              <span className="absolute right-4 top-4 text-4xl font-extrabold text-white/[0.05]">0{index + 1}</span>
+              <span className="absolute right-4 top-4 text-4xl font-extrabold text-white/[0.05]">{t("0")}{index + 1}</span>
               <IconTile icon={step.icon} tone={index === 3 ? 'green' : 'blue'} />
-              <p className="mt-4 text-sm font-extrabold text-white">{step.title}</p>
-              <p className="mt-2 text-xs leading-5 text-white/40">{step.text}</p>
+              <p className="mt-4 text-sm font-extrabold text-white">{t(step.title)}</p>
+              <p className="mt-2 text-xs leading-5 text-white/40">{t(step.text)}</p>
             </div>
           ))}
         </div>
@@ -1556,29 +1561,28 @@ function OnboardingSection() {
 }
 
 function CaseStudySection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
         <div className="overflow-hidden rounded-[30px] border border-white/12 bg-white/[0.04]">
           <div className="grid lg:grid-cols-[1.1fr_.9fr]">
             <div className="relative min-h-[360px]">
-              <img src={IMAGES.team} alt="Markaz jamoasi" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+              <img src={IMAGES.team} alt={t('Markaz jamoasi')} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#050914] via-[#050914]/30 to-transparent" />
               <div className="absolute bottom-6 left-6 right-6">
-                <span className="rounded-full border border-white/15 bg-black/30 px-3 py-1 text-[10px] font-bold text-white/60 backdrop-blur">Muvaffaqiyat tarixi</span>
-                <p className="mt-3 max-w-md text-2xl font-extrabold leading-tight text-white">“Bilim Ziyo” markazi 6 oyda 2 barobar o‘sdi</p>
+                <span className="rounded-full border border-white/15 bg-black/30 px-3 py-1 text-[10px] font-bold text-white/60 backdrop-blur">{t("Muvaffaqiyat tarixi")}</span>
+                <p className="mt-3 max-w-md text-2xl font-extrabold leading-tight text-white">{t("“Bilim Ziyo” markazi 6 oyda 2 barobar o‘sdi")}</p>
               </div>
             </div>
             <div className="p-7 sm:p-10">
               <LuQuote className="h-8 w-8 text-sky/50" />
-              <p className="mt-5 text-lg font-semibold leading-8 text-white/75">
-                Avval lidlar Instagram directda yo‘qolib ketardi. Endi har bir murojaat tizimda, har bir to‘lov tarixi aniq. Rahbar sifatida markazni boshqarish ancha osonlashdi.
-              </p>
+              <p className="mt-5 text-lg font-semibold leading-8 text-white/75">{t("Avval lidlar Instagram directda yo‘qolib ketardi. Endi har bir murojaat tizimda, har bir to‘lov tarixi aniq. Rahbar sifatida markazni boshqarish ancha osonlashdi.")}</p>
               <div className="mt-6 flex items-center gap-3">
                 <img src={IMAGES.teacher} alt="Dilnoza Karimova" className="h-11 w-11 rounded-full object-cover" loading="lazy" />
                 <div>
-                  <p className="text-sm font-extrabold text-white">Dilnoza Karimova</p>
-                  <p className="text-[11px] text-white/35">Bilim Ziyo markazi rahbari</p>
+                  <p className="text-sm font-extrabold text-white">{t("Dilnoza Karimova")}</p>
+                  <p className="text-[11px] text-white/35">{t("Bilim Ziyo markazi rahbari")}</p>
                 </div>
               </div>
               <div className="mt-7 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
@@ -1598,6 +1602,7 @@ function CaseStudySection() {
 }
 
 function TestimonialsSection() {
+  const { t } = useLanguage()
   const [items, setItems] = useState([])
   useEffect(() => {
     api('/public/reviews')
@@ -1614,19 +1619,19 @@ function TestimonialsSection() {
               <div className="flex gap-0.5 text-amber-300">
                 {[1, 2, 3, 4, 5].map((star) => <LuStar key={star} className={`h-3.5 w-3.5 ${star <= item.rating ? 'fill-current' : 'text-white/15'}`} />)}
               </div>
-              <p className="mt-4 min-h-14 text-sm leading-7 text-white/60">“{item.comment}”</p>
+              <p className="mt-4 min-h-14 text-sm leading-7 text-white/60">{t("“")}{item.comment}{t("”")}</p>
               <div className="mt-6 flex items-center gap-3 border-t border-white/10 pt-5">
                 <ProfileAvatar publicPhoto photo={item.profilePhoto} name={item.ownerName} className="h-10 w-10" fallbackClassName="bg-white/10 text-white" />
                 <div>
                   <p className="text-xs font-extrabold text-white">{item.ownerName}</p>
-                  <p className="mt-0.5 text-[10px] text-white/35">{item.companyName} rahbari</p>
+                  <p className="mt-0.5 text-[10px] text-white/35">{item.companyName}{' '}{t("rahbari")}</p>
                 </div>
               </div>
             </div>
           ))}
-          {!items.length && <p className="col-span-full rounded-2xl border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Hali fikrlar yo‘q. Markaz rahbarlari fikrlarini keyinroq shu yerda ko‘rishingiz mumkin.</p>}
+          {!items.length && <p className="col-span-full rounded-2xl border border-dashed border-white/10 p-6 text-center text-sm text-white/40">{t("Hali fikrlar yo‘q. Markaz rahbarlari fikrlarini keyinroq shu yerda ko‘rishingiz mumkin.")}</p>}
         </div>
-        {items.length > 0 && <div className="mt-8 text-center"><Link to="/fikrlar" className="btn-ghost">Barcha fikrlar <LuArrowRight className="h-4 w-4" /></Link></div>}
+        {items.length > 0 && <div className="mt-8 text-center"><Link to="/fikrlar" className="btn-ghost">{t("Barcha fikrlar")}{' '}<LuArrowRight className="h-4 w-4" /></Link></div>}
       </div>
     </Section>
   )
@@ -1647,8 +1652,8 @@ function AddonsSection() {
             ].map((item) => (
               <div key={item.title} className="glass rounded-2xl p-5">
                 <IconTile icon={item.icon} tone="violet" />
-                <p className="mt-3 text-sm font-extrabold text-white">{item.title}</p>
-                <p className="mt-1.5 text-xs leading-5 text-white/40">{item.text}</p>
+                <p className="mt-3 text-sm font-extrabold text-white">{t(item.title)}</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/40">{t(item.text)}</p>
               </div>
             ))}
           </div>
@@ -1663,6 +1668,7 @@ function BarChartPlaceholder(props) {
 }
 
 function RoiSection() {
+  const { t } = useLanguage()
   const [students, setStudents] = useState(120)
   const [fee, setFee] = useState(600000)
   const monthly = students * fee
@@ -1671,22 +1677,22 @@ function RoiSection() {
       <div className="section">
         <div className="grid gap-10 rounded-[30px] border border-white/12 bg-gradient-to-br from-electric/10 via-white/[0.035] to-transparent p-6 sm:p-9 lg:grid-cols-2 lg:p-11">
           <div>
-            <span className="eyebrow"><LuGauge className="h-3.5 w-3.5" />ROI kalkulyator</span>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Markazingiz qancha tejaydi?</h2>
-            <p className="mt-4 text-sm leading-7 text-white/50">O‘quvchilar soni va o‘rtacha oylik to‘lovni kiriting. Tizim qo‘lda bajariladigan ishlardan qancha vaqt va pul tejashini taxminiy ko‘rsatadi.</p>
+            <span className="eyebrow"><LuGauge className="h-3.5 w-3.5" />{t("ROI kalkulyator")}</span>
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{t("Markazingiz qancha tejaydi?")}</h2>
+            <p className="mt-4 text-sm leading-7 text-white/50">{t("O‘quvchilar soni va o‘rtacha oylik to‘lovni kiriting. Tizim qo‘lda bajariladigan ishlardan qancha vaqt va pul tejashini taxminiy ko‘rsatadi.")}</p>
             <div className="mt-7 space-y-5">
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>O‘quvchilar soni</span><span className="text-sky">{students}</span></div>
+                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>{t("O‘quvchilar soni")}</span><span className="text-sky">{students}</span></div>
                 <input type="range" min="20" max="500" step="10" value={students} onChange={(e) => setStudents(Number(e.target.value))} className="mt-3 w-full accent-electric" />
               </div>
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>O‘rtacha oylik to‘lov</span><span className="text-sky">{money(fee)}</span></div>
+                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>{t("O‘rtacha oylik to‘lov")}</span><span className="text-sky">{money(fee)}</span></div>
                 <input type="range" min="200000" max="2000000" step="50000" value={fee} onChange={(e) => setFee(Number(e.target.value))} className="mt-3 w-full accent-electric" />
               </div>
             </div>
           </div>
           <div className="rounded-2xl border border-white/12 bg-[#071122]/80 p-6">
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">Taxminiy natija</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Taxminiy natija")}</p>
             <div className="mt-5 space-y-3">
               {[
                 ['Oylik potensial tushum', money(monthly)],
@@ -1701,10 +1707,10 @@ function RoiSection() {
               ))}
             </div>
             <div className="mt-5 rounded-xl border border-emerald-300/15 bg-emerald-400/10 p-4">
-              <p className="text-[10px] font-semibold text-emerald-100/60">EduNur tarifi Standart</p>
-              <p className="mt-1 text-lg font-extrabold text-emerald-200">{students <= 50 ? '499 000' : students <= 200 ? '899 000' : '1 490 000'} so‘m/oy</p>
+              <p className="text-[10px] font-semibold text-emerald-100/60">{t("EduNur tarifi Standart")}</p>
+              <p className="mt-1 text-lg font-extrabold text-emerald-200">{students <= 50 ? '499 000' : students <= 200 ? '899 000' : '1 490 000'}{' '}{t("so‘m/oy")}</p>
             </div>
-            <a href="#boglanish" className="btn-primary mt-5 w-full">Batafsil hisoblatish <LuArrowRight className="h-4 w-4" /></a>
+            <a href="#boglanish" className="btn-primary mt-5 w-full">{t("Batafsil hisoblatish")}{' '}<LuArrowRight className="h-4 w-4" /></a>
           </div>
         </div>
       </div>
@@ -1713,6 +1719,7 @@ function RoiSection() {
 }
 
 function FaqSection() {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(0)
   const faqs = [
     ['Ma’lumotlarimiz xavfsizmi?', 'Ha. Har bir markaz ma’lumotlari server tomonda tenant ID bo‘yicha izolyatsiya qilinadi. Parollar bcrypt orqali xeshlanadi, cheklar faqat avtorizatsiya bilan ochiladi.'],
@@ -1730,18 +1737,18 @@ function FaqSection() {
         <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
           <div>
             <SectionHead eyebrow="FAQ" title="Ko‘p beriladigan savollar" text="Javob topa olmadingizmi? Bizga yozing — 15 daqiqada javob beramiz." />
-            <a href="#boglanish" className="btn-ghost mt-6">Savol yuborish <LuArrowRight className="h-4 w-4" /></a>
+            <a href="#boglanish" className="btn-ghost mt-6">{t("Savol yuborish")}{' '}<LuArrowRight className="h-4 w-4" /></a>
           </div>
           <div className="space-y-2">
             {faqs.map(([question, answer], index) => (
               <div key={question} className={`overflow-hidden rounded-2xl border transition ${open === index ? 'border-electric/30 bg-electric/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
                 <button type="button" onClick={() => setOpen(open === index ? -1 : index)} className="flex w-full items-center justify-between gap-4 p-4 text-left">
-                  <span className="text-sm font-bold text-white/80">{question}</span>
+                  <span className="text-sm font-bold text-white/80">{t(question)}</span>
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-white/50">
                     {open === index ? <LuMinus className="h-3.5 w-3.5" /> : <LuPlus className="h-3.5 w-3.5" />}
                   </span>
                 </button>
-                {open === index && <p className="px-4 pb-4 text-xs leading-6 text-white/45">{answer}</p>}
+                {open === index && <p className="px-4 pb-4 text-xs leading-6 text-white/45">{t(answer)}</p>}
               </div>
             ))}
           </div>
@@ -1752,6 +1759,7 @@ function FaqSection() {
 }
 
 function VerifySection() {
+  const { t } = useLanguage()
   const [code, setCode] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -1802,7 +1810,7 @@ function VerifySection() {
               {points.map((point) => (
                 <div key={point.text} className="flex items-center gap-3 text-sm font-semibold text-white/65">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky/10 text-sky"><point.icon className="h-4 w-4" /></span>
-                  {point.text}
+                  {t(point.text)}
                 </div>
               ))}
             </div>
@@ -1810,34 +1818,31 @@ function VerifySection() {
           <div className="glass rounded-[26px] p-6 sm:p-8">
             <form onSubmit={submit} className="space-y-4">
               <label className="block">
-                <span className="label-dark">Sertifikat raqami yoki QR kodi</span>
+                <span className="label-dark">{t("Sertifikat raqami yoki QR kodi")}</span>
                 <div className="relative mt-1">
                   <LuQrCode className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
-                  <input className="input-dark pl-10" placeholder="Masalan: EN-2026-004812" value={code} onChange={(event) => setCode(event.target.value)} required />
+                  <input className="input-dark pl-10" placeholder={t('Masalan: EN-2026-004812')} value={code} onChange={(event) => setCode(event.target.value)} required />
                 </div>
               </label>
-              <button type="submit" className="btn-primary h-12 w-full">
-                Tekshirish <LuArrowRight className="h-4 w-4" />
+              <button type="submit" className="btn-primary h-12 w-full">{t("Tekshirish")}{' '}<LuArrowRight className="h-4 w-4" />
               </button>
-              <p className="text-center text-[10px] leading-5 text-white/25">Hujjatingizdagi QR-kodni kameraga qarating yoki raqamni qo‘lda kiriting.</p>
+              <p className="text-center text-[10px] leading-5 text-white/25">{t("Hujjatingizdagi QR-kodni kameraga qarating yoki raqamni qo‘lda kiriting.")}</p>
             </form>
-            {checking && <p className="mt-4 text-center text-xs font-semibold text-sky">Tekshirilmoqda...</p>}
+            {checking && <p className="mt-4 text-center text-xs font-semibold text-sky">{t("Tekshirilmoqda...")}</p>}
             {error && <p className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-center text-xs font-bold text-red-300">{error}</p>}
             {result && (
               <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
-                <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-center text-xs font-extrabold text-emerald-300">
-                  Sertifikat haqiqiy
-                </div>
+                <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-center text-xs font-extrabold text-emerald-300">{t("Sertifikat haqiqiy")}</div>
                 {imageUrl && (
                   <a href={imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-white/10">
-                    <img src={imageUrl} alt="Tekshirilgan sertifikat" className="w-full" />
+                    <img src={imageUrl} alt={t('Tekshirilgan sertifikat')} className="w-full" />
                   </a>
                 )}
                 <dl className="grid gap-2 text-xs">
-                  <div className="flex justify-between gap-3"><dt className="text-white/35">Sertifikat raqami</dt><dd className="font-bold text-white/80">{result.number}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-white/35">O‘quvchi</dt><dd className="font-bold text-white/80">{result.studentName}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-white/35">Yo‘nalish</dt><dd className="font-bold text-white/80">{result.direction}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-white/35">Markaz</dt><dd className="font-bold text-white/80">{result.companyName}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">{t("Sertifikat raqami")}</dt><dd className="font-bold text-white/80">{result.number}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">{t("O‘quvchi")}</dt><dd className="font-bold text-white/80">{result.studentName}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">{t("Yo‘nalish")}</dt><dd className="font-bold text-white/80">{result.direction}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-white/35">{t("Markaz")}</dt><dd className="font-bold text-white/80">{result.companyName}</dd></div>
                 </dl>
               </div>
             )}
@@ -1849,6 +1854,7 @@ function VerifySection() {
 }
 
 function AboutSection() {
+  const { t } = useLanguage()
   return (
     <Section id="biz-haqimizda">
       <div className="section">
@@ -1868,18 +1874,18 @@ function AboutSection() {
               ))}
             </div>
             <div className="mt-7 space-y-3 text-sm leading-7 text-white/45">
-              <p>Har bir mahsulot qarori real o‘quv markazlari bilan suhbat asosida qabul qilinadi. Shuning uchun interfeys o‘zbek tilida, jarayonlar esa mahalliy ish tartibiga mos.</p>
-              <p>Bizning jamoa ta’lim, moliya va dasturiy ta’minot sohasidagi mutaxassislardan iborat.</p>
+              <p>{t("Har bir mahsulot qarori real o‘quv markazlari bilan suhbat asosida qabul qilinadi. Shuning uchun interfeys o‘zbek tilida, jarayonlar esa mahalliy ish tartibiga mos.")}</p>
+              <p>{t("Bizning jamoa ta’lim, moliya va dasturiy ta’minot sohasidagi mutaxassislardan iborat.")}</p>
             </div>
           </div>
           <div className="relative overflow-hidden rounded-[26px] border border-white/15 p-2">
-            <img src={IMAGES.office} alt="EduNur jamoasi" className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
+            <img src={IMAGES.office} alt={t('EduNur jamoasi')} className="h-[420px] w-full rounded-[20px] object-cover" loading="lazy" />
             <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/15 bg-[#08152b]/92 p-4 backdrop-blur-xl">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/20 text-sky"><LuHeartHandshake className="h-5 w-5" /></span>
                 <div>
-                  <p className="text-sm font-extrabold text-white">Sizning muvaffaqiyatingiz — bizning missiyamiz</p>
-                  <p className="mt-0.5 text-[10px] text-white/35">Har bir markaz uchun shaxsiy yondashuv</p>
+                  <p className="text-sm font-extrabold text-white">{t("Sizning muvaffaqiyatingiz — bizning missiyamiz")}</p>
+                  <p className="mt-0.5 text-[10px] text-white/35">{t("Har bir markaz uchun shaxsiy yondashuv")}</p>
                 </div>
               </div>
             </div>
@@ -1904,8 +1910,8 @@ function ValuesSection() {
           ].map((item) => (
             <div key={item.title} className="glass rounded-2xl p-6">
               <IconTile icon={item.icon} tone="blue" />
-              <p className="mt-4 text-base font-extrabold text-white">{item.title}</p>
-              <p className="mt-2 text-xs leading-5 text-white/40">{item.text}</p>
+              <p className="mt-4 text-base font-extrabold text-white">{t(item.title)}</p>
+              <p className="mt-2 text-xs leading-5 text-white/40">{t(item.text)}</p>
             </div>
           ))}
         </div>
@@ -1941,6 +1947,7 @@ function RoadmapSection() {
 }
 
 function BranchesSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -1953,8 +1960,8 @@ function BranchesSection() {
           ))}
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center">
-          <span className="text-sm font-extrabold text-white">Sizning shahringizda ham ishlaymiz.</span>
-          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">Hududiy menejerga yozish</a>
+          <span className="text-sm font-extrabold text-white">{t("Sizning shahringizda ham ishlaymiz.")}</span>
+          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">{t("Hududiy menejerga yozish")}</a>
         </div>
       </div>
     </Section>
@@ -1962,12 +1969,13 @@ function BranchesSection() {
 }
 
 function UpdatesSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <SectionHead eyebrow="Yangiliklar" title="Mahsulot yangiliklari" text="Yangi modullar va foydali maslahatlar haqida birinchi bo‘lib biling." className="mb-0" />
-          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">Barcha yangiliklar</a>
+          <a href="#boglanish" className="text-xs font-bold text-sky link-underline">{t("Barcha yangiliklar")}</a>
         </div>
         <div className="mt-9 grid gap-4 md:grid-cols-3">
           {[
@@ -1977,12 +1985,12 @@ function UpdatesSection() {
           ].map((item) => (
             <a key={item.title} href="#boglanish" className="group overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] transition hover:-translate-y-1 hover:border-white/20">
               <div className="h-40 overflow-hidden">
-                <img src={item.img} alt={item.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                <img src={item.img} alt={t(item.title)} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
               </div>
               <div className="p-5">
-                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wide text-white/30"><span className="text-sky">{item.tag}</span><span>·</span><span>{item.date}</span></div>
-                <p className="mt-2 text-sm font-extrabold leading-6 text-white/80 group-hover:text-white">{item.title}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-sky">Batafsil <LuArrowUpRight className="h-3 w-3" /></span>
+                <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wide text-white/30"><span className="text-sky">{t(item.tag)}</span><span>{t("·")}</span><span>{t(item.date)}</span></div>
+                <p className="mt-2 text-sm font-extrabold leading-6 text-white/80 group-hover:text-white">{t(item.title)}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-sky">{t("Batafsil")}{' '}<LuArrowUpRight className="h-3 w-3" /></span>
               </div>
             </a>
           ))}
@@ -1993,6 +2001,7 @@ function UpdatesSection() {
 }
 
 function ContactSection({ settings, onSettingsLoaded }) {
+  const { t } = useLanguage()
   const [form, setForm] = useState({ fullName: '', phone: '', telegramUsername: '', centerName: '', message: '' })
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -2026,59 +2035,59 @@ function ContactSection({ settings, onSettingsLoaded }) {
                 <div key={item.label} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-electric/15 text-sky"><item.icon className="h-4 w-4" /></span>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/30">{item.label}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-white/30">{t(item.label)}</p>
                     {item.href ? <a href={item.href} className="mt-0.5 block break-words text-sm font-bold text-white/75 hover:text-white">{item.value}</a> : <p className="mt-0.5 break-words text-sm font-bold text-white/75">{item.value}</p>}
                   </div>
                 </div>
               ))}
             </div>
             <div className="mt-4 flex gap-2">
-              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuSend className="h-4 w-4" />Telegram</a>
-              <a href={settings.instagram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuInstagram className="h-4 w-4" />Instagram</a>
+              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuSend className="h-4 w-4" />{t("Telegram")}</a>
+              <a href={settings.instagram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuInstagram className="h-4 w-4" />{t("Instagram")}</a>
             </div>
             <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
-              <img src={IMAGES.collaboration} alt="Konsultatsiya" className="h-44 w-full object-cover" loading="lazy" />
+              <img src={IMAGES.collaboration} alt={t('Konsultatsiya')} className="h-44 w-full object-cover" loading="lazy" />
             </div>
           </div>
           <div className="glass rounded-[26px] p-6 sm:p-8">
             {sent ? (
               <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300"><LuCheckCheck className="h-8 w-8" /></div>
-                <p className="mt-5 text-xl font-extrabold text-white">Xabaringiz yuborildi!</p>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-white/45">Mutaxassisimiz tez orada siz bilan bog‘lanadi. Bizga ishonch bildirganingiz uchun rahmat.</p>
-                <button type="button" onClick={() => { setSent(false); onSettingsLoaded?.() }} className="btn-ghost mt-6">Yana xabar yuborish</button>
+                <p className="mt-5 text-xl font-extrabold text-white">{t("Xabaringiz yuborildi!")}</p>
+                <p className="mt-2 max-w-sm text-sm leading-6 text-white/45">{t("Mutaxassisimiz tez orada siz bilan bog‘lanadi. Bizga ishonch bildirganingiz uchun rahmat.")}</p>
+                <button type="button" onClick={() => { setSent(false); onSettingsLoaded?.() }} className="btn-ghost mt-6">{t("Yana xabar yuborish")}</button>
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="label-dark">To‘liq ism *</span>
-                    <input className="input-dark" placeholder="Ism Familiya" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
+                    <span className="label-dark">{t("To‘liq ism *")}</span>
+                    <input className="input-dark" placeholder={t('Ism Familiya')} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required />
                   </label>
                   <label className="block">
-                    <span className="label-dark">Telefon *</span>
+                    <span className="label-dark">{t("Telefon *")}</span>
                     <input className="input-dark" placeholder="+998 90 123 45 67" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
                   </label>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="label-dark">Markaz nomi</span>
-                    <input className="input-dark" placeholder="Markazingiz nomi" value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} />
+                    <span className="label-dark">{t("Markaz nomi")}</span>
+                    <input className="input-dark" placeholder={t('Markazingiz nomi')} value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} />
                   </label>
                   <label className="block">
-                    <span className="label-dark">Telegram username *</span>
+                    <span className="label-dark">{t("Telegram username *")}</span>
                     <input className="input-dark" placeholder="@username" value={form.telegramUsername} onChange={(e) => setForm({ ...form, telegramUsername: e.target.value })} required />
                   </label>
                 </div>
                 <label className="block">
-                  <span className="label-dark">Xabar *</span>
-                  <textarea className="input-dark min-h-[130px] resize-y" placeholder="Qanday masalada yordam kerak?" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} required />
+                  <span className="label-dark">{t("Xabar *")}</span>
+                  <textarea className="input-dark min-h-[130px] resize-y" placeholder={t('Qanday masalada yordam kerak?')} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} required />
                 </label>
                 <button type="submit" disabled={loading} className="btn-primary w-full h-12">
                   {loading ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuSend className="h-4 w-4" />}
-                  {loading ? 'Yuborilmoqda...' : 'Xabar yuborish'}
+                  {t(loading ? 'Yuborilmoqda...' : 'Xabar yuborish')}
                 </button>
-                <p className="text-center text-[10px] leading-5 text-white/25">Formani yuborish orqali Maxfiylik siyosatiga rozilik bildirasiz.</p>
+                <p className="text-center text-[10px] leading-5 text-white/25">{t("Formani yuborish orqali Maxfiylik siyosatiga rozilik bildirasiz.")}</p>
               </form>
             )}
           </div>
@@ -2089,18 +2098,19 @@ function ContactSection({ settings, onSettingsLoaded }) {
 }
 
 function CtaSection() {
+  const { t } = useLanguage()
   return (
     <Section className="pb-8">
       <div className="section">
         <div className="relative overflow-hidden rounded-[30px] border border-white/15 bg-gradient-to-br from-electric/25 via-[#0c2247] to-[#071122] p-8 text-center sm:p-12">
           <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-electric/30 blur-3xl" />
-          <span className="eyebrow relative">Bugun boshlang</span>
-          <h2 className="relative mx-auto mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">Markazingizni birinchi kundan to‘g‘ri boshqaring</h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55">14 kunlik bepul sinov. Karta talab qilinmaydi. O‘rnatishga yordam beramiz.</p>
+          <span className="eyebrow relative">{t("Bugun boshlang")}</span>
+          <h2 className="relative mx-auto mt-5 max-w-3xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">{t("Markazingizni birinchi kundan to‘g‘ri boshqaring")}</h2>
+          <p className="relative mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55">{t("14 kunlik bepul sinov. Karta talab qilinmaydi. O‘rnatishga yordam beramiz.")}</p>
           <div className="relative mt-7 flex flex-wrap justify-center gap-3">
-            <a href="#boglanish" className="btn-primary h-12 px-7">Bepul demo <LuArrowRight className="h-4 w-4" /></a>
-            <Link to="/kirish" className="btn-ghost h-12 px-7">Tizimga kirish</Link>
+            <a href="#boglanish" className="btn-primary h-12 px-7">{t("Bepul demo")}{' '}<LuArrowRight className="h-4 w-4" /></a>
+            <Link to="/kirish" className="btn-ghost h-12 px-7">{t("Tizimga kirish")}</Link>
           </div>
         </div>
       </div>
@@ -2109,22 +2119,23 @@ function CtaSection() {
 }
 
 function Footer({ settings }) {
+  const { t } = useLanguage()
   return (
     <footer className="border-t border-white/10 bg-[#040811] pb-10 pt-14">
       <div className="section">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Brand light />
-            <p className="mt-4 max-w-xs text-xs leading-6 text-white/35">{settings.tagline}. CRM, ERP, davomat va moliya — o‘quv markazingiz uchun yagona platforma.</p>
+            <p className="mt-4 max-w-xs text-xs leading-6 text-white/35">{settings.tagline}{t(". CRM, ERP, davomat va moliya — o‘quv markazingiz uchun yagona platforma.")}</p>
             <div className="mt-5 flex gap-2">
-              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" aria-label="Telegram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuSend className="h-4 w-4" /></a>
-              <a href={settings.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuInstagram className="h-4 w-4" /></a>
-              <a href={`mailto:${settings.email}`} aria-label="Email" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuMail className="h-4 w-4" /></a>
-              <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} aria-label="Telefon" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuPhone className="h-4 w-4" /></a>
+              <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" aria-label={t('Telegram')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuSend className="h-4 w-4" /></a>
+              <a href={settings.instagram} target="_blank" rel="noreferrer" aria-label={t('Instagram')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuInstagram className="h-4 w-4" /></a>
+              <a href={`mailto:${settings.email}`} aria-label={t('Email')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuMail className="h-4 w-4" /></a>
+              <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} aria-label={t('Telefon')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuPhone className="h-4 w-4" /></a>
             </div>
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Platforma</p>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Platforma")}</p>
             <div className="mt-4 space-y-2.5">
               {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Fikrlar', '/fikrlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '/boglanish']].map(([label, href]) => (href.startsWith('/') ? (
                 <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{label}</Link>
@@ -2134,18 +2145,18 @@ function Footer({ settings }) {
             </div>
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Foydali</p>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Foydali")}</p>
             <div className="mt-4 space-y-2.5">
-              <Link to="/oferta" className="block text-xs text-white/35 transition hover:text-white">Ommaviy oferta</Link>
-              <Link to="/maxfiylik" className="block text-xs text-white/35 transition hover:text-white">Maxfiylik siyosati</Link>
-              <Link to="/kirish" className="block text-xs text-white/35 transition hover:text-white">Tizimga kirish</Link>
-              <Link to="/royxatdan-otish" className="block text-xs text-white/35 transition hover:text-white">Ro‘yxatdan o‘tish</Link>
-              <a href="#boglanish" className="block text-xs text-white/35 transition hover:text-white">Yordam markazi</a>
-              <a href="#tekshiruv" className="block text-xs text-white/35 transition hover:text-white">Tekshiruv</a>
+              <Link to="/oferta" className="block text-xs text-white/35 transition hover:text-white">{t("Ommaviy oferta")}</Link>
+              <Link to="/maxfiylik" className="block text-xs text-white/35 transition hover:text-white">{t("Maxfiylik siyosati")}</Link>
+              <Link to="/kirish" className="block text-xs text-white/35 transition hover:text-white">{t("Tizimga kirish")}</Link>
+              <Link to="/royxatdan-otish" className="block text-xs text-white/35 transition hover:text-white">{t("Ro‘yxatdan o‘tish")}</Link>
+              <a href="#boglanish" className="block text-xs text-white/35 transition hover:text-white">{t("Yordam markazi")}</a>
+              <a href="#tekshiruv" className="block text-xs text-white/35 transition hover:text-white">{t("Tekshiruv")}</a>
             </div>
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Aloqa</p>
+            <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Aloqa")}</p>
             <div className="mt-4 space-y-3 text-xs text-white/35">
               <p className="flex items-start gap-2"><LuMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky" />{settings.address}</p>
               <p className="flex items-center gap-2"><LuPhone className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.phone}</p>
@@ -2155,12 +2166,12 @@ function Footer({ settings }) {
           </div>
         </div>
         <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-[10px] text-white/25 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} EduNur. Barcha huquqlar himoyalangan.</p>
+          <p>{t("©")}{' '}{new Date().getFullYear()}{' '}{t("EduNur. Barcha huquqlar himoyalangan.")}</p>
           <div className="flex flex-wrap gap-5">
-            <a href="https://t.me/naziroff1" target="_blank" rel="noreferrer" className="hover:text-white">Developer: @naziroff1</a>
-            <Link to="/oferta" className="hover:text-white">Ommaviy oferta</Link>
-            <Link to="/maxfiylik" className="hover:text-white">Maxfiylik siyosati</Link>
-            <span>O‘zbekiston Respublikasi qonunchiligiga muvofiq</span>
+            <a href="https://t.me/naziroff1" target="_blank" rel="noreferrer" className="hover:text-white">{t("Developer: @naziroff1")}</a>
+            <Link to="/oferta" className="hover:text-white">{t("Ommaviy oferta")}</Link>
+            <Link to="/maxfiylik" className="hover:text-white">{t("Maxfiylik siyosati")}</Link>
+            <span>{t("O‘zbekiston Respublikasi qonunchiligiga muvofiq")}</span>
           </div>
         </div>
       </div>
@@ -2169,6 +2180,7 @@ function Footer({ settings }) {
 }
 
 function BackToTop() {
+  const { t } = useLanguage()
   const [progress, setProgress] = useState(0)
   const [show, setShow] = useState(false)
 
@@ -2196,7 +2208,7 @@ function BackToTop() {
       <button
         type="button"
         onClick={up}
-        aria-label="Yuqoriga qaytish"
+        aria-label={t('Yuqoriga qaytish')}
         className={`fixed bottom-6 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#081226]/90 text-white shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky/40 hover:text-sky max-[425px]:bottom-24 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
       >
         <svg className="absolute inset-0 h-full w-full -rotate-90 p-1 text-sky" viewBox="0 0 36 36" aria-hidden="true">

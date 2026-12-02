@@ -162,7 +162,7 @@ export default function PricingPage() {
                                 <div key={item.key} className={`flex items-start gap-2 text-sm ${enabled ? 'text-white/70' : 'text-white/30'}`}>
                                   {enabled
                                     ? <LuCheck aria-label="Yoqilgan" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                                    : <span aria-label="O‘chirilgan" className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">−</span>}
+                                    : <span aria-label={t('O‘chirilgan')} className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">{t('O‘chirilgan')}</span>}
                                   <span>{t(item.label)}</span>
                                 </div>
                               )
@@ -257,8 +257,8 @@ export default function PricingPage() {
               <div className="mt-5 flex gap-2">
                 <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" aria-label="Telegram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuSend className="h-4 w-4" /></a>
                 <a href={settings.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuInstagram className="h-4 w-4" /></a>
-                <a href={`mailto:${settings.email}`} aria-label="Email" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuMail className="h-4 w-4" /></a>
-                <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} aria-label="Telefon" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuPhone className="h-4 w-4" /></a>
+                <a href={`mailto:${settings.email}`} aria-label={t('Email')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuMail className="h-4 w-4" /></a>
+                <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} aria-label={t('Telefon')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 hover:text-sky"><LuPhone className="h-4 w-4" /></a>
               </div>
             </div>
             <div>

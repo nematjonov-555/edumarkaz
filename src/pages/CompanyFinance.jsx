@@ -335,7 +335,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
             <Field label="To‘lov usuli">
               <ButtonSelect value={form.method} onChange={set('method')} options={PAYMENT_METHODS} />
             </Field>
-            <Field label="Izoh"><input className="input" placeholder="Masalan: oktyabr oyi uchun" value={form.note} onChange={set('note')} /></Field>
+            <Field label="Izoh"><input className="input" placeholder={t('Masalan: oktyabr oyi uchun')} value={form.note} onChange={set('note')} /></Field>
           </div>
         </form>
       </Modal>

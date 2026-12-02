@@ -302,7 +302,7 @@ export default function CompanyLeads() {
           <Field label="Mas’ul xodim">
             <ButtonSelect value={form.assignedTo} onChange={set('assignedTo')} options={[{ value: '', label: 'O‘zim' }, ...team.map((member) => ({ value: member.id, label: member.fullName }))]} />
           </Field>
-          <Field label="Izoh" className="sm:col-span-2"><textarea className="input min-h-[90px] resize-y" placeholder="Qiziqish, byudjet, qo‘ng‘iroq natijasi..." value={form.note} onChange={set('note')} /></Field>
+          <Field label="Izoh" className="sm:col-span-2"><textarea className="input min-h-[90px] resize-y" placeholder={t('Qiziqish, byudjet, qo‘ng‘iroq natijasi...')} value={form.note} onChange={set('note')} /></Field>
         </form>
       </Modal>
 

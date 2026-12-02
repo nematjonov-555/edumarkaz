@@ -274,12 +274,12 @@ export default function CompanyGroups() {
         }
       >
         <form id="group-form" onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <Field label="Guruh nomi *"><input className="input" placeholder="Masalan: Ingliz tili — A1" value={form.name} onChange={set('name')} required /></Field>
-          <Field label="Kurs yo‘nalishi *"><input className="input" placeholder="IELTS, Matematika..." value={form.course} onChange={set('course')} required /></Field>
+          <Field label="Guruh nomi *"><input className="input" placeholder={t('Masalan: Ingliz tili — A1')} value={form.name} onChange={set('name')} required /></Field>
+          <Field label="Kurs yo‘nalishi *"><input className="input" placeholder={t('IELTS, Matematika...')} value={form.course} onChange={set('course')} required /></Field>
           <Field label="O‘qituvchi">
             <ButtonSelect value={form.teacherId} onChange={set('teacherId')} options={[{ value: '', label: 'Tayinlanmagan' }, ...teachers.map((teacher) => ({ value: teacher.id, label: teacher.fullName }))]} />
           </Field>
-          <Field label="Xona"><input className="input" placeholder="201-xona" value={form.room} onChange={set('room')} /></Field>
+          <Field label="Xona"><input className="input" placeholder={`${t('Xona')} 201`} value={form.room} onChange={set('room')} /></Field>
           <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30" value={form.time} onChange={set('time')} /></Field>
           <Field label="Oylik to‘lov (so‘m)"><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
           <Field label="Telegram guruh havolasi" hint="Masalan: https://t.me/..."><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
@@ -293,7 +293,7 @@ export default function CompanyGroups() {
             <span className="label">{t('Dars kunlari')}</span>
             <div className="flex flex-wrap gap-2">
               {DAYS.map((day) => (
-                <button key={day} type="button" onClick={() => toggleDay(day)} className={`h-9 w-10 rounded-lg border text-xs font-extrabold transition ${form.days.includes(day) ? 'border-electric bg-electric text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30'}`}>{day}</button>
+                <button key={day} type="button" onClick={() => toggleDay(day)} className={`h-9 w-10 rounded-lg border text-xs font-extrabold transition ${form.days.includes(day) ? 'border-electric bg-electric text-white' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30'}`}>{t(day)}</button>
               ))}
             </div>
           </div>

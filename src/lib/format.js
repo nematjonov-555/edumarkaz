@@ -11,18 +11,23 @@ export function compact(value) {
   return String(n)
 }
 
+function activeLocale() {
+  const language = typeof document === 'undefined' ? 'uz' : document.documentElement.lang
+  return language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+}
+
 export function dateUz(value) {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('uz-UZ', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(activeLocale(), { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 }
 
 export function dateTimeUz(value) {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('uz-UZ', {
+  return new Intl.DateTimeFormat(activeLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -38,7 +43,7 @@ export function todayInput() {
 export function monthUz(value) {
   if (!value) return '—'
   const date = new Date(`${value}-01T00:00:00`)
-  return new Intl.DateTimeFormat('uz-UZ', { month: 'long', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(activeLocale(), { month: 'long', year: 'numeric' }).format(date)
 }
 
 export const ROLE_LABELS = {
@@ -95,5 +100,17 @@ export function initials(name) {
 }
 
 export function daysLabel(days = []) {
-  return days.length ? days.join(' · ') : 'Jadval kiritilmagan'
+  const language = typeof document === 'undefined' ? 'uz' : document.documentElement.lang
+  if (!days.length) {
+    return language === 'ru' ? 'Расписание не указано' : language === 'en' ? 'No schedule set' : 'Jadval kiritilmagan'
+  }
+  const weekdays = language === 'ru'
+    ? ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+    : language === 'en'
+      ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      : DAYS
+  return days.map((day) => {
+    const index = DAYS.indexOf(day)
+    return index === -1 ? day : weekdays[index]
+  }).join(' · ')
 }

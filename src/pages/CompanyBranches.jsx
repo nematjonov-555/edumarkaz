@@ -101,7 +101,7 @@ export default function CompanyBranches() {
             <input className="input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={t('Masalan: Chilonzor filiali')} required disabled={!hasRoom} />
           </Field>
           <Field label="Manzil">
-            <input className="input" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder="Manzil" disabled={!hasRoom} />
+            <input className="input" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} placeholder={t('Manzil')} disabled={!hasRoom} />
           </Field>
           <Field label="Telefon">
             <input className="input" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="+998 90 123 45 67" disabled={!hasRoom} />

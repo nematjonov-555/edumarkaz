@@ -12,7 +12,7 @@ function monthKey(date) {
 }
 
 export default function OwnerReports() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -56,12 +56,12 @@ export default function OwnerReports() {
         .reduce((sum, p) => sum + Number(p.amount || 0), 0)
       months.push({
         key,
-        label: d.toLocaleString('uz-UZ', { month: 'short' }),
+        label: d.toLocaleString(language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ', { month: 'short' }),
         total
       })
     }
     return months
-  }, [data])
+  }, [data, language])
 
   const max = Math.max(1, ...series.map((item) => item.total))
 

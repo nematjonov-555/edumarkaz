@@ -253,7 +253,7 @@ export default function CompanyStudents() {
             <table className="w-full min-w-[820px] text-left">
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-3.5">O‘quvchi</th>
+                  <th className="px-5 py-3.5">{t('O‘quvchi')}</th>
                   <th className="px-5 py-3.5">{t('Aloqa')}</th>
                   <th className="px-5 py-3.5">{t('Guruh')}</th>
                   <th className="px-5 py-3.5">{t('Holat')}</th>

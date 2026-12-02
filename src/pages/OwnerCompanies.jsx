@@ -250,7 +250,7 @@ export default function OwnerCompanies() {
             <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuBuilding2 className="h-4 w-4 text-electric" />{t('Markaz ma’lumotlari')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Markaz nomi *"><input className="input" placeholder={t('Bilim Ziyo o‘quv markazi')} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required /></Field>
-              <Field label="Turi / yorliq"><input className="input" placeholder="markaz" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></Field>
+              <Field label="Turi / yorliq"><input className="input" placeholder={t('markaz')} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></Field>
               <Field label="Manzil" className="sm:col-span-2"><input className="input" placeholder={t('Toshkent sh., Chilonzor tumani...')} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
             </div>
           </div>
