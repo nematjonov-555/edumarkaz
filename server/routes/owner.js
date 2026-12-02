@@ -20,6 +20,7 @@ import {
   phoneProblem,
   normalizePhone,
   todayISO,
+  addDays,
   addMonths,
   isValidISODate,
   safeNumber,
@@ -96,13 +97,15 @@ router.post('/companies', async (req, res, next) => {
     const paidThroughInput = cleanString(req.body.paidThrough, 10)
     const planId = cleanString(req.body.planId, 40)
     const billingPeriod = String(req.body.billingPeriod || 'monthly')
+    const subscriptionType = String(req.body.subscriptionType || 'paid')
+    if (!['paid', 'demo'].includes(subscriptionType)) return res.status(400).json({ error: "Obuna turini tanlang." })
     const pricingPlans = req.db.settings?.pricingPlans || []
     const selectedPlan = pricingPlans.find((plan) => plan.id === planId)
     if (!selectedPlan) return res.status(400).json({ error: "Tarifni tanlang yoki tarif sozlamalarini tekshiring." })
     if (!['monthly', 'yearly'].includes(billingPeriod)) return res.status(400).json({ error: "To‘lov davrini tanlang." })
     const monthlyFee = safeNumber(selectedPlan.monthlyPrice, 0)
     const yearlyDiscount = Number(req.db.settings?.pricingYearlyDiscount || 0)
-    const billingAmount = billingPeriod === 'yearly'
+    const billingAmount = subscriptionType === 'demo' ? 0 : billingPeriod === 'yearly'
       ? Math.round((monthlyFee * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000
       : monthlyFee
     const cardNumber = cleanString(req.body.cardNumber, 40)
@@ -130,7 +133,9 @@ router.post('/companies', async (req, res, next) => {
       }
       const createdAt = new Date().toISOString()
       const periodMonths = billingPeriod === 'yearly' ? 12 : 1
-      const paidThrough = paidThroughInput || addMonths(todayISO(), periodMonths)
+      const paidThrough = subscriptionType === 'demo'
+        ? addDays(todayISO(), 14)
+        : paidThroughInput || addMonths(todayISO(), periodMonths)
       const company = {
         id: newId(),
         name: companyName,
@@ -144,6 +149,8 @@ router.post('/companies', async (req, res, next) => {
           monthlyFee,
           billingAmount,
           billingPeriod,
+          trial: subscriptionType === 'demo',
+          trialStartedAt: subscriptionType === 'demo' ? createdAt : null,
           planId: selectedPlan.id,
           planName: selectedPlan.name,
           maxStudents: Number(selectedPlan.maxStudents ?? 0),
@@ -163,7 +170,7 @@ router.post('/companies', async (req, res, next) => {
           history: [
             {
               id: newId(),
-              action: 'created',
+              action: subscriptionType === 'demo' ? 'demo-started' : 'created',
               paidThrough,
               monthlyFee,
               billingAmount,
@@ -286,6 +293,13 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
         throw error
       }
       if (!target.subscription) target.subscription = {}
+      const wasTrial = Boolean(target.subscription.trial)
+      const isTrial = typeof req.body.trial === 'boolean' ? req.body.trial : wasTrial
+      if (isTrial && !wasTrial) {
+        const error = new Error('Demo sinovini faqat markaz yaratilganda boshlash mumkin.')
+        error.status = 400
+        throw error
+      }
       if (selectedPlan) {
         applyPlanToSubscription(target.subscription, selectedPlan)
       } else if (monthlyFee !== undefined) {
@@ -294,10 +308,18 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
       if (billingPeriod !== undefined) target.subscription.billingPeriod = billingPeriod
       target.subscription.billingPeriod ||= 'monthly'
       const discount = Number(db.settings?.pricingYearlyDiscount || 0)
-      target.subscription.billingAmount = target.subscription.billingPeriod === 'yearly'
-        ? Math.round((Number(target.subscription.monthlyFee || 0) * 12 * (1 - discount / 100)) / 1000) * 1000
-        : Number(target.subscription.monthlyFee || 0)
-      target.subscription.paidThrough = paidThrough
+      target.subscription.trial = isTrial
+      if (isTrial) {
+        target.subscription.billingAmount = 0
+        target.subscription.trialStartedAt ||= new Date().toISOString()
+        if (!wasTrial) target.subscription.paidThrough = addDays(todayISO(), 14)
+      } else {
+        target.subscription.trialStartedAt = null
+        target.subscription.billingAmount = target.subscription.billingPeriod === 'yearly'
+          ? Math.round((Number(target.subscription.monthlyFee || 0) * 12 * (1 - discount / 100)) / 1000) * 1000
+          : Number(target.subscription.monthlyFee || 0)
+        target.subscription.paidThrough = paidThrough
+      }
       target.subscription.paymentDetails = {
         cardNumber,
         cardholderName,
@@ -306,7 +328,7 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
       target.subscription.history = target.subscription.history || []
       target.subscription.history.unshift({
         id: newId(),
-        action: 'subscription-updated',
+        action: wasTrial && !isTrial ? 'demo-converted-to-paid' : isTrial ? 'demo-updated' : 'subscription-updated',
         paidThrough,
         monthlyFee: Number(target.subscription.monthlyFee || 0),
         billingAmount: Number(target.subscription.billingAmount || 0),
@@ -458,6 +480,13 @@ router.post('/payments/:id/review', async (req, res, next) => {
         const periodMonths = company.subscription.billingPeriod === 'yearly' ? 12 : 1
         company.subscription.paidThrough = addMonths(base, periodMonths)
         company.subscription.lastPaymentAt = at
+        company.subscription.trial = false
+        company.subscription.trialStartedAt = null
+        const monthlyFee = Number(company.subscription.monthlyFee || 0)
+        const discount = Number(db.settings?.pricingYearlyDiscount || 0)
+        company.subscription.billingAmount = company.subscription.billingPeriod === 'yearly'
+          ? Math.round((monthlyFee * 12 * (1 - discount / 100)) / 1000) * 1000
+          : monthlyFee
         company.subscription.history = company.subscription.history || []
         company.subscription.history.unshift({
           id: newId(),

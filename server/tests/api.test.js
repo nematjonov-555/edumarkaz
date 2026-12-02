@@ -12,6 +12,12 @@ const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
+const { addDays, subscriptionState } = await import('../utils.js')
+
+test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
+  assert.equal(addDays('2026-12-02', 14), '2026-12-16')
+  assert.equal(subscriptionState({ subscription: { trial: true, paidThrough: '2026-12-16' } }).trial, true)
+})
 
 test('company feature map protects matching routes and respects plan modules', () => {
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/grades', 'POST'), 'grades')

@@ -360,6 +360,7 @@ export function companySummary(db, company) {
       monthlyFee: Number(company.subscription?.monthlyFee || 0),
       billingAmount: Number(company.subscription?.billingAmount ?? company.subscription?.monthlyFee ?? 0),
       billingPeriod: company.subscription?.billingPeriod || 'monthly',
+      trial: Boolean(company.subscription?.trial),
       planId: company.subscription?.planId || '',
       planName: company.subscription?.planName || '',
       maxStudents: Number(company.subscription?.maxStudents ?? 0),

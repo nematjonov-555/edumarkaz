@@ -53,6 +53,12 @@ export function addMonths(dateString, months) {
   return date.toISOString().slice(0, 10)
 }
 
+export function addDays(dateString, days) {
+  const date = new Date(`${dateString}T00:00:00.000Z`)
+  date.setUTCDate(date.getUTCDate() + Number(days))
+  return date.toISOString().slice(0, 10)
+}
+
 export function subscriptionState(company) {
   const paidThrough = company?.subscription?.paidThrough || null
   const today = todayISO()
@@ -63,6 +69,7 @@ export function subscriptionState(company) {
     monthlyFee: Number(company?.subscription?.monthlyFee || 0),
     billingAmount: Number(company?.subscription?.billingAmount ?? company?.subscription?.monthlyFee ?? 0),
     billingPeriod: company?.subscription?.billingPeriod || 'monthly',
+    trial: Boolean(company?.subscription?.trial),
     planId: company?.subscription?.planId || '',
     planName: company?.subscription?.planName || '',
     maxStudents: Number(company?.subscription?.maxStudents ?? 0),

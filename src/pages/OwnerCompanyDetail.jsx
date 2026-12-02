@@ -14,6 +14,12 @@ import {
   LuUserRound, LuClock3
 } from 'react-icons/lu'
 
+function nextPeriodDate(period = 'monthly') {
+  const date = new Date()
+  date.setMonth(date.getMonth() + (period === 'yearly' ? 12 : 1))
+  return date.toISOString().slice(0, 10)
+}
+
 export default function OwnerCompanyDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -23,7 +29,7 @@ export default function OwnerCompanyDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [profile, setProfile] = useState({ companyName: '', label: '', address: '', phone: '', status: 'active' })
-  const [subscription, setSubscription] = useState({ monthlyFee: 0, paidThrough: '', cardNumber: '', cardholderName: '', note: '' })
+  const [subscription, setSubscription] = useState({ monthlyFee: 0, trial: false, paidThrough: '', cardNumber: '', cardholderName: '', note: '' })
   const [savingProfile, setSavingProfile] = useState(false)
   const [savingSubscription, setSavingSubscription] = useState(false)
   const [credentials, setCredentials] = useState(null)
@@ -54,6 +60,7 @@ export default function OwnerCompanyDetail() {
         monthlyFee: result.company.subscription.monthlyFee,
         planId: result.company.subscription.planId || '',
         billingPeriod: result.company.subscription.billingPeriod || 'monthly',
+        trial: Boolean(result.company.subscription.trial),
         paidThrough: result.company.subscription.paidThrough || '',
         cardNumber: result.company.subscription.paymentDetails.cardNumber || '',
         cardholderName: result.company.subscription.paymentDetails.cardholderName || '',
@@ -94,6 +101,7 @@ export default function OwnerCompanyDetail() {
           monthlyFee: subscription.monthlyFee,
           planId: subscription.planId,
           billingPeriod: subscription.billingPeriod,
+          trial: subscription.trial,
           paidThrough: subscription.paidThrough || null,
           paymentDetails: {
             cardNumber: subscription.cardNumber,
@@ -172,7 +180,9 @@ export default function OwnerCompanyDetail() {
           </div>
           <div className="flex flex-wrap gap-2">
             <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-              {company.subscription.active ? `Obuna faol · ${dateUz(company.subscription.paidThrough)}` : 'Obuna tugagan'}
+              {company.subscription.active
+                ? `${company.subscription.trial ? 'Demo faol' : 'Obuna faol'} · ${dateUz(company.subscription.paidThrough)}`
+                : `${company.subscription.trial ? 'Demo muddati tugagan' : 'Obuna tugagan'}`}
             </span>
             <button type="button" onClick={() => setDeleteCompany(true)} className="btn-danger text-xs"><LuTrash2 className="h-3.5 w-3.5" />Markazni o‘chirish</button>
           </div>
@@ -184,7 +194,7 @@ export default function OwnerCompanyDetail() {
           { icon: LuUsers, label: 'O‘quvchilar', value: company.studentCount, tone: 'bg-blue-50 text-electric' },
           { icon: LuCalendarCheck, label: 'Guruhlar', value: company.groupCount, tone: 'bg-emerald-50 text-emerald-600' },
           { icon: LuUserRound, label: 'O‘qituvchilar', value: users.filter((user) => user.role === 'xodim').length, tone: 'bg-violet-50 text-violet-600' },
-          { icon: LuWallet, label: company.subscription.billingPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik obuna', value: money(company.subscription.billingAmount ?? company.subscription.monthlyFee), tone: 'bg-amber-50 text-amber-600' }
+          { icon: LuWallet, label: company.subscription.trial ? 'Demo sinovi' : company.subscription.billingPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik obuna', value: company.subscription.trial ? '14 kun bepul' : money(company.subscription.billingAmount ?? company.subscription.monthlyFee), tone: 'bg-amber-50 text-amber-600' }
         ].map((item) => (
           <div key={item.label} className="card flex items-center justify-between p-4">
             <div>
@@ -211,6 +221,22 @@ export default function OwnerCompanyDetail() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            {company.subscription.trial && (
+              <div className="sm:col-span-2">
+                <span className="label">Sinov holati</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setSubscription((current) => ({ ...current, trial: true }))}
+                    className={`rounded-xl border p-3 text-xs font-extrabold transition ${subscription.trial ? 'border-electric bg-blue-50 text-electric ring-2 ring-electric/10' : 'border-slate-200 bg-white text-slate-500'}`}>
+                    Demo · 14 kunlik sinov
+                  </button>
+                  <button type="button" onClick={() => setSubscription((current) => ({ ...current, trial: false, paidThrough: nextPeriodDate(current.billingPeriod) }))}
+                    className={`rounded-xl border p-3 text-xs font-extrabold transition ${!subscription.trial ? 'border-electric bg-blue-50 text-electric ring-2 ring-electric/10' : 'border-slate-200 bg-white text-slate-500'}`}>
+                    Pullik tarifga o‘tkazish
+                  </button>
+                </div>
+                {subscription.trial && <p className="mt-2 text-[11px] leading-5 text-slate-500">Sinov {dateUz(company.subscription.paidThrough)} kuni tugaydi. Markaz yoqqan bo‘lsa, pullik tarifga o‘tkazib, tanlangan tarif bo‘yicha to‘lovni kiriting.</p>}
+              </div>
+            )}
             <Field label="Tarif">
               <ButtonSelect value={subscription.planId} onChange={(event) => {
                 const plan = plans.find((item) => item.id === event.target.value)
@@ -225,7 +251,11 @@ export default function OwnerCompanyDetail() {
                   { value: 'monthly', label: 'Oylik' },
                   { value: 'yearly', label: `Yillik${yearlyDiscount ? ` · ${yearlyDiscount}% chegirma` : ''}` }
                 ].map((item) => (
-                  <button type="button" key={item.value} onClick={() => setSubscription({ ...subscription, billingPeriod: item.value })}
+                  <button type="button" key={item.value} onClick={() => setSubscription((current) => ({
+                    ...current,
+                    billingPeriod: item.value,
+                    ...(!current.trial ? { paidThrough: nextPeriodDate(item.value) } : {})
+                  }))}
                     className={`rounded-xl border p-3 text-xs font-extrabold transition ${subscription.billingPeriod === item.value ? 'border-electric bg-blue-50 text-electric ring-2 ring-electric/10' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/40'}`}>
                     {item.label}
                   </button>
@@ -241,7 +271,7 @@ export default function OwnerCompanyDetail() {
                 {' '}· {(plans.find((plan) => plan.id === subscription.planId)?.maxBranches ?? company.subscription.maxBranches) || 'cheksiz'} filial
               </p>
             </div>
-            <Field label="To‘langan muddat"><input type="date" className="input" value={subscription.paidThrough} onChange={(e) => setSubscription({ ...subscription, paidThrough: e.target.value })} /></Field>
+            <Field label={subscription.trial ? 'Demo tugash sanasi' : 'To‘langan muddat'}><input type="date" className="input" value={subscription.paidThrough} disabled={subscription.trial} onChange={(e) => setSubscription({ ...subscription, paidThrough: e.target.value })} /></Field>
             <Field label="Karta raqami"><input className="input" value={subscription.cardNumber} onChange={(e) => setSubscription({ ...subscription, cardNumber: e.target.value })} /></Field>
             <Field label="Karta egasi"><input className="input" value={subscription.cardholderName} onChange={(e) => setSubscription({ ...subscription, cardholderName: e.target.value })} /></Field>
             <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" value={subscription.note} onChange={(e) => setSubscription({ ...subscription, note: e.target.value })} /></Field>

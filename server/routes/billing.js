@@ -41,6 +41,15 @@ function extForMime(mime) {
   return 'webp'
 }
 
+function amountDue(db, company) {
+  const subscription = company.subscription || {}
+  if (!subscription.trial) return Number(subscription.billingAmount ?? subscription.monthlyFee ?? 0)
+  const monthlyFee = Number(subscription.monthlyFee || 0)
+  if (subscription.billingPeriod !== 'yearly') return monthlyFee
+  const discount = Number(db.settings?.pricingYearlyDiscount || 0)
+  return Math.round((monthlyFee * 12 * (1 - discount / 100)) / 1000) * 1000
+}
+
 function billingPayload(db, company) {
   const settings = db.settings || {}
   const payments = (company.payments || [])
@@ -56,7 +65,7 @@ function billingPayload(db, company) {
       status: company.status || 'active'
     },
     subscription: subscriptionState(company),
-    amountDue: Number(company.subscription?.billingAmount ?? company.subscription?.monthlyFee ?? 0),
+    amountDue: amountDue(db, company),
     billingPeriod: company.subscription?.billingPeriod || 'monthly',
     paymentDetails: {
       cardNumber: details.cardNumber || settings.cardNumber || '',
@@ -117,7 +126,7 @@ router.get('/check', async (req, res) => {
         }
       : null,
     subscription: state,
-    amountDue: Number(req.company.subscription?.billingAmount ?? req.company.subscription?.monthlyFee ?? 0),
+    amountDue: amountDue(req.db, req.company),
     checkedAt: new Date().toISOString(),
     message: latest
       ? latest.status === 'approved'
@@ -151,7 +160,7 @@ router.post('/submit', (req, res, next) => {
       return res.status(400).json({ error: "Fayl mazmuni rasm formatiga mos emas." })
     }
     const note = cleanString(req.body.note, 500)
-    const amount = Number(req.company.subscription?.billingAmount ?? req.company.subscription?.monthlyFee ?? 0)
+    const amount = amountDue(req.db, req.company)
     const pending = (req.company.payments || []).some((p) => p.status === 'pending')
     if (pending) return res.status(409).json({ error: "Avvalgi to'lov hali ko'rib chiqilmoqda. Tasdiqlanishini kuting." })
     const filename = `${crypto.randomUUID()}.${extForMime(file.mimetype)}`
