@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EduNur</string>
+    <string name="title_activity_main">EduNur</string>
+    <string name="package_name">uz.edumarkaz.app</string>
+    <string name="custom_url_scheme">uz.edumarkaz.app</string>
+</resources>

@@ -45,7 +45,8 @@ const STARTER_MODULES = {
   sms: false,
   support: false,
   manager: false,
-  api: false
+  api: false,
+  appDownloads: false
 }
 
 const STANDARD_MODULES = {
@@ -63,7 +64,8 @@ const STANDARD_MODULES = {
   support: true,
   sms: false,
   manager: false,
-  api: false
+  api: false,
+  appDownloads: true
 }
 
 const PREMIUM_MODULES = Object.fromEntries(Object.keys(STARTER_MODULES).map((key) => [key, true]))

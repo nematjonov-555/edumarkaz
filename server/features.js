@@ -27,7 +27,8 @@ export const MODULE_KEYS = [
   'reportsAdvanced',
   'support',
   'manager',
-  'api'
+  'api',
+  'appDownloads'
 ]
 
 const LEGACY_KEYS = ['faceAttendance', 'studentPortal', 'educoin']
@@ -67,12 +68,13 @@ export function subscriptionModules(subscription) {
     for (const key of LEGACY_KEYS) {
       if (typeof subscription?.[key] === 'boolean') stored[key] = subscription[key]
     }
-    return { ...ALL_MODULES, ...stored }
+    return { ...ALL_MODULES, ...stored, appDownloads: Boolean(stored.appDownloads) }
   }
   const modules = { ...ALL_MODULES }
   for (const key of LEGACY_KEYS) {
     modules[key] = Boolean(subscription?.[key])
   }
+  modules.appDownloads = false
   return modules
 }
 
@@ -102,7 +104,12 @@ export function moduleEnabled(subscription, key) {
   return Boolean(subscriptionModules(subscription)[key])
 }
 
+export function canDownloadCompanyApps(role, subscription) {
+  return ['boshliq', 'xodim'].includes(role) && moduleEnabled(subscription, 'appDownloads')
+}
+
 export function companyFeatureForRequest(path, method, query = {}) {
+  if (path === '/app-downloads' || path.startsWith('/app-downloads/')) return 'appDownloads'
   if (path === '/branches' || path.startsWith('/branches/')) return 'branches'
   if (path === '/import' || path.startsWith('/import/')) return 'excel'
   if (path === '/students' || path.startsWith('/students/') || path === '/groups' || path.startsWith('/groups/')) return 'students'

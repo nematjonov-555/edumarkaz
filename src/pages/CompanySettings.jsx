@@ -7,6 +7,8 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, ROLE_LABELS } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, Field, Spinner, CopyButton } from '../components/ui.jsx'
+import AppDownloadPanel from '../components/AppDownloadPanel.jsx'
+import PasswordChangeModal from '../components/PasswordChangeModal.jsx'
 import {
   LuSettings, LuBuilding2, LuSave, LuCreditCard, LuPhone, LuMapPin, LuShieldCheck,
   LuUsersRound, LuCalendarCheck, LuCircleCheck, LuClock3, LuArrowRight, LuExternalLink, LuKeyRound
@@ -16,6 +18,7 @@ export default function CompanySettings() {
   const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const isBoss = account?.user?.role === 'boshliq'
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   const [company, setCompany] = useState(null)
   const [settings, setSettings] = useState({})
@@ -70,7 +73,7 @@ export default function CompanySettings() {
       <PageHeader
         eyebrow="Sozlamalar"
         title="Markaz profili va obuna"
-        description="Markaz nomi, manzili va aloqa ma’lumotlarini yangilang. Parolni yuqoridagi kalit belgisi orqali almashtiring."
+        description="Markaz profili, ilovalar va hisob xavfsizligi sozlamalari."
         action={
           <Link to="/tolov" className="btn-light"><LuCreditCard className="h-4 w-4" />{t('Obuna va to‘lov')}</Link>
         }
@@ -171,11 +174,14 @@ export default function CompanySettings() {
 
           <div className="card p-5">
             <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900"><LuKeyRound className="h-4 w-4 text-electric" />{t('Xavfsizlik')}</h2>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">{t('Parolni almashtirish uchun sahifa yuqorisidagi kalit belgisini bosing. Rahbar hisobi:')} <strong className="text-slate-700">{t(ROLE_LABELS[account?.user?.role])}</strong>.</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">{t('Hisobingiz parolini o‘zgartiring. Hisob turi:')} <strong className="text-slate-700">{t(ROLE_LABELS[account?.user?.role])}</strong>.</p>
+            <button type="button" onClick={() => setPasswordOpen(true)} className="btn-light mt-3 w-full justify-center"><LuKeyRound className="h-4 w-4" />{t('Parolni almashtirish')}</button>
             <p className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><LuCircleCheck className="h-3.5 w-3.5" />{t('Sessiyalar serverda xavfsiz saqlanadi')}</p>
           </div>
+          {isBoss && <AppDownloadPanel enabled={Boolean(sub.modules?.appDownloads)} />}
         </div>
       </div>
+      <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>
   )
 }

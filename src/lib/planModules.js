@@ -45,7 +45,8 @@ export const PLAN_MODULE_GROUPS = [
       { key: 'reportsAdvanced', label: 'Kengaytirilgan hisobotlar' },
       { key: 'support', label: 'Ustuvor qo‘llab-quvvatlash' },
       { key: 'manager', label: 'Shaxsiy menejer' },
-      { key: 'api', label: 'API va webhook' }
+      { key: 'api', label: 'API va webhook' },
+      { key: 'appDownloads', label: 'Android va Windows ilovasi' }
     ]
   }
 ]
@@ -66,7 +67,7 @@ const STARTER_KEYS = [
 ]
 const STANDARD_KEYS = [
   ...STARTER_KEYS, 'faceAttendance', 'studentPortal', 'achievements', 'certificates',
-  'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support'
+  'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support', 'appDownloads'
 ]
 
 export const DEFAULT_PRICING_PLANS = [

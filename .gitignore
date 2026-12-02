@@ -3,6 +3,12 @@ dist
 .env
 database.json
 database.json.tmp-*
+/android/.gradle/
+/android/build/
+/android/app/build/
+/release/
+/desktop/app-url.json
+/app-downloads/
 server/uploads/receipts/*
 !server/uploads/receipts/.gitkeep
 server/uploads/profiles/*

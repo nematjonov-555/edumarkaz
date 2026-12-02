@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import { api, apiBlob } from '../lib/api.js'
@@ -12,12 +12,12 @@ import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import { Modal, Field, ButtonSelect } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
-import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus,
-  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward
+  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings
 } from 'react-icons/lu'
 
 const TABS = [
@@ -228,7 +228,7 @@ function scheduledDatesInMonth(date, days = []) {
 }
 
 function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const modules = account?.subscription?.modules || {}
   const enabled = (key) => modules[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   return (
@@ -286,6 +286,9 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
         ))}
       </div>
       <div className="border-t border-white/10 p-4">
+        <Link to={localizedPath('/oqituvchi/sozlamalar', language)} className="mb-2 flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/45 transition hover:bg-white/5 hover:text-white">
+          <LuSettings className="h-4 w-4 text-sky" />{t('Sozlamalar')}
+        </Link>
         <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
           <LuHeadphones className="h-4 w-4 text-sky" />{' '}{t("Qo‘llab-quvvatlash")}</a>
         <p className="px-2 pt-2 text-[9px] text-white/20">{t("EduNur · O‘qituvchi kabineti")}</p>

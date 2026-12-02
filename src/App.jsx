@@ -32,6 +32,7 @@ import CompanyAttendance from './pages/CompanyAttendance.jsx'
 import CompanyStudentStore from './pages/CompanyStudentStore.jsx'
 import CompanyCertificates from './pages/CompanyCertificates.jsx'
 import TeacherPanel from './pages/TeacherPanel.jsx'
+import TeacherSettings from './pages/TeacherSettings.jsx'
 import BillingPage from './pages/BillingPage.jsx'
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
 import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
@@ -120,6 +121,7 @@ export default function App() {
         <Route element={<RequireRole kind="teacher" />}>
           <Route element={<RequireActiveSubscription />}>
             <Route path="oqituvchi" element={<TeacherPanel />} />
+            <Route path="oqituvchi/sozlamalar" element={<TeacherSettings />} />
           </Route>
         </Route>
 

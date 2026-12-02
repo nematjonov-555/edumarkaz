@@ -13,7 +13,8 @@ const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
-const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
+const { canDownloadCompanyApps, companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
+const { findReleaseAsset } = await import('../app-downloads.js')
 const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 
@@ -23,6 +24,7 @@ test('demo subscriptions receive a 14-day date and are tracked as trials', () =>
 })
 
 test('company feature map protects matching routes and respects plan modules', () => {
+  assert.equal(companyFeatureForRequest('/app-downloads/android', 'GET'), 'appDownloads')
   assert.equal(companyFeatureForRequest('/reports/export', 'GET'), 'reports')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/grades', 'POST'), 'grades')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/homework', 'POST'), 'homework')
@@ -30,6 +32,29 @@ test('company feature map protects matching routes and respects plan modules', (
   assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
   assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
   assert.equal(planModules({ modules: { grades: true }, educoin: false }).educoin, false)
+})
+
+test('app downloads require an enabled plan and an owner or teacher account', () => {
+  const enabledPlan = { modules: { appDownloads: true } }
+  const disabledPlan = { modules: { appDownloads: false } }
+  assert.equal(canDownloadCompanyApps('boshliq', enabledPlan), true)
+  assert.equal(canDownloadCompanyApps('xodim', enabledPlan), true)
+  assert.equal(canDownloadCompanyApps('menejer', enabledPlan), false)
+  assert.equal(canDownloadCompanyApps('owner', enabledPlan), false)
+  assert.equal(canDownloadCompanyApps('boshliq', disabledPlan), false)
+  assert.equal(canDownloadCompanyApps('boshliq', { modules: {} }), false)
+})
+
+test('app download release selection excludes drafts and unrelated releases', () => {
+  const releases = [
+    { tag_name: 'edunur-apps-draft', draft: true, assets: [{ name: 'EduNur.apk', url: 'draft' }] },
+    { tag_name: 'edunur-apps-preview', prerelease: true, assets: [{ name: 'EduNur.apk', url: 'preview' }] },
+    { tag_name: 'unrelated', assets: [{ name: 'EduNur.apk', url: 'unrelated' }] },
+    { tag_name: 'edunur-apps-12', assets: [{ name: 'EduNur.apk', url: 'apk-url' }] }
+  ]
+  assert.equal(findReleaseAsset(releases, 'android')?.url, 'apk-url')
+  assert.equal(findReleaseAsset(releases, 'windows'), null)
+  assert.equal(findReleaseAsset(releases, 'invalid'), null)
 })
 
 test('group schedule conflicts block overlapping teacher or room reservations', () => {
