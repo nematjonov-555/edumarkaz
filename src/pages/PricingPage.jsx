@@ -126,10 +126,10 @@ export default function PricingPage() {
                     <div>
                       {billingPeriod === 'yearly' && yearlyDiscount > 0 && <p className="mb-1 text-sm font-extrabold text-emerald-300">{yearlyDiscount}% {t('chegirma')}</p>}
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice))}</span>
+                        <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice), false)}</span>
                         <span className="text-sm text-white/45">{t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
                         {billingPeriod === 'yearly' && yearlyDiscount > 0 && (
-                          <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12)}</span>
+                          <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12, false)} {t('so‘m')}</span>
                         )}
                       </div>
                     </div>
@@ -161,7 +161,7 @@ export default function PricingPage() {
                               return (
                                 <div key={item.key} className={`flex items-start gap-2 text-sm ${enabled ? 'text-white/70' : 'text-white/30'}`}>
                                   {enabled
-                                    ? <LuCheck aria-label="Yoqilgan" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                                    ? <LuCheck aria-label={t('Yoqilgan')} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                                     : <span aria-label={t('O‘chirilgan')} className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">{t('O‘chirilgan')}</span>}
                                   <span>{t(item.label)}</span>
                                 </div>
@@ -207,7 +207,7 @@ export default function PricingPage() {
                   {plans.map((plan) => (
                     <th key={plan.id || plan.name} className="border-l border-white/10 px-5 py-5 text-center text-sm font-extrabold text-white">
                       <span className="block">{t(plan.name)}</span>
-                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(displayPrice(plan.monthlyPrice))} {t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
+                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(displayPrice(plan.monthlyPrice), false)} {t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
                     </th>
                   ))}
                 </tr>
@@ -229,11 +229,11 @@ export default function PricingPage() {
                 {PLAN_MODULE_GROUPS.map((section) => (
                   <Fragment key={section.title}>
                     <tr className="border-b border-white/10 bg-white/[0.02]">
-                      <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">{section.title}</td>
+                      <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">{t(section.title)}</td>
                     </tr>
                     {section.items.map((item) => (
                       <tr key={item.key} className="border-b border-white/[0.07] last:border-0">
-                        <td className="px-6 py-3 text-sm text-white/70">{item.label}</td>
+                        <td className="px-6 py-3 text-sm text-white/70">{t(item.label)}</td>
                         {plans.map((plan) => (
                           <td key={plan.id || plan.name} className="border-l border-white/[0.07] px-5 py-3 text-center"><CheckCell value={planModuleEnabled(plan, item.key)} t={t} /></td>
                         ))}

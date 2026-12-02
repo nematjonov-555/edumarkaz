@@ -16,7 +16,7 @@ import {
   LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
-import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 
 const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
@@ -45,7 +45,7 @@ const ownerNav = [
 ]
 
 function SidebarNav({ kind, userRole, subscription, onNavigate }) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const items = kind === 'owner'
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
@@ -56,7 +56,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
       {items.map((item) => (
         <NavLink
           key={item.to}
-          to={item.to}
+          to={localizedPath(item.to, language)}
           end={item.end}
           onClick={onNavigate}
           className={({ isActive }) =>

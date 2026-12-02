@@ -177,7 +177,7 @@ export default function OwnerCompanyDetail() {
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-electric to-sky text-white shadow-lg shadow-electric/20"><LuBuilding2 className="h-6 w-6" /></span>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{company.name}</h1>
-              <p className="mt-0.5 text-xs font-semibold text-slate-400">{company.label} · {company.boss?.fullName || t('Rahbar tayinlanmagan')}</p>
+              <p className="mt-0.5 text-xs font-semibold text-slate-400">{t(company.label)} · {company.boss?.fullName || t('Rahbar tayinlanmagan')}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -209,7 +209,7 @@ export default function OwnerCompanyDetail() {
       </div>
 
       <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs font-semibold text-blue-700">
-        {company.subscription.planName || t('Maxsus tarif')} · {t('O‘quvchilar:')} {company.studentCount}/{company.subscription.maxStudents || t('cheksiz')} ·
+        {t(company.subscription.planName) || t('Maxsus tarif')} · {t('O‘quvchilar:')} {company.studentCount}/{company.subscription.maxStudents || t('cheksiz')} ·
         {' '}{t('O‘qituvchilar:')} {users.filter((user) => user.role === 'xodim').length}/{company.subscription.maxTeachers || t('cheksiz')} · {t('Filiallar:')} {company.branchCount || 0}/{company.subscription.maxBranches || t('cheksiz')}
       </div>
 

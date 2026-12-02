@@ -1,6 +1,8 @@
 export function money(value, withCurrency = true) {
-  const formatted = new Intl.NumberFormat('uz-UZ').format(Number(value || 0))
-  return withCurrency ? `${formatted} so‘m` : formatted
+  const language = typeof document === 'undefined' ? 'uz' : document.documentElement.lang
+  const formatted = new Intl.NumberFormat(activeLocale()).format(Number(value || 0))
+  const currency = language === 'uz' ? 'so‘m' : 'UZS'
+  return withCurrency ? `${formatted} ${currency}` : formatted
 }
 
 export function compact(value) {

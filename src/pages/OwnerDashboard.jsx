@@ -52,8 +52,8 @@ export default function OwnerDashboard() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={LuBuilding2} label="Jami markazlar" value={data.companies} hint={`${data.activeSubscriptions} ta faol obuna`} />
-        <StatCard icon={LuUsers} label="Foydalanuvchilar" value={data.totalUsers} hint={`${data.totalStudents} o‘quvchi`} tone="green" />
+        <StatCard icon={LuBuilding2} label="Jami markazlar" value={data.companies} hint={`${data.activeSubscriptions} ${t('ta faol obuna')}`} />
+        <StatCard icon={LuUsers} label="Foydalanuvchilar" value={data.totalUsers} hint={`${data.totalStudents} ${t('ta o‘quvchi')}`} tone="green" />
         <StatCard icon={LuClock3} label="Kutilayotgan to‘lov" value={data.pendingPayments} hint="Egasi tasdiqlashi kerak" tone="amber" />
         <StatCard icon={LuWallet} label="Oylik tasdiqlangan" value={money(data.monthlyRevenue)} hint="Joriy oy bo‘yicha" tone="slate" />
       </div>

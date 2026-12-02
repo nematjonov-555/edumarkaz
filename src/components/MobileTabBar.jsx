@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { LuHouse, LuSparkles, LuWallet, LuInfo, LuMessageCircle, LuStar, LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuCreditCard, LuBuilding2, LuSettings, LuChartNoAxesCombined } from 'react-icons/lu'
-import { useLanguage } from '../lib/language.jsx'
+import { localizedPath, useLanguage } from '../lib/language.jsx'
 
 const landingItems = [
   { href: '/#bosh-sahifa', label: 'Asosiy', icon: LuHouse },
@@ -12,13 +12,13 @@ const landingItems = [
 ]
 
 export function LandingMobileBar() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   return (
     <nav className="fixed inset-x-3 bottom-3 z-50 hidden max-[425px]:flex items-center justify-between rounded-2xl border border-white/15 bg-[#081226]/95 px-1.5 py-1.5 shadow-2xl backdrop-blur-2xl">
       {landingItems.map((item) => item.to ? (
         <NavLink
           key={item.label}
-          to={item.to}
+          to={localizedPath(item.to, language)}
           className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold text-white/55 transition hover:bg-white/5 hover:text-white active:scale-95"
         >
           <item.icon className="h-[18px] w-[18px]" />
@@ -56,14 +56,14 @@ const ownerItems = [
 ]
 
 export function AppMobileBar({ kind }) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const items = kind === 'owner' ? ownerItems : companyItems
   return (
     <nav className="fixed inset-x-3 bottom-3 z-50 hidden max-[767px]:flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 shadow-2xl shadow-slate-900/15 backdrop-blur-2xl">
       {items.map((item) => (
         <NavLink
           key={item.to}
-          to={item.to}
+          to={localizedPath(item.to, language)}
           end={item.end}
           className={({ isActive }) =>
             `flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold transition active:scale-95 ${

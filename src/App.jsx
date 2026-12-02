@@ -49,6 +49,10 @@ function BootScreen() {
   )
 }
 
+function withoutLocale(pathname) {
+  return pathname.replace(/^\/(uz|ru|en)(?=\/|$)/, '') || '/'
+}
+
 function RequireRole({ kind }) {
   const { account } = useSelector((state) => state.auth)
   const location = useLocation()
@@ -59,7 +63,7 @@ function RequireRole({ kind }) {
     return <Navigate to={isOwner ? '/owner' : '/panel'} replace />
   }
   if (kind === 'company' && isOwner) return <Navigate to="/owner" replace />
-  if (kind === 'company' && account.user?.role === 'xodim' && location.pathname !== '/tolov') return <Navigate to="/oqituvchi" replace />
+  if (kind === 'company' && account.user?.role === 'xodim' && withoutLocale(location.pathname) !== '/tolov') return <Navigate to="/oqituvchi" replace />
   return <Outlet />
 }
 
@@ -92,66 +96,69 @@ function NotFound() {
 export default function App() {
   const { booted } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
+  const location = useLocation()
 
   useEffect(() => {
     dispatch(bootstrapAuth())
   }, [dispatch])
 
-  if (!booted && window.location.pathname !== '/oquvchi') return <BootScreen />
+  if (!booted && withoutLocale(location.pathname) !== '/oquvchi') return <BootScreen />
 
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/narxlar" element={<PricingPage />} />
-      <Route path="/boglanish" element={<ContactPage />} />
-      <Route path="/fikrlar" element={<ReviewsPage />} />
-      <Route path="/kirish" element={<LoginPage />} />
-      <Route path="/royxatdan-otish" element={<RegisterPage />} />
-      <Route path="/oferta" element={<LegalPage type="oferta" />} />
-      <Route path="/maxfiylik" element={<LegalPage type="maxfiylik" />} />
-      <Route path="/oquvchi" element={<Suspense fallback={<BootScreen />}><StudentPortal /></Suspense>} />
+      <Route path="/:locale?" element={<Outlet />}>
+        <Route index element={<LandingPage />} />
+        <Route path="narxlar" element={<PricingPage />} />
+        <Route path="boglanish" element={<ContactPage />} />
+        <Route path="fikrlar" element={<ReviewsPage />} />
+        <Route path="kirish" element={<LoginPage />} />
+        <Route path="royxatdan-otish" element={<RegisterPage />} />
+        <Route path="oferta" element={<LegalPage type="oferta" />} />
+        <Route path="maxfiylik" element={<LegalPage type="maxfiylik" />} />
+        <Route path="oquvchi" element={<Suspense fallback={<BootScreen />}><StudentPortal /></Suspense>} />
 
-      <Route element={<RequireRole kind="teacher" />}>
-        <Route element={<RequireActiveSubscription />}>
-          <Route path="/oqituvchi" element={<TeacherPanel />} />
-        </Route>
-      </Route>
-
-      <Route element={<RequireRole kind="owner" />}>
-        <Route element={<AppShell kind="owner" />}>
-          <Route path="/owner" element={<OwnerDashboard />} />
-          <Route path="/owner/markazlar" element={<OwnerCompanies />} />
-          <Route path="/owner/markazlar/:id" element={<OwnerCompanyDetail />} />
-          <Route path="/owner/tolovlar" element={<OwnerPayments />} />
-          <Route path="/owner/xabarlar" element={<OwnerMessages />} />
-          <Route path="/owner/hisobot" element={<OwnerReports />} />
-          <Route path="/owner/sozlamalar" element={<OwnerSettings />} />
-          <Route path="/owner/settings" element={<Navigate to="/owner/sozlamalar" replace />} />
-        </Route>
-      </Route>
-
-      <Route element={<RequireRole kind="company" />}>
-        <Route element={<AppShell kind="company" />}>
+        <Route element={<RequireRole kind="teacher" />}>
           <Route element={<RequireActiveSubscription />}>
-            <Route path="/panel" element={<CompanyDashboard />} />
-            <Route path="/panel/oquvchilar" element={<CompanyStudents />} />
-            <Route path="/panel/guruhlar" element={<CompanyGroups />} />
-            <Route path="/panel/lidlar" element={<CompanyLeads />} />
-            <Route path="/panel/moliya" element={<CompanyFinance />} />
-            <Route path="/panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
-            <Route path="/panel/jamoa" element={<CompanyTeam />} />
-            <Route path="/panel/filiallar" element={<CompanyBranches />} />
-            <Route path="/panel/davomat" element={<CompanyAttendance />} />
-            <Route path="/panel/educoin-dokon" element={<CompanyStudentStore />} />
-            <Route path="/panel/sertifikatlar" element={<CompanyCertificates />} />
-            <Route path="/panel/hisobotlar" element={<CompanyReports />} />
-            <Route path="/panel/sozlamalar" element={<CompanySettings />} />
+            <Route path="oqituvchi" element={<TeacherPanel />} />
           </Route>
-          <Route path="/tolov" element={<BillingPage />} />
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFound />} />
+        <Route element={<RequireRole kind="owner" />}>
+          <Route element={<AppShell kind="owner" />}>
+            <Route path="owner" element={<OwnerDashboard />} />
+            <Route path="owner/markazlar" element={<OwnerCompanies />} />
+            <Route path="owner/markazlar/:id" element={<OwnerCompanyDetail />} />
+            <Route path="owner/tolovlar" element={<OwnerPayments />} />
+            <Route path="owner/xabarlar" element={<OwnerMessages />} />
+            <Route path="owner/hisobot" element={<OwnerReports />} />
+            <Route path="owner/sozlamalar" element={<OwnerSettings />} />
+            <Route path="owner/settings" element={<Navigate to="/owner/sozlamalar" replace />} />
+          </Route>
+        </Route>
+
+        <Route element={<RequireRole kind="company" />}>
+          <Route element={<AppShell kind="company" />}>
+            <Route element={<RequireActiveSubscription />}>
+              <Route path="panel" element={<CompanyDashboard />} />
+              <Route path="panel/oquvchilar" element={<CompanyStudents />} />
+              <Route path="panel/guruhlar" element={<CompanyGroups />} />
+              <Route path="panel/lidlar" element={<CompanyLeads />} />
+              <Route path="panel/moliya" element={<CompanyFinance />} />
+              <Route path="panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
+              <Route path="panel/jamoa" element={<CompanyTeam />} />
+              <Route path="panel/filiallar" element={<CompanyBranches />} />
+              <Route path="panel/davomat" element={<CompanyAttendance />} />
+              <Route path="panel/educoin-dokon" element={<CompanyStudentStore />} />
+              <Route path="panel/sertifikatlar" element={<CompanyCertificates />} />
+              <Route path="panel/hisobotlar" element={<CompanyReports />} />
+              <Route path="panel/sozlamalar" element={<CompanySettings />} />
+            </Route>
+            <Route path="tolov" element={<BillingPage />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
   )
 }

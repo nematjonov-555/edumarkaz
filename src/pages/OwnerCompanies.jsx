@@ -289,7 +289,7 @@ export default function OwnerCompanies() {
                   {plans.map((plan) => (
                     <button type="button" key={plan.id} onClick={() => choosePlan(plan)}
                       className={`rounded-xl border p-3 text-left transition ${form.planId === plan.id ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
-                      <span className="block text-xs font-extrabold text-slate-800">{plan.name}</span>
+                      <span className="block text-xs font-extrabold text-slate-800">{t(plan.name)}</span>
                       <span className="mt-1 block text-[10px] text-slate-500">{form.subscriptionType === 'demo' ? t('14 kun bepul sinov') : `${money(plan.monthlyPrice)} / ${t('oy')}`}</span>
                       <span className="mt-1 block text-[10px] font-semibold text-slate-400">
                       {plan.maxStudents ? `${plan.maxStudents} ${t('o‘quvchi')}` : t('Cheksiz o‘quvchi')} · {plan.maxTeachers ? `${plan.maxTeachers} ${t('o‘qituvchi')}` : t('Cheksiz o‘qituvchi')} · {plan.maxBranches ? `${plan.maxBranches} ${t('filial')}` : t('Cheksiz filial')}
@@ -300,10 +300,10 @@ export default function OwnerCompanies() {
               </div>
               {plans.length > 0 && form.subscriptionType === 'paid' && (
                 <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-                  <p className="text-sm font-extrabold text-slate-800">{plans.find((plan) => plan.id === form.planId)?.name}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">{plans.find((plan) => plan.id === form.planId)?.description}</p>
+                  <p className="text-sm font-extrabold text-slate-800">{t(plans.find((plan) => plan.id === form.planId)?.name)}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">{t(plans.find((plan) => plan.id === form.planId)?.description)}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {(plans.find((plan) => plan.id === form.planId)?.features || []).map((feature) => <span key={feature} className="badge bg-white text-slate-600">{feature}</span>)}
+                    {(plans.find((plan) => plan.id === form.planId)?.features || []).map((feature) => <span key={feature} className="badge bg-white text-slate-600">{t(feature)}</span>)}
                   </div>
                   <p className="mt-3 text-[11px] font-bold text-electric">
                     {t('Limit:')} {plans.find((plan) => plan.id === form.planId)?.maxStudents

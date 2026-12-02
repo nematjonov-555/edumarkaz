@@ -6,7 +6,7 @@ import { handleError } from '../lib/handleError.js'
 import { dateTimeUz } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
-import { LuCoins, LuPackagePlus, LuPencil, LuRefreshCcw, LuShoppingBag, LuTrash2 } from 'react-icons/lu'
+import { LuCoins, LuImagePlus, LuPackagePlus, LuPencil, LuRefreshCcw, LuShoppingBag, LuTrash2, LuUpload } from 'react-icons/lu'
 
 const EMPTY_PRODUCT = { name: '', description: '', price: '', stock: '' }
 
@@ -158,7 +158,19 @@ export default function CompanyStudentStore() {
         <form onSubmit={submit} className="space-y-3">
           <Field label={t('Mahsulot nomi')}><input className="input" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required minLength={2} maxLength={80} /></Field>
           <Field label={t('Mahsulot rasmi')} hint={t('JPG, PNG yoki WEBP, 3 MB gacha')}>
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="input h-auto py-2" onChange={chooseImage} required={!editing?.image && !imageFile} />
+            <label htmlFor="student-store-image" className="group flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 transition hover:border-electric/50 hover:bg-blue-50/60">
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white text-electric">
+                <LuImagePlus className="h-6 w-6" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-extrabold text-slate-800">{imageFile?.name || (editing?.image ? t('Joriy rasm saqlanadi') : t('Rasmni tanlang yoki shu yerga yuklang'))}</span>
+                <span className="mt-1 block text-[10px] leading-4 text-slate-500">{t('JPG, PNG yoki WEBP, 3 MB gacha')}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 shadow-sm transition group-hover:border-electric/30 group-hover:text-electric">
+                <LuUpload className="h-3.5 w-3.5" />{t('Fayl tanlash')}
+              </span>
+            </label>
+            <input id="student-store-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={chooseImage} />
           </Field>
           {imagePreview && <img src={imagePreview} alt={t('Mahsulot ko‘rinishi')} className="h-36 w-36 rounded-2xl border border-slate-200 object-cover" />}
           <Field label={t('Tavsif')}><textarea className="input min-h-[76px] resize-y" value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} maxLength={300} /></Field>

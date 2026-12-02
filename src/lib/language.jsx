@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { LuChevronDown } from 'react-icons/lu'
 
 const LANGUAGE_KEY = 'edumarkaz-language'
@@ -124,7 +125,7 @@ const translations = {
     'Holat': 'Статус',
     'Qabul sanasi': 'Дата зачисления',
     Balans: 'Баланс',
-    'Oylik to‘lov (so‘m)': 'Ежемесячный платёж (сум)',
+    'Oylik to‘lov (so‘m)': 'Ежемесячный платёж (UZS)',
     'Izohlar': 'Заметки',
     'F.I.Sh., telefon yoki ota-ona...': 'Имя, телефон или родитель...',
     'O‘quvchi ismini to‘liq kiriting.': 'Введите полное имя ученика.',
@@ -332,7 +333,7 @@ const translations = {
     'Tushumdan foiz': 'Процент от дохода',
     'Belgilangan summa': 'Фиксированная сумма',
     'Oylik summa': 'Ежемесячная сумма',
-    'Summa, so‘m': 'Сумма, сум',
+    'Summa, so‘m': 'Сумма, UZS',
     Foiz: 'Процент',
     'Parolni yangilash': 'Обновить пароль',
     'Yangi xodim hisobi': 'Новый аккаунт сотрудника',
@@ -920,7 +921,7 @@ const translations = {
     'Kamida 8 belgi, harf va raqam': 'Не менее 8 символов, буквы и цифры',
     'Demo tugash sanasi (14 kun)': 'Дата окончания демо (14 дней)',
     'Obuna amal qilish sanasi': 'Дата окончания подписки',
-    'Oylik narx (so‘m)': 'Месячная цена (сум)',
+    'Oylik narx (so‘m)': 'Месячная цена (UZS)',
     'Demo tugash sanasi': 'Дата окончания демо',
     'To‘langan muddat': 'Оплаченный период',
     'Boshqaruv paneli': 'Панель управления',
@@ -1033,7 +1034,7 @@ const translations = {
     'To‘lov va tarix': 'Оплата и история',
     'Yoqilgan': 'Включено',
     'O‘chirilgan': 'Выключено',
-    'so‘m': 'сум',
+    'so‘m': 'UZS',
     'Shu tarifni tanlash': 'Выбрать этот тариф',
     'Tarifdan qat’i nazar, markazingiz asosiy ishini birinchi kundan yuritadi.': 'Независимо от тарифа, вы сможете управлять основными процессами центра с первого дня.',
     'Har bir tarifga nima kirishi — limitlar va barcha imkoniyatlar bitta jadvalda.': 'Состав каждого тарифа — лимиты и все возможности — в одной таблице.',
@@ -1322,7 +1323,7 @@ const translations = {
     'O‘rtacha oylik to‘lov': 'Средний ежемесячный платёж',
     'Taxminiy natija': 'Предварительный результат',
     'EduNur tarifi Standart': 'Тариф EduNur «Стандарт»',
-    'so‘m/oy': 'сум/месяц',
+    'so‘m/oy': 'UZS/месяц',
     'Batafsil hisoblatish': 'Получить подробный расчёт',
     'Savol yuborish': 'Задать вопрос',
     'Sertifikat raqami yoki QR kodi': 'Номер сертификата или QR-код',
@@ -1701,6 +1702,73 @@ const translations = {
     'Ma’lumotlar eksport qilindi.': 'Данные экспортированы.',
     'dars raqami': 'урок',
     'Avto:': 'Авто:',
+    'ta faol obuna': 'активных подписок',
+    'Jami markazlar': 'Всего центров',
+    'Foydalanuvchilar': 'Пользователи',
+    'Kutilayotgan to‘lov': 'Ожидающие оплаты',
+    'Egasi tasdiqlashi kerak': 'Требуется подтверждение владельца',
+    'Qaytish darajasi': 'Удержание учеников',
+    'O‘rtacha chek': 'Средний чек',
+    'CRM konversiya': 'Конверсия CRM',
+    'CRM konversiyasi': 'Конверсия CRM',
+    'Daromad': 'Доход',
+    'Qo‘lda ish': 'Ручная работа',
+    'Tashkil topgan': 'Основан',
+    'Faol markaz': 'Активных центров',
+    'Shahar': 'Городов',
+    '30 kun amal qiladi': 'Действует 30 дней',
+    'Ma’lumotlar bazasi': 'База данных',
+    Sessiyalar: 'Сессии',
+    'Kirish nazorati': 'Контроль доступа',
+    'Chek fayllari': 'Файлы чеков',
+    Shifrlangan: 'Зашифровано',
+    'Rol bo‘yicha': 'По ролям',
+    'Faqat avtorizatsiya bilan': 'Только для авторизованных',
+    'Rahbar paneli': 'Панель руководителя',
+    'Markazning umumiy holati va trendlar.': 'Общее состояние центра и динамика.',
+    'Moliya hisoboti': 'Финансовый отчёт',
+    'Tushum, xarajat va prognoz.': 'Доходы, расходы и прогноз.',
+    'Davomat tahlili': 'Анализ посещаемости',
+    'Guruhlar va o‘quvchilar kesimida.': 'По группам и ученикам.',
+    'Manba va menejer samaradorligi.': 'Эффективность источников и менеджеров.',
+    'Egasi nazorati': 'Контроль владельца',
+    'Platforma egasi oylik to‘lovni va karta ma’lumotlarini sozlaydi.': 'Владелец платформы настраивает ежемесячную оплату и данные карты.',
+    'Chek yuborish': 'Отправка чека',
+    'Markaz chek yoki skrinshot yuklaydi, fayl serverda tekshiriladi.': 'Центр загружает чек или скриншот, файл проверяется на сервере.',
+    'Egasi chekni ko‘rib chiqadi, sabab bilan rad etishi ham mumkin.': 'Владелец проверяет чек и при необходимости указывает причину отказа.',
+    'Avtomatik tiklash': 'Автоматическое восстановление',
+    'Tasdiqlangach to‘lov muddati uzayadi va barcha rollar qayta ishlaydi.': 'После подтверждения срок оплаты продлевается, доступ для всех ролей восстанавливается.',
+    'Yangi lid keladi': 'Поступает новый лид',
+    'Instagram yoki Telegram orqali': 'Через Instagram или Telegram',
+    'Menejerga biriktiriladi': 'Назначается менеджеру',
+    'Avtomatik tayinlash qoidasi': 'Правило автоматического назначения',
+    'Sinov darsi rejalashtiriladi': 'Назначается пробный урок',
+    'Kalendarga yoziladi': 'Добавляется в календарь',
+    'Eslatma yuboriladi': 'Отправляется напоминание',
+    'Ota-onaga 24 soat oldin': 'Родителям за 24 часа',
+    'O‘quvchi yaratiladi': 'Создаётся ученик',
+    'Guruh va to‘lov rejasi bilan': 'С группой и планом оплаты',
+    Kechqurun: 'Вечером',
+    'Darsdan so‘ng': 'После урока',
+    'Mobil bottom navigatsiya': 'Мобильная нижняя навигация',
+    'Tez davomat': 'Быстрая отметка посещаемости',
+    'Tezkor to‘lov': 'Быстрая оплата',
+    'Onlayn bildirishnoma': 'Онлайн-уведомления',
+    'Mobil ilova': 'Мобильное приложение',
+    'AI yordamchi': 'AI-помощник',
+    'Davomat va to‘lov bo‘yicha aqlli tavsiyalar.': 'Умные рекомендации по посещаемости и оплатам.',
+    'Payme va Click bilan avtomatik integratsiya.': 'Автоматическая интеграция с Payme и Click.',
+    'Filiallar tarmog‘i': 'Сеть филиалов',
+    'Ko‘p filialli markazlar uchun konsolidatsiya.': 'Сводные данные для центров с несколькими филиалами.',
+    Bank: 'Банк',
+    'Fayl tanlash': 'Выбрать файл',
+    'Joriy rasm saqlanadi': 'Текущее изображение будет сохранено',
+    'Rasmni tanlang yoki shu yerga yuklang': 'Выберите изображение или перетащите его сюда',
+    'Summa (so‘m) *': 'Сумма (UZS) *',
+    'Qarzdorlik / avans (so‘m)': 'Задолженность / аванс (UZS)',
+    'Rol bo‘yicha ruxsatlar server tomonda tekshiriladi': 'Проверка разрешений по ролям выполняется на сервере',
+    'Har bir markaz ma’lumotlari izolyatsiya qilingan': 'Данные каждого центра изолированы',
+    'Parollar bcrypt bilan xavfsiz xeshlanadi': 'Пароли надёжно хешируются с помощью bcrypt',
   },
   en: {
     'Bosh sahifa': 'Home',
@@ -3389,36 +3457,140 @@ const translations = {
     'Ma’lumotlar eksport qilindi.': 'Data exported.',
     'dars raqami': 'lesson',
     'Avto:': 'Auto:',
+    'ta faol obuna': 'active subscriptions',
+    'Jami markazlar': 'Total centers',
+    'Foydalanuvchilar': 'Users',
+    'Kutilayotgan to‘lov': 'Pending payments',
+    'Egasi tasdiqlashi kerak': 'Requires owner approval',
+    'Qaytish darajasi': 'Retention rate',
+    'O‘rtacha chek': 'Average check',
+    'CRM konversiya': 'CRM conversion',
+    'CRM konversiyasi': 'CRM conversion',
+    'Daromad': 'Revenue',
+    'Qo‘lda ish': 'Manual work',
+    'Tashkil topgan': 'Founded',
+    'Faol markaz': 'Active centers',
+    'Shahar': 'Cities',
+    '30 kun amal qiladi': 'Valid for 30 days',
+    'Ma’lumotlar bazasi': 'Database',
+    Sessiyalar: 'Sessions',
+    'Kirish nazorati': 'Access control',
+    'Chek fayllari': 'Receipt files',
+    Shifrlangan: 'Encrypted',
+    'Rol bo‘yicha': 'Role-based',
+    'Faqat avtorizatsiya bilan': 'Authorized access only',
+    'Rahbar paneli': 'Manager dashboard',
+    'Markazning umumiy holati va trendlar.': 'Overall center status and trends.',
+    'Moliya hisoboti': 'Financial report',
+    'Tushum, xarajat va prognoz.': 'Revenue, expenses, and forecast.',
+    'Davomat tahlili': 'Attendance analysis',
+    'Guruhlar va o‘quvchilar kesimida.': 'By group and student.',
+    'Manba va menejer samaradorligi.': 'Lead source and manager performance.',
+    'Egasi nazorati': 'Owner oversight',
+    'Platforma egasi oylik to‘lovni va karta ma’lumotlarini sozlaydi.': 'The platform owner sets the monthly fee and card details.',
+    'Chek yuborish': 'Receipt submission',
+    'Markaz chek yoki skrinshot yuklaydi, fayl serverda tekshiriladi.': 'The center uploads a receipt or screenshot, which is verified on the server.',
+    'Egasi chekni ko‘rib chiqadi, sabab bilan rad etishi ham mumkin.': 'The owner reviews the receipt and can reject it with a reason.',
+    'Avtomatik tiklash': 'Automatic restoration',
+    'Tasdiqlangach to‘lov muddati uzayadi va barcha rollar qayta ishlaydi.': 'Once approved, the paid-through date is extended and access is restored for all roles.',
+    'Yangi lid keladi': 'A new lead arrives',
+    'Instagram yoki Telegram orqali': 'Via Instagram or Telegram',
+    'Menejerga biriktiriladi': 'Assigned to a manager',
+    'Avtomatik tayinlash qoidasi': 'Automatic assignment rule',
+    'Sinov darsi rejalashtiriladi': 'A trial lesson is scheduled',
+    'Kalendarga yoziladi': 'Added to the calendar',
+    'Eslatma yuboriladi': 'A reminder is sent',
+    'Ota-onaga 24 soat oldin': 'To parents 24 hours ahead',
+    'O‘quvchi yaratiladi': 'A student profile is created',
+    'Guruh va to‘lov rejasi bilan': 'With a group and payment plan',
+    Kechqurun: 'In the evening',
+    'Darsdan so‘ng': 'After the lesson',
+    'Mobil bottom navigatsiya': 'Mobile bottom navigation',
+    'Tez davomat': 'Quick attendance',
+    'Tezkor to‘lov': 'Quick payment',
+    'Onlayn bildirishnoma': 'Online notifications',
+    'Mobil ilova': 'Mobile app',
+    'AI yordamchi': 'AI assistant',
+    'Davomat va to‘lov bo‘yicha aqlli tavsiyalar.': 'Smart attendance and payment recommendations.',
+    'Payme va Click bilan avtomatik integratsiya.': 'Automatic integration with Payme and Click.',
+    'Filiallar tarmog‘i': 'Branch network',
+    'Ko‘p filialli markazlar uchun konsolidatsiya.': 'Consolidated insights for centers with multiple branches.',
+    Bank: 'Bank',
+    'Fayl tanlash': 'Choose file',
+    'Joriy rasm saqlanadi': 'The current image will be kept',
+    'Rasmni tanlang yoki shu yerga yuklang': 'Choose an image or drop it here',
+    'Summa (so‘m) *': 'Amount (UZS) *',
+    'Qarzdorlik / avans (so‘m)': 'Debt / advance (UZS)',
+    'Rol bo‘yicha ruxsatlar server tomonda tekshiriladi': 'Role permissions are checked on the server',
+    'Har bir markaz ma’lumotlari izolyatsiya qilingan': 'Each center’s data is isolated',
+    'Parollar bcrypt bilan xavfsiz xeshlanadi': 'Passwords are securely hashed with bcrypt',
   }
+}
+
+export function localizedPath(path, language) {
+  const withoutLocale = path.replace(/^\/(uz|ru|en)(?=\/|$)/, '') || '/'
+  return `/${language}${withoutLocale === '/' ? '' : withoutLocale}`
 }
 
 const LanguageContext = createContext(null)
 
 export function LanguageProvider({ children }) {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [language, setLanguage] = useState(() => {
     try {
+      const pathLanguage = window.location.pathname.match(/^\/(uz|ru|en)(?=\/|$)/)?.[1]
       const saved = window.localStorage.getItem(LANGUAGE_KEY)
-      return LANGUAGES.some((item) => item.code === saved) ? saved : 'uz'
+      const initialLanguage = pathLanguage || (LANGUAGES.some((item) => item.code === saved) ? saved : 'uz')
+      document.documentElement.lang = LANGUAGES.find((item) => item.code === initialLanguage).htmlLang
+      return initialLanguage
     } catch {
       return 'uz'
     }
   })
 
+  const changeLanguage = useCallback((nextLanguage) => {
+    const selected = LANGUAGES.find((item) => item.code === nextLanguage)
+    if (!selected) return
+    document.documentElement.lang = selected.htmlLang
+    try {
+      window.localStorage.setItem(LANGUAGE_KEY, nextLanguage)
+    } catch {
+      // The selected language still applies to the current page if storage is unavailable.
+    }
+    setLanguage(nextLanguage)
+    const currentPath = location.pathname.replace(/^\/(uz|ru|en)(?=\/|$)/, '') || '/'
+    navigate(`/${nextLanguage}${currentPath === '/' ? '' : currentPath}${location.search}${location.hash}`, { replace: true })
+  }, [location.hash, location.pathname, location.search, navigate])
+
+  useEffect(() => {
+    const pathLanguage = location.pathname.match(/^\/(uz|ru|en)(?=\/|$)/)?.[1]
+    if (!pathLanguage) {
+      navigate(`/${language}${location.pathname === '/' ? '' : location.pathname}${location.search}${location.hash}`, { replace: true })
+      return
+    }
+    if (pathLanguage !== language) {
+      const selected = LANGUAGES.find((item) => item.code === pathLanguage) || LANGUAGES[0]
+      document.documentElement.lang = selected.htmlLang
+      setLanguage(pathLanguage)
+      try {
+        window.localStorage.setItem(LANGUAGE_KEY, pathLanguage)
+      } catch {
+        // The URL still selects the language for the current page if storage is unavailable.
+      }
+    }
+  }, [language, location.hash, location.pathname, location.search, navigate])
+
   useEffect(() => {
     const selected = LANGUAGES.find((item) => item.code === language) || LANGUAGES[0]
     document.documentElement.lang = selected.htmlLang
-    try {
-      window.localStorage.setItem(LANGUAGE_KEY, language)
-    } catch {
-      // Language selection still works for the current page if storage is unavailable.
-    }
   }, [language])
 
   const value = useMemo(() => ({
     language,
-    setLanguage,
+    setLanguage: changeLanguage,
     t: (text) => translations[language]?.[text] || text
-  }), [language])
+  }), [language, changeLanguage])
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

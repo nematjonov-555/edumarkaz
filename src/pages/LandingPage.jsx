@@ -245,7 +245,7 @@ function DashboardPreview() {
                     ].map(([name, src, dot]) => (
                       <div key={name} className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5 text-[9px] font-semibold text-white/65"><span className={`h-1.5 w-1.5 rounded-full ${dot}`} />{name}</span>
-                        <span className="text-[8px] text-white/30">{src}</span>
+                        <span className="text-[8px] text-white/30">{t(src)}</span>
                       </div>
                     ))}
                   </div>
@@ -577,7 +577,7 @@ function StudentsSection() {
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   {[['Davomat', '96%'], ['To‘lov', 'Yopilgan'], ['Ball', '88/100']].map(([label, value]) => (
                     <div key={label} className="rounded-lg bg-white/[0.04] p-2">
-                      <p className="text-[8px] text-white/30">{label}</p>
+                      <p className="text-[8px] text-white/30">{t(label)}</p>
                       <p className="mt-0.5 text-[10px] font-extrabold text-white/75">{value}</p>
                     </div>
                   ))}
@@ -923,7 +923,7 @@ function AnalyticsSection() {
             <div className="mt-4 grid grid-cols-3 gap-2">
               {[['O‘rtacha chek', '642 000'], ['Qaytish', '74%'], ['Yangi o‘quvchi', '86']].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                  <p className="text-[8px] text-white/30">{label}</p>
+                  <p className="text-[8px] text-white/30">{t(label === 'Qaytish' ? 'Qaytish darajasi' : label)}</p>
                   <p className="mt-1 text-xs font-extrabold text-white/80">{value}</p>
                 </div>
               ))}
@@ -943,8 +943,8 @@ function AnalyticsSection() {
                 ['CRM konversiyasi', 'Manba va menejer samaradorligi.']
               ].map(([title, text]) => (
                 <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <p className="text-sm font-extrabold text-white">{title}</p>
-                  <p className="mt-1 text-xs leading-5 text-white/40">{text}</p>
+                  <p className="text-sm font-extrabold text-white">{t(title)}</p>
+                  <p className="mt-1 text-xs leading-5 text-white/40">{t(text)}</p>
                 </div>
               ))}
             </div>
@@ -976,7 +976,7 @@ function MobileSection() {
               <p className="mt-4 text-sm leading-7 text-white/50">{t("Telefon yoki planshet orqali davomatni belgilang, yangi lidni qabul qiling yoki moliyaviy ko‘rsatkichni tekshiring. Interfeys 425px gacha bo‘lgan ekranlar uchun ham qulay.")}</p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 {['Mobil bottom navigatsiya', 'Tez davomat', 'Tezkor to‘lov', 'Onlayn bildirishnoma'].map((item) => (
-                  <div key={item} className="flex items-center gap-2 text-xs font-semibold text-white/60"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{item}</div>
+                  <div key={item} className="flex items-center gap-2 text-xs font-semibold text-white/60"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{t(item)}</div>
                 ))}
               </div>
               <a href="#boglanish" className="btn-primary mt-7">{t("Mobil demo")}{' '}<LuArrowRight className="h-4 w-4" /></a>
@@ -1033,8 +1033,8 @@ function SecuritySection() {
                   ['Chek fayllari', 'Faqat avtorizatsiya bilan']
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                    <span className="text-[10px] font-semibold text-white/50">{label}</span>
-                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{value}</span>
+                    <span className="text-[10px] font-semibold text-white/50">{t(label)}</span>
+                    <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{t(value)}</span>
                   </div>
                 ))}
               </div>
@@ -1072,7 +1072,7 @@ function SubscriptionSection() {
                 <div className="mt-4 grid gap-2">
                   {[['Karta raqami', '8600 1234 5678 9012'], ['Karta egasi', 'EDUMARKAZ MCHJ']].map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-2">
-                      <span className="text-[9px] text-white/30">{label}</span>
+                      <span className="text-[9px] text-white/30">{t(label)}</span>
                       <span className="text-[10px] font-bold text-white/70">{value}</span>
                     </div>
                   ))}
@@ -1096,10 +1096,10 @@ function SubscriptionSection() {
                 ['Avtomatik tiklash', 'Tasdiqlangach to‘lov muddati uzayadi va barcha rollar qayta ishlaydi.']
               ].map(([title, text]) => (
                 <div key={title} className="flex gap-3">
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-electric/30 bg-electric/10 text-[10px] font-extrabold text-sky">{title[0]}</span>
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-electric/30 bg-electric/10 text-[10px] font-extrabold text-sky">{t(title)[0]}</span>
                   <div>
-                    <p className="text-sm font-extrabold text-white">{title}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{text}</p>
+                    <p className="text-sm font-extrabold text-white">{t(title)}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{t(text)}</p>
                   </div>
                 </div>
               ))}
@@ -1192,10 +1192,10 @@ function AutomationSection() {
                   <span className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-electric/35 bg-[#0a1d3d] text-[9px] font-extrabold text-sky">{index + 1}</span>
                   <div className="flex flex-1 items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-bold text-white/85">{title}</p>
-                      <p className="mt-0.5 text-[11px] text-white/35">{text}</p>
+                      <p className="text-sm font-bold text-white/85">{t(title)}</p>
+                      <p className="mt-0.5 text-[11px] text-white/35">{t(text)}</p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-white/5 px-2 py-1 text-[9px] font-bold text-white/30">{time}</span>
+                    <span className="shrink-0 rounded-md bg-white/5 px-2 py-1 text-[9px] font-bold text-white/30">{t(time)}</span>
                   </div>
                 </div>
               ))}
@@ -1589,7 +1589,7 @@ function CaseStudySection() {
                 {[['+124%', 'Daromad'], ['68%', 'CRM konversiya'], ['-32%', 'Qo‘lda ish']].map(([value, label]) => (
                   <div key={label}>
                     <p className="text-xl font-extrabold text-sky">{value}</p>
-                    <p className="mt-1 text-[10px] text-white/35">{label}</p>
+                    <p className="mt-1 text-[10px] text-white/35">{t(label)}</p>
                   </div>
                 ))}
               </div>
@@ -1870,7 +1870,7 @@ function AboutSection() {
               {[['2021', 'Tashkil topgan'], ['32', 'Faol markaz'], ['9', 'Shahar'], ["24/7", 'Qo‘llab-quvvatlash']].map(([value, label]) => (
                 <div key={label}>
                   <p className="text-2xl font-extrabold text-white">{value}</p>
-                  <p className="mt-1 text-[10px] text-white/35">{label}</p>
+                  <p className="mt-1 text-[10px] text-white/35">{t(label)}</p>
                 </div>
               ))}
             </div>
@@ -1923,6 +1923,7 @@ function ValuesSection() {
 }
 
 function RoadmapSection() {
+  const { t } = useLanguage()
   return (
     <Section>
       <div className="section">
@@ -1937,8 +1938,8 @@ function RoadmapSection() {
             ].map(([quarter, title, text]) => (
               <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
                 <span className="rounded-md bg-electric/15 px-2 py-1 text-[9px] font-extrabold text-sky">{quarter}</span>
-                <p className="mt-3 text-sm font-extrabold text-white">{title}</p>
-                <p className="mt-1.5 text-xs leading-5 text-white/40">{text}</p>
+                <p className="mt-3 text-sm font-extrabold text-white">{t(title)}</p>
+                <p className="mt-1.5 text-xs leading-5 text-white/40">{t(text)}</p>
               </div>
             ))}
           </div>
