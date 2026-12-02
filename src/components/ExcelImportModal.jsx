@@ -3,6 +3,7 @@ import { LuDownload, LuFileSpreadsheet, LuUpload, LuTriangleAlert, LuCheck, LuLo
 import { toast } from 'sonner'
 import { api, apiBlob } from '../lib/api.js'
 import { Modal } from './ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 
 const MODE_TITLES = {
   students: 'O‘quvchilarni Excel orqali qo‘shish',
@@ -17,6 +18,7 @@ const MODE_DESCRIPTIONS = {
 }
 
 export default function ExcelImportModal({ open, onClose, mode = 'students', onImported, onCredentials }) {
+  const { t } = useLanguage()
   const inputRef = useRef(null)
   const [file, setFile] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -55,7 +57,7 @@ export default function ExcelImportModal({ open, onClose, mode = 'students', onI
   }
 
   const upload = async () => {
-    if (!file) return toast.error('Avval Excel faylini tanlang.')
+    if (!file) return toast.error(t('Avval Excel faylini tanlang.'))
     setBusy(true)
     try {
       const formData = new FormData()
@@ -87,12 +89,12 @@ export default function ExcelImportModal({ open, onClose, mode = 'students', onI
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-electric shadow-sm"><LuFileSpreadsheet className="h-5 w-5" /></span>
             <div>
-              <p className="text-xs font-extrabold text-slate-800">Shablonni yuklab oling</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">Ustun nomlari shablonga mos bo‘lsa, import avtomatik aniqlanadi.</p>
+              <p className="text-xs font-extrabold text-slate-800">{t('Shablonni yuklab oling')}</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">{t('Ustun nomlari shablonga mos bo‘lsa, import avtomatik aniqlanadi.')}</p>
             </div>
           </div>
           <button type="button" onClick={downloadTemplate} disabled={downloading} className="btn-light">
-            <LuDownload className="h-4 w-4" />{downloading ? 'Yuklanmoqda...' : 'Shablonni olish'}
+            <LuDownload className="h-4 w-4" />{t(downloading ? 'Yuklanmoqda...' : 'Shablonni olish')}
           </button>
         </div>
 
@@ -105,8 +107,8 @@ export default function ExcelImportModal({ open, onClose, mode = 'students', onI
             onChange={(event) => { setFile(event.target.files?.[0] || null); setResult(null) }}
           />
           {file ? <LuCheck className="h-8 w-8 text-emerald-600" /> : <LuUpload className="h-8 w-8 text-electric" />}
-          <span className="text-sm font-extrabold text-slate-800">{file ? file.name : 'Excel faylini tanlang yoki shu yerga tashlang'}</span>
-          <span className="text-[11px] font-semibold text-slate-400">XLSX, XLS yoki CSV · maksimal 5 MB</span>
+          <span className="text-sm font-extrabold text-slate-800">{file ? file.name : t('Excel faylini tanlang yoki shu yerga tashlang')}</span>
+          <span className="text-[11px] font-semibold text-slate-400">{t('XLSX, XLS yoki CSV · maksimal 5 MB')}</span>
         </label>
 
         {result && (
@@ -116,27 +118,27 @@ export default function ExcelImportModal({ open, onClose, mode = 'students', onI
             </p>
             {result.imported && (
               <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold text-slate-600">
-                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.students} o‘quvchi</span>
-                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.groups} guruh</span>
-                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.users} xodim</span>
-                {result.skipped?.length > 0 && <span className="rounded-lg bg-white px-2.5 py-1">{result.skipped.length} takroriy qator o‘tkazib yuborildi</span>}
+                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.students} {t('o‘quvchi')}</span>
+                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.groups} {t('guruh')}</span>
+                <span className="rounded-lg bg-white px-2.5 py-1">{result.imported.users} {t('xodim')}</span>
+                {result.skipped?.length > 0 && <span className="rounded-lg bg-white px-2.5 py-1">{result.skipped.length} {t('takroriy qator o‘tkazib yuborildi')}</span>}
               </div>
             )}
             {result.errors?.length > 0 && (
               <div className="mt-3 max-h-40 overflow-y-auto rounded-xl bg-white/80 p-3">
                 {result.errors.slice(0, 20).map((item, index) => (
                   <p key={`${item.kind}-${item.row}-${index}`} className="text-[11px] font-semibold text-red-700">
-                    {item.kind} · {item.row}-qator: {item.message}
+                    {t(item.kind)} · {item.row}-{t('qator')}: {item.message}
                   </p>
                 ))}
               </div>
             )}
             {result.credentials?.length > 0 && (
               <div className="mt-3 max-h-40 overflow-y-auto rounded-xl bg-white/80 p-3">
-                <p className="mb-2 text-[11px] font-extrabold text-slate-700">Yaratilgan hisoblar (parolni saqlang):</p>
+                <p className="mb-2 text-[11px] font-extrabold text-slate-700">{t('Yaratilgan hisoblar (parolni saqlang):')}</p>
                 {result.credentials.map((item) => (
                   <p key={`${item.row}-${item.login}`} className="text-[11px] font-semibold text-slate-600">
-                    {item.fullName} · login: <b>{item.login}</b> · parol: <b>{item.password}</b>
+                    {item.fullName} · {t('login')}: <b>{item.login}</b> · {t('parol')}: <b>{item.password}</b>
                   </p>
                 ))}
               </div>
@@ -146,13 +148,13 @@ export default function ExcelImportModal({ open, onClose, mode = 'students', onI
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-            <LuTriangleAlert className="h-4 w-4" />Noto‘g‘ri qatorlar ko‘rsatiladi, to‘g‘rilari import qilinadi.
+            <LuTriangleAlert className="h-4 w-4" />{t('Noto‘g‘ri qatorlar ko‘rsatiladi, to‘g‘rilari import qilinadi.')}
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={close} className="btn-light"><LuX className="h-4 w-4" />Yopish</button>
+            <button type="button" onClick={close} className="btn-light"><LuX className="h-4 w-4" />{t('Yopish')}</button>
             <button type="button" onClick={upload} disabled={!file || busy} className="btn-primary">
               {busy ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuUpload className="h-4 w-4" />}
-              {busy ? 'Yuklanmoqda...' : 'Saytga yuklash'}
+              {t(busy ? 'Yuklanmoqda...' : 'Saytga yuklash')}
             </button>
           </div>
         </div>

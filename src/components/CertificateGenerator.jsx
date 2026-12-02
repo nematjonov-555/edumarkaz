@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ConfirmDialog } from './ui.jsx'
@@ -51,6 +52,7 @@ const composeCertificate = (templateDataUrl, certificate, qrCanvas) => new Promi
 const withApiBase = (path) => (path.startsWith('/api/') ? `${API_BASE}${path.slice(4)}` : path)
 
 export default function CertificateGenerator() {
+  const { t } = useLanguage()
   const fileRef = useRef(null)
   const qrRef = useRef(null)
   const [template, setTemplate] = useState(null)
@@ -150,7 +152,7 @@ export default function CertificateGenerator() {
         setGenerated(null)
         setPreview('')
       }
-      toast.success('Sertifikat o‘chirildi.')
+      toast.success(t('Sertifikat o‘chirildi.'))
       setConfirmDelete(null)
       await load()
     } catch (err) {
@@ -165,59 +167,59 @@ export default function CertificateGenerator() {
       <section className="card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">Sertifikat shabloni</h2>
-            <p className="mt-1 text-xs text-slate-500">Bitta shablon yuklanadi va doimiy ishlatiladi. PowerPoint yoki istalgan dasturda tayyorlangan rasm ustiga matn va QR joylashtiriladi.</p>
+            <h2 className="text-sm font-extrabold text-slate-900">{t('Sertifikat shabloni')}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t('Bitta shablon yuklanadi va doimiy ishlatiladi. PowerPoint yoki istalgan dasturda tayyorlangan rasm ustiga matn va QR joylashtiriladi.')}</p>
           </div>
           <button type="button" onClick={() => fileRef.current?.click()} disabled={saving === 'template'} className="btn-light">
             {saving === 'template' ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuImage className="h-4 w-4" />}
-            {template ? 'Shablonni yangilash' : 'Shablon yuklash'}
+            {t(template ? 'Shablonni yangilash' : 'Shablon yuklash')}
           </button>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadTemplate} className="hidden" />
         </div>
         {template?.dataUrl ? (
           <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-            <img src={template.dataUrl} alt="Sertifikat shabloni" className="mx-auto max-h-[360px] w-full object-contain" />
-            <div className="border-t border-slate-200 bg-white px-4 py-2 text-[11px] font-bold text-emerald-600">Bu shablon doimiy saqlanadi va har bir yangi sertifikat uchun ishlatiladi.</div>
+            <img src={template.dataUrl} alt={t('Sertifikat shabloni')} className="mx-auto max-h-[360px] w-full object-contain" />
+            <div className="border-t border-slate-200 bg-white px-4 py-2 text-[11px] font-bold text-emerald-600">{t('Bu shablon doimiy saqlanadi va har bir yangi sertifikat uchun ishlatiladi.')}</div>
           </div>
         ) : (
           <div className="mt-4 grid min-h-[220px] place-items-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
             <div>
               <LuImage className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-2 text-sm font-bold text-slate-500">Hali shablon yuklanmadi</p>
-              <p className="mt-1 text-xs text-slate-400">PNG, JPG yoki WEBP · maksimum 6 MB</p>
+              <p className="mt-2 text-sm font-bold text-slate-500">{t('Hali shablon yuklanmadi')}</p>
+              <p className="mt-1 text-xs text-slate-400">{t('PNG, JPG yoki WEBP · maksimum 6 MB')}</p>
             </div>
           </div>
         )}
 
         <form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="label">O‘quvchining to‘liq ismi</span>
-            <input className="input" value={studentName} onChange={(event) => setStudentName(event.target.value)} placeholder="Masalan: Ali Valiyev" />
+            <span className="label">{t('O‘quvchining to‘liq ismi')}</span>
+            <input className="input" value={studentName} onChange={(event) => setStudentName(event.target.value)} placeholder={t('Masalan: Ali Valiyev')} />
           </label>
           <label className="block">
-            <span className="label">Bitirgan yo‘nalishi</span>
-            <input className="input" value={direction} onChange={(event) => setDirection(event.target.value)} placeholder="Masalan: Beginner" />
+            <span className="label">{t('Bitirgan yo‘nalishi')}</span>
+            <input className="input" value={direction} onChange={(event) => setDirection(event.target.value)} placeholder={t('Masalan: Beginner')} />
           </label>
           <div className="sm:col-span-2 flex flex-wrap gap-2">
             <button type="submit" disabled={saving === 'certificate' || !template} className="btn-primary">
               {saving === 'certificate' ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuSave className="h-4 w-4" />}
-              Sertifikat yaratish
+              {t('Sertifikat yaratish')}
             </button>
             {preview && (
               <a className="btn-light" href={preview} download={`${generated?.certificate?.number || 'sertifikat'}.png`}>
-                <LuDownload className="h-4 w-4" />Yuklab olish
+                <LuDownload className="h-4 w-4" />{t('Yuklab olish')}
               </a>
             )}
           </div>
         </form>
-        {!template && <p className="mt-2 text-xs font-semibold text-red-500">Avval shablon yuklang.</p>}
+        {!template && <p className="mt-2 text-xs font-semibold text-red-500">{t('Avval shablon yuklang.')}</p>}
       </section>
 
       <section className="card p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">Yaratilgan sertifikatlar</h2>
-            <p className="mt-1 text-[11px] text-slate-500">Har biriga alohida raqam va QR beriladi.</p>
+            <h2 className="text-sm font-extrabold text-slate-900">{t('Yaratilgan sertifikatlar')}</h2>
+            <p className="mt-1 text-[11px] text-slate-500">{t('Har biriga alohida raqam va QR beriladi.')}</p>
           </div>
           <LuQrCode className="h-5 w-5 text-electric" />
         </div>
@@ -231,18 +233,18 @@ export default function CertificateGenerator() {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {certificate.imageUrl && (
-                  <a href={withApiBase(certificate.imageUrl)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-electric" title="Sertifikatni ochish"><LuQrCode className="h-4 w-4" /></a>
+                  <a href={withApiBase(certificate.imageUrl)} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-electric" title={t('Sertifikatni ochish')}><LuQrCode className="h-4 w-4" /></a>
                 )}
-                <button type="button" onClick={() => setConfirmDelete(certificate)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Sertifikatni o‘chirish"><LuTrash2 className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setConfirmDelete(certificate)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t('Sertifikatni o‘chirish')}><LuTrash2 className="h-4 w-4" /></button>
               </div>
             </div>
           ))}
-          {!certificates.length && !loading && <p className="py-8 text-center text-xs text-slate-400">Hali sertifikat yaratilmadi.</p>}
+          {!certificates.length && !loading && <p className="py-8 text-center text-xs text-slate-400">{t('Hali sertifikat yaratilmadi.')}</p>}
         </div>
         {preview && (
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-2">
-            <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Oxirgi sertifikat</p>
-            <img src={preview} alt="Yaratilgan sertifikat" className="w-full rounded-lg" />
+            <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{t('Oxirgi sertifikat')}</p>
+            <img src={preview} alt={t('Yaratilgan sertifikat')} className="w-full rounded-lg" />
           </div>
         )}
       </section>
@@ -261,8 +263,8 @@ export default function CertificateGenerator() {
         open={Boolean(confirmDelete)}
         onClose={() => setConfirmDelete(null)}
         onConfirm={removeCertificate}
-        title="Sertifikatni o‘chirish"
-        description={`${confirmDelete?.studentName || ''} · ${confirmDelete?.number || ''} sertifikati butunlay o‘chiriladi. QR orqali tekshirish ham ishlamaydi.`}
+        title={t('Sertifikatni o‘chirish')}
+        description={`${confirmDelete?.studentName || ''} · ${confirmDelete?.number || ''} ${t('sertifikati butunlay o‘chiriladi. QR orqali tekshirish ham ishlamaydi.')}`}
         loading={saving === 'delete'}
       />
     </div>
