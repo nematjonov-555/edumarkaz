@@ -11,6 +11,7 @@ import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
+import { buildCompanyExportWorkbook } from '../company-export.js'
 import { studentAchievements } from '../student-achievements.js'
 import { attendanceRiskAlerts } from '../student-insights.js'
 import {
@@ -1466,6 +1467,18 @@ router.post('/payments', manageOnly, async (req, res, next) => {
   } catch (error) {
     next(error)
   }
+})
+
+router.get('/reports/export', manageOnly, (req, res) => {
+  const language = ['uz', 'ru', 'en'].includes(String(req.query.language)) ? String(req.query.language) : 'uz'
+  const buffer = buildCompanyExportWorkbook(req.db, req.company.id, language)
+  const date = todayISO().replace(/-/g, '')
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'Content-Disposition': `attachment; filename="edumarkaz-export-${date}.xlsx"`,
+    'Cache-Control': 'private, no-store'
+  })
+  res.send(buffer)
 })
 
 router.get('/reports', async (req, res) => {

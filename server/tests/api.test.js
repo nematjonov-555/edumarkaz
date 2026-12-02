@@ -11,6 +11,8 @@ const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
+const { buildCompanyExportWorkbook } = await import('../company-export.js')
+const XLSX = (await import('xlsx')).default
 const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
 const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
@@ -21,6 +23,7 @@ test('demo subscriptions receive a 14-day date and are tracked as trials', () =>
 })
 
 test('company feature map protects matching routes and respects plan modules', () => {
+  assert.equal(companyFeatureForRequest('/reports/export', 'GET'), 'reports')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/grades', 'POST'), 'grades')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/homework', 'POST'), 'homework')
   assert.equal(companyFeatureForRequest('/attendance', 'GET', { source: 'face' }), 'faceAttendance')
@@ -193,4 +196,32 @@ test('Excel import reads student, group and employee templates', () => {
   assert.equal(users[0].fullName, 'Sardor Ahmedov')
   assert.equal(users[0].login, 'sardor001')
   assert.equal(users[0].role, 'xodim')
+})
+
+test('company export workbook includes company records but never exports private credentials or tokens', () => {
+  const db = {
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Ali Valiyev', phone: '+998901234567', parentPhone: '+998901112233', groupIds: ['g1'], status: 'faol', qrToken: 'secret-qr', telegramUserId: '123' },
+      { id: 's2', companyId: 'c2', fullName: 'Other student', phone: 'secret' }
+    ],
+    groups: [{ id: 'g1', companyId: 'c1', name: 'English A1', course: 'English', teacherId: 'u1', days: ['Du'], time: '10:00', room: '201', capacity: 10, monthlyFee: 200000, status: 'faol' }],
+    users: [{ id: 'u1', companyId: 'c1', fullName: 'Teacher', passwordHash: 'secret-hash' }],
+    payments: [{ companyId: 'c1', studentId: 's1', groupId: 'g1', amount: 200000, paidAt: '2026-12-01', receiptFile: 'secret.jpg' }],
+    attendance: [{ companyId: 'c1', groupId: 'g1', date: '2026-12-01', records: [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'absent' }] }],
+    grades: [{ companyId: 'c1', studentId: 's1', groupId: 'g1', date: '2026-12-01', grade: 9 }],
+    homeworkChecks: [{ companyId: 'c1', studentId: 's1', groupId: 'g1', date: '2026-12-01', title: 'Exercise 1', status: 'topshirildi', imageFile: 'secret.png' }],
+    leads: [{ companyId: 'c1', name: 'Lead', phone: '+998901010101', status: 'yangi' }]
+  }
+  const workbook = XLSX.read(buildCompanyExportWorkbook(db, 'c1', 'en'), { type: 'buffer' })
+  assert.deepEqual(workbook.SheetNames, ['Students', 'Groups', 'Payments', 'Attendance', 'Grades', 'Homework', 'Leads'])
+  const students = XLSX.utils.sheet_to_json(workbook.Sheets.Students)
+  assert.equal(students.length, 1)
+  assert.equal(students[0]['Full name'], 'Ali Valiyev')
+  assert.equal(Object.keys(students[0]).some((key) => /qr|telegram|password/i.test(key)), false)
+  const attendance = XLSX.utils.sheet_to_json(workbook.Sheets.Attendance)
+  assert.equal(attendance.length, 1)
+  assert.equal(attendance[0].Student, 'Ali Valiyev')
+  const payments = XLSX.utils.sheet_to_json(workbook.Sheets.Payments)
+  assert.equal(payments.length, 1)
+  assert.equal(Object.keys(payments[0]).some((key) => /receipt/i.test(key)), false)
 })

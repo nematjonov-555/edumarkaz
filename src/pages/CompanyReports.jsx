@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
-import { api } from '../lib/api.js'
+import { api, apiBlob } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, LEAD_STATUSES, STUDENT_STATUSES, todayInput } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
@@ -13,6 +14,7 @@ export default function CompanyReports() {
   const { t } = useLanguage()
   const [reports, setReports] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
   const load = async () => {
@@ -36,6 +38,26 @@ export default function CompanyReports() {
   const maxFunnel = Math.max(1, ...(reports?.leadFunnel || []).map((item) => item.count))
 
   const totalLeads = useMemo(() => (reports?.leadFunnel || []).reduce((sum, item) => sum + item.count, 0), [reports])
+
+  const exportData = async () => {
+    setExporting(true)
+    try {
+      const blob = await apiBlob(`/company/reports/export?language=${encodeURIComponent(document.documentElement.lang || 'uz')}`)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `edumarkaz-export-${todayInput()}.xlsx`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast.success(t('Ma’lumotlar eksport qilindi.'))
+    } catch (err) {
+      toast.error(handleError(err, false))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const exportReport = () => {
     if (!reports) return
@@ -74,7 +96,8 @@ export default function CompanyReports() {
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
-            <button type="button" onClick={exportReport} className="btn-primary"><LuDownload className="h-4 w-4" />{t('CSV yuklash')}</button>
+            <button type="button" onClick={exportReport} className="btn-light"><LuDownload className="h-4 w-4" />{t('CSV yuklash')}</button>
+            <button type="button" onClick={exportData} disabled={exporting} className="btn-primary"><LuDownload className="h-4 w-4" />{t(exporting ? 'Eksport qilinmoqda...' : 'Ma’lumotlarni eksport qilish')}</button>
           </div>
         }
       />
