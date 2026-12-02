@@ -6,6 +6,7 @@ import { Spinner } from './components/ui.jsx'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import LandingPage from './pages/LandingPage.jsx'
+import PricingPage from './pages/PricingPage.jsx'
 import LegalPage from './pages/LegalPage.jsx'
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx'
 import OwnerDashboard from './pages/OwnerDashboard.jsx'
@@ -96,6 +97,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/narxlar" element={<PricingPage />} />
       <Route path="/kirish" element={<LoginPage />} />
       <Route path="/royxatdan-otish" element={<RegisterPage />} />
       <Route path="/oferta" element={<LegalPage type="oferta" />} />

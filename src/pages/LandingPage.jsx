@@ -22,7 +22,7 @@ import {
 const NAV = [
   { label: 'Bosh sahifa', href: '#bosh-sahifa' },
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
-  { label: 'Narxlar', href: '#narxlar' },
+  { label: 'Narxlar', to: '/narxlar' },
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
   { label: 'Fikrlar', href: '#fikrlar' },
   { label: 'Bog‘lanish', href: '#boglanish' }
@@ -1564,60 +1564,6 @@ function TestimonialsSection() {
   )
 }
 
-function PricingSection({ settings }) {
-  const [yearly, setYearly] = useState(false)
-  const plans = settings.pricingPlans || []
-  const discount = Number(settings.pricingYearlyDiscount || 0)
-  return (
-    <Section id="narxlar">
-      <div className="section">
-        <div className="flex flex-col items-center text-center">
-          <span className="eyebrow"><LuWallet className="h-3.5 w-3.5" />Narxlar</span>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[44px]">{settings.pricingTitle}</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/50 sm:text-base">{settings.pricingDescription}</p>
-          <div className="mt-7 inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1">
-            <button type="button" onClick={() => setYearly(false)} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${!yearly ? 'bg-white text-slate-900' : 'text-white/50 hover:text-white'}`}>{settings.pricingMonthlyLabel}</button>
-            <button type="button" onClick={() => setYearly(true)} className={`rounded-lg px-4 py-2 text-xs font-bold transition ${yearly ? 'bg-white text-slate-900' : 'text-white/50 hover:text-white'}`}>{settings.pricingYearlyLabel}{discount > 0 ? ` · -${discount}%` : ''}</button>
-          </div>
-        </div>
-        <div className="mt-12 grid gap-4 lg:grid-cols-3">
-          {plans.map((plan) => {
-            const price = yearly
-              ? Math.round((Number(plan.monthlyPrice) * 12 * (1 - discount / 100)) / 1000) * 1000
-              : Number(plan.monthlyPrice)
-            const features = [...(plan.features || [])]
-            if (plan.faceAttendance && !features.includes('Face ID orqali davomat')) features.push('Face ID orqali davomat')
-            if (plan.studentPortal && !features.includes('Telegram Mini App o‘quvchi paneli')) features.push('Telegram Mini App o‘quvchi paneli')
-            if (plan.educoin && !features.includes('EduCoin va do‘kon')) features.push('EduCoin va do‘kon')
-            return (
-              <div key={plan.name} className={`relative rounded-[26px] border p-6 transition hover:-translate-y-1 sm:p-7 ${plan.popular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
-                {plan.popular && plan.badge && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white shadow-lg shadow-electric/30">{plan.badge}</span>}
-                <p className="text-sm font-extrabold text-white">{plan.name}</p>
-                <p className="mt-1.5 text-xs leading-5 text-white/40">{plan.description}</p>
-                <div className="mt-6 flex items-end gap-1.5">
-                  <span className="text-3xl font-extrabold text-white">{new Intl.NumberFormat('uz-UZ').format(price)}</span>
-                  <span className="pb-1 text-xs font-medium text-white/35">so‘m / {yearly ? 'yil' : 'oy'}</span>
-                </div>
-                {yearly && discount > 0 && <p className="mt-1 text-[10px] text-emerald-300">Yillik to‘lovda {discount}% tejaysiz</p>}
-                <p className="mt-2 text-[10px] font-semibold text-white/45">
-                  {plan.maxStudents ? `${plan.maxStudents} tagacha o‘quvchi` : 'Cheklanmagan o‘quvchi'} · {plan.maxTeachers ? `${plan.maxTeachers} tagacha o‘qituvchi` : 'Cheklanmagan o‘qituvchi'} · {plan.maxBranches ? `${plan.maxBranches} ta filial` : 'Cheksiz filial'}
-                </p>
-                <a href="#boglanish" className={`mt-6 w-full ${plan.popular ? 'btn-primary' : 'btn-ghost'}`}>{plan.cta} <LuArrowRight className="h-4 w-4" /></a>
-                <div className="mt-6 space-y-2.5 border-t border-white/10 pt-5">
-                  {features.map((feature) => (
-                    <div key={feature} className="flex items-center gap-2 text-xs text-white/55"><LuCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />{feature}</div>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <p className="mt-6 text-center text-xs text-white/30">{settings.pricingFootnote}</p>
-      </div>
-    </Section>
-  )
-}
-
 function AddonsSection() {
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
@@ -1711,7 +1657,7 @@ function FaqSection() {
     ['Yillik to‘lovda chegirma bormi?', 'Ha, yillik tarifda 15% chegirma mavjud. Yakuniy shartlar platforma egasi bilan kelishiladi.']
   ]
   return (
-    <Section className="border-y border-white/[0.07] bg-white/[0.018]">
+    <Section id="savollar" className="scroll-mt-[68px] border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
         <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
           <div>
@@ -2112,9 +2058,11 @@ function Footer({ settings }) {
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Platforma</p>
             <div className="mt-4 space-y-2.5">
-              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '#narxlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '#boglanish']].map(([label, href]) => (
+              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '#boglanish']].map(([label, href]) => (href.startsWith('/') ? (
+                <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{label}</Link>
+              ) : (
                 <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{label}</a>
-              ))}
+              )))}
             </div>
           </div>
           <div>
@@ -2251,7 +2199,9 @@ export default function LandingPage() {
         <div className="section flex h-[68px] items-center justify-between gap-4">
           <Brand light />
           <nav className="hidden items-center gap-7 lg:flex">
-            {NAV.map((item) => (
+            {NAV.map((item) => item.to ? (
+              <Link key={item.label} to={item.to} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{item.label}</Link>
+            ) : (
               <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{item.label}</a>
             ))}
           </nav>
@@ -2269,7 +2219,9 @@ export default function LandingPage() {
         {menuOpen && (
           <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 backdrop-blur-2xl sm:hidden">
             <div className="space-y-1">
-              {NAV.map((item) => (
+              {NAV.map((item) => item.to ? (
+                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</Link>
+              ) : (
                 <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</a>
               ))}
             </div>
@@ -2301,7 +2253,6 @@ export default function LandingPage() {
       <TestimonialsSection />
       <OnboardingSection />
       <SubscriptionSection />
-      <PricingSection settings={settings} />
       <AddonsSection />
       <RoiSection />
       <VerifySection />
