@@ -16,6 +16,7 @@ const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
+const { studentHistoryForMonth } = await import('../student-history.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -104,6 +105,31 @@ test('attendance risk alerts flag active students with repeated recent absences'
   assert.deepEqual(attendanceRiskAlerts(students, attendance, '2026-12-02'), [
     { id: 'student-1', fullName: 'Ali', absenceCount: 3 }
   ])
+})
+
+test('student history returns all selected-month records without leaking other students or companies', () => {
+  const db = {
+    attendance: [
+      { companyId: 'company-1', groupId: 'old-group', date: '2026-11-30', records: [{ studentId: 'student-1', status: 'present' }, { studentId: 'student-2', status: 'absent' }] },
+      { companyId: 'company-1', groupId: 'group-1', date: '2026-10-30', records: [{ studentId: 'student-1', status: 'absent' }] },
+      { companyId: 'company-2', groupId: 'group-2', date: '2026-11-29', records: [{ studentId: 'student-1', status: 'absent' }] }
+    ],
+    grades: [
+      { companyId: 'company-1', studentId: 'student-1', date: '2026-11-20', grade: 9 },
+      { companyId: 'company-1', studentId: 'student-1', date: '2026-10-20', grade: 6 },
+      { companyId: 'company-1', studentId: 'student-2', date: '2026-11-10', grade: 7 }
+    ],
+    homeworkChecks: [
+      { id: 'hw-1', companyId: 'company-1', studentId: 'student-1', groupId: 'old-group', date: '2026-11-15', title: 'Essay', status: 'topshirildi' },
+      { id: 'hw-2', companyId: 'company-1', studentId: 'student-1', groupId: 'old-group', date: '2026-10-15', title: 'Other month', status: 'topshirilmadi' }
+    ]
+  }
+
+  assert.deepEqual(studentHistoryForMonth(db, 'company-1', 'student-1', '2026-11'), {
+    attendance: [{ date: '2026-11-30', groupId: 'old-group', status: 'present' }],
+    grades: [{ companyId: 'company-1', studentId: 'student-1', date: '2026-11-20', grade: 9 }],
+    homework: [{ id: 'hw-1', groupId: 'old-group', date: '2026-11-15', title: 'Essay', status: 'topshirildi', note: '', imageFile: '' }]
+  })
 })
 
 function signedInitData(authDate, user) {

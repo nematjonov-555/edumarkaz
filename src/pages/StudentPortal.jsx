@@ -72,6 +72,31 @@ function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+function StudentMonthSelector({ value, language, onChange, t }) {
+  const currentMonth = dateKey(new Date()).slice(0, 7)
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+  const label = new Date(`${value}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+
+  const shiftMonth = (amount) => {
+    const [year, month] = value.split('-').map(Number)
+    const target = new Date(year, month - 1 + amount, 1)
+    const nextMonth = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`
+    onChange(nextMonth > currentMonth ? currentMonth : nextMonth)
+  }
+
+  return (
+    <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('Oldingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+        <LuChevronLeft className="h-4 w-4" />
+      </button>
+      <span className="min-w-[126px] text-center text-xs font-extrabold capitalize text-slate-800">{label}</span>
+      <button type="button" onClick={() => shiftMonth(1)} aria-label={t('Keyingi oy')} disabled={value >= currentMonth} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30">
+        <LuChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  )
+}
+
 function translateNotificationText(value, t) {
   return String(value || '').split('\n').map((line) => {
     let match = line.match(/^Dars yakunlandi: (.*)\.$/)
@@ -136,6 +161,10 @@ function StudentPortal() {
   const [tab, setTab] = useState('home')
   const [homeTestFilter, setHomeTestFilter] = useState('all')
   const [selectedGroup, setSelectedGroup] = useState('')
+  const [historyMonth, setHistoryMonth] = useState(() => dateKey(new Date()).slice(0, 7))
+  const [history, setHistory] = useState(null)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
   const [photoUrl, setPhotoUrl] = useState('')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -239,9 +268,29 @@ function StudentPortal() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!dashboard || !initData || !studentId) return undefined
+
+    let disposed = false
+    setHistory(null)
+    setHistoryLoading(true)
+    setHistoryError('')
+    api(`/student/history?month=${encodeURIComponent(historyMonth)}`, { headers })
+      .then((data) => {
+        if (!disposed) setHistory(data)
+      })
+      .catch(() => {
+        if (!disposed) setHistoryError(t('Oylik ma’lumotlarni yuklab bo‘lmadi.'))
+      })
+      .finally(() => {
+        if (!disposed) setHistoryLoading(false)
+      })
+
+    return () => { disposed = true }
+  }, [historyMonth, dashboard, headers, initData, studentId, t])
+
   const refresh = () => loadData()
   const currentGroup = dashboard?.groups.find((group) => group.id === selectedGroup) || dashboard?.groups[0]
-  const allHomework = useMemo(() => dashboard?.homework || [], [dashboard])
 
   async function startTest(test) {
     setMessage('')
@@ -650,6 +699,15 @@ function StudentPortal() {
   })
   const tabTitle = t(TAB_TITLES[tab] || 'Bosh sahifa')
   const inGroupSection = GROUP_SECTION_TABS.some((item) => item.id === tab)
+  const monthDate = new Date(`${historyMonth}-01T00:00:00`)
+  const historyYear = monthDate.getFullYear()
+  const historyMonthIndex = monthDate.getMonth()
+  const historyMonthLabel = monthDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+  const monthStartOffset = (new Date(historyYear, historyMonthIndex, 1).getDay() + 6) % 7
+  const daysInHistoryMonth = new Date(historyYear, historyMonthIndex + 1, 0).getDate()
+  const monthAttendance = history?.attendance || []
+  const monthHomework = history?.homework || []
+  const monthGrades = history?.grades || []
   const navTo = (id) => {
     setTab(id)
     setMessage('')
@@ -837,7 +895,7 @@ function StudentPortal() {
           </div>
         )}
 
-        {tab === 'homework' && <Card><Title hint={t('Bajarilgan va bajarilmagan uyga vazifalaringiz')}>{t('Uyga vazifalar')}</Title><div className="space-y-2">{allHomework.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{t(item.title || 'Uyga vazifa')}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(item.date)}{item.note ? ` · ${item.note}` : ''}</p>{item.imageFile && <AuthImage path={`/student/homework-image/${encodeURIComponent(item.imageFile)}`} headers={headers} alt={t('Vazifa rasmi')} className="mt-3 max-h-64 rounded-xl border border-slate-100 object-contain" />}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${item.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{t(item.status)}</span></div>)}{!allHomework.length && <p className="text-sm text-slate-400">{t('Uyga vazifalar hozircha yo‘q.')}</p>}</div></Card>}
+        {tab === 'homework' && <Card><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-black text-slate-900">{t('Uyga vazifalar')}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t('Bajarilgan va bajarilmagan uyga vazifalaringiz')}</p></div><StudentMonthSelector value={historyMonth} language={language} onChange={setHistoryMonth} t={t} /></div>{historyLoading ? <p className="text-sm text-slate-400">{t('Yuklanmoqda...')}</p> : historyError ? <p role="alert" className="text-sm text-red-600">{historyError}</p> : <div className="space-y-2">{monthHomework.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-100 p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{t(item.title || 'Uyga vazifa')}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(item.date)}{item.note ? ` · ${item.note}` : ''}</p>{item.imageFile && <AuthImage path={`/student/homework-image/${encodeURIComponent(item.imageFile)}`} headers={headers} alt={t('Vazifa rasmi')} className="mt-3 max-h-64 rounded-xl border border-slate-100 object-contain" />}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${item.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{t(item.status)}</span></div>)}{!monthHomework.length && <p className="text-sm text-slate-400">{t('Uyga vazifalar hozircha yo‘q.')}</p>}</div>}</Card>}
 
         {tab === 'tests' && <div className="space-y-4">
           <Card><Title hint={t('O‘qituvchi yuborgan raminkalar va imtihonlar')}>{t('Testlar')}</Title><div className="space-y-2">{(dashboard.tests || []).map((test) => {
@@ -867,9 +925,9 @@ function StudentPortal() {
           })}{!(dashboard.tests || []).length && <p className="text-sm text-slate-400">{t('Hozircha testlar yo‘q.')}</p>}</div></Card>
         </div>}
 
-        {tab === 'calendar' && <div className="space-y-4"><Card><Title hint={t('Dars kunlari ramka bilan, qayd qilingan davomat esa holati bilan ko‘rsatiladi.')}>{new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</Title><div className="grid grid-cols-7 gap-1">{['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map((day) => <span key={day} className="py-2 text-center text-[10px] font-extrabold text-slate-400">{t(day)}</span>)}{Array.from({ length: (new Date(new Date().getFullYear(), new Date().getMonth(), 1).getDay() + 6) % 7 }, (_, index) => <span key={`empty-${index}`} />)}{Array.from({ length: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() }, (_, index) => { const dayNumber = index + 1; const date = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`; const dayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date(new Date().getFullYear(), new Date().getMonth(), dayNumber).getDay()]; const scheduled = dashboard.groups.some((group) => group.days.includes(dayCode)); const attendance = dashboard.attendance.find((entry) => entry.date === date); return <div key={date} className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-xs font-bold ${attendance?.status === 'present' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : attendance ? 'border-amber-200 bg-amber-50 text-amber-700' : scheduled ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-transparent bg-slate-50 text-slate-500'}`}><span>{dayNumber}</span>{scheduled && <span className="mt-0.5 h-1 w-1 rounded-full bg-current" />}</div>})}</div><div className="mt-3 flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500"><span>{t('Ramka — dars kuni')}</span><span className="text-emerald-700">{t('Yashil — keldi')}</span><span className="text-amber-700">{t('Sariq — davomat qaydi')}</span></div></Card><Card><Title hint={t('Oxirgi davomat qaydlari')}>{t('Davomat tarixi')}</Title><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{dashboard.attendance.map((entry) => <div key={`${entry.groupId}-${entry.date}`} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><span className="text-xs font-bold">{formatDate(entry.date)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black ${entry.status === 'present' ? 'bg-emerald-100 text-emerald-700' : entry.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>{t(entry.status === 'present' ? 'Keldi' : entry.status === 'late' ? 'Kechikdi' : entry.status === 'excused' ? 'Sababli' : 'Kelmadi')}</span></div>)}{!dashboard.attendance.length && <p className="text-sm text-slate-400">{t('Davomat qaydlari yo‘q.')}</p>}</div></Card></div>}
+        {tab === 'calendar' && <div className="space-y-4"><Card><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-black capitalize text-slate-900">{historyMonthLabel}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t('Dars kunlari ramka bilan, qayd qilingan davomat esa holati bilan ko‘rsatiladi.')}</p></div><StudentMonthSelector value={historyMonth} language={language} onChange={setHistoryMonth} t={t} /></div><div className="grid grid-cols-7 gap-1">{['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map((day) => <span key={day} className="py-2 text-center text-[10px] font-extrabold text-slate-400">{t(day)}</span>)}{Array.from({ length: monthStartOffset }, (_, index) => <span key={`empty-${index}`} />)}{Array.from({ length: daysInHistoryMonth }, (_, index) => { const dayNumber = index + 1; const date = `${historyMonth}-${String(dayNumber).padStart(2, '0')}`; const dayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date(historyYear, historyMonthIndex, dayNumber).getDay()]; const scheduled = dashboard.groups.some((group) => group.days.includes(dayCode)); const attendance = monthAttendance.find((entry) => entry.date === date); return <div key={date} className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-xs font-bold ${attendance?.status === 'present' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : attendance ? 'border-amber-200 bg-amber-50 text-amber-700' : scheduled ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-transparent bg-slate-50 text-slate-500'}`}><span>{dayNumber}</span>{scheduled && <span className="mt-0.5 h-1 w-1 rounded-full bg-current" />}</div>})}</div><div className="mt-3 flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500"><span>{t('Ramka — dars kuni')}</span><span className="text-emerald-700">{t('Yashil — keldi')}</span><span className="text-amber-700">{t('Sariq — davomat qaydi')}</span></div></Card><Card><Title hint={t('Oxirgi davomat qaydlari')}>{t('Davomat tarixi')}</Title>{historyLoading ? <p className="text-sm text-slate-400">{t('Yuklanmoqda...')}</p> : historyError ? <p role="alert" className="text-sm text-red-600">{historyError}</p> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{monthAttendance.map((entry) => <div key={`${entry.groupId}-${entry.date}`} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><span className="text-xs font-bold">{formatDate(entry.date)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black ${entry.status === 'present' ? 'bg-emerald-100 text-emerald-700' : entry.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>{t(entry.status === 'present' ? 'Keldi' : entry.status === 'late' ? 'Kechikdi' : entry.status === 'excused' ? 'Sababli' : 'Kelmadi')}</span></div>)}{!monthAttendance.length && <p className="text-sm text-slate-400">{t('Davomat qaydlari yo‘q.')}</p>}</div>}</Card></div>}
 
-        {tab === 'grades' && <Card><Title hint={t('Sana va dars qaydi bilan')}>{t('Baholar')}</Title><div className="space-y-2">{dashboard.grades.map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><div><p className="text-sm font-extrabold">{t(grade.note || 'Dars bahosi')}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(grade.date)}</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-lg font-black text-amber-700">{grade.grade}</span></div>)}{!dashboard.grades.length && <p className="text-sm text-slate-400">{t('Baholar kiritilmagan.')}</p>}</div></Card>}
+        {tab === 'grades' && <Card><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-black text-slate-900">{t('Baholar')}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t('Sana va dars qaydi bilan')}</p></div><StudentMonthSelector value={historyMonth} language={language} onChange={setHistoryMonth} t={t} /></div>{historyLoading ? <p className="text-sm text-slate-400">{t('Yuklanmoqda...')}</p> : historyError ? <p role="alert" className="text-sm text-red-600">{historyError}</p> : <div className="space-y-2">{monthGrades.map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><div><p className="text-sm font-extrabold">{t(grade.note || 'Dars bahosi')}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(grade.date)}</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-lg font-black text-amber-700">{grade.grade}</span></div>)}{!monthGrades.length && <p className="text-sm text-slate-400">{t('Baholar kiritilmagan.')}</p>}</div>}</Card>}
 
         {tab === 'achievements' && <Card><Title hint={`${awardedAchievements} ${t('ta berildi')} · ${unlockedAchievements} / ${achievements.length} ${t('shart bajarildi')} · ${t('yutuqlar oy oxirida beriladi')}`}>{t('Yutuqlar va nishonlar')}</Title><div className="grid gap-3 sm:grid-cols-2">{achievements.map((achievement) => {
           const AchievementIcon = ACHIEVEMENT_ICONS[achievement.icon] || LuAward

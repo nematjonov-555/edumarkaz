@@ -9,6 +9,7 @@ import { studentAchievements } from '../student-achievements.js'
 import { moduleEnabled } from '../features.js'
 import { isHomeworkImageFilename } from '../homework-image.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
+import { studentHistoryForMonth } from '../student-history.js'
 import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
 
 const router = express.Router()
@@ -164,6 +165,20 @@ router.get('/photo', (req, res) => {
   }
   res.sendFile(path.resolve(PROFILE_IMAGE_DIR, filename), (error) => {
     if (error && !res.headersSent) res.status(404).json({ error: 'O‘quvchi rasmi topilmadi.' })
+  })
+})
+
+router.get('/history', (req, res) => {
+  const month = String(req.query.month || '')
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({ error: 'Oy YYYY-MM formatida bo‘lishi kerak.' })
+  }
+
+  const history = studentHistoryForMonth(req.db, req.company.id, req.student.id, month)
+  res.json({
+    attendance: moduleEnabled(req.company.subscription, 'attendance') ? history.attendance : [],
+    grades: moduleEnabled(req.company.subscription, 'grades') ? history.grades : [],
+    homework: moduleEnabled(req.company.subscription, 'homework') ? history.homework : []
   })
 })
 
