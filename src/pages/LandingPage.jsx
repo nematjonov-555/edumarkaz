@@ -1702,7 +1702,7 @@ function RoiSection() {
                 ['Qog‘oz ishlarining kamayishi', '-32%']
               ].map(([label, value]) => (
                 <div key={label} className="flex items-center justify-between border-b border-white/10 pb-3 last:border-0 last:pb-0">
-                  <span className="text-xs text-white/45">{label}</span>
+                  <span className="text-xs text-white/45">{t(label)}</span>
                   <span className="text-sm font-extrabold text-white">{value}</span>
                 </div>
               ))}
@@ -2141,9 +2141,9 @@ function Footer({ settings }) {
             <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Platforma")}</p>
             <div className="mt-4 space-y-2.5">
               {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Fikrlar', '/fikrlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '/boglanish']].map(([label, href]) => (href.startsWith('/') ? (
-                <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{label}</Link>
+                <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{t(label)}</Link>
               ) : (
-                <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{label}</a>
+                <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{t(label)}</a>
               )))}
             </div>
           </div>
