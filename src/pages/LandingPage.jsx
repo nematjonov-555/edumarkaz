@@ -1638,6 +1638,7 @@ function TestimonialsSection() {
 }
 
 function AddonsSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
@@ -1897,6 +1898,7 @@ function AboutSection() {
 }
 
 function ValuesSection() {
+  const { t } = useLanguage()
   return (
     <Section className="border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
