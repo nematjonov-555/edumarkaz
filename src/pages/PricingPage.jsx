@@ -95,7 +95,6 @@ export default function PricingPage() {
 
           <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
             {plans.map((plan, index) => {
-              const enabledItems = PLAN_MODULE_GROUPS.flatMap((group) => group.items).filter((item) => planModuleEnabled(plan, item.key))
               const isPopular = index === popularPlanIndex
               return (
                 <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
@@ -122,15 +121,25 @@ export default function PricingPage() {
 
                   <div className="mt-6">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">Asosiy imkoniyatlar</p>
-                    <div className="mt-2.5 space-y-2">
-                      {enabledItems.slice(0, 6).map((item) => (
-                        <div key={item.key} className="flex items-start gap-2 text-sm text-white/65">
-                          <LuCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                          <span>{item.label}</span>
+                    <div className="mt-3 space-y-4">
+                      {PLAN_MODULE_GROUPS.map((group) => (
+                        <div key={group.title}>
+                          <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/35">{group.title}</p>
+                          <div className="space-y-2">
+                            {group.items.map((item) => {
+                              const enabled = planModuleEnabled(plan, item.key)
+                              return (
+                                <div key={item.key} className={`flex items-start gap-2 text-sm ${enabled ? 'text-white/70' : 'text-white/30'}`}>
+                                  {enabled
+                                    ? <LuCheck aria-label="Yoqilgan" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                                    : <span aria-label="O‘chirilgan" className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">−</span>}
+                                  <span>{item.label}</span>
+                                </div>
+                              )
+                            })}
+                          </div>
                         </div>
                       ))}
-                      {enabledItems.length > 6 && <p className="pl-6 text-xs font-semibold text-white/40">va yana {enabledItems.length - 6} ta imkoniyat</p>}
-                      {!enabledItems.length && <p className="text-sm text-white/40">Hozircha yoqilgan modul yo‘q.</p>}
                     </div>
                   </div>
 
