@@ -5,6 +5,7 @@ import Brand from '../components/Brand.jsx'
 import { api } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { DEFAULT_PRICING_PLANS, PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 
 const NAV = [
   { label: 'Imkoniyatlar', href: '/#imkoniyatlar' },
@@ -43,6 +44,7 @@ function CheckCell({ value }) {
 }
 
 export default function PricingPage() {
+  const { t } = useLanguage()
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
   const [billingPeriod, setBillingPeriod] = useState('monthly')
@@ -65,14 +67,15 @@ export default function PricingPage() {
           <Brand light />
           <nav className="hidden items-center gap-7 lg:flex">
             {NAV.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className={`text-xs font-bold transition ${item.label === 'Narxlar' ? 'text-white' : 'text-white/50 hover:text-white'}`}>{item.label}</Link>
+              <Link key={item.label} to={item.to} className={`text-xs font-bold transition ${item.label === 'Narxlar' ? 'text-white' : 'text-white/50 hover:text-white'}`}>{t(item.label)}</Link>
             ) : (
-              <a key={item.label} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white">{item.label}</a>
+              <a key={item.label} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white">{t(item.label)}</a>
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">Kirish</Link>
-            <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">Bepul demo <LuArrowRight className="h-3.5 w-3.5" /></Link>
+            <LanguageSelector dark />
+            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
+            <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
             {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
@@ -82,11 +85,12 @@ export default function PricingPage() {
           <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 sm:hidden">
             <div className="space-y-1">
               {NAV.map((item) => item.to ? (
-                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white">{item.label}</Link>
+                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>
               ) : (
-                <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</a>
+                <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
               ))}
             </div>
+            <div className="mt-3"><LanguageSelector dark /></div>
           </div>
         )}
       </header>
@@ -94,18 +98,18 @@ export default function PricingPage() {
       <main>
         <section className="section py-16 sm:py-20">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{settings.pricingTitle || 'Oddiy va tushunarli narx'}</h1>
+            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">{t(settings.pricingTitle || 'Markazingiz hajmiga mos tarif')}</h1>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">
-              {settings.pricingDescription || 'Oylik obuna, yashirin to‘lovsiz. Barcha tariflarda ma’lumotingizni biz ko‘chirib beramiz va qo‘llab-quvvatlash bepul.'}
+              {t(settings.pricingDescription || 'Yashirin to‘lovlar yo‘q. Tarifni istalgan vaqtda o‘zgartirish mumkin.')}
             </p>
             <div className="mt-6 inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
               <button type="button" onClick={() => setBillingPeriod('monthly')} aria-pressed={billingPeriod === 'monthly'}
                 className={`rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'monthly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
-                {settings.pricingMonthlyLabel || 'Oylik'}
+                {t(settings.pricingMonthlyLabel || 'Oylik')}
               </button>
               <button type="button" onClick={() => setBillingPeriod('yearly')} aria-pressed={billingPeriod === 'yearly'}
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'yearly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
-                {settings.pricingYearlyLabel || 'Yillik'}
+                {t(settings.pricingYearlyLabel || 'Yillik')}
                 {yearlyDiscount > 0 && <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${billingPeriod === 'yearly' ? 'bg-white/20 text-white' : 'bg-emerald-400/10 text-emerald-300'}`}>−{yearlyDiscount}%</span>}
               </button>
             </div>
@@ -116,14 +120,14 @@ export default function PricingPage() {
               const isPopular = index === popularPlanIndex
               return (
                 <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
-                  {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">Eng ommabop</span>}
+                  {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">{t('Eng ommabop')}</span>}
                   <h2 className="text-2xl font-extrabold text-white">{plan.name}</h2>
                   <div className="mt-3 flex items-end gap-1.5">
                     <div>
-                      {billingPeriod === 'yearly' && yearlyDiscount > 0 && <p className="mb-1 text-sm font-extrabold text-emerald-300">{yearlyDiscount}% chegirma</p>}
+                      {billingPeriod === 'yearly' && yearlyDiscount > 0 && <p className="mb-1 text-sm font-extrabold text-emerald-300">{yearlyDiscount}% {t('chegirma')}</p>}
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice))}</span>
-                        <span className="text-sm text-white/45">so‘m/{billingPeriod === 'yearly' ? 'yil' : 'oy'}</span>
+                        <span className="text-sm text-white/45">so‘m/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
                         {billingPeriod === 'yearly' && yearlyDiscount > 0 && (
                           <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12)}</span>
                         )}
@@ -146,11 +150,11 @@ export default function PricingPage() {
                   </div>
 
                   <div className="mt-6">
-                    <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">Asosiy imkoniyatlar</p>
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">{t('Asosiy imkoniyatlar')}</p>
                     <div className="mt-3 space-y-4">
                       {PLAN_MODULE_GROUPS.map((group) => (
                         <div key={group.title}>
-                          <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/35">{group.title}</p>
+                          <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/35">{t(group.title)}</p>
                           <div className="space-y-2">
                             {group.items.map((item) => {
                               const enabled = planModuleEnabled(plan, item.key)
@@ -159,7 +163,7 @@ export default function PricingPage() {
                                   {enabled
                                     ? <LuCheck aria-label="Yoqilgan" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                                     : <span aria-label="O‘chirilgan" className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">−</span>}
-                                  <span>{item.label}</span>
+                                  <span>{t(item.label)}</span>
                                 </div>
                               )
                             })}
@@ -178,12 +182,12 @@ export default function PricingPage() {
 
         <section className="section pb-8">
           <div className="rounded-[28px] border border-white/10 bg-white/[0.035] p-6 sm:p-8">
-            <h2 className="text-2xl font-extrabold text-white">Har bir tarifda</h2>
+            <h2 className="text-2xl font-extrabold text-white">{t('Har bir tarifda')}</h2>
             <p className="mt-2 text-sm text-white/45">Tarifdan qat’i nazar, markazingiz asosiy ishini birinchi kundan yuritadi.</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {["O'quvchi, guruh va fanlar", 'Davomat (kunlik va oylik)', 'To‘lov va qarzdorlik nazorati', 'Ota-onalar uchun Telegram bot va ilova', 'Hodimlar va rollar bo‘yicha ruxsatlar', 'Lidlar bilan ishlash'].map((item) => (
                 <div key={item} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70">
-                  <LuCheck className="h-4 w-4 shrink-0 text-sky" />{item}
+                  <LuCheck className="h-4 w-4 shrink-0 text-sky" />{t(item)}
                 </div>
               ))}
             </div>
@@ -192,14 +196,14 @@ export default function PricingPage() {
 
         <section className="section py-12 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Tariflarni taqqoslash</h2>
+            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{t('Tariflarni taqqoslash')}</h2>
             <p className="mt-3 text-sm text-white/50">Har bir tarifga nima kirishi — limitlar va barcha imkoniyatlar bitta jadvalda.</p>
           </div>
           <div className="mt-8 overflow-x-auto rounded-[28px] border border-white/10 bg-white/[0.03]">
             <table className="min-w-[860px] w-full border-collapse text-left text-white">
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.03]">
-                  <th className="w-[34%] px-6 py-5 text-xs font-extrabold uppercase tracking-wide text-white/45">Imkoniyat</th>
+                  <th className="w-[34%] px-6 py-5 text-xs font-extrabold uppercase tracking-wide text-white/45">{t('Imkoniyat')}</th>
                   {plans.map((plan) => (
                     <th key={plan.id || plan.name} className="border-l border-white/10 px-5 py-5 text-center text-sm font-extrabold text-white">
                       <span className="block">{plan.name}</span>
@@ -240,7 +244,7 @@ export default function PricingPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-5 text-center text-xs text-white/45">{settings.pricingFootnote || 'Barcha narxlar so‘mda va QQS’siz ko‘rsatilgan. Obuna tugagach markaz o‘chirilmaydi — faqat ko‘rish rejimiga o‘tadi, ma’lumotingiz saqlanib qoladi.'}</p>
+          <p className="mt-5 text-center text-xs text-white/45">{t(settings.pricingFootnote || 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.')}</p>
         </section>
       </main>
 

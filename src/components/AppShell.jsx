@@ -16,6 +16,7 @@ import {
   LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 
 const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
@@ -44,6 +45,7 @@ const ownerNav = [
 ]
 
 function SidebarNav({ kind, userRole, subscription, onNavigate }) {
+  const { t } = useLanguage()
   const items = kind === 'owner'
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
@@ -68,7 +70,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
           {({ isActive }) => (
             <>
               <item.icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{t(item.label)}</span>
               {isActive && <LuChevronRight className="h-3.5 w-3.5 text-white/60" />}
             </>
           )}
@@ -118,6 +120,7 @@ function SidebarContent({ kind, account, onNavigate }) {
 }
 
 export default function AppShell({ kind = 'company' }) {
+  const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -226,11 +229,12 @@ export default function AppShell({ kind = 'company' }) {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{isOwner ? 'Platforma boshqaruvi' : account?.company?.name}</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{isOwner ? t('Platforma boshqaruvi') : account?.company?.name}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{isOwner ? 'EduNur egasi paneli' : `${ROLE_LABELS[account?.user?.role]} · ${account?.company?.label || 'markaz'}`}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageSelector />
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                   {account.subscription.active ? <LuShieldCheck className="h-3.5 w-3.5" /> : <LuCircleAlert className="h-3.5 w-3.5" />}

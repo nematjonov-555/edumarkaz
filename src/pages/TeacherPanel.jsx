@@ -12,6 +12,7 @@ import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import { Modal, Field, ButtonSelect } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
@@ -292,6 +293,7 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
 }
 
 export default function TeacherPanel() {
+  const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -1212,11 +1214,12 @@ export default function TeacherPanel() {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim'}</p>
-                <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name} · O‘qituvchi paneli</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim')}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name} · {t('O‘qituvchilar paneli')}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageSelector />
               <span className="hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />
               <button type="button" onClick={() => photoInput.current?.click()} title="Profil rasmini o‘zgartirish" disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">

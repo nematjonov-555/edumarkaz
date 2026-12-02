@@ -7,6 +7,7 @@ import { LandingMobileBar } from '../components/MobileTabBar.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
   LuCalendarCheck, LuChartNoAxesCombined, LuTarget, LuMessageCircle, LuSmartphone, LuLayers,
@@ -2208,6 +2209,7 @@ function BackToTop() {
 }
 
 export default function LandingPage() {
+  const { t } = useLanguage()
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
   const [navScrolled, setNavScrolled] = useState(0)
@@ -2266,17 +2268,19 @@ export default function LandingPage() {
           <Brand light />
           <nav className="hidden items-center gap-7 lg:flex">
             {NAV.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{item.label}</Link>
+              <Link key={item.label} to={item.to} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</Link>
             ) : (
-              <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{item.label}</a>
+              <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</a>
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">Kirish</Link>
-            <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">Demo olish <LuArrowRight className="h-3.5 w-3.5" /></a>
+            <LanguageSelector dark />
+            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
+            <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">{t('Demo olish')} <LuArrowRight className="h-3.5 w-3.5" /></a>
           </div>
           <div className="flex items-center gap-2 sm:hidden">
-            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">Kirish</Link>
+            <LanguageSelector dark />
+            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
               {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
             </button>
@@ -2286,14 +2290,14 @@ export default function LandingPage() {
           <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 backdrop-blur-2xl sm:hidden">
             <div className="space-y-1">
               {NAV.map((item) => item.to ? (
-                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</Link>
+                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>
               ) : (
-                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</a>
+                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
               ))}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link to="/kirish" className="btn-ghost">Kirish</Link>
-              <a href="#boglanish" onClick={() => setMenuOpen(false)} className="btn-primary">Demo</a>
+              <Link to="/kirish" className="btn-ghost">{t('Kirish')}</Link>
+              <a href="#boglanish" onClick={() => setMenuOpen(false)} className="btn-primary">{t('Demo olish')}</a>
             </div>
           </div>
         )}
