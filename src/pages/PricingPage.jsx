@@ -162,7 +162,7 @@ export default function PricingPage() {
                                 <div key={item.key} className={`flex items-start gap-2 text-sm ${enabled ? 'text-white/70' : 'text-white/30'}`}>
                                   {enabled
                                     ? <LuCheck aria-label={t('Yoqilgan')} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                                    : <span aria-label={t('O‘chirilgan')} className="mt-0.5 w-4 shrink-0 text-center leading-4 text-white/25">{t('O‘chirilgan')}</span>}
+                                    : <LuX aria-label={t('O‘chirilgan')} title={t('O‘chirilgan')} className="mt-0.5 h-4 w-4 shrink-0 text-white/25" />}
                                   <span>{t(item.label)}</span>
                                 </div>
                               )
