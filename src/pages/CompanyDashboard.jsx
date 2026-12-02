@@ -4,12 +4,14 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, dateUz, STUDENT_STATUSES, initials } from '../lib/format.js'
 import { PageHeader, StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import {
   LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuTarget, LuTrendingUp, LuArrowRight, LuPlus,
   LuClock3, LuCircleAlert, LuChartNoAxesCombined, LuSparkles
 } from 'react-icons/lu'
 
 export default function CompanyDashboard() {
+  const { t } = useLanguage()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -88,16 +90,16 @@ export default function CompanyDashboard() {
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700"><LuCircleAlert className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <h2 id="attendance-risk-title" className="text-sm font-extrabold text-amber-900">Davomat bo‘yicha e’tibor kerak</h2>
-              <p className="mt-1 text-xs leading-5 text-amber-800">So‘nggi 14 kunda kamida 3 marta kelmagan faol o‘quvchilar. Ularning holatini tekshirib, ota-onasi bilan bog‘laning.</p>
+              <h2 id="attendance-risk-title" className="text-sm font-extrabold text-amber-900">{t('Davomat bo‘yicha e’tibor kerak')}</h2>
+              <p className="mt-1 text-xs leading-5 text-amber-800">{t('So‘nggi 14 kunda kamida 3 marta kelmagan faol o‘quvchilar. Ularning holatini tekshirib, ota-onasi bilan bog‘laning.')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {data.attendanceRisks.slice(0, 8).map((student) => (
                   <Link key={student.id} to="/panel/oquvchilar" className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-900 transition hover:border-amber-400">
                     <span className="max-w-48 truncate">{student.fullName}</span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">{student.absenceCount} marta</span>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">{student.absenceCount} {t('marta')}</span>
                   </Link>
                 ))}
-                {data.attendanceRisks.length > 8 && <span className="self-center text-xs font-semibold text-amber-800">yana {data.attendanceRisks.length - 8} ta</span>}
+                {data.attendanceRisks.length > 8 && <span className="self-center text-xs font-semibold text-amber-800">{t('yana')} {data.attendanceRisks.length - 8}</span>}
               </div>
             </div>
           </div>
