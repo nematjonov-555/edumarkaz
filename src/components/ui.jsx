@@ -1,11 +1,49 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle } from 'react-icons/lu'
+import { LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return <LuLoaderCircle className={`animate-spin ${className}`} />
+}
+
+export function MonthSelector({ value, language, onChange, t }) {
+  const today = new Date()
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  const currentDate = `${currentMonth}-${String(today.getDate()).padStart(2, '0')}`
+  const month = String(value).slice(0, 7)
+  const includesDay = String(value).length > 7
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+  const label = new Date(`${month}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+
+  const shiftMonth = (amount) => {
+    const [year, monthNumber] = month.split('-').map(Number)
+    const target = new Date(year, monthNumber - 1 + amount, 1)
+    const targetMonth = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`
+    let nextValue = targetMonth
+
+    if (includesDay) {
+      const day = Number(String(value).slice(8, 10))
+      const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+      nextValue += `-${String(Math.min(day, lastDay)).padStart(2, '0')}`
+    }
+
+    const latestValue = includesDay ? currentDate : currentMonth
+    onChange(nextValue > latestValue ? latestValue : nextValue)
+  }
+
+  return (
+    <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1">
+      <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('Oldingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+        <LuChevronLeft className="h-4 w-4" />
+      </button>
+      <span className="min-w-[126px] text-center text-xs font-extrabold capitalize text-slate-800">{label}</span>
+      <button type="button" onClick={() => shiftMonth(1)} aria-label={t('Keyingi oy')} disabled={month >= currentMonth} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30">
+        <LuChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  )
 }
 
 export function PageLoader({ label = 'Yuklanmoqda...' }) {

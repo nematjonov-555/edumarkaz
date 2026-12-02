@@ -6,7 +6,7 @@ import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector } from '../components/ui.jsx'
 import {
   LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
   LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck
@@ -28,7 +28,7 @@ const METHOD_ICONS = {
 }
 
 export default function CompanyFinance({ monthlyOnly = false }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const canManage = ['boshliq', 'menejer'].includes(account?.user?.role)
 
@@ -181,10 +181,10 @@ export default function CompanyFinance({ monthlyOnly = false }) {
             <h2 className="text-base font-extrabold text-slate-900">{t('Oylik to‘lovni qabul qilish')}</h2>
             <p className="mt-1 text-xs text-slate-500">{t('O‘quvchi ism-familiyasini yozing — u a’zo bo‘lgan guruhlar chiqadi. Kerakli guruhni tanlab to‘lovni qayd eting.')}</p>
           </div>
-          <label className="block">
+          <div className="space-y-1">
             <span className="label">{t('Hisob-kitob oyi')}</span>
-            <input type="month" className="input w-auto" value={month} onChange={(event) => setMonth(event.target.value)} />
-          </label>
+            <MonthSelector value={month} language={language} onChange={setMonth} t={t} />
+          </div>
         </div>
         <div className="border-b border-slate-100 p-4">
           <div className="relative">

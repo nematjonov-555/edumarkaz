@@ -10,7 +10,7 @@ import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../li
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
-import { Modal, Field, ButtonSelect } from '../components/ui.jsx'
+import { Modal, Field, ButtonSelect, MonthSelector } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import { isStandaloneApp } from '../lib/appEnvironment.js'
@@ -89,33 +89,6 @@ function nestedRecords(days, getValue) {
     day.date,
     Object.fromEntries(day.records.map((record) => [record.studentId, getValue(record)]))
   ]))
-}
-
-function TeacherMonthSelector({ value, language, onChange, t }) {
-  const today = todayInput()
-  const currentMonth = value.slice(0, 7)
-  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
-  const label = new Date(`${currentMonth}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
-
-  const shiftMonth = (amount) => {
-    const [year, month, day] = value.split('-').map(Number)
-    const target = new Date(year, month - 1 + amount, 1)
-    const targetDay = Math.min(day, new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate())
-    const targetDate = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`
-    onChange(targetDate > today ? today : targetDate)
-  }
-
-  return (
-    <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1">
-      <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('Oldingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
-        <LuChevronLeft className="h-4 w-4" />
-      </button>
-      <span className="min-w-[126px] text-center text-xs font-extrabold capitalize text-slate-800">{label}</span>
-      <button type="button" onClick={() => shiftMonth(1)} aria-label={t('Keyingi oy')} disabled={currentMonth >= today.slice(0, 7)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30">
-        <LuChevronRight className="h-4 w-4" />
-      </button>
-    </div>
-  )
 }
 
 function MatrixRows({ students, dates, currentDate, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
@@ -1292,7 +1265,7 @@ export default function TeacherPanel() {
             <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!groupId && ['finance', 'plans'].includes(tab) && <TeacherMonthSelector value={date} language={language} onChange={setDate} t={t} />}
+            {!groupId && ['finance', 'plans'].includes(tab) && <MonthSelector value={date} language={language} onChange={setDate} t={t} />}
             <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
               <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />{t("Yangilash")}</button>
           </div>
@@ -1589,7 +1562,7 @@ export default function TeacherPanel() {
                     <p className="mt-1 text-xs text-slate-500">{selectedGroup.course}{' '}{t("·")}{' '}{selectedGroup.room || t('Xona belgilanmagan')}{' '}{t("·")}{' '}{data.students.length}{' '}{t("o‘quvchi")}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <TeacherMonthSelector value={date} language={language} onChange={setDate} t={t} />
+                    <MonthSelector value={date} language={language} onChange={setDate} t={t} />
                     <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label={t('Guruh ma’lumotlarini yangilash')}><LuRefreshCcw className="h-4 w-4" /></button>
                   </div>
                 </div>

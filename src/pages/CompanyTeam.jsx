@@ -7,7 +7,7 @@ import { handleError } from '../lib/handleError.js'
 import { ROLE_LABELS, initials, dateTimeUz, money, todayInput } from '../lib/format.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import ExcelImportModal from '../components/ExcelImportModal.jsx'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, CredentialModal, CopyButton, ButtonSelect } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, CredentialModal, CopyButton, ButtonSelect, MonthSelector } from '../components/ui.jsx'
 import {
   LuUsersRound, LuPlus, LuSearch, LuTrash2, LuKeyRound, LuRefreshCcw, LuShieldCheck,
   LuUserRound, LuPhone, LuMail, LuCircleAlert, LuEye, LuEyeOff, LuSparkles, LuFileSpreadsheet
@@ -23,7 +23,7 @@ function makePassword() {
 const emptyForm = { fullName: '', login: '', phone: '', role: 'menejer', password: '' }
 
 export default function CompanyTeam() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const isBoss = account?.user?.role === 'boshliq'
 
@@ -207,7 +207,7 @@ export default function CompanyTeam() {
             <p className="text-xs font-extrabold text-slate-800">{t('O‘qituvchilar maoshi')}</p>
             <p className="mt-0.5 text-[10px] text-slate-400">{t('Guruhlaridagi shu oy tushumi asosida hisoblanadi.')}</p>
           </div>
-          <input type="month" className="input w-auto" aria-label={t('Maosh oyi')} value={payrollMonth} onChange={(event) => setPayrollMonth(event.target.value)} />
+          <MonthSelector value={payrollMonth} language={language} onChange={setPayrollMonth} t={t} />
         </div>
         <div className="relative">
           <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
