@@ -19,12 +19,12 @@ jobs:
     env:
       EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -41,10 +41,10 @@ jobs:
     env:
       EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run app:windows:package
