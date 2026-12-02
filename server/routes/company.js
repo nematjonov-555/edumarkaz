@@ -12,6 +12,7 @@ import { deliverTelegramNotifications } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import { studentAchievements } from '../student-achievements.js'
+import { attendanceRiskAlerts } from '../student-insights.js'
 import {
   createAssignment,
   createTestCategory,
@@ -634,6 +635,7 @@ router.get('/overview', async (req, res) => {
   const financeEnabled = moduleEnabled(req.company.subscription, 'finance')
   const leadsEnabled = moduleEnabled(req.company.subscription, 'leads')
   const reportsEnabled = moduleEnabled(req.company.subscription, 'reports')
+  const attendanceEnabled = moduleEnabled(req.company.subscription, 'attendance')
   const students = activeStudents(db, companyId)
   const groups = activeGroups(db, companyId)
   const payments = companyPayments(db, companyId)
@@ -671,6 +673,13 @@ router.get('/overview', async (req, res) => {
         ...g,
         studentCount: students.filter((s) => studentInGroup(s, g.id)).length
       })) : [],
+      attendanceRisks: studentsEnabled && attendanceEnabled
+        ? attendanceRiskAlerts(
+          students,
+          db.attendance.filter((record) => record.companyId === companyId),
+          todayISO()
+        )
+        : [],
       subscription: subscriptionState(req.company)
     }
   })

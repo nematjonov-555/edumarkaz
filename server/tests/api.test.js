@@ -13,6 +13,7 @@ const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
 const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
+const { attendanceRiskAlerts } = await import('../student-insights.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -54,6 +55,25 @@ test('group schedule conflicts block overlapping teacher or room reservations', 
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', days: ['Se'] }), null)
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', time: '15:30 - 16:00' }), null)
   assert.equal(findGroupScheduleConflict(existing, candidate, 'group-1'), null)
+})
+
+test('attendance risk alerts flag active students with repeated recent absences', () => {
+  const students = [
+    { id: 'student-1', fullName: 'Ali', status: 'faol' },
+    { id: 'student-2', fullName: 'Vali', status: 'faol' },
+    { id: 'student-3', fullName: 'Dilnoza', status: 'muzlatilgan' }
+  ]
+  const attendance = [
+    { date: '2026-12-01', records: [{ studentId: 'student-1', status: 'absent' }, { studentId: 'student-3', status: 'absent' }] },
+    { date: '2026-11-25', records: [{ studentId: 'student-1', status: 'absent' }] },
+    { date: '2026-11-20', records: [{ studentId: 'student-1', status: 'absent' }] },
+    { date: '2026-11-18', records: [{ studentId: 'student-2', status: 'absent' }] },
+    { date: '2026-12-02', records: [{ studentId: 'student-1', status: 'present' }] }
+  ]
+
+  assert.deepEqual(attendanceRiskAlerts(students, attendance, '2026-12-02'), [
+    { id: 'student-1', fullName: 'Ali', absenceCount: 3 }
+  ])
 })
 
 function signedInitData(authDate, user) {
