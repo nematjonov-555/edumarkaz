@@ -8,7 +8,7 @@ on:
       site_url:
         description: HTTPS address opened by the apps
         required: false
-        default: https://edunur.duckdns.org/uz
+        default: https://edunur.duckdns.org/uz/kirish
 
 permissions:
   contents: write
@@ -17,7 +17,7 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz' }}
+      EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz/kirish' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -39,7 +39,7 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz' }}
+      EDUMARKAZ_APP_URL: ${{ inputs.site_url || vars.EDUMARKAZ_APP_URL || 'https://edunur.duckdns.org/uz/kirish' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
