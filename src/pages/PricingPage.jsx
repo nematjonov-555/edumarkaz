@@ -25,6 +25,9 @@ const DEFAULT_SETTINGS = {
   ownerContactLink: '',
   pricingTitle: 'Markazingiz hajmiga mos tarif',
   pricingDescription: 'Yashirin to‘lovlar yo‘q. Tarifni istalgan vaqtda o‘zgartirish mumkin.',
+  pricingMonthlyLabel: 'Oylik',
+  pricingYearlyLabel: 'Yillik',
+  pricingYearlyDiscount: 15,
   pricingFootnote: 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.',
   pricingPlans: DEFAULT_PRICING_PLANS
 }
@@ -42,6 +45,7 @@ function CheckCell({ value }) {
 export default function PricingPage() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [billingPeriod, setBillingPeriod] = useState('monthly')
 
   useEffect(() => {
     api('/public/settings').then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data.settings })).catch(() => {})
@@ -50,6 +54,9 @@ export default function PricingPage() {
   const plans = settings.pricingPlans?.length ? settings.pricingPlans : DEFAULT_PRICING_PLANS
   const markedPopularIndex = plans.findIndex((plan) => plan.popular)
   const popularPlanIndex = markedPopularIndex >= 0 ? markedPopularIndex : Math.min(1, plans.length - 1)
+  const yearlyDiscount = Math.min(100, Math.max(0, Number(settings.pricingYearlyDiscount) || 0))
+  const yearlyTotal = (monthlyPrice) => Math.round(Number(monthlyPrice || 0) * 12 * (1 - yearlyDiscount / 100))
+  const displayPrice = (monthlyPrice) => billingPeriod === 'yearly' ? yearlyTotal(monthlyPrice) : Number(monthlyPrice || 0)
 
   return (
     <div className="landing-bg min-h-screen text-white">
@@ -91,6 +98,17 @@ export default function PricingPage() {
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">
               {settings.pricingDescription || 'Oylik obuna, yashirin to‘lovsiz. Barcha tariflarda ma’lumotingizni biz ko‘chirib beramiz va qo‘llab-quvvatlash bepul.'}
             </p>
+            <div className="mt-6 inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
+              <button type="button" onClick={() => setBillingPeriod('monthly')} aria-pressed={billingPeriod === 'monthly'}
+                className={`rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'monthly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
+                {settings.pricingMonthlyLabel || 'Oylik'}
+              </button>
+              <button type="button" onClick={() => setBillingPeriod('yearly')} aria-pressed={billingPeriod === 'yearly'}
+                className={`rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'yearly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
+                {settings.pricingYearlyLabel || 'Yillik'}
+              </button>
+              {yearlyDiscount > 0 && <span className="ml-1 rounded-lg bg-emerald-400/10 px-2.5 py-1.5 text-xs font-extrabold text-emerald-300">−{yearlyDiscount}%</span>}
+            </div>
           </div>
 
           <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
@@ -101,8 +119,16 @@ export default function PricingPage() {
                   {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">Eng ommabop</span>}
                   <h2 className="text-2xl font-extrabold text-white">{plan.name}</h2>
                   <div className="mt-3 flex items-end gap-1.5">
-                    <span className="text-4xl font-extrabold text-white">{money(plan.monthlyPrice)}</span>
-                    <span className="pb-1 text-sm text-white/45">/oy</span>
+                    <div>
+                      {billingPeriod === 'yearly' && yearlyDiscount > 0 && <p className="mb-1 text-sm font-extrabold text-emerald-300">{yearlyDiscount}% chegirma</p>}
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice))}</span>
+                        <span className="text-sm text-white/45">so‘m/{billingPeriod === 'yearly' ? 'yil' : 'oy'}</span>
+                        {billingPeriod === 'yearly' && yearlyDiscount > 0 && (
+                          <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12)}</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                   {plan.description && <p className="mt-2 text-xs leading-5 text-white/40">{plan.description}</p>}
 
@@ -177,7 +203,7 @@ export default function PricingPage() {
                   {plans.map((plan) => (
                     <th key={plan.id || plan.name} className="border-l border-white/10 px-5 py-5 text-center text-sm font-extrabold text-white">
                       <span className="block">{plan.name}</span>
-                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(plan.monthlyPrice)} so‘m/oy</span>
+                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(displayPrice(plan.monthlyPrice))} so‘m/{billingPeriod === 'yearly' ? 'yil' : 'oy'}</span>
                     </th>
                   ))}
                 </tr>
