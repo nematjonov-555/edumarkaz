@@ -34,8 +34,8 @@ function planLimit(value) {
 }
 
 function CheckCell({ value }) {
-  if (value === true) return <span className="mx-auto grid h-6 w-6 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><LuCheck className="h-4 w-4" /></span>
-  if (value === false) return <span className="text-white/20">—</span>
+  if (value === true) return <LuCheck aria-label="Yoqilgan" className="mx-auto h-4 w-4 text-sky" />
+  if (value === false) return <span aria-label="O‘chirilgan" className="text-white/35">−</span>
   return <span className="text-sm font-bold text-white/80">{value}</span>
 }
 
