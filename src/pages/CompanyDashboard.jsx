@@ -33,7 +33,7 @@ export default function CompanyDashboard() {
     load()
   }, [])
 
-  if (loading) return <PageLoader label="Boshqaruv paneli yuklanmoqda..." />
+  if (loading) return <PageLoader label={t('Boshqaruv paneli yuklanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
   const maxRevenue = Math.max(1, ...data.revenueSeries.map((item) => item.total))
@@ -42,12 +42,12 @@ export default function CompanyDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Boshqaruv"
-        title="Markaz holati"
-        description="O‘quvchilar, moliya va CRM ko‘rsatkichlari. Har bir raqam serverdan real vaqtda olinadi."
+        eyebrow={t('Boshqaruv')}
+        title={t('Markaz holati')}
+        description={t('O‘quvchilar, moliya va CRM ko‘rsatkichlari. Har bir raqam serverdan real vaqtda olinadi.')}
         action={
           <div className="flex flex-wrap gap-2">
-            <Link to="/panel/oquvchilar" className="btn-primary"><LuPlus className="h-4 w-4" />O‘quvchi qo‘shish</Link>
+            <Link to="/panel/oquvchilar" className="btn-primary"><LuPlus className="h-4 w-4" />{t('O‘quvchi qo‘shish')}</Link>
           </div>
         }
       />
@@ -57,11 +57,11 @@ export default function CompanyDashboard() {
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-red-100 text-red-600"><LuCircleAlert className="h-5 w-5" /></span>
             <div>
-              <p className="text-sm font-extrabold text-red-800">Obuna muddati tugagan</p>
-              <p className="mt-0.5 text-xs text-red-600">{money(subscription.billingAmount ?? subscription.monthlyFee)} to‘lov qiling va chek yuboring.</p>
+              <p className="text-sm font-extrabold text-red-800">{t('Obuna muddati tugagan')}</p>
+              <p className="mt-0.5 text-xs text-red-600">{money(subscription.billingAmount ?? subscription.monthlyFee)} {t('to‘lov qiling va chek yuboring.')}</p>
             </div>
           </div>
-          <Link to="/tolov" className="btn-primary shrink-0">To‘lov sahifasi <LuArrowRight className="h-4 w-4" /></Link>
+          <Link to="/tolov" className="btn-primary shrink-0">{t('To‘lov sahifasi')} <LuArrowRight className="h-4 w-4" /></Link>
         </div>
       )}
 
@@ -70,19 +70,19 @@ export default function CompanyDashboard() {
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-600"><LuClock3 className="h-5 w-5" /></span>
             <div>
-              <p className="text-sm font-extrabold text-amber-800">Obuna {subscription.daysLeft} kundan so‘ng tugaydi</p>
-              <p className="mt-0.5 text-xs text-amber-600">To‘lovni oldindan amalga oshirib, uzluksiz ishlashni ta’minlang.</p>
+              <p className="text-sm font-extrabold text-amber-800">{t('Obuna')} {subscription.daysLeft} {t('kundan so‘ng tugaydi')}</p>
+              <p className="mt-0.5 text-xs text-amber-600">{t('To‘lovni oldindan amalga oshirib, uzluksiz ishlashni ta’minlang.')}</p>
             </div>
           </div>
-          <Link to="/tolov" className="btn-primary shrink-0">Obunani yangilash</Link>
+          <Link to="/tolov" className="btn-primary shrink-0">{t('Obunani yangilash')}</Link>
         </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={LuUsers} label="Faol o‘quvchilar" value={data.activeStudents} hint={`Jami ${data.students} ta o‘quvchi`} />
-        <StatCard icon={LuCalendarCheck} label="Guruhlar" value={data.groups} hint="Faol guruhlar soni" tone="green" />
-        <StatCard icon={LuWallet} label="Oylik tushum" value={money(data.revenue)} hint="Joriy oy qabul qilingan" tone="slate" />
-        <StatCard icon={LuClock3} label="Qarzdorlik" value={money(data.debt)} hint="O‘quvchilar balansi bo‘yicha" tone="amber" />
+        <StatCard icon={LuUsers} label={t('Faol o‘quvchilar')} value={data.activeStudents} hint={`${t('Jami')} ${data.students} ${t('ta o‘quvchi')}`} />
+        <StatCard icon={LuCalendarCheck} label={t('Guruhlar')} value={data.groups} hint={t('Faol guruhlar soni')} tone="green" />
+        <StatCard icon={LuWallet} label={t('Oylik tushum')} value={money(data.revenue)} hint={t('Joriy oy qabul qilingan')} tone="slate" />
+        <StatCard icon={LuClock3} label={t('Qarzdorlik')} value={money(data.debt)} hint={t('O‘quvchilar balansi bo‘yicha')} tone="amber" />
       </div>
 
       {data.attendanceRisks?.length > 0 && (
@@ -110,10 +110,10 @@ export default function CompanyDashboard() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Tushum dinamikasi</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Qabul qilingan o‘quvchi to‘lovlari, 6 oy</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Tushum dinamikasi')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Qabul qilingan o‘quvchi to‘lovlari, 6 oy')}</p>
             </div>
-            <Link to="/panel/hisobotlar" className="flex items-center gap-1 text-xs font-bold text-electric">Hisobot <LuArrowRight className="h-3 w-3" /></Link>
+            <Link to="/panel/hisobotlar" className="flex items-center gap-1 text-xs font-bold text-electric">{t('Hisobot')} <LuArrowRight className="h-3 w-3" /></Link>
           </div>
           <div className="mt-6 flex h-52 items-end gap-2 sm:gap-4">
             {data.revenueSeries.map((item) => (
@@ -126,11 +126,11 @@ export default function CompanyDashboard() {
           </div>
           <div className="mt-5 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[9px] font-bold uppercase text-slate-400">Faol lidlar</p>
+              <p className="text-[9px] font-bold uppercase text-slate-400">{t('Faol lidlar')}</p>
               <p className="mt-1 text-lg font-extrabold text-slate-900">{data.activeLeads}</p>
             </div>
             <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[9px] font-bold uppercase text-slate-400">Konversiya</p>
+              <p className="text-[9px] font-bold uppercase text-slate-400">{t('Konversiya')}</p>
               <p className="mt-1 text-lg font-extrabold text-slate-900">{data.conversion}%</p>
             </div>
           </div>
@@ -139,15 +139,15 @@ export default function CompanyDashboard() {
         <div className="space-y-4">
           <div className="card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-900">Tezkor havolalar</h2>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Tezkor havolalar')}</h2>
               <LuSparkles className="h-4 w-4 text-slate-300" />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {[
-                { to: '/panel/lidlar', icon: LuTarget, label: 'Yangi lid' },
-                { to: '/panel/moliya', icon: LuWallet, label: 'To‘lov qabul' },
-                { to: '/panel/guruhlar', icon: LuCalendarCheck, label: 'Guruh yaratish' },
-                { to: '/panel/hisobotlar', icon: LuChartNoAxesCombined, label: 'Hisobotlar' }
+                { to: '/panel/lidlar', icon: LuTarget, label: t('Yangi lid') },
+                { to: '/panel/moliya', icon: LuWallet, label: t('To‘lov qabul') },
+                { to: '/panel/guruhlar', icon: LuCalendarCheck, label: t('Guruh yaratish') },
+                { to: '/panel/hisobotlar', icon: LuChartNoAxesCombined, label: t('Hisobotlar') }
               ].map((item) => (
                 <Link key={item.to} to={item.to} className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-electric/30 hover:bg-white">
                   <item.icon className="h-4 w-4 text-electric" />
@@ -163,13 +163,13 @@ export default function CompanyDashboard() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Yangi o‘quvchilar</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Eng so‘nggi qo‘shilganlar</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Yangi o‘quvchilar')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Eng so‘nggi qo‘shilganlar')}</p>
             </div>
-            <Link to="/panel/oquvchilar" className="text-xs font-bold text-electric">Barchasi</Link>
+            <Link to="/panel/oquvchilar" className="text-xs font-bold text-electric">{t('Barchasi')}</Link>
           </div>
           {data.recentStudents.length === 0 ? (
-            <EmptyState icon={LuUsers} title="Hali o‘quvchi yo‘q" description="Birinchi o‘quvchini qo‘shib, guruhga biriktiring." action={<Link to="/panel/oquvchilar" className="btn-primary"><LuPlus className="h-4 w-4" />O‘quvchi qo‘shish</Link>} />
+            <EmptyState icon={LuUsers} title={t('Hali o‘quvchi yo‘q')} description={t('Birinchi o‘quvchini qo‘shib, guruhga biriktiring.')} action={<Link to="/panel/oquvchilar" className="btn-primary"><LuPlus className="h-4 w-4" />{t('O‘quvchi qo‘shish')}</Link>} />
           ) : (
             <div className="mt-3 space-y-2">
               {data.recentStudents.map((student) => (
@@ -193,13 +193,13 @@ export default function CompanyDashboard() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Guruhlar</h2>
-              <p className="mt-0.5 text-xs text-slate-400">O‘quvchilar bilan bandlik</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Guruhlar')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('O‘quvchilar bilan bandlik')}</p>
             </div>
-            <Link to="/panel/guruhlar" className="text-xs font-bold text-electric">Barchasi</Link>
+            <Link to="/panel/guruhlar" className="text-xs font-bold text-electric">{t('Barchasi')}</Link>
           </div>
           {data.groupsSummary.length === 0 ? (
-            <EmptyState icon={LuCalendarCheck} title="Guruh yaratilmagan" description="Guruh yaratib, o‘quvchilarni biriktiring." action={<Link to="/panel/guruhlar" className="btn-primary"><LuPlus className="h-4 w-4" />Guruh yaratish</Link>} />
+            <EmptyState icon={LuCalendarCheck} title={t('Guruh yaratilmagan')} description={t('Guruh yaratib, o‘quvchilarni biriktiring.')} action={<Link to="/panel/guruhlar" className="btn-primary"><LuPlus className="h-4 w-4" />{t('Guruh yaratish')}</Link>} />
           ) : (
             <div className="mt-3 space-y-2">
               {data.groupsSummary.map((group) => {
@@ -213,7 +213,7 @@ export default function CompanyDashboard() {
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                       <div className={`h-full rounded-full ${percent >= 90 ? 'bg-amber-500' : 'bg-electric'}`} style={{ width: `${percent}%` }} />
                     </div>
-                    <p className="mt-1.5 text-[10px] text-slate-400">{group.course} · {group.time || 'Vaqt kiritilmagan'}</p>
+                    <p className="mt-1.5 text-[10px] text-slate-400">{group.course} · {group.time || t('Vaqt kiritilmagan')}</p>
                   </div>
                 )
               })}
@@ -223,8 +223,8 @@ export default function CompanyDashboard() {
       </div>
 
       <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white/70 p-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />Obuna: <span className="font-bold text-slate-800">{subscription?.active ? `faol, ${subscription.daysLeft} kun` : 'tugagan'}</span> · {money(subscription?.billingAmount ?? subscription?.monthlyFee)} / {subscription?.billingPeriod === 'yearly' ? 'yil' : 'oy'}</div>
-        <Link to="/tolov" className="text-xs font-bold text-electric hover:text-blue-700">To‘lov va tarix <LuArrowRight className="inline h-3 w-3" /></Link>
+        <div className="flex items-center gap-2 text-xs text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />{t('Obuna')}: <span className="font-bold text-slate-800">{subscription?.active ? `${t('faol')}, ${subscription.daysLeft} ${t('kun')}` : t('tugagan')}</span> · {money(subscription?.billingAmount ?? subscription?.monthlyFee)} / {subscription?.billingPeriod === 'yearly' ? t('yil') : t('oy')}</div>
+        <Link to="/tolov" className="text-xs font-bold text-electric hover:text-blue-700">{t('To‘lov va tarix')} <LuArrowRight className="inline h-3 w-3" /></Link>
       </div>
     </div>
   )

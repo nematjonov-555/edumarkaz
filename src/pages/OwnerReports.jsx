@@ -4,6 +4,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, dateUz } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import { LuChartNoAxesCombined, LuBuilding2, LuWallet, LuUsers, LuTrendingUp, LuCircleCheck, LuClock3, LuArrowRight } from 'react-icons/lu'
 
 function monthKey(date) {
@@ -11,6 +12,7 @@ function monthKey(date) {
 }
 
 export default function OwnerReports() {
+  const { t } = useLanguage()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -63,7 +65,7 @@ export default function OwnerReports() {
 
   const max = Math.max(1, ...series.map((item) => item.total))
 
-  if (loading) return <PageLoader label="Hisobot tayyorlanmoqda..." />
+  if (loading) return <PageLoader label={t('Hisobot tayyorlanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return null
 
@@ -83,14 +85,14 @@ export default function OwnerReports() {
 
   return (
     <div>
-      <PageHeader eyebrow="Hisobot" title="Platforma hisoboti" description="Obunalar, tushumlar va markazlar samaradorligi bo‘yicha umumiy tahlil." />
+      <PageHeader eyebrow={t('Hisobot')} title={t('Platforma hisoboti')} description={t('Obunalar, tushumlar va markazlar samaradorligi bo‘yicha umumiy tahlil.')} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Jami tasdiqlangan tushum', value: money(totalApproved), icon: LuWallet, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: 'Faol markazlar', value: active, icon: LuCircleCheck, tone: 'bg-blue-50 text-electric' },
-          { label: 'Tugagan obunalar', value: expired, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
-          { label: 'Jami o‘quvchilar', value: data.overview.totalStudents, icon: LuUsers, tone: 'bg-violet-50 text-violet-600' }
+          { label: t('Jami tasdiqlangan tushum'), value: money(totalApproved), icon: LuWallet, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: t('Faol markazlar'), value: active, icon: LuCircleCheck, tone: 'bg-blue-50 text-electric' },
+          { label: t('Tugagan obunalar'), value: expired, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
+          { label: t('Jami o‘quvchilar'), value: data.overview.totalStudents, icon: LuUsers, tone: 'bg-violet-50 text-violet-600' }
         ].map((item) => (
           <div key={item.label} className="card flex items-center justify-between p-4">
             <div>
@@ -106,13 +108,13 @@ export default function OwnerReports() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Tushum dinamikasi</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Tasdiqlangan to‘lovlar, oxirgi 6 oy</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Tushum dinamikasi')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Tasdiqlangan to‘lovlar, oxirgi 6 oy')}</p>
             </div>
-            <span className="badge bg-blue-50 text-electric"><LuChartNoAxesCombined className="h-3 w-3" />6 oy</span>
+            <span className="badge bg-blue-50 text-electric"><LuChartNoAxesCombined className="h-3 w-3" />{t('6 oy')}</span>
           </div>
           {series.every((item) => item.total === 0) ? (
-            <EmptyState icon={LuChartNoAxesCombined} title="Tushum ma’lumotlari yo‘q" description="To‘lovlar tasdiqlangach dinamika shu yerda ko‘rinadi." />
+            <EmptyState icon={LuChartNoAxesCombined} title={t('Tushum ma’lumotlari yo‘q')} description={t('To‘lovlar tasdiqlangach dinamika shu yerda ko‘rinadi.')} />
           ) : (
             <>
               <div className="mt-6 flex h-56 items-end gap-2 sm:gap-4">
@@ -127,14 +129,14 @@ export default function OwnerReports() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-[11px] text-blue-700">Har bir ustun — shu oyda tasdiqlangan obuna to‘lovlari yig‘indisi.</p>
+              <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-[11px] text-blue-700">{t('Har bir ustun — shu oyda tasdiqlangan obuna to‘lovlari yig‘indisi.')}</p>
             </>
           )}
         </div>
 
         <div className="card p-5">
-          <h2 className="text-base font-extrabold text-slate-900">Obuna holati</h2>
-          <p className="mt-0.5 text-xs text-slate-400">Faol va tugagan markazlar nisbati</p>
+          <h2 className="text-base font-extrabold text-slate-900">{t('Obuna holati')}</h2>
+          <p className="mt-0.5 text-xs text-slate-400">{t('Faol va tugagan markazlar nisbati')}</p>
           <div className="mt-6 flex justify-center">
             <div
               className="relative grid h-40 w-40 place-items-center rounded-full"
@@ -143,14 +145,14 @@ export default function OwnerReports() {
               <div className="grid h-28 w-28 place-items-center rounded-full bg-white text-center">
                 <div>
                   <p className="text-2xl font-extrabold text-slate-900">{activePercent}%</p>
-                  <p className="text-[9px] font-bold uppercase text-slate-400">Faol</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400">{t('Faol')}</p>
                 </div>
               </div>
             </div>
           </div>
           <div className="mt-5 space-y-2">
-            <div className="flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2 text-[11px]"><span className="font-semibold text-slate-600">Faol</span><span className="font-extrabold text-electric">{active}</span></div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="font-semibold text-slate-600">Tugagan</span><span className="font-extrabold text-slate-700">{expired}</span></div>
+            <div className="flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2 text-[11px]"><span className="font-semibold text-slate-600">{t('Faol')}</span><span className="font-extrabold text-electric">{active}</span></div>
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="font-semibold text-slate-600">{t('Tugagan')}</span><span className="font-extrabold text-slate-700">{expired}</span></div>
           </div>
         </div>
       </div>
@@ -158,17 +160,17 @@ export default function OwnerReports() {
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
         <div className="card overflow-hidden">
           <div className="border-b border-slate-100 p-5">
-            <h2 className="text-base font-extrabold text-slate-900">Eng faol markazlar</h2>
-            <p className="mt-0.5 text-xs text-slate-400">Tasdiqlangan to‘lovlar bo‘yicha</p>
+            <h2 className="text-base font-extrabold text-slate-900">{t('Eng faol markazlar')}</h2>
+            <p className="mt-0.5 text-xs text-slate-400">{t('Tasdiqlangan to‘lovlar bo‘yicha')}</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[540px] text-left">
               <thead className="bg-slate-50/70">
                 <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-3">Markaz</th>
-                  <th className="px-5 py-3">O‘quvchi</th>
-                  <th className="px-5 py-3">Obuna</th>
-                  <th className="px-5 py-3 text-right">Tushum</th>
+                  <th className="px-5 py-3">{t('Markaz')}</th>
+                  <th className="px-5 py-3">{t('O‘quvchi')}</th>
+                  <th className="px-5 py-3">{t('Obuna')}</th>
+                  <th className="px-5 py-3 text-right">{t('Tushum')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -182,7 +184,7 @@ export default function OwnerReports() {
                     </td>
                     <td className="px-5 py-3 text-slate-500">{company.studentCount}</td>
                     <td className="px-5 py-3">
-                      <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{company.subscription.active ? 'Faol' : 'Tugagan'}</span>
+                      <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{company.subscription.active ? t('Faol') : t('Tugagan')}</span>
                     </td>
                     <td className="px-5 py-3 text-right font-extrabold text-slate-800">{money(company.revenue)}</td>
                   </tr>
@@ -193,13 +195,13 @@ export default function OwnerReports() {
         </div>
 
         <div className="card p-5">
-          <h2 className="text-base font-extrabold text-slate-900">To‘lov nazorati</h2>
-          <p className="mt-0.5 text-xs text-slate-400">Holatlar bo‘yicha umumiy ko‘rinish</p>
+          <h2 className="text-base font-extrabold text-slate-900">{t('To‘lov nazorati')}</h2>
+          <p className="mt-0.5 text-xs text-slate-400">{t('Holatlar bo‘yicha umumiy ko‘rinish')}</p>
           <div className="mt-4 space-y-2">
             {[
-              ['Kutilmoqda', data.payments.filter((p) => p.status === 'pending').length, 'bg-amber-500'],
-              ['Tasdiqlangan', data.payments.filter((p) => p.status === 'approved').length, 'bg-emerald-500'],
-              ['Rad etilgan', data.payments.filter((p) => p.status === 'rejected').length, 'bg-red-500']
+              [t('Kutilmoqda'), data.payments.filter((p) => p.status === 'pending').length, 'bg-amber-500'],
+              [t('Tasdiqlangan'), data.payments.filter((p) => p.status === 'approved').length, 'bg-emerald-500'],
+              [t('Rad etilgan'), data.payments.filter((p) => p.status === 'rejected').length, 'bg-red-500']
             ].map(([label, count, color]) => (
               <div key={label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                 <div className="flex items-center justify-between">
@@ -210,12 +212,12 @@ export default function OwnerReports() {
             ))}
           </div>
           <Link to="/owner/tolovlar" className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-600 hover:border-electric/30 hover:text-electric">
-            To‘lovlarni ko‘rish <LuArrowRight className="h-3.5 w-3.5" />
+            {t('To‘lovlarni ko‘rish')} <LuArrowRight className="h-3.5 w-3.5" />
           </Link>
           <div className="mt-4 rounded-xl border border-slate-100 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Oylik tasdiqlangan</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('Oylik tasdiqlangan')}</p>
             <p className="mt-1 text-lg font-extrabold text-slate-900">{money(data.overview.monthlyRevenue)}</p>
-            <p className="mt-1 text-[10px] text-slate-400">Joriy oy bo‘yicha</p>
+            <p className="mt-1 text-[10px] text-slate-400">{t('Joriy oy bo‘yicha')}</p>
           </div>
         </div>
       </div>

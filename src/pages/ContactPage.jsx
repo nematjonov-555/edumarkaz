@@ -78,7 +78,7 @@ export default function ContactPage() {
               <a href={settings.instagram} target="_blank" rel="noreferrer" className="btn-ghost flex-1"><LuInstagram className="h-4 w-4" />Instagram</a>
             </div>
             <div className="mt-6 overflow-hidden rounded-2xl border border-white/10">
-              <img src={IMAGE} alt="Konsultatsiya" className="h-48 w-full object-cover" loading="lazy" />
+              <img src={IMAGE} alt={t('Konsultatsiya')} className="h-48 w-full object-cover" loading="lazy" />
             </div>
           </div>
 

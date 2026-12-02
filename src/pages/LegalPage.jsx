@@ -132,7 +132,7 @@ export default function LegalPage({ type = 'oferta' }) {
             {t(isOffer ? 'EduNur platformasidan foydalanish shartlari' : 'Shaxsiy ma’lumotlarni qayta ishlash siyosati')}
           </h1>
           <p className="mt-4 flex flex-wrap items-center gap-4 text-xs text-white/35">
-            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />{t('Oxirgi tahrir')}: 1 sentabr 2026</span>
+            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />{t('Oxirgi tahrir')}: {t('1 sentabr 2026')}</span>
             <span>{t('O‘zbekiston Respublikasi')}</span>
           </p>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm leading-7 text-white/50">
