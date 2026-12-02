@@ -12,7 +12,7 @@ const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
-const { addDays, subscriptionState } = await import('../utils.js')
+const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -26,6 +26,34 @@ test('company feature map protects matching routes and respects plan modules', (
   assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
   assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
   assert.equal(planModules({ modules: { grades: true }, educoin: false }).educoin, false)
+})
+
+test('group schedule conflicts block overlapping teacher or room reservations', () => {
+  const existing = [{
+    id: 'group-1',
+    name: 'IELTS A1',
+    teacherId: 'teacher-1',
+    room: '201-xona',
+    days: ['Du', 'Ch'],
+    time: '14:00 - 15:30',
+    startDate: '2026-01-01',
+    endDate: '',
+    status: 'faol'
+  }]
+  const candidate = {
+    teacherId: 'teacher-1',
+    room: '202-xona',
+    days: ['Du'],
+    time: '15:00–16:00',
+    startDate: '2026-02-01',
+    endDate: ''
+  }
+
+  assert.equal(findGroupScheduleConflict(existing, candidate)?.id, 'group-1')
+  assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', room: '201-XONA' })?.id, 'group-1')
+  assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', days: ['Se'] }), null)
+  assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', time: '15:30 - 16:00' }), null)
+  assert.equal(findGroupScheduleConflict(existing, candidate, 'group-1'), null)
 })
 
 function signedInitData(authDate, user) {

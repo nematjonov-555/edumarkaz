@@ -41,6 +41,41 @@ export function isValidISODate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(new Date(value).getTime())
 }
 
+function scheduleMinutes(value) {
+  const match = String(value || '').match(/^\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*$/)
+  if (!match) return null
+  const [, startHour, startMinute, endHour, endMinute] = match
+  const start = Number(startHour) * 60 + Number(startMinute)
+  const end = Number(endHour) * 60 + Number(endMinute)
+  if (
+    Number(startHour) > 23 || Number(endHour) > 23 ||
+    Number(startMinute) > 59 || Number(endMinute) > 59 ||
+    start >= end
+  ) return null
+  return { start, end }
+}
+
+export function findGroupScheduleConflict(groups, candidate, ignoreId = '') {
+  if (!candidate || candidate.status === 'yakunlangan') return null
+  const candidateTime = scheduleMinutes(candidate.time)
+  if (!candidateTime || !Array.isArray(candidate.days) || !candidate.days.length) return null
+  const candidateRoom = String(candidate.room || '').trim().toLocaleLowerCase()
+  const candidateDays = new Set(candidate.days)
+  const candidateStart = candidate.startDate || '0000-01-01'
+  const candidateEnd = candidate.endDate || '9999-12-31'
+
+  return groups.find((group) => {
+    if (!group || group.id === ignoreId || group.status === 'yakunlangan') return false
+    const sameTeacher = Boolean(candidate.teacherId && group.teacherId === candidate.teacherId)
+    const sameRoom = Boolean(candidateRoom && String(group.room || '').trim().toLocaleLowerCase() === candidateRoom)
+    if (!sameTeacher && !sameRoom) return false
+    if (!(group.days || []).some((day) => candidateDays.has(day))) return false
+    if ((group.startDate || '0000-01-01') > candidateEnd || (group.endDate || '9999-12-31') < candidateStart) return false
+    const groupTime = scheduleMinutes(group.time)
+    return Boolean(groupTime && candidateTime.start < groupTime.end && groupTime.start < candidateTime.end)
+  }) || null
+}
+
 export function todayISO() {
   return new Date().toISOString().slice(0, 10)
 }

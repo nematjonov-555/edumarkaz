@@ -43,6 +43,7 @@ import {
   isValidISODate,
   safeNumber,
   nonNegativeNumberProblem,
+  findGroupScheduleConflict,
   randomPassword,
   logActivity,
   subscriptionState
@@ -897,6 +898,15 @@ router.post('/groups', manageOnly, async (req, res, next) => {
     if (data.endDate && !isValidISODate(data.endDate)) return res.status(400).json({ error: 'Tugash sanasi noto‘g‘ri.' })
     if (!['faol', 'yakunlangan', 'kutilmoqda'].includes(data.status)) return res.status(400).json({ error: "Guruh holati noto'g'ri." })
     const group = await mutateDatabase((db) => {
+      const conflict = findGroupScheduleConflict(
+        db.groups.filter((entry) => entry.companyId === req.company.id && !entry.deletedAt),
+        data
+      )
+      if (conflict) {
+        const error = new Error(`Jadval ${conflict.name} guruhi bilan to‘qnashmoqda. Boshqa vaqt, o‘qituvchi yoki xona tanlang.`)
+        error.status = 409
+        throw error
+      }
       if (data.teacherId) {
         const teacher = db.users.find(
           (u) => u.id === data.teacherId && u.companyId === req.company.id && !u.deletedAt && u.role === 'xodim'
@@ -935,6 +945,16 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
       if (!target) {
         const error = new Error('Guruh topilmadi.')
         error.status = 404
+        throw error
+      }
+      const conflict = findGroupScheduleConflict(
+        db.groups.filter((entry) => entry.companyId === req.company.id && !entry.deletedAt),
+        data,
+        target.id
+      )
+      if (conflict) {
+        const error = new Error(`Jadval ${conflict.name} guruhi bilan to‘qnashmoqda. Boshqa vaqt, o‘qituvchi yoki xona tanlang.`)
+        error.status = 409
         throw error
       }
       if (data.teacherId) {
