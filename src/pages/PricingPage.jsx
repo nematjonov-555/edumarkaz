@@ -104,10 +104,10 @@ export default function PricingPage() {
                 {settings.pricingMonthlyLabel || 'Oylik'}
               </button>
               <button type="button" onClick={() => setBillingPeriod('yearly')} aria-pressed={billingPeriod === 'yearly'}
-                className={`rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'yearly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition ${billingPeriod === 'yearly' ? 'bg-electric text-white shadow' : 'text-white/55 hover:text-white'}`}>
                 {settings.pricingYearlyLabel || 'Yillik'}
+                {yearlyDiscount > 0 && <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${billingPeriod === 'yearly' ? 'bg-white/20 text-white' : 'bg-emerald-400/10 text-emerald-300'}`}>−{yearlyDiscount}%</span>}
               </button>
-              {yearlyDiscount > 0 && <span className="ml-1 rounded-lg bg-emerald-400/10 px-2.5 py-1.5 text-xs font-extrabold text-emerald-300">−{yearlyDiscount}%</span>}
             </div>
           </div>
 
