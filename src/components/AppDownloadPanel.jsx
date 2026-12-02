@@ -1,36 +1,14 @@
-import { useState } from 'react'
 import { LuDownload, LuMonitorDown, LuSmartphone } from 'react-icons/lu'
-import { apiBlob } from '../lib/api.js'
-import { handleError } from '../lib/handleError.js'
 import { useLanguage } from '../lib/language.jsx'
 
+const RELEASE_DOWNLOAD_URL = 'https://github.com/nematjonov-555/edumarkaz/releases/latest/download'
 const packages = [
-  { platform: 'android', name: 'EduNur.apk', label: 'Android ilovasini yuklab olish', Icon: LuSmartphone },
-  { platform: 'windows', name: 'EduNur-Setup.exe', label: 'Windows ilovasini yuklab olish', Icon: LuMonitorDown }
+  { file: 'EduNur.apk', label: 'Android ilovasini yuklab olish', Icon: LuSmartphone },
+  { file: 'EduNur-Setup.exe', label: 'Windows ilovasini yuklab olish', Icon: LuMonitorDown }
 ]
 
 export default function AppDownloadPanel({ enabled }) {
   const { t } = useLanguage()
-  const [downloading, setDownloading] = useState('')
-
-  const download = async (item) => {
-    setDownloading(item.platform)
-    try {
-      const blob = await apiBlob(`/company/app-downloads/${item.platform}`)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = item.name
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    } catch (error) {
-      handleError(error, false)
-    } finally {
-      setDownloading('')
-    }
-  }
 
   return (
     <section className="card p-5">
@@ -46,12 +24,10 @@ export default function AppDownloadPanel({ enabled }) {
           {packages.map((item) => {
             const Icon = item.Icon
             return (
-              <button key={item.platform} type="button" onClick={() => download(item)} disabled={Boolean(downloading)} className="btn-light justify-center">
-                {downloading === item.platform
-                  ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/20 border-t-current" />
-                  : <Icon className="h-4 w-4" />}
-                {t(downloading === item.platform ? 'Yuklanmoqda...' : item.label)}
-              </button>
+              <a key={item.file} href={`${RELEASE_DOWNLOAD_URL}/${item.file}`} className="btn-light justify-center">
+                <Icon className="h-4 w-4" />
+                {t(item.label)}
+              </a>
             )
           })}
         </div>

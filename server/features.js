@@ -104,12 +104,7 @@ export function moduleEnabled(subscription, key) {
   return Boolean(subscriptionModules(subscription)[key])
 }
 
-export function canDownloadCompanyApps(role, subscription) {
-  return ['boshliq', 'xodim'].includes(role) && moduleEnabled(subscription, 'appDownloads')
-}
-
 export function companyFeatureForRequest(path, method, query = {}) {
-  if (path === '/app-downloads' || path.startsWith('/app-downloads/')) return 'appDownloads'
   if (path === '/branches' || path.startsWith('/branches/')) return 'branches'
   if (path === '/import' || path.startsWith('/import/')) return 'excel'
   if (path === '/students' || path.startsWith('/students/') || path === '/groups' || path.startsWith('/groups/')) return 'students'

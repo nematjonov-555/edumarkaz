@@ -6,8 +6,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
-import { canDownloadCompanyApps, companyFeatureForRequest, moduleEnabled } from '../features.js'
-import { streamAppDownload } from '../app-downloads.js'
+import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
@@ -151,12 +150,6 @@ const manageOnly = (req, res, next) => {
 }
 const teacherOnly = (req, res, next) => {
   if (req.user.role !== 'xodim') return res.status(403).json({ error: "Bu bo‘lim faqat o‘qituvchilar uchun." })
-  next()
-}
-const appDownloadAccess = (req, res, next) => {
-  if (!canDownloadCompanyApps(req.user.role, req.company.subscription)) {
-    return res.status(403).json({ error: 'Ilovalarni yuklash uchun faol tarif va ruxsatli hisob kerak.' })
-  }
   next()
 }
 const attendanceAccess = (req, res, next) => {
@@ -1686,14 +1679,6 @@ router.delete('/users/:id', bossOnly, async (req, res, next) => {
       return true
     })
     res.json({ message: "Xodim hisobi o'chirildi. Login bo'shatildi." })
-  } catch (error) {
-    next(error)
-  }
-})
-
-router.get('/app-downloads/:platform', appDownloadAccess, async (req, res, next) => {
-  try {
-    await streamAppDownload(req.params.platform, res)
   } catch (error) {
     next(error)
   }
