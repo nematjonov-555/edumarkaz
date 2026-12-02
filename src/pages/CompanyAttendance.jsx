@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { todayInput, dateUz, ATTENDANCE_STATUSES, initials } from '../lib/format.js'
@@ -44,6 +45,7 @@ async function ensureFaceModels() {
 }
 
 export default function CompanyAttendance() {
+  const { t } = useLanguage()
   const { subscription } = useSelector((state) => state.auth.account || {})
   const faceAttendanceEnabled = Boolean(subscription?.faceAttendance)
   const qrAttendanceEnabled = Boolean(subscription?.studentPortal)
@@ -138,7 +140,7 @@ export default function CompanyAttendance() {
       const withPhoto = students.filter((student) => student.profilePhoto)
       if (!withPhoto.length) { setFaceReady(false); return }
       try {
-        setFaceStatus('Yuzlar tayyorlanmoqda...')
+        setFaceStatus(t('Yuzlar tayyorlanmoqda...'))
         const faceapi = await ensureFaceModels()
         const descriptors = new Array(withPhoto.length)
         let nextIndex = 0
@@ -173,9 +175,9 @@ export default function CompanyAttendance() {
         setFaceReady(Boolean(matcherRef.current))
         setFaceStatus(matcherRef.current
           ? `Kamera tayyor. ${labeled.length} ta yuz tanildi.`
-          : 'Profil rasmi aniqlanmadi (yuz topilmadi).')
+          : t('Profil rasmi aniqlanmadi (yuz topilmadi).'))
       } catch (err) {
-        if (!cancelled) { setFaceReady(false); setFaceStatus('Face ID yuklanmadi. Internetni tekshiring.') }
+        if (!cancelled) { setFaceReady(false); setFaceStatus(t('Face ID yuklanmadi. Internetni tekshiring.')) }
       }
     }
     buildMatcher()
@@ -189,7 +191,7 @@ export default function CompanyAttendance() {
 
   const saveAttendance = async (nextMarks = marksRef.current, silent = false, partial = false) => {
     if (!students.length || (partial && !Object.keys(nextMarks).length)) {
-      if (!silent) toast.error('Bu guruhda faol o‘quvchi yo‘q.')
+      if (!silent) toast.error(t('Bu guruhda faol o‘quvchi yo‘q.'))
       return false
     }
     setSaving(true)
@@ -222,7 +224,7 @@ export default function CompanyAttendance() {
       if (saved) {
         savedMarksRef.current = nextMarks
       } else {
-        toast.error('Davomat saqlanmadi. Qayta urinib ko‘ring.')
+        toast.error(t('Davomat saqlanmadi. Qayta urinib ko‘ring.'))
       }
     })
   }
@@ -248,10 +250,10 @@ export default function CompanyAttendance() {
         const nextMarks = { ...marksRef.current, [studentId]: 'present' }
         marksRef.current = nextMarks
         setMarks(nextMarks)
-        setLastMatch(`${student.fullName} — keldi deb belgilandi`)
-        toast.success('Davomat saqlandi.')
+        setLastMatch(`${student.fullName} — ${t('keldi deb belgilandi')}`)
+        toast.success(t('Davomat saqlandi.'))
       } else {
-        setFaceStatus('Yuz mos kelmadi.')
+        setFaceStatus(t('Yuz mos kelmadi.'))
       }
     } finally {
       savingFaceRef.current = false
@@ -282,24 +284,24 @@ export default function CompanyAttendance() {
       const elapsed = Date.now() - window.startedAt
       const secondsLeft = Math.max(0, Math.ceil((FACE_SCAN_WINDOW_MS - elapsed) / 1000))
       setFaceStatus(window.sawUnknown && !Object.keys(window.votes).length
-        ? `Yuz mos kelmadi · ${secondsLeft} soniya qoldi`
-        : `Yuz 5 soniya tekshirilmoqda · ${secondsLeft} soniya qoldi`)
+        ? `${t('Yuz mos kelmadi')} · ${secondsLeft} ${t('soniya qoldi')}`
+        : `${t('Yuz 5 soniya tekshirilmoqda')} · ${secondsLeft} ${t('soniya qoldi')}`)
       if (elapsed < FACE_SCAN_WINDOW_MS) return
 
       const [studentId, confirmations] = Object.entries(window.votes)
         .sort((a, b) => b[1] - a[1])[0] || []
       faceScanWindowRef.current = { startedAt: Date.now(), votes: {}, sawUnknown: false, sawFace: false }
       if (studentId && confirmations >= 2) {
-        setFaceStatus('Yuz tasdiqlandi. Davomat saqlanmoqda...')
+        setFaceStatus(t('Yuz tasdiqlandi. Davomat saqlanmoqda...'))
         await markByFace(studentId)
       } else if (!window.sawFace) {
-        setFaceStatus('Yuz topilmadi. Qayta tekshiryapman...')
+        setFaceStatus(t('Yuz topilmadi. Qayta tekshiryapman...'))
         if (!noFaceToastShownRef.current) {
-          toast.error('Yuz topilmadi.')
+          toast.error(t('Yuz topilmadi.'))
           noFaceToastShownRef.current = true
         }
       } else {
-        setFaceStatus('Yuz mos kelmadi. Qayta tekshiryapman...')
+        setFaceStatus(t('Yuz mos kelmadi. Qayta tekshiryapman...'))
       }
     } catch {} finally {
       setFaceBusy(false)
@@ -313,15 +315,15 @@ export default function CompanyAttendance() {
     streamRef.current = null
     faceScanWindowRef.current = null
     setFaceOpen(false)
-    setFaceStatus('Kamera o‘chirilgan')
+    setFaceStatus(t('Kamera o‘chirilgan'))
   }
 
   const startFaceCamera = async () => {
-    if (!faceAttendanceEnabled) return toast.error('Face ID davomat tanlangan tarifda mavjud emas.')
-    if (!students.some((s) => s.profilePhoto)) return toast.error('Bu guruhda profil rasmi yuklangan o‘quvchi yo‘q. O‘qituvchi rasm yuklashi kerak.')
+    if (!faceAttendanceEnabled) return toast.error(t('Face ID davomat tanlangan tarifda mavjud emas.'))
+    if (!students.some((s) => s.profilePhoto)) return toast.error(t('Bu guruhda profil rasmi yuklangan o‘quvchi yo‘q. O‘qituvchi rasm yuklashi kerak.'))
     try {
       setFaceOpen(true)
-      setFaceStatus('Kamera ochilmoqda...')
+      setFaceStatus(t('Kamera ochilmoqda...'))
       await ensureFaceModels()
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
@@ -333,11 +335,11 @@ export default function CompanyAttendance() {
         await videoRef.current.play()
       }
       faceScanWindowRef.current = null
-      setFaceStatus(matcherRef.current ? 'Yuz 5 soniya davomida tekshiriladi.' : 'Profil yuzlari tayyorlanmoqda...')
+      setFaceStatus(t(matcherRef.current ? 'Yuz 5 soniya davomida tekshiriladi.' : 'Profil yuzlari tayyorlanmoqda...'))
       scanRef.current = setInterval(scanFace, 400)
     } catch (err) {
       stopFaceCamera()
-      toast.error(err?.name === 'NotAllowedError' ? 'Kameraga ruxsat berilmadi.' : 'Kamerani ochib bo‘lmadi.')
+      toast.error(t(err?.name === 'NotAllowedError' ? 'Kameraga ruxsat berilmadi.' : 'Kamerani ochib bo‘lmadi.'))
     }
   }
 
@@ -380,21 +382,21 @@ export default function CompanyAttendance() {
   const markQrAttendance = async (value) => {
     if (qrProcessingRef.current) return
     const code = String(value || '').trim()
-    if (!code) return toast.error('QR kodni skaner qiling yoki kiriting.')
+    if (!code) return toast.error(t('QR kodni skaner qiling yoki kiriting.'))
     qrProcessingRef.current = true
     setQrBusy(true)
-    setQrStatus('QR kod tekshirilmoqda...')
+    setQrStatus(t('QR kod tekshirilmoqda...'))
     try {
       const result = await api('/company/attendance/qr', { method: 'POST', body: { qrCode: code, groupId, date } })
-      toast.success('Davomat saqlandi.')
-      setQrStatus(`${result.student.fullName} — davomat saqlandi.`)
+      toast.success(t('Davomat saqlandi.'))
+      setQrStatus(`${result.student.fullName} — ${t('davomat saqlandi.')}`)
       setQrCode('')
       stopQrCamera()
       if (result.group?.id && result.group.id !== groupId) setGroupId(result.group.id)
       else await loadAttendance()
     } catch (err) {
-      setQrStatus(err.message || 'QR kod noto‘g‘ri.')
-      toast.error(err.message || 'QR kod noto‘g‘ri.')
+      setQrStatus(err.message || t('QR kod noto‘g‘ri.'))
+      toast.error(err.message || t('QR kod noto‘g‘ri.'))
     } finally {
       qrProcessingRef.current = false
       setQrBusy(false)
@@ -402,9 +404,9 @@ export default function CompanyAttendance() {
   }
 
   const startQrCamera = async () => {
-    if (!qrAttendanceEnabled) return toast.error('QR davomat ushbu tarifda mavjud emas.')
+    if (!qrAttendanceEnabled) return toast.error(t('QR davomat ushbu tarifda mavjud emas.'))
     if (!('BarcodeDetector' in window)) {
-      setQrStatus('Bu brauzer kameradan QR o‘qishni qo‘llamaydi. Skaner qurilmasidan foydalaning.')
+      setQrStatus(t('Bu brauzer kameradan QR o‘qishni qo‘llamaydi. Skaner qurilmasidan foydalaning.'))
       setQrOpen(false)
       return
     }
@@ -414,7 +416,7 @@ export default function CompanyAttendance() {
       lastQrValueRef.current = ''
       qrStreamRef.current = stream
       setQrOpen(true)
-      setQrStatus('QR kodni kamera oldida tuting.')
+      setQrStatus(t('QR kodni kamera oldida tuting.'))
       if (qrVideoRef.current) {
         qrVideoRef.current.srcObject = stream
         await qrVideoRef.current.play()
@@ -429,11 +431,11 @@ export default function CompanyAttendance() {
             await markQrAttendance(value)
           }
         } catch {
-          setQrStatus('QR kodni o‘qib bo‘lmadi. Kamerani to‘g‘rilab ko‘ring.')
+          setQrStatus(t('QR kodni o‘qib bo‘lmadi. Kamerani to‘g‘rilab ko‘ring.'))
         }
       }, 400)
     } catch (err) {
-      setQrStatus(err.message || 'Kamerani ochib bo‘lmadi.')
+      setQrStatus(err.message || t('Kamerani ochib bo‘lmadi.'))
       stopQrCamera()
     }
   }
@@ -446,26 +448,26 @@ export default function CompanyAttendance() {
   return (
     <div>
       <PageHeader
-        eyebrow="Davomat"
-        title="Kunlik davomat"
-        description="Guruh va sanani tanlang. Davomat har bir belgilashda avtomatik saqlanadi."
+      eyebrow={t('Davomat')}
+      title={t('Kunlik davomat')}
+      description={t('Guruh va sanani tanlang. Davomat har bir belgilashda avtomatik saqlanadi.')}
         action={
-          <button type="button" onClick={loadAttendance} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
+          <button type="button" onClick={loadAttendance} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
         }
       />
 
       <div className="card p-4">
         <div className="grid gap-3 lg:grid-cols-[1.2fr_.8fr]">
           <div>
-            <span className="label">Guruh</span>
+            <span className="label">{t('Guruh')}</span>
             <ButtonSelect
               value={groupId}
               onChange={(event) => setGroupId(event.target.value)}
-              options={groups.length ? groups.map((group) => ({ value: group.id, label: `${group.name} · ${group.course}` })) : [{ value: '', label: 'Guruh mavjud emas' }]}
+              options={groups.length ? groups.map((group) => ({ value: group.id, label: `${group.name} · ${group.course}` })) : [{ value: '', label: t('Guruh mavjud emas') }]}
             />
           </div>
           <div>
-            <span className="label">Sana</span>
+            <span className="label">{t('Sana')}</span>
             <div className="flex gap-2">
               <button type="button" onClick={() => shiftDate(-1)} className="btn-light px-3"><LuChevronLeft className="h-4 w-4" /></button>
               <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -475,8 +477,8 @@ export default function CompanyAttendance() {
         </div>
         {group && (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-400">
-            <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{group.studentCount} o‘quvchi</span>
-            <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || 'Vaqt kiritilmagan'}</span>
+            <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{group.studentCount} {t('o‘quvchi')}</span>
+            <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || t('Vaqt kiritilmagan')}</span>
             <span>{group.teacherName}</span>
             <span className="ml-auto">{dateUz(date)}</span>
           </div>
@@ -486,36 +488,36 @@ export default function CompanyAttendance() {
       {qrAttendanceEnabled ? (
         <div className="card mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="flex items-center gap-2 text-sm font-extrabold text-slate-800"><LuQrCode className="h-4 w-4 text-electric" />QR karta orqali davomat</p>
-            <p className="mt-1 text-[11px] text-slate-500">{qrStatus || 'O‘quvchining QR kartasini kamera yoki skaner bilan o‘qing.'}</p>
+            <p className="flex items-center gap-2 text-sm font-extrabold text-slate-800"><LuQrCode className="h-4 w-4 text-electric" />{t('QR karta orqali davomat')}</p>
+            <p className="mt-1 text-[11px] text-slate-500">{qrStatus || t('O‘quvchining QR kartasini kamera yoki skaner bilan o‘qing.')}</p>
           </div>
           <div className="flex gap-2">
-            <input className="input min-w-0 sm:w-56" value={qrCode} onChange={(event) => setQrCode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && markQrAttendance(qrCode)} placeholder="QR skaner kodini kiriting" />
-            <button type="button" disabled={qrBusy} onClick={() => markQrAttendance(qrCode)} className="btn-primary shrink-0">{qrBusy ? 'Tekshirilmoqda' : 'Belgilash'}</button>
-            <button type="button" onClick={qrOpen ? stopQrCamera : startQrCamera} className="btn-light shrink-0"><LuCamera className="h-4 w-4" />{qrOpen ? 'Yopish' : 'Kamera'}</button>
+            <input className="input min-w-0 sm:w-56" value={qrCode} onChange={(event) => setQrCode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && markQrAttendance(qrCode)} placeholder={t('QR skaner kodini kiriting')} />
+            <button type="button" disabled={qrBusy} onClick={() => markQrAttendance(qrCode)} className="btn-primary shrink-0">{qrBusy ? t('Tekshirilmoqda') : t('Belgilash')}</button>
+            <button type="button" onClick={qrOpen ? stopQrCamera : startQrCamera} className="btn-light shrink-0"><LuCamera className="h-4 w-4" />{t(qrOpen ? 'Yopish' : 'Kamera')}</button>
           </div>
-          {qrOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4"><div className="w-full max-w-sm rounded-3xl bg-white p-4"><div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">QR kodni skaner qiling</p><button type="button" onClick={stopQrCamera} className="text-xs font-bold text-red-600">Yopish</button></div><video ref={qrVideoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-slate-900 object-cover" /><p className="mt-2 text-xs text-slate-500">{qrStatus}</p></div></div>}
+          {qrOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4"><div className="w-full max-w-sm rounded-3xl bg-white p-4"><div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">{t('QR kodni skaner qiling')}</p><button type="button" onClick={stopQrCamera} className="text-xs font-bold text-red-600">{t('Yopish')}</button></div><video ref={qrVideoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-slate-900 object-cover" /><p className="mt-2 text-xs text-slate-500">{qrStatus}</p></div></div>}
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-500">QR davomat ushbu tarifda mavjud emas.</div>
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-500">{t('QR davomat ushbu tarifda mavjud emas.')}</div>
       )}
 
       {loading ? (
-        <PageLoader label="Davomat yuklanmoqda..." />
+        <PageLoader label={t('Davomat yuklanmoqda...')} />
       ) : error ? (
         <ErrorState message={error} onRetry={loadAttendance} />
       ) : !groups.length ? (
-        <div className="mt-4"><EmptyState icon={LuCalendarCheck} title="Guruh mavjud emas" description="Avval guruh yarating, keyin davomat belgilang." /></div>
+        <div className="mt-4"><EmptyState icon={LuCalendarCheck} title={t('Guruh mavjud emas')} description={t('Avval guruh yarating, keyin davomat belgilang.')} /></div>
       ) : studentEmpty(students) ? (
-        <div className="mt-4"><EmptyState icon={LuUsers} title="Guruhda o‘quvchi yo‘q" description="O‘quvchilar bo‘limidan faol o‘quvchilarni shu guruhga biriktiring." /></div>
+        <div className="mt-4"><EmptyState icon={LuUsers} title={t('Guruhda o‘quvchi yo‘q')} description={t('O‘quvchilar bo‘limidan faol o‘quvchilarni shu guruhga biriktiring.')} /></div>
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { label: 'Keldi', value: counts.present, icon: LuCheck, tone: 'bg-emerald-50 text-emerald-600' },
-              { label: 'Kechikdi', value: counts.late, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
-              { label: 'Kelmadi', value: counts.absent, icon: LuX, tone: 'bg-red-50 text-red-600' },
-              { label: 'Sababli', value: counts.excused, icon: LuShieldCheck, tone: 'bg-slate-100 text-slate-600' }
+              { label: t('Keldi'), value: counts.present, icon: LuCheck, tone: 'bg-emerald-50 text-emerald-600' },
+              { label: t('Kechikdi'), value: counts.late, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
+              { label: t('Kelmadi'), value: counts.absent, icon: LuX, tone: 'bg-red-50 text-red-600' },
+              { label: t('Sababli'), value: counts.excused, icon: LuShieldCheck, tone: 'bg-slate-100 text-slate-600' }
             ].map((item) => (
               <div key={item.label} className="card flex items-center justify-between p-4">
                 <div>
@@ -530,12 +532,12 @@ export default function CompanyAttendance() {
           <div className="card mt-4 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">O‘quvchilar ro‘yxati</h2>
-                <p className="mt-0.5 text-[10px] text-slate-400">{counts.total} ta o‘quvchi · {saving ? 'Avtomatik saqlanmoqda...' : updatedAt ? `Oxirgi saqlash: ${dateUz(updatedAt)}` : 'Belgilash avtomatik saqlanadi'}</p>
+                <h2 className="text-sm font-extrabold text-slate-900">{t('O‘quvchilar ro‘yxati')}</h2>
+                <p className="mt-0.5 text-[10px] text-slate-400">{counts.total} {t('o‘quvchi')} · {saving ? t('Avtomatik saqlanmoqda...') : updatedAt ? `${t('Oxirgi saqlash')}: ${dateUz(updatedAt)}` : t('Belgilash avtomatik saqlanadi')}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => markAll('present')} className="btn-light text-[11px]"><LuCheck className="h-3.5 w-3.5" />Hammasi keldi</button>
-                <button type="button" onClick={() => markAll('absent')} className="btn-light text-[11px]"><LuX className="h-3.5 w-3.5" />Hammasi kelmadi</button>
+                <button type="button" onClick={() => markAll('present')} className="btn-light text-[11px]"><LuCheck className="h-3.5 w-3.5" />{t('Hammasi keldi')}</button>
+                <button type="button" onClick={() => markAll('absent')} className="btn-light text-[11px]"><LuX className="h-3.5 w-3.5" />{t('Hammasi kelmadi')}</button>
               </div>
             </div>
             <div className="divide-y divide-slate-100">
@@ -545,7 +547,7 @@ export default function CompanyAttendance() {
                     <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
                     <div>
                       <p className="text-xs font-bold text-slate-800">{student.fullName}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">{student.phone}{student.profilePhoto ? ' · rasm bor' : ' · rasm yo‘q'}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">{student.phone}{student.profilePhoto ? ` · ${t('rasm bor')}` : ` · ${t('rasm yo‘q')}`}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 sm:flex">
@@ -558,7 +560,7 @@ export default function CompanyAttendance() {
                           onClick={() => changeMark(student.id, status.value)}
                           className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${active ? status.color : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
                         >
-                          {status.label}
+                          {t(status.label)}
                         </button>
                       )
                     })}
@@ -572,8 +574,8 @@ export default function CompanyAttendance() {
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-white text-[10px] font-extrabold text-slate-900">{rate}%</div>
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-slate-800">Bugungi davomat darajasi</p>
-                  <p className="text-[10px] text-slate-400">Keldi va kechikdi hisobga olinadi</p>
+                  <p className="text-xs font-extrabold text-slate-800">{t('Bugungi davomat darajasi')}</p>
+                  <p className="text-[10px] text-slate-400">{t('Keldi va kechikdi hisobga olinadi')}</p>
                 </div>
               </div>
             </div>
@@ -581,23 +583,23 @@ export default function CompanyAttendance() {
 
           {faceAttendanceEnabled ? <div className="fixed bottom-4 right-4 z-40 w-[280px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-electric" />Face ID davomat</p>
-              <button type="button" onClick={faceOpen ? stopFaceCamera : startFaceCamera} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${faceOpen ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-electric'}`}>{faceOpen ? 'Yopish' : 'Kamerani yoqish'}</button>
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-electric" />{t('Face ID davomat')}</p>
+              <button type="button" onClick={faceOpen ? stopFaceCamera : startFaceCamera} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${faceOpen ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-electric'}`}>{t(faceOpen ? 'Yopish' : 'Kamerani yoqish')}</button>
             </div>
             <div className="p-3">
               <div className="relative overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: '4 / 3' }}>
                 <video ref={videoRef} muted playsInline className={`h-full w-full object-cover ${faceOpen ? 'opacity-100' : 'opacity-0'}`} />
-                {!faceOpen && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300"><LuCamera className="h-8 w-8" /><span className="text-[10px] font-semibold">Kamera o‘chirilgan</span></div>}
+                {!faceOpen && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300"><LuCamera className="h-8 w-8" /><span className="text-[10px] font-semibold">{t('Kamera o‘chirilgan')}</span></div>}
               </div>
               <p className="mt-2 text-[10px] font-semibold text-slate-600">{faceStatus}</p>
               {lastMatch && <p className="mt-1 text-[10px] font-bold text-emerald-600">{lastMatch}</p>}
-              <p className="mt-2 flex items-start gap-1 text-[10px] text-slate-400"><LuCircleAlert className="mt-0.5 h-3 w-3 shrink-0" />O‘qituvchi profilga yuklagan rasm bilan yuz mos kelsa, davomat avtomatik belgilanadi.</p>
+              <p className="mt-2 flex items-start gap-1 text-[10px] text-slate-400"><LuCircleAlert className="mt-0.5 h-3 w-3 shrink-0" />{t('O‘qituvchi profilga yuklagan rasm bilan yuz mos kelsa, davomat avtomatik belgilanadi.')}</p>
             </div>
           </div> : (
             <div className="fixed bottom-4 right-4 z-40 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-slate-400" />Face ID davomat</p>
-              <p className="mt-2 text-[10px] leading-5 text-slate-500">Bu imkoniyat joriy tarifga kiritilmagan.</p>
-              <Link to="/tolov" className="mt-3 inline-flex text-[10px] font-bold text-electric hover:underline">Tarifni ko‘rish</Link>
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-slate-400" />{t('Face ID davomat')}</p>
+              <p className="mt-2 text-[10px] leading-5 text-slate-500">{t('Bu imkoniyat joriy tarifga kiritilmagan.')}</p>
+              <Link to="/tolov" className="mt-3 inline-flex text-[10px] font-bold text-electric hover:underline">{t('Tarifni ko‘rish')}</Link>
             </div>
           )}
         </>
