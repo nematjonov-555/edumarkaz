@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, STUDENT_STATUSES, todayInput } from '../lib/format.js'
@@ -28,6 +29,7 @@ const emptyForm = {
 }
 
 export default function CompanyStudents() {
+  const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const [students, setStudents] = useState([])
   const [groups, setGroups] = useState([])
@@ -121,8 +123,8 @@ export default function CompanyStudents() {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (form.fullName.trim().length < 3) return toast.error("O‘quvchi ismini to‘liq kiriting.")
-    if (!form.phone.trim()) return toast.error('Telefon raqamini kiriting.')
+    if (form.fullName.trim().length < 3) return toast.error(t("O‘quvchi ismini to‘liq kiriting."))
+    if (!form.phone.trim()) return toast.error(t('Telefon raqamini kiriting.'))
     setSaving(true)
     try {
       const payload = {
@@ -163,7 +165,7 @@ export default function CompanyStudents() {
     event.target.value = ''
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
-      toast.error('JPG, PNG yoki WEBP rasm tanlang (3 MB gacha).')
+      toast.error(t('JPG, PNG yoki WEBP rasm tanlang (3 MB gacha).'))
       return
     }
     const formData = new FormData()
@@ -188,25 +190,25 @@ export default function CompanyStudents() {
         description="O‘quvchi kartalari, guruh birikmasi, balans va ota-ona aloqalari yagona joyda."
         action={
           <div className="flex gap-2">
-            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
-            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />Excel import</button>
-            <button type="button" onClick={openCreate} disabled={studentLimitReached} className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"><LuPlus className="h-4 w-4" />Yangi o‘quvchi</button>
+            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
+            <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />{t('Excel import')}</button>
+            <button type="button" onClick={openCreate} disabled={studentLimitReached} className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"><LuPlus className="h-4 w-4" />{t('Yangi o‘quvchi')}</button>
           </div>
         }
       />
 
       {account?.subscription && (
         <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs font-semibold text-blue-700">
-          {account.subscription.planName || 'Tarif'} · O‘quvchilar: {stats.total}/{studentLimit || 'cheksiz'}
-          {studentLimitReached && <span className="ml-2 text-red-600">Tarif limiti to‘ldi.</span>}
+          {account.subscription.planName || t('Tarif')} · {t('O‘quvchilar')}: {stats.total}/{studentLimit || t('cheksiz')}
+          {studentLimitReached && <span className="ml-2 text-red-600">{t('Tarif limiti to‘ldi.')}</span>}
         </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: 'Jami o‘quvchi', value: stats.total, icon: LuUsers, tone: 'bg-blue-50 text-electric' },
-          { label: 'Faol o‘quvchi', value: stats.active, icon: LuUserRound, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: 'Qarzdorlik', value: money(stats.debt), icon: LuCircleAlert, tone: 'bg-red-50 text-red-600' }
+          { label: t('Jami o‘quvchi'), value: stats.total, icon: LuUsers, tone: 'bg-blue-50 text-electric' },
+          { label: t('Faol o‘quvchi'), value: stats.active, icon: LuUserRound, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: t('Qarzdorlik'), value: money(stats.debt), icon: LuCircleAlert, tone: 'bg-red-50 text-red-600' }
         ].map((item) => (
           <div key={item.label} className="card flex items-center justify-between p-4">
             <div>
@@ -222,7 +224,7 @@ export default function CompanyStudents() {
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_160px_180px]">
           <div className="relative">
             <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-10" placeholder="Ism, telefon, ota-ona yoki guruh..." value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="input pl-10" placeholder={t('Ism, telefon, ota-ona yoki guruh...')} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <ButtonSelect value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'all', label: 'Barcha holatlar' }, ...STUDENT_STATUSES]} />
           <ButtonSelect value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} options={[
@@ -232,8 +234,8 @@ export default function CompanyStudents() {
           ]} />
         </div>
         <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-slate-400">
-          <span className="flex items-center gap-1.5"><LuFilter className="h-3 w-3" />{filtered.length} ta natija</span>
-          <span>Balans manfiy bo‘lsa avans, musbat bo‘lsa qarzdorlik sifatida ko‘riladi</span>
+          <span className="flex items-center gap-1.5"><LuFilter className="h-3 w-3" />{filtered.length} {t('ta natija')}</span>
+          <span>{t('Balans manfiy bo‘lsa avans, musbat bo‘lsa qarzdorlik sifatida ko‘riladi')}</span>
         </div>
       </div>
 
@@ -243,7 +245,7 @@ export default function CompanyStudents() {
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={students.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi o‘quvchini qo‘shishdan boshlang."} action={!students.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />O‘quvchi qo‘shish</button> : null} />
+          <EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={students.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi o‘quvchini qo‘shishdan boshlang."} action={!students.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('O‘quvchi qo‘shish')}</button> : null} />
         </div>
       ) : (
         <div className="card mt-4 overflow-hidden">
@@ -252,11 +254,11 @@ export default function CompanyStudents() {
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
                   <th className="px-5 py-3.5">O‘quvchi</th>
-                  <th className="px-5 py-3.5">Aloqa</th>
-                  <th className="px-5 py-3.5">Guruh</th>
-                  <th className="px-5 py-3.5">Holat</th>
-                  <th className="px-5 py-3.5 text-right">Balans</th>
-                  <th className="px-5 py-3.5 text-right">Amallar</th>
+                  <th className="px-5 py-3.5">{t('Aloqa')}</th>
+                  <th className="px-5 py-3.5">{t('Guruh')}</th>
+                  <th className="px-5 py-3.5">{t('Holat')}</th>
+                  <th className="px-5 py-3.5 text-right">{t('Balans')}</th>
+                  <th className="px-5 py-3.5 text-right">{t('Amallar')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -267,7 +269,7 @@ export default function CompanyStudents() {
                         <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
                         <div>
                           <p className="font-bold text-slate-800">{student.fullName}</p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">Qabul: {dateUz(student.joinedAt)}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-400">{t('Qabul')}: {dateUz(student.joinedAt)}</p>
                         </div>
                       </div>
                     </td>
@@ -277,7 +279,7 @@ export default function CompanyStudents() {
                     </td>
                     <td className="px-5 py-3.5">
                       <span className={`badge ${(student.groupIds || (student.groupId ? [student.groupId] : [])).length ? 'bg-blue-50 text-electric' : 'bg-slate-100 text-slate-500'}`}>{student.groupName}</span>
-                      <p className="mt-1 text-[10px] text-slate-400">{money(student.monthlyFee)} / oy</p>
+                      <p className="mt-1 text-[10px] text-slate-400">{money(student.monthlyFee)} / {t('oy')}</p>
                     </td>
                     <td className="px-5 py-3.5"><StatusBadge status={student.status} map={Object.fromEntries(STUDENT_STATUSES.map((s) => [s.value, s]))} /></td>
                     <td className="px-5 py-3.5 text-right">
@@ -285,12 +287,12 @@ export default function CompanyStudents() {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex justify-end gap-1">
-                        <label title="Profil rasmini yuklash" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric">
+                        <label title={t('Profil rasmini yuklash')} className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric">
                           <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" disabled={uploadingPhoto === student.id} onChange={(event) => uploadStudentPhoto(student.id, event)} />
                           {uploadingPhoto === student.id ? <Spinner className="h-3.5 w-3.5" /> : <LuCamera className="h-3.5 w-3.5" />}
                         </label>
-                        <button type="button" onClick={() => openEdit(student)} title="Tahrirlash" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric"><LuPencil className="h-3.5 w-3.5" /></button>
-                        <button type="button" onClick={() => setRemove(student)} title="O‘chirish" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => openEdit(student)} title={t('Tahrirlash')} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric"><LuPencil className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => setRemove(student)} title={t('O‘chirish')} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>
                   </tr>
@@ -309,10 +311,10 @@ export default function CompanyStudents() {
         size="lg"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>{t('Bekor qilish')}</button>
             <button type="submit" form="student-form" disabled={saving} className="btn-primary">
               {saving ? <Spinner className="h-4 w-4" /> : <LuPlus className="h-4 w-4" />}
-              {editing ? 'Saqlash' : 'Qo‘shish'}
+              {editing ? t('Saqlash') : t('Qo‘shish')}
             </button>
           </>
         }
@@ -324,7 +326,7 @@ export default function CompanyStudents() {
           <Field label="Ota-ona ismi"><input className="input" value={form.parentName} onChange={set('parentName')} /></Field>
           <Field label="Ota-ona telefoni"><input className="input" value={form.parentPhone} onChange={set('parentPhone')} /></Field>
           <Field label="Guruhlar" className="sm:col-span-2">
-            {groups.length === 0 ? <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">Avval guruh yarating.</p> : (
+            {groups.length === 0 ? <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">{t('Avval guruh yarating.')}</p> : (
               <div className="flex flex-wrap gap-2">
                 {groups.map((group) => {
                   const selected = form.groupIds.includes(group.id)
@@ -356,7 +358,7 @@ export default function CompanyStudents() {
         onConfirm={confirmRemove}
         loading={removing}
         title="O‘quvchini o‘chirish"
-        description={`${remove?.fullName || ''} ro‘yxatdan yashiriladi. To‘lov tarixi saqlanib qoladi.`}
+        description={`${remove?.fullName || ''}${t(' ro‘yxatdan yashiriladi. To‘lov tarixi saqlanib qoladi.')}`}
         confirmText="O‘chirish"
       />
     </div>
