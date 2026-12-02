@@ -46,7 +46,8 @@ const STARTER_MODULES = {
   support: false,
   manager: false,
   api: false,
-  appDownloads: false
+  appDownloads: false,
+  ubuntuDownloads: false
 }
 
 const STANDARD_MODULES = {

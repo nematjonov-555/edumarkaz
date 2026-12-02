@@ -8,8 +8,10 @@ import { PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
 import { useLanguage } from '../lib/language.jsx'
 import {
   LuSettings, LuBuilding2, LuPhone, LuCreditCard, LuSave, LuExternalLink, LuCheck,
-  LuGlobe, LuMail, LuMapPin, LuClock3, LuInstagram, LuSend
+  LuGlobe, LuMail, LuMapPin, LuClock3, LuInstagram, LuSend, LuMonitorDown
 } from 'react-icons/lu'
+
+const UBUNTU_APP_URL = 'https://github.com/nematjonov-555/edumarkaz/releases/latest/download/EduNur.AppImage'
 
 const empty = {
   brandName: '',
@@ -318,6 +320,19 @@ export default function OwnerSettings() {
               <CopyButton value={form.ownerContactLink} label={t('Nusxa')} />
             </div>
             <p className="mt-2 break-all text-[10px] text-slate-400">{form.ownerContactLink || t('Havola kiritilmagan')}</p>
+          </div>
+
+          <div className="card p-5">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-electric"><LuMonitorDown className="h-5 w-5" /></span>
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">{t('Ubuntu kompyuter ilovasi')}</h2>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{t('EduNur ilovasining Ubuntu uchun AppImage paketini yuklab oling.')}</p>
+              </div>
+            </div>
+            <a href={UBUNTU_APP_URL} className="btn-light mt-4 w-full justify-center">
+              <LuMonitorDown className="h-4 w-4" />{t('Ubuntu AppImage yuklab olish')}
+            </a>
           </div>
 
           <button type="submit" disabled={saving} className="btn-primary w-full">

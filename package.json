@@ -11,6 +11,7 @@
     "build": "vite build",
     "app:android:package": "npm run build && cap sync android && cd android && ./gradlew --no-daemon assembleDebug && cd .. && node scripts/copy-android-apk.mjs",
     "app:windows:package": "npm run build && node scripts/write-app-url.mjs && electron-builder --win nsis --publish never",
+    "app:linux:package": "npm run build && node scripts/write-app-url.mjs && electron-builder --linux AppImage --x64 --publish never",
     "start": "NODE_ENV=production node server/index.js",
     "preview": "vite preview",
     "test:api": "node server/tests/api.test.js"
@@ -66,6 +67,11 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": "AppImage",
+      "artifactName": "EduNur.${ext}",
+      "category": "Education"
     }
   }
 }

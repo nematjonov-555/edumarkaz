@@ -28,7 +28,8 @@ export const MODULE_KEYS = [
   'support',
   'manager',
   'api',
-  'appDownloads'
+  'appDownloads',
+  'ubuntuDownloads'
 ]
 
 const LEGACY_KEYS = ['faceAttendance', 'studentPortal', 'educoin']
@@ -68,13 +69,19 @@ export function subscriptionModules(subscription) {
     for (const key of LEGACY_KEYS) {
       if (typeof subscription?.[key] === 'boolean') stored[key] = subscription[key]
     }
-    return { ...ALL_MODULES, ...stored, appDownloads: Boolean(stored.appDownloads) }
+    return {
+      ...ALL_MODULES,
+      ...stored,
+      appDownloads: Boolean(stored.appDownloads),
+      ubuntuDownloads: Boolean(stored.ubuntuDownloads)
+    }
   }
   const modules = { ...ALL_MODULES }
   for (const key of LEGACY_KEYS) {
     modules[key] = Boolean(subscription?.[key])
   }
   modules.appDownloads = false
+  modules.ubuntuDownloads = false
   return modules
 }
 

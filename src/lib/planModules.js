@@ -46,7 +46,8 @@ export const PLAN_MODULE_GROUPS = [
       { key: 'support', label: 'Ustuvor qo‘llab-quvvatlash' },
       { key: 'manager', label: 'Shaxsiy menejer' },
       { key: 'api', label: 'API va webhook' },
-      { key: 'appDownloads', label: 'Android va Windows ilovasi' }
+      { key: 'appDownloads', label: 'Android va Windows ilovasi' },
+      { key: 'ubuntuDownloads', label: 'Ubuntu ilovasini yuklab olish' }
     ]
   }
 ]

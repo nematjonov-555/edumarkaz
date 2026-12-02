@@ -13,7 +13,7 @@ const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
-const { companyFeatureForRequest, moduleEnabled, planModules } = await import('../features.js')
+const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 
@@ -35,6 +35,21 @@ test('company feature map protects matching routes and respects plan modules', (
 test('app downloads remain controlled by the subscription module', () => {
   assert.equal(moduleEnabled({ modules: { appDownloads: true } }, 'appDownloads'), true)
   assert.equal(moduleEnabled({ modules: { appDownloads: false } }, 'appDownloads'), false)
+})
+
+test('Ubuntu downloads are independent from existing app downloads and propagate with the plan', () => {
+  const enabledPlan = { modules: { appDownloads: false, ubuntuDownloads: true } }
+  const subscription = { modules: { appDownloads: true, ubuntuDownloads: false } }
+
+  applyPlanModules(subscription, enabledPlan)
+  assert.equal(moduleEnabled(subscription, 'ubuntuDownloads'), true)
+  assert.equal(moduleEnabled(subscription, 'appDownloads'), false)
+
+  applyPlanModules(subscription, { modules: { appDownloads: true, ubuntuDownloads: false } })
+  assert.equal(moduleEnabled(subscription, 'ubuntuDownloads'), false)
+  assert.equal(moduleEnabled(subscription, 'appDownloads'), true)
+  assert.equal(subscriptionModules({ modules: { appDownloads: true } }).ubuntuDownloads, false)
+  assert.equal(planModules({ modules: { ubuntuDownloads: true } }).ubuntuDownloads, true)
 })
 
 test('group schedule conflicts block overlapping teacher or room reservations', () => {

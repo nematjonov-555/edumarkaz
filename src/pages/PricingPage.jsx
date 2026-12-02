@@ -16,6 +16,10 @@ const NAV = [
   { label: 'Bog‘lanish', to: '/boglanish' }
 ]
 
+const PUBLIC_PLAN_MODULE_GROUPS = PLAN_MODULE_GROUPS
+  .map((group) => ({ ...group, items: group.items.filter((item) => item.key !== 'ubuntuDownloads') }))
+  .filter((group) => group.items.length)
+
 const DEFAULT_SETTINGS = {
   phone: '+998 71 200 07 07',
   email: 'salom@edumarkaz.uz',
@@ -152,7 +156,7 @@ export default function PricingPage() {
                   <div className="mt-6">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">{t('Asosiy imkoniyatlar')}</p>
                     <div className="mt-3 space-y-4">
-                      {PLAN_MODULE_GROUPS.map((group) => (
+                      {PUBLIC_PLAN_MODULE_GROUPS.map((group) => (
                         <div key={group.title}>
                           <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/35">{t(group.title)}</p>
                           <div className="space-y-2">
@@ -226,7 +230,7 @@ export default function PricingPage() {
                     {values.map((value, index) =>                     <td key={index} className="border-l border-white/[0.07] px-5 py-3 text-center"><CheckCell value={value} t={t} /></td>)}
                   </tr>
                 ))}
-                {PLAN_MODULE_GROUPS.map((section) => (
+                {PUBLIC_PLAN_MODULE_GROUPS.map((section) => (
                   <Fragment key={section.title}>
                     <tr className="border-b border-white/10 bg-white/[0.02]">
                       <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">{t(section.title)}</td>
