@@ -1555,7 +1555,7 @@ export default function TeacherPanel() {
                       onClick={() => { setTab(item.id); setEditingStudentId('') }}
                       className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-bold transition ${tab === item.id ? 'border-electric text-electric' : 'border-transparent text-slate-400 hover:text-slate-700'}`}
                     >
-                      <item.icon className="h-4 w-4" />{item.label}
+                      <item.icon className="h-4 w-4" />{t(item.label)}
                     </button>
                   ))}
                 </div>

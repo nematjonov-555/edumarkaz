@@ -19,6 +19,7 @@ function accountHome(account) {
 }
 
 function ResetHelp({ open, onClose }) {
+  const { t } = useLanguage()
   if (!open) return null
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
@@ -26,17 +27,17 @@ function ResetHelp({ open, onClose }) {
       <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0a1730] p-6 shadow-2xl">
         <button type="button" onClick={onClose} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-white/50 hover:text-white"><LuX className="h-4 w-4" /></button>
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-electric/15 text-sky"><LuKeyRound className="h-5 w-5" /></span>
-        <h3 className="mt-4 text-lg font-extrabold text-white">Parolni xavfsiz tiklash</h3>
+        <h3 className="mt-4 text-lg font-extrabold text-white">{t('Parolni xavfsiz tiklash')}</h3>
         <p className="mt-2 text-sm leading-6 text-white/45">
-          Xavfsizlik uchun parolni o‘zingiz tiklay olmaysiz. Markaz rahbari yoki platforma egasi siz uchun bir martalik vaqtinchalik parol yaratadi.
+          {t('Xavfsizlik uchun parolni o‘zingiz tiklay olmaysiz. Markaz rahbari yoki platforma egasi siz uchun bir martalik vaqtinchalik parol yaratadi.')}
         </p>
         <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs leading-6 text-white/50">
-          <p className="flex gap-2"><span className="font-bold text-sky">1.</span> Rahbar yoki platforma egasiga murojaat qiling.</p>
-          <p className="flex gap-2"><span className="font-bold text-sky">2.</span> Ular panel orqali vaqtinchalik parol yaratadi.</p>
-          <p className="flex gap-2"><span className="font-bold text-sky">3.</span> Tizimga kirib, profilingizda parolni almashtiring.</p>
+          <p className="flex gap-2"><span className="font-bold text-sky">1.</span> {t('Rahbar yoki platforma egasiga murojaat qiling.')}</p>
+          <p className="flex gap-2"><span className="font-bold text-sky">2.</span> {t('Ular panel orqali vaqtinchalik parol yaratadi.')}</p>
+          <p className="flex gap-2"><span className="font-bold text-sky">3.</span> {t('Tizimga kirib, profilingizda parolni almashtiring.')}</p>
         </div>
-        <p className="mt-4 text-[11px] leading-5 text-white/30">Vaqtinchalik parol faqat yaratilgan paytda ko‘rsatiladi va bazada asl holatda saqlanmaydi.</p>
-        <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">Tushundim</button>
+        <p className="mt-4 text-[11px] leading-5 text-white/30">{t('Vaqtinchalik parol faqat yaratilgan paytda ko‘rsatiladi va bazada asl holatda saqlanmaydi.')}</p>
+        <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">{t('Tushundim')}</button>
       </div>
     </div>
   )

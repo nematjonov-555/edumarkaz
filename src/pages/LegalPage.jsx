@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Brand from '../components/Brand.jsx'
 import { api } from '../lib/api.js'
 import { LuArrowLeft, LuFileText, LuShieldCheck, LuMail, LuPhone, LuCalendarDays } from 'react-icons/lu'
+import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 
 const OFERTA = [
   {
@@ -96,6 +97,7 @@ const PRIVACY = [
 ]
 
 export default function LegalPage({ type = 'oferta' }) {
+  const { t } = useLanguage()
   const [settings, setSettings] = useState({
     phone: '+998 71 200 07 07',
     email: 'salom@edumarkaz.uz',
@@ -114,57 +116,60 @@ export default function LegalPage({ type = 'oferta' }) {
       <header className="border-b border-white/10 bg-[#050914]/80 backdrop-blur-xl">
         <div className="section flex h-20 items-center justify-between">
           <Brand light />
-          <Link to="/" className="btn-ghost h-10"><LuArrowLeft className="h-4 w-4" />Bosh sahifa</Link>
+          <div className="flex items-center gap-2">
+            <LanguageSelector dark />
+            <Link to="/" className="btn-ghost h-10"><LuArrowLeft className="h-4 w-4" />{t('Bosh sahifa')}</Link>
+          </div>
         </div>
       </header>
       <main className="section py-14 sm:py-20">
         <div className="mx-auto max-w-4xl">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.2em] text-sky">
             {isOffer ? <LuFileText className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
-            {isOffer ? 'Ommaviy oferta' : 'Maxfiylik siyosati'}
+            {t(isOffer ? 'Ommaviy oferta' : 'Maxfiylik siyosati')}
           </div>
           <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            {isOffer ? 'EduNur platformasidan foydalanish shartlari' : 'Shaxsiy ma’lumotlarni qayta ishlash siyosati'}
+            {t(isOffer ? 'EduNur platformasidan foydalanish shartlari' : 'Shaxsiy ma’lumotlarni qayta ishlash siyosati')}
           </h1>
           <p className="mt-4 flex flex-wrap items-center gap-4 text-xs text-white/35">
-            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />Oxirgi tahrir: 1 sentabr 2026</span>
-            <span>O‘zbekiston Respublikasi</span>
+            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />{t('Oxirgi tahrir')}: 1 sentabr 2026</span>
+            <span>{t('O‘zbekiston Respublikasi')}</span>
           </p>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm leading-7 text-white/50">
-            {isOffer
+            {t(isOffer
               ? "Ushbu hujjat EduNur platformasidan foydalanish bo‘yicha huquq va majburiyatlarni belgilaydi. Platformadan foydalanishdan oldin diqqat bilan o‘qing."
-              : "Ushbu siyosat EduNur qanday shaxsiy ma’lumotlarni yig‘ishi, ulardan foydalanishi va ularni qanday himoya qilishini tushuntiradi."}
+              : "Ushbu siyosat EduNur qanday shaxsiy ma’lumotlarni yig‘ishi, ulardan foydalanishi va ularni qanday himoya qilishini tushuntiradi.")}
           </div>
           <div className="mt-9 space-y-8">
             {sections.map((section) => (
               <section key={section.title} className="glass rounded-2xl p-6">
-                <h2 className="text-lg font-extrabold text-white">{section.title}</h2>
+                <h2 className="text-lg font-extrabold text-white">{t(section.title)}</h2>
                 <div className="mt-3 space-y-3">
                   {section.body.map((paragraph) => (
-                    <p key={paragraph} className="text-sm leading-7 text-white/45">{paragraph}</p>
+                    <p key={paragraph} className="text-sm leading-7 text-white/45">{t(paragraph)}</p>
                   ))}
                 </div>
               </section>
             ))}
           </div>
           <div className="mt-8 rounded-2xl border border-electric/20 bg-electric/10 p-6">
-            <p className="text-sm font-extrabold text-white">Savollaringiz bormi?</p>
-            <p className="mt-1.5 text-xs leading-6 text-white/45">Platforma egasi bilan bog‘lanish uchun quyidagi kanallardan foydalaning.</p>
+            <p className="text-sm font-extrabold text-white">{t('Savollaringiz bormi?')}</p>
+            <p className="mt-1.5 text-xs leading-6 text-white/45">{t('Platforma egasi bilan bog‘lanish uchun quyidagi kanallardan foydalaning.')}</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <a href={`mailto:${settings.email}`} className="btn-ghost text-xs"><LuMail className="h-4 w-4" />{settings.email}</a>
               <a href={`tel:${settings.phone?.replace(/\s/g, '')}`} className="btn-ghost text-xs"><LuPhone className="h-4 w-4" />{settings.phone}</a>
               <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" className="btn-ghost text-xs">Telegram</a>
-              <Link to="/#boglanish" className="btn-primary text-xs">Bog‘lanish sahifasi</Link>
+              <Link to="/#boglanish" className="btn-primary text-xs">{t('Bog‘lanish sahifasi')}</Link>
             </div>
           </div>
         </div>
       </main>
       <footer className="border-t border-white/10 py-7">
         <div className="section flex flex-col items-center justify-between gap-3 text-[10px] text-white/25 sm:flex-row">
-          <p>© {new Date().getFullYear()} EduNur. Barcha huquqlar himoyalangan.</p>
+          <p>© {new Date().getFullYear()} EduNur. {t('Barcha huquqlar himoyalangan.')}</p>
           <div className="flex gap-4">
-            <Link to="/oferta" className="hover:text-white">Ommaviy oferta</Link>
-            <Link to="/maxfiylik" className="hover:text-white">Maxfiylik siyosati</Link>
+            <Link to="/oferta" className="hover:text-white">{t('Ommaviy oferta')}</Link>
+            <Link to="/maxfiylik" className="hover:text-white">{t('Maxfiylik siyosati')}</Link>
           </div>
         </div>
       </footer>
