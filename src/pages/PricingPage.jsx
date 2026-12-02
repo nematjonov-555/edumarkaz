@@ -34,9 +34,9 @@ function planLimit(value) {
 }
 
 function CheckCell({ value }) {
-  if (value === true) return <LuCheck aria-label="Yoqilgan" className="mx-auto h-4 w-4 text-sky" />
-  if (value === false) return <span aria-label="O‘chirilgan" className="text-white/35">−</span>
-  return <span className="text-sm font-bold text-white/80">{value}</span>
+  if (value === true) return <LuCheck aria-label="Yoqilgan" className="mx-auto h-4 w-4 text-blue-600" />
+  if (value === false) return <span aria-label="O‘chirilgan" className="text-slate-300">−</span>
+  return <span className="text-sm font-bold text-slate-800">{value}</span>
 }
 
 export default function PricingPage() {
@@ -165,43 +165,43 @@ export default function PricingPage() {
             <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Tariflarni taqqoslash</h2>
             <p className="mt-3 text-sm text-white/50">Har bir tarifga nima kirishi — limitlar va barcha imkoniyatlar bitta jadvalda.</p>
           </div>
-          <div className="mt-8 overflow-x-auto rounded-[28px] border border-white/10 bg-white/[0.03]">
-            <table className="min-w-[760px] w-full border-collapse text-left">
+          <div className="mt-8 overflow-x-auto bg-white shadow-[0_12px_40px_rgba(2,8,23,0.12)]">
+            <table className="min-w-[860px] w-full border-collapse text-left text-slate-800">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03]">
-                  <th className="px-5 py-4 text-xs font-extrabold uppercase tracking-wide text-white/40">Imkoniyat</th>
+                <tr className="border-b border-slate-200 bg-white">
+                  <th className="w-[34%] px-6 py-5 text-xs font-extrabold uppercase tracking-wide text-slate-500">Imkoniyat</th>
                   {plans.map((plan) => (
-                    <th key={plan.id || plan.name} className="px-5 py-4 text-center text-xs font-extrabold text-white">
-                      {plan.name}
-                      <span className="mt-1 block text-[10px] font-semibold text-white/35">{money(plan.monthlyPrice)}/oy</span>
+                    <th key={plan.id || plan.name} className="border-l border-slate-100 px-5 py-5 text-center text-sm font-extrabold text-slate-900">
+                      <span className="block">{plan.name}</span>
+                      <span className="mt-1 block text-xs font-semibold text-slate-500">{money(plan.monthlyPrice)} so‘m/oy</span>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-white/10 bg-white/[0.02]">
-                  <td colSpan={plans.length + 1} className="px-5 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">Limitlar</td>
+                <tr className="border-b border-slate-100 bg-slate-50/70">
+                  <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500">Limitlar</td>
                 </tr>
                 {[
                   ['Filial', plans.map((plan) => planLimit(plan.maxBranches))],
                   ["O'quvchi", plans.map((plan) => planLimit(plan.maxStudents))],
                   ["O'qituvchi", plans.map((plan) => planLimit(plan.maxTeachers))]
                 ].map(([label, values]) => (
-                  <tr key={label} className="border-b border-white/[0.07]">
-                    <td className="px-5 py-3.5 text-sm text-white/70">{label}</td>
-                    {values.map((value, index) => <td key={index} className="px-5 py-3.5 text-center"><CheckCell value={value} /></td>)}
+                  <tr key={label} className="border-b border-slate-100">
+                    <td className="px-6 py-3 text-sm text-slate-700">{label}</td>
+                    {values.map((value, index) => <td key={index} className="border-l border-slate-100 px-5 py-3 text-center"><CheckCell value={value} /></td>)}
                   </tr>
                 ))}
                 {PLAN_MODULE_GROUPS.map((section) => (
                   <Fragment key={section.title}>
-                    <tr className="border-b border-white/10 bg-white/[0.02]">
-                      <td colSpan={plans.length + 1} className="px-5 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/45">{section.title}</td>
+                    <tr className="border-b border-slate-100 bg-slate-50/70">
+                      <td colSpan={plans.length + 1} className="px-6 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-500">{section.title}</td>
                     </tr>
                     {section.items.map((item) => (
-                      <tr key={item.key} className="border-b border-white/[0.07] last:border-0">
-                        <td className="px-5 py-3.5 text-sm text-white/70">{item.label}</td>
+                      <tr key={item.key} className="border-b border-slate-100 last:border-0">
+                        <td className="px-6 py-3 text-sm text-slate-700">{item.label}</td>
                         {plans.map((plan) => (
-                          <td key={plan.id || plan.name} className="px-5 py-3.5 text-center"><CheckCell value={planModuleEnabled(plan, item.key)} /></td>
+                          <td key={plan.id || plan.name} className="border-l border-slate-100 px-5 py-3 text-center"><CheckCell value={planModuleEnabled(plan, item.key)} /></td>
                         ))}
                       </tr>
                     ))}
@@ -210,7 +210,7 @@ export default function PricingPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-5 text-center text-xs text-white/35">{settings.pricingFootnote || 'Barcha narxlar so‘mda va QQS’siz ko‘rsatilgan. Obuna tugagach markaz o‘chirilmaydi — faqat ko‘rish rejimiga o‘tadi, ma’lumotingiz saqlanib qoladi.'}</p>
+          <p className="mt-5 text-center text-xs text-white/45">{settings.pricingFootnote || 'Barcha narxlar so‘mda va QQS’siz ko‘rsatilgan. Obuna tugagach markaz o‘chirilmaydi — faqat ko‘rish rejimiga o‘tadi, ma’lumotingiz saqlanib qoladi.'}</p>
         </section>
       </main>
 
