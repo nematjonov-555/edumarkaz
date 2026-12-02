@@ -5,9 +5,9 @@ const landingItems = [
   { href: '/#bosh-sahifa', label: 'Asosiy', icon: LuHouse },
   { href: '/#imkoniyatlar', label: 'Imkoniyat', icon: LuSparkles },
   { to: '/narxlar', label: 'Narxlar', icon: LuWallet },
+  { to: '/fikrlar', label: 'Fikrlar', icon: LuStar },
   { href: '/#biz-haqimizda', label: 'Biz', icon: LuInfo },
-  { href: '/#fikrlar', label: 'Fikrlar', icon: LuStar },
-  { href: '/#boglanish', label: 'Aloqa', icon: LuMessageCircle }
+  { to: '/boglanish', label: 'Aloqa', icon: LuMessageCircle }
 ]
 
 export function LandingMobileBar() {

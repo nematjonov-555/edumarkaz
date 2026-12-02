@@ -15,6 +15,58 @@ export const CERTIFICATE_IMAGE_DIR = path.join(__dirname, 'uploads', 'certificat
 
 const now = () => new Date().toISOString()
 
+const STARTER_MODULES = {
+  students: true,
+  attendance: true,
+  grades: true,
+  homework: true,
+  lessonPlans: true,
+  rooms: true,
+  finance: true,
+  receipts: true,
+  expenses: true,
+  reports: true,
+  team: true,
+  payroll: true,
+  leads: true,
+  messages: true,
+  reminders: true,
+  faceAttendance: false,
+  studentPortal: false,
+  achievements: false,
+  educoin: false,
+  certificates: false,
+  refunds: false,
+  excel: false,
+  teacherEfficiency: false,
+  reportsAdvanced: false,
+  branches: false,
+  sms: false,
+  support: false,
+  manager: false,
+  api: false
+}
+
+const STANDARD_MODULES = {
+  ...STARTER_MODULES,
+  faceAttendance: true,
+  studentPortal: true,
+  achievements: true,
+  educoin: false,
+  certificates: true,
+  refunds: true,
+  excel: true,
+  teacherEfficiency: true,
+  reportsAdvanced: true,
+  branches: true,
+  support: true,
+  sms: false,
+  manager: false,
+  api: false
+}
+
+const PREMIUM_MODULES = Object.fromEntries(Object.keys(STARTER_MODULES).map((key) => [key, true]))
+
 export const DEFAULT_SETTINGS = {
   brandName: 'EduNur',
   tagline: "O'quv markazingiz uchun yagona boshqaruv tizimi",
@@ -50,6 +102,7 @@ export const DEFAULT_SETTINGS = {
       maxBranches: 1,
       studentPortal: false,
       educoin: false,
+      modules: { ...STARTER_MODULES },
       features: ['50 tagacha o‘quvchi', '3 ta xodim hisobi', 'CRM va davomat', 'Asosiy moliya hisoboti', 'Telegram qo‘llab-quvvatlash'],
       cta: 'Boshlash',
       popular: false,
@@ -65,6 +118,7 @@ export const DEFAULT_SETTINGS = {
       maxBranches: 3,
       studentPortal: true,
       educoin: false,
+      modules: { ...STANDARD_MODULES },
       features: ['200 tagacha o‘quvchi', '10 ta xodim hisobi', 'To‘liq CRM + ERP', 'Ota-ona eslatmalari', 'Kengaytirilgan hisobotlar', 'Ustuvor qo‘llab-quvvatlash'],
       cta: 'Tanlash',
       popular: true,
@@ -81,6 +135,7 @@ export const DEFAULT_SETTINGS = {
       studentPortal: true,
       educoin: true,
       faceAttendance: true,
+      modules: { ...PREMIUM_MODULES },
       features: ['Cheksiz o‘quvchi', '30 ta xodim hisobi', 'Filiallar boshqaruvi', 'SMS integratsiyasi', 'Shaxsiy menejer', 'API va webhook'],
       cta: 'Bog‘lanish',
       popular: false,
@@ -197,9 +252,16 @@ export async function initDatabase() {
             : Boolean(defaults?.studentPortal),
           educoin: typeof plan.educoin === 'boolean'
             ? plan.educoin
-            : Boolean(defaults?.educoin)
+            : Boolean(defaults?.educoin),
+          modules: {
+            ...(defaults?.modules || {}),
+            ...(plan.modules && typeof plan.modules === 'object' ? plan.modules : {}),
+            ...(typeof plan.faceAttendance === 'boolean' ? { faceAttendance: plan.faceAttendance } : {}),
+            ...(typeof plan.studentPortal === 'boolean' ? { studentPortal: plan.studentPortal } : {}),
+            ...(typeof plan.educoin === 'boolean' ? { educoin: plan.educoin } : {})
+          }
         }
-        if (migrated.maxStudents !== plan.maxStudents || migrated.maxTeachers !== plan.maxTeachers || migrated.maxBranches !== plan.maxBranches || migrated.faceAttendance !== plan.faceAttendance || migrated.studentPortal !== plan.studentPortal || migrated.educoin !== plan.educoin) changed = true
+        if (migrated.maxStudents !== plan.maxStudents || migrated.maxTeachers !== plan.maxTeachers || migrated.maxBranches !== plan.maxBranches || migrated.faceAttendance !== plan.faceAttendance || migrated.studentPortal !== plan.studentPortal || migrated.educoin !== plan.educoin || !plan.modules) changed = true
         return migrated
       })
     }

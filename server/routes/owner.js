@@ -561,9 +561,22 @@ router.put('/settings', async (req, res, next) => {
           !Number.isSafeInteger(maxBranches) || maxBranches < 0) {
           return res.status(400).json({ error: "Tarif ma'lumotlari noto'g'ri. Nomi, narxi, limitlari va xususiyatlarini tekshiring." })
         }
-        if (Boolean(rawPlan?.educoin) && !Boolean(rawPlan?.studentPortal)) {
+        const modules = {}
+        if (rawPlan?.modules && typeof rawPlan.modules === 'object') {
+          for (const [key, value] of Object.entries(rawPlan.modules)) {
+            if (!/^[a-zA-Z][a-zA-Z0-9]{1,39}$/.test(key) || typeof value !== 'boolean') continue
+            modules[key] = value
+          }
+        }
+        const faceAttendance = rawPlan?.faceAttendance !== undefined ? Boolean(rawPlan.faceAttendance) : Boolean(modules.faceAttendance)
+        const studentPortal = rawPlan?.studentPortal !== undefined ? Boolean(rawPlan.studentPortal) : Boolean(modules.studentPortal)
+        const educoin = rawPlan?.educoin !== undefined ? Boolean(rawPlan.educoin) : Boolean(modules.educoin)
+        if (educoin && !studentPortal) {
           return res.status(400).json({ error: 'EduCoin ishlashi uchun tarifda o‘quvchi paneli ham yoqilgan bo‘lishi kerak.' })
         }
+        modules.faceAttendance = faceAttendance
+        modules.studentPortal = studentPortal
+        modules.educoin = educoin
         ids.add(id)
         plans.push({
           id,
@@ -573,9 +586,10 @@ router.put('/settings', async (req, res, next) => {
           maxStudents,
           maxTeachers,
           maxBranches,
-          faceAttendance: Boolean(rawPlan?.faceAttendance),
-          studentPortal: Boolean(rawPlan?.studentPortal),
-          educoin: Boolean(rawPlan?.educoin),
+          faceAttendance,
+          studentPortal,
+          educoin,
+          modules,
           features,
           cta: cleanString(rawPlan?.cta, 40),
           popular: Boolean(rawPlan?.popular),

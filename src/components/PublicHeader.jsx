@@ -1,0 +1,52 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LuArrowRight, LuMenu, LuX } from 'react-icons/lu'
+import Brand from './Brand.jsx'
+
+const NAV = [
+  { label: 'Bosh sahifa', to: '/' },
+  { label: 'Imkoniyatlar', href: '/#imkoniyatlar' },
+  { label: 'Narxlar', to: '/narxlar' },
+  { label: 'Fikrlar', to: '/fikrlar' },
+  { label: 'Biz haqimizda', href: '/#biz-haqimizda' },
+  { label: 'Bog‘lanish', to: '/boglanish' }
+]
+
+export default function PublicHeader({ active = '' }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  return (
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#050914]/85 backdrop-blur-xl">
+      <div className="section flex h-[68px] items-center justify-between gap-4">
+        <Brand light />
+        <nav className="hidden items-center gap-7 lg:flex">
+          {NAV.map((item) => {
+            const className = `text-xs font-bold transition ${active === item.label ? 'text-white' : 'text-white/50 hover:text-white'}`
+            return item.to ? (
+              <Link key={item.label} to={item.to} className={className}>{item.label}</Link>
+            ) : (
+              <a key={item.label} href={item.href} className={className}>{item.label}</a>
+            )
+          })}
+        </nav>
+        <div className="hidden items-center gap-2 sm:flex">
+          <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">Kirish</Link>
+          <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">Bepul demo <LuArrowRight className="h-3.5 w-3.5" /></Link>
+        </div>
+        <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label="Menyu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
+          {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
+        </button>
+      </div>
+      {menuOpen && (
+        <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 sm:hidden">
+          <div className="space-y-1">
+            {NAV.map((item) => item.to ? (
+              <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className={`block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-white/5 hover:text-white ${active === item.label ? 'text-white' : 'text-white/60'}`}>{item.label}</Link>
+            ) : (
+              <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{item.label}</a>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}

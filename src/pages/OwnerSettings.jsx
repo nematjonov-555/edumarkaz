@@ -4,6 +4,7 @@ import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { PageHeader, PageLoader, ErrorState, Field, Spinner, CopyButton } from '../components/ui.jsx'
+import { PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
 import {
   LuSettings, LuBuilding2, LuPhone, LuCreditCard, LuSave, LuExternalLink, LuCheck,
   LuGlobe, LuMail, LuMapPin, LuClock3, LuInstagram, LuSend
@@ -79,6 +80,32 @@ export default function OwnerSettings() {
         : plan)
     }))
   }
+  const setPlanModule = (index, key, value) => {
+    setForm((current) => ({
+      ...current,
+      pricingPlans: current.pricingPlans.map((plan, planIndex) => {
+        if (planIndex !== index) return plan
+        const modules = { ...(plan.modules || {}), [key]: value }
+        const next = { ...plan, modules }
+        if (key === 'studentPortal') {
+          next.studentPortal = value
+          if (!value) {
+            next.educoin = false
+            modules.educoin = false
+          }
+        }
+        if (key === 'educoin') {
+          next.educoin = value
+          if (value) {
+            next.studentPortal = true
+            modules.studentPortal = true
+          }
+        }
+        if (key === 'faceAttendance') next.faceAttendance = value
+        return next
+      })
+    }))
+  }
   const removePlan = (index) => {
     setForm((current) => ({ ...current, pricingPlans: current.pricingPlans.filter((_, planIndex) => planIndex !== index) }))
   }
@@ -97,6 +124,7 @@ export default function OwnerSettings() {
         faceAttendance: false,
         studentPortal: false,
         educoin: false,
+        modules: {},
         features: [],
         cta: 'Tanlash',
         popular: false,
@@ -174,18 +202,28 @@ export default function OwnerSettings() {
                     <Field label="Maksimal o‘quvchi soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxStudents ?? 0} onChange={(event) => setPlan(index, 'maxStudents', event.target.value)} required /></Field>
                     <Field label="Maksimal o‘qituvchi soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxTeachers ?? 0} onChange={(event) => setPlan(index, 'maxTeachers', event.target.value)} required /></Field>
                     <Field label="Maksimal filial soni" hint="0 — cheklanmagan"><input type="number" min="0" step="1" className="input" value={plan.maxBranches ?? 0} onChange={(event) => setPlan(index, 'maxBranches', event.target.value)} required /></Field>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
-                      <input type="checkbox" checked={Boolean(plan.faceAttendance)} onChange={(event) => setPlan(index, 'faceAttendance', event.target.checked)} />
-                      Face ID orqali davomat
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
-                      <input type="checkbox" checked={Boolean(plan.studentPortal)} onChange={(event) => setPlan(index, 'studentPortal', event.target.checked)} />
-                      Telegram Mini App o‘quvchi paneli
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:col-span-2">
-                      <input type="checkbox" checked={Boolean(plan.educoin)} disabled={!plan.studentPortal} onChange={(event) => setPlan(index, 'educoin', event.target.checked)} />
-                      EduCoin va do‘kon
-                    </label>
+                    <div className="space-y-3 sm:col-span-2">
+                      <p className="text-xs font-extrabold text-slate-700">Tarifdagi imkoniyatlar</p>
+                      {PLAN_MODULE_GROUPS.map((group) => (
+                        <div key={group.title} className="rounded-xl border border-slate-200 bg-white p-3">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{group.title}</p>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            {group.items.map((item) => {
+                              const enabled = planModuleEnabled(plan, item.key)
+                              const disabled = item.key === 'educoin' && !planModuleEnabled(plan, 'studentPortal')
+                              return (
+                                <div key={item.key} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
+                                  <span className={`text-[11px] font-semibold ${disabled ? 'text-slate-400' : 'text-slate-600'}`}>{item.label}</span>
+                                  <button type="button" role="switch" aria-checked={enabled} aria-label={item.label} disabled={disabled} onClick={() => setPlanModule(index, item.key, !enabled)} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 ${enabled ? 'bg-blue-600' : 'bg-slate-300'}`}>
+                                    <span className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                                  </button>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                     <Field label="Tavsif" className="sm:col-span-2"><input className="input" value={plan.description} onChange={(event) => setPlan(index, 'description', event.target.value)} /></Field>
                     <Field label="Tugma matni"><input className="input" value={plan.cta} onChange={(event) => setPlan(index, 'cta', event.target.value)} /></Field>
                     <Field label="Tanlangan tarif belgisi"><input className="input" value={plan.badge} onChange={(event) => setPlan(index, 'badge', event.target.value)} /></Field>

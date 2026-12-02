@@ -1076,6 +1076,7 @@ router.post('/attendance', attendanceAccess, async (req, res, next) => {
     }
     if (!groupId) return res.status(400).json({ error: 'Guruhni tanlang.' })
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
+    if (date > todayISO()) return res.status(400).json({ error: "Kelajakdagi sanaga davomat belgilab bo'lmaydi." })
     if (!records.length) return res.status(400).json({ error: "Davomat uchun o'quvchilarni belgilang." })
     const result = await mutateDatabase((db) => {
       const group = teacherGroup(db, req, groupId) || (canManage(req) ? db.groups.find((g) => g.id === groupId && g.companyId === req.company.id && !g.deletedAt) : null)
@@ -2178,6 +2179,7 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
     const title = cleanString(req.body.title, 120)
     const records = Array.isArray(req.body.records) ? req.body.records : []
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
+    if (date > todayISO()) return res.status(400).json({ error: "Kelajakdagi sanaga vazifa belgilab bo'lmaydi." })
     let imageFile = ''
     try {
       if (req.body.image) imageFile = await saveHomeworkImage(req.body.image)
@@ -2270,6 +2272,7 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
     const date = String(req.body.date || todayISO())
     const records = Array.isArray(req.body.records) ? req.body.records : []
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
+    if (date > todayISO()) return res.status(400).json({ error: "Kelajakdagi sanaga baho qo'yib bo'lmaydi." })
     const saved = await mutateDatabase((db) => {
       const group = teacherGroup(db, req, groupId)
       if (!group) {

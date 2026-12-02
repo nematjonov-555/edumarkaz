@@ -23,9 +23,9 @@ const NAV = [
   { label: 'Bosh sahifa', href: '#bosh-sahifa' },
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
   { label: 'Narxlar', to: '/narxlar' },
+  { label: 'Fikrlar', to: '/fikrlar' },
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
-  { label: 'Fikrlar', href: '#fikrlar' },
-  { label: 'Bog‘lanish', href: '#boglanish' }
+  { label: 'Bog‘lanish', to: '/boglanish' }
 ]
 
 const IMAGES = {
@@ -822,6 +822,71 @@ function ParentsSection() {
   )
 }
 
+function EduCoinSection() {
+  const benefits = [
+    { icon: LuStar, title: 'Ball yig‘ing', text: 'Baholar, davomat va vazifalar uchun har oy EduCoin avtomatik hisoblanadi.' },
+    { icon: LuWallet, title: 'Do‘konda almashtiring', text: 'Markaz do‘konidagi sovg‘alar, sertifikatlar va chegirmalarga almashtiring.' },
+    { icon: LuTrendingUp, title: 'Motivatsiyani oshiring', text: 'O‘quvchilar o‘rtasida sog‘lom raqobat va doimiy o‘sish muhitini yarating.' }
+  ]
+  return (
+    <Section id="educoin" className="scroll-mt-[68px] border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section">
+        <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+          <div>
+            <SectionHead eyebrow="EduCoin" title="O‘quvchilarni rag‘batlantiruvchi coin tizimi" text="EduCoin — markazingiz o‘quvchilari uchun ichki motivatsiya tizimi. Har bir yaxshi natija ballga aylanadi va foydali sovg‘alarga almashtiriladi." />
+            <div className="mt-7 space-y-3">
+              {benefits.map((item) => (
+                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <IconTile icon={item.icon} tone="amber" />
+                  <div>
+                    <p className="text-sm font-extrabold text-white">{item.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-white/40">{item.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Link to="/boglanish" className="btn-primary mt-7 h-11 px-6">EduCoin’ni yoqish <LuArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <div className="relative">
+            <div className="absolute -inset-8 rounded-full bg-amber-400/10 blur-3xl" />
+            <div className="relative rounded-[28px] border border-amber-300/20 bg-gradient-to-br from-amber-400/15 via-white/[0.04] to-transparent p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-200/70">O‘quvchi balansi</p>
+                  <p className="mt-2 flex items-center gap-2 text-4xl font-extrabold text-white">1 240 <span className="grid h-9 w-9 place-items-center rounded-full bg-amber-400 text-sm font-black text-amber-950">EC</span></p>
+                  <p className="mt-1 text-xs font-semibold text-emerald-300">+180 coin shu oy</p>
+                </div>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-400/15 text-amber-300"><LuWallet className="h-6 w-6" /></span>
+              </div>
+              <div className="mt-6 space-y-3">
+                {[
+                  { icon: LuStar, label: 'A’lo baholar uchun', value: '+60' },
+                  { icon: LuZap, label: 'Mukammal davomat', value: '+40' },
+                  { icon: LuAward, label: 'Guruh chempioni', value: '+80' }
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400/15 text-amber-300"><item.icon className="h-4 w-4" /></span>
+                    <span className="flex-1 text-xs font-bold text-white/70">{item.label}</span>
+                    <span className="text-xs font-extrabold text-amber-200">{item.value}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 rounded-2xl border border-white/10 bg-[#071122]/70 p-4">
+                <div className="flex items-center justify-between text-[10px] font-bold text-white/40"><span>Do‘kon sovg‘alari</span><span>3 ta mavjud</span></div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {['Bloknot', 'Krujka', 'Sertifikat'].map((item) => (
+                    <div key={item} className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-center text-[9px] font-bold text-white/55">{item}</div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 function AnalyticsSection() {
   const [months, setMonths] = useState('12')
   const bars = [42, 55, 48, 68, 72, 84, 78, 92, 88, 105, 98, 118]
@@ -1559,6 +1624,7 @@ function TestimonialsSection() {
           ))}
           {!items.length && <p className="col-span-full rounded-2xl border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Hali fikrlar yo‘q. Markaz rahbarlari fikrlarini keyinroq shu yerda ko‘rishingiz mumkin.</p>}
         </div>
+        {items.length > 0 && <div className="mt-8 text-center"><Link to="/fikrlar" className="btn-ghost">Barcha fikrlar <LuArrowRight className="h-4 w-4" /></Link></div>}
       </div>
     </Section>
   )
@@ -2058,7 +2124,7 @@ function Footer({ settings }) {
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">Platforma</p>
             <div className="mt-4 space-y-2.5">
-              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '#boglanish']].map(([label, href]) => (href.startsWith('/') ? (
+              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Fikrlar', '/fikrlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '/boglanish']].map(([label, href]) => (href.startsWith('/') ? (
                 <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{label}</Link>
               ) : (
                 <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{label}</a>
@@ -2244,6 +2310,7 @@ export default function LandingPage() {
       <GroupsSection />
       <RolesSection />
       <ParentsSection />
+      <EduCoinSection />
       <AnalyticsSection />
       <MobileSection />
       <AutomationSection />

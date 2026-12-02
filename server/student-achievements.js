@@ -1,28 +1,22 @@
-import { studentGroupIds, tashkentMonthKey } from './student-coins.js'
+import { previousMonthKey, studentGroupIds, tashkentMonthKey } from './student-coins.js'
+import { todayISO } from './utils.js'
+
+const WEEKDAY_CODES = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh']
 
 const ACHIEVEMENTS = [
-  { id: 'first-grade', title: 'Birinchi qadam', description: 'Birinchi bahoingizni oling.', icon: 'star', metric: 'grades', target: 1, unit: 'ta baho' },
-  { id: 'grades-10', title: 'Baholar ustasi', description: 'Jami 10 ta baho to‘plang.', icon: 'star', metric: 'grades', target: 10, unit: 'ta baho' },
-  { id: 'grades-25', title: 'Bilim kolleksiyasi', description: 'Jami 25 ta baho to‘plang.', icon: 'star', metric: 'grades', target: 25, unit: 'ta baho' },
-  { id: 'perfect-1', title: 'Mukammal natija', description: 'Birinchi marta 10 baho oling.', icon: 'award', metric: 'perfect', target: 1, unit: 'ta baho' },
-  { id: 'perfect-5', title: 'A’lolar klubi', description: '5 ta 10 bahoga ega bo‘ling.', icon: 'award', metric: 'perfect', target: 5, unit: 'ta baho' },
-  { id: 'grade-9', title: 'A’lochi', description: '9 yoki undan yuqori baho oling.', icon: 'star', metric: 'high', target: 1, unit: 'ta baho' },
-  { id: 'average-9', title: 'Doimiy yuqori baho', description: 'O‘rtacha bahoingizni 9 ga yetkazing.', icon: 'star', metric: 'average', target: 9, unit: 'ball' },
-  { id: 'attendance-1', title: 'Birinchi dars', description: 'Darsga qatnashing.', icon: 'calendar', metric: 'attendance', target: 1, unit: 'ta dars' },
-  { id: 'attendance-10', title: 'Muntazam qatnashuvchi', description: '10 ta darsga qatnashing.', icon: 'calendar', metric: 'attendance', target: 10, unit: 'ta dars' },
-  { id: 'attendance-25', title: 'Darslarga sodiq', description: '25 ta darsga qatnashing.', icon: 'calendar', metric: 'attendance', target: 25, unit: 'ta dars' },
-  { id: 'attendance-50', title: 'Davomat chempioni', description: '50 ta darsga qatnashing.', icon: 'calendar', metric: 'attendance', target: 50, unit: 'ta dars' },
-  { id: 'homework-1', title: 'Birinchi vazifa', description: 'Birinchi uyga vazifangizni topshiring.', icon: 'book', metric: 'homework', target: 1, unit: 'ta vazifa' },
-  { id: 'homework-5', title: 'Vazifalar ustasi', description: '5 ta uyga vazifani topshiring.', icon: 'book', metric: 'homework', target: 5, unit: 'ta vazifa' },
-  { id: 'homework-15', title: 'Vazifa qahramoni', description: '15 ta uyga vazifani topshiring.', icon: 'book', metric: 'homework', target: 15, unit: 'ta vazifa' },
-  { id: 'rank-1', title: 'Guruh yetakchisi', description: 'Oy yakunida guruhda 1-o‘rin oling.', icon: 'award', metric: 'rankFirst', target: 1, unit: 'marta' },
-  { id: 'rank-top3', title: 'Kuchli uchlik', description: 'Oy yakunida top-3 ga kiring.', icon: 'award', metric: 'rankTop3', target: 1, unit: 'marta' },
-  { id: 'coins-10', title: 'EduCoin yig‘uvchi', description: 'Jami 10 ta EduCoin ishlab oling.', icon: 'coin', metric: 'coins', target: 10, unit: 'coin' },
-  { id: 'coins-50', title: 'EduCoin boyligi', description: 'Jami 50 ta EduCoin ishlab oling.', icon: 'coin', metric: 'coins', target: 50, unit: 'coin' },
-  { id: 'purchase-1', title: 'Do‘kon mehmoni', description: 'Do‘kondan birinchi xaridingizni qiling.', icon: 'coin', metric: 'purchases', target: 1, unit: 'ta xarid' },
-  { id: 'streak-5', title: 'Beshtalik seriya', description: '5 kun ketma-ket darsga qatnashing.', icon: 'calendar', metric: 'streak', target: 5, unit: 'kun' },
-  { id: 'awards-3', title: 'Oylik mukofotlar', description: '3 oy ketma-ket EduCoin mukofoti oling.', icon: 'coin', metric: 'awards', target: 3, unit: 'oy' }
+  { id: 'attendance-perfect', title: 'Mukammal davomat', description: 'Oy davomida barcha darslarda qatnashing.', icon: 'calendar', metric: 'attendancePerfect', target: 6, unit: 'ta dars' },
+  { id: 'excellent', title: "A'lochi", description: 'Oy davomida barcha baholar 9 va undan yuqori bo‘lsin.', icon: 'star', metric: 'high', target: 4, unit: 'ta baho' },
+  { id: 'perfect', title: 'Mukammal', description: 'Oy davomida barcha baholar 10 bo‘lsin.', icon: 'award', metric: 'perfect', target: 3, unit: 'ta baho' },
+  { id: 'attendance-streak', title: 'Olovli seriya', description: '10 ta dars ketma-ket qatnashing.', icon: 'flame', metric: 'streak', target: 10, unit: 'ta dars' },
+  { id: 'ten-streak', title: '10 lar seriyasi', description: 'Ketma-ket 10 ta “10” baho oling.', icon: 'zap', metric: 'tenStreak', target: 10, unit: 'ta baho' },
+  { id: 'group-champion', title: 'Guruh chempioni', description: 'Oylik reytingda 1-o‘rinni egallang.', icon: 'award', metric: 'rankFirst', target: 1, unit: 'marta' },
+  { id: 'most-growth', title: 'Eng ko‘p o‘sgan', description: 'O‘tgan oyga nisbatan o‘rtacha bahoni yaxshilang.', icon: 'trending', metric: 'growth', target: 1, unit: 'ball' }
 ]
+
+function monthAverage(grades) {
+  if (!grades.length) return 0
+  return grades.reduce((sum, entry) => sum + Number(entry.grade || 0), 0) / grades.length
+}
 
 function bestRank(db, company, student, monthKey) {
   const groupIds = studentGroupIds(student)
@@ -40,7 +34,7 @@ function bestRank(db, company, student, monthKey) {
         )
         return {
           id: entry.id,
-          average: grades.length ? grades.reduce((sum, grade) => sum + Number(grade.grade || 0), 0) / grades.length : null
+          average: grades.length ? monthAverage(grades) : null
         }
       })
       .filter((entry) => entry.average !== null)
@@ -51,70 +45,112 @@ function bestRank(db, company, student, monthKey) {
   return best
 }
 
+function scheduledLessonDates(db, company, student, monthKey) {
+  const groupIds = studentGroupIds(student)
+  const groups = (db.groups || []).filter((group) =>
+    group.companyId === company.id && !group.deletedAt && groupIds.includes(group.id)
+  )
+  const days = new Set(groups.flatMap((group) => group.days || []))
+  if (!days.size) return []
+  const [year, month] = monthKey.split('-').map(Number)
+  const dayCount = new Date(year, month, 0).getDate()
+  const today = todayISO()
+  const dates = []
+  for (let day = 1; day <= dayCount; day += 1) {
+    const value = new Date(year, month - 1, day)
+    const code = WEEKDAY_CODES[value.getDay()]
+    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    if (days.has(code) && date.startsWith(monthKey) && date <= today) dates.push(date)
+  }
+  return dates
+}
+
+function longestTenStreak(grades) {
+  let best = 0
+  let current = 0
+  for (const grade of grades) {
+    if (Number(grade.grade) === 10) {
+      current += 1
+      best = Math.max(best, current)
+    } else {
+      current = 0
+    }
+  }
+  return best
+}
+
+function attendanceStreak(attendanceRecords) {
+  const byDate = new Map()
+  for (const entry of attendanceRecords) {
+    const attended = ['present', 'late'].includes(entry.status)
+    byDate.set(entry.date, Boolean(byDate.get(entry.date)) || attended)
+  }
+  const ordered = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  let streak = 0
+  for (let index = ordered.length - 1; index >= 0; index -= 1) {
+    if (!ordered[index][1]) break
+    streak += 1
+  }
+  return streak
+}
+
 export function studentMetrics(db, company, student) {
   const monthKey = tashkentMonthKey()
-  const grades = (db.grades || []).filter((entry) =>
-    entry.companyId === company.id && entry.studentId === student.id
-  )
-  const homework = (db.homeworkChecks || []).filter((entry) =>
-    entry.companyId === company.id && entry.studentId === student.id && entry.status === 'topshirildi'
-  )
+  const previousKey = previousMonthKey()
   const groupIds = studentGroupIds(student)
-  const presentDates = [...new Set((db.attendance || []).flatMap((entry) => {
+  const gradesAll = (db.grades || [])
+    .filter((entry) => entry.companyId === company.id && entry.studentId === student.id)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+  const monthGrades = gradesAll.filter((entry) => String(entry.date).startsWith(monthKey))
+  const previousGrades = gradesAll.filter((entry) => String(entry.date).startsWith(previousKey))
+  const attendanceRecords = (db.attendance || []).flatMap((entry) => {
     if (entry.companyId !== company.id || !groupIds.includes(entry.groupId)) return []
     return (entry.records || [])
-      .filter((record) => record.studentId === student.id && record.status === 'present')
-      .map((record) => entry.date)
-  }))].sort()
-  let streak = 0
-  let previousDate = ''
-  for (let index = presentDates.length - 1; index >= 0; index -= 1) {
-    const date = presentDates[index]
-    if (previousDate && (new Date(previousDate) - new Date(date)) / 86_400_000 !== 1) break
-    streak += 1
-    previousDate = date
-  }
-  const transactions = (db.studentCoinTransactions || []).filter((entry) =>
-    entry.companyId === company.id && entry.studentId === student.id
-  )
+      .filter((record) => record.studentId === student.id)
+      .map((record) => ({ date: entry.date, status: record.status }))
+  })
+  const attendedDates = new Set(attendanceRecords
+    .filter((entry) => ['present', 'late'].includes(entry.status))
+    .map((entry) => entry.date))
+  const scheduled = scheduledLessonDates(db, company, student, monthKey)
+  const attendancePerfectTarget = scheduled.length || [...attendedDates].filter((date) => date.startsWith(monthKey)).length || 1
+  const attendancePerfectCurrent = scheduled.length
+    ? scheduled.filter((date) => attendedDates.has(date)).length
+    : [...attendedDates].filter((date) => date.startsWith(monthKey)).length
+  const currentAverage = monthAverage(monthGrades)
+  const previousAverage = monthAverage(previousGrades)
+  const growth = previousGrades.length ? Math.max(0, currentAverage - previousAverage) : 0
   const rank = bestRank(db, company, student, monthKey)
-  const average = grades.length
-    ? grades.reduce((sum, entry) => sum + Number(entry.grade || 0), 0) / grades.length
-    : 0
   return {
-    grades: grades.length,
-    perfect: grades.filter((entry) => Number(entry.grade) === 10).length,
-    high: grades.filter((entry) => Number(entry.grade) >= 9).length,
-    average: Math.round(average * 10) / 10,
-    attendance: presentDates.length,
-    homework: homework.length,
+    attendancePerfect: attendancePerfectCurrent,
+    attendancePerfectTarget,
+    high: monthGrades.filter((entry) => Number(entry.grade) >= 9).length,
+    perfect: monthGrades.filter((entry) => Number(entry.grade) === 10).length,
+    streak: attendanceStreak(attendanceRecords),
+    tenStreak: longestTenStreak(gradesAll),
     rankFirst: rank === 1 ? 1 : 0,
-    rankTop3: rank > 0 && rank <= 3 ? 1 : 0,
-    coins: transactions.reduce((sum, entry) => sum + Math.max(0, Number(entry.amount || 0)), 0),
-    purchases: (db.studentPurchases || []).filter((entry) =>
-      entry.companyId === company.id && entry.studentId === student.id
-    ).length,
-    awards: (db.studentCoinAwards || []).filter((entry) =>
-      entry.companyId === company.id && entry.studentId === student.id
-    ).length,
-    streak
+    growth: Math.round(growth * 10) / 10
   }
 }
 
 export function studentAchievements(db, company, student, awardedIds = new Set()) {
   const metrics = studentMetrics(db, company, student)
   return ACHIEVEMENTS.map((achievement) => {
+    const target = achievement.metric === 'attendancePerfect'
+      ? Math.max(1, metrics.attendancePerfectTarget)
+      : achievement.target
     const raw = metrics[achievement.metric] || 0
-    const current = Math.min(Math.round(raw * 10) / 10, achievement.target)
-    const remaining = Math.max(0, Math.round((achievement.target - current) * 10) / 10)
+    const current = Math.min(Math.round(raw * 10) / 10, target)
+    const remaining = Math.max(0, Math.round((target - current) * 10) / 10)
     const unlocked = remaining === 0
     return {
       ...achievement,
+      target,
       current,
       remaining,
       unlocked,
       awarded: awardedIds.has(achievement.id),
-      progress: Math.round((current / achievement.target) * 100)
+      progress: Math.round((current / target) * 100)
     }
   })
 }

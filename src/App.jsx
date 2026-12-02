@@ -7,6 +7,8 @@ import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import PricingPage from './pages/PricingPage.jsx'
+import ContactPage from './pages/ContactPage.jsx'
+import ReviewsPage from './pages/ReviewsPage.jsx'
 import LegalPage from './pages/LegalPage.jsx'
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx'
 import OwnerDashboard from './pages/OwnerDashboard.jsx'
@@ -98,6 +100,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/narxlar" element={<PricingPage />} />
+      <Route path="/boglanish" element={<ContactPage />} />
+      <Route path="/fikrlar" element={<ReviewsPage />} />
       <Route path="/kirish" element={<LoginPage />} />
       <Route path="/royxatdan-otish" element={<RegisterPage />} />
       <Route path="/oferta" element={<LegalPage type="oferta" />} />

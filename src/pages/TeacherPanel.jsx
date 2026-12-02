@@ -116,6 +116,10 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
   }, [])
 
   const openCellActions = (student, sessionDate, event) => {
+    if (sessionDate > today) {
+      toast.error('Kelajakdagi sanaga ma’lumot kiritib bo‘lmaydi.')
+      return
+    }
     if (editingStudentId === student.id && selectedDate === sessionDate) {
       setAnchor(null)
       onToggleEditing(student.id)
@@ -159,7 +163,15 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
           <button type="button" onClick={() => { setAnchor(null); onToggleEditing(activeStudent.id) }} className="rounded px-2 py-1 text-[10px] font-bold text-slate-400 hover:bg-slate-100">Yopish</button>
         </div>
         <p className="mb-1.5 text-[10px] font-semibold text-slate-500">Sana (oldingi kunlarni ham tanlash mumkin)</p>
-        <input type="date" aria-label="Belgilash sanasi" value={selectedDate || ''} onChange={(event) => { setSelectedDate(event.target.value); onSelectDate?.(event.target.value) }} className="input mb-2 w-full py-1.5 text-xs" />
+        <input type="date" aria-label="Belgilash sanasi" max={today} value={selectedDate || ''} onChange={(event) => {
+          const value = event.target.value
+          if (value > today) {
+            toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+            return
+          }
+          setSelectedDate(value)
+          onSelectDate?.(value)
+        }} className="input mb-2 w-full py-1.5 text-xs" />
         <p className="mb-1.5 text-[10px] font-bold text-electric">{dateUz(selectedDate || activeDate)}</p>
         {selectedDate && <div className="mt-3 border-t border-slate-100 pt-3">{renderActions(activeStudent, selectedDate)}</div>}
       </div>,
@@ -537,7 +549,7 @@ export default function TeacherPanel() {
     Object.keys(homework).forEach((value) => values.add(value))
     Object.keys(homeworkTitles).forEach((value) => values.add(value))
     extraDates.forEach((value) => values.add(value))
-    return [...values].sort()
+    return [...values].filter((value) => value <= today).sort()
   }, [lessonDates, date, grades, attendance, homework, homeworkTitles, extraDates])
   const gradeSummary = useMemo(() => {
     const rows = data.students.map((student) => {
@@ -589,13 +601,16 @@ export default function TeacherPanel() {
   }, [attendance, data.students, date])
 
   const save = async (type, options = {}) => {
+    const today = todayInput()
+    const futureDate = (options.dates || []).find((value) => value > today)
+    if (futureDate) return toast.error('Kelajakdagi sanaga ma’lumot saqlab bo‘lmaydi.')
     const overrides = options.homeworkOverride || homework
     let payloads = []
     if (type === 'attendance') {
       const month = date.slice(0, 7)
-      const touchedDates = options.dates || Object.keys(attendance).filter((sessionDate) =>
+      const touchedDates = (options.dates || Object.keys(attendance).filter((sessionDate) =>
         sessionDate.startsWith(month) && Object.keys(attendance[sessionDate] || {}).length > 0
-      )
+      )).filter((sessionDate) => sessionDate <= today)
       const incompleteDate = options.dates ? null : touchedDates.find((sessionDate) =>
         data.students.some((student) => !attendance[sessionDate]?.[student.id])
       )
@@ -610,10 +625,10 @@ export default function TeacherPanel() {
         }))
     } else if (type === 'homework') {
       const month = date.slice(0, 7)
-      const targetDates = options.dates || [...new Set([...lessonDates, ...Object.keys(homeworkTitles), ...Object.keys(homework)])]
+      const targetDates = (options.dates || [...new Set([...lessonDates, ...Object.keys(homeworkTitles), ...Object.keys(homework)])]
         .filter((sessionDate) => sessionDate.startsWith(month) && (
           Boolean(homeworkTitles[sessionDate]?.trim()) || Object.keys(homework[sessionDate] || {}).length > 0
-        ))
+        ))).filter((sessionDate) => sessionDate <= today)
       payloads = targetDates.map((sessionDate) => ({
         date: sessionDate,
         title: homeworkTitles[sessionDate] || '',
@@ -627,9 +642,9 @@ export default function TeacherPanel() {
       }))
     } else {
       const month = date.slice(0, 7)
-      const targetDates = options.dates || Object.keys(grades).filter((sessionDate) => sessionDate.startsWith(month) &&
+      const targetDates = (options.dates || Object.keys(grades).filter((sessionDate) => sessionDate.startsWith(month) &&
         data.students.some((student) => Number(grades[sessionDate]?.[student.id]?.grade) > 0)
-      )
+      )).filter((sessionDate) => sessionDate <= today)
       payloads = targetDates.filter((sessionDate) =>
         data.students.some((student) => Number(grades[sessionDate]?.[student.id]?.grade) > 0)
       ).map((sessionDate) => ({
@@ -680,6 +695,7 @@ export default function TeacherPanel() {
   }
 
   const sendHomework = async () => {
+    if (date > todayInput()) return toast.error('Kelajakdagi sanaga vazifa yuborib bo‘lmaydi.')
     const homeworkTitle = homeworkTitles[date] || ''
     if (homeworkTitle.trim().length < 2) return toast.error('Uyga vazifa matnini kiriting.')
     const assigned = { ...homework[date] }
@@ -940,8 +956,15 @@ export default function TeacherPanel() {
     }
   }
 
+  const selectExtraDate = (value) => {
+    if (!value) return
+    if (value > todayInput()) return toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+    setExtraDates((current) => current.includes(value) ? current : [...current, value])
+  }
+
   const saveGradeForDate = async (sessionDate, snapshot) => {
     if (!groupId) return
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga baho qo‘yib bo‘lmaydi.')
     const records = data.students
       .filter((student) => Number(snapshot[sessionDate]?.[student.id]?.grade) > 0)
       .map((student) => ({
@@ -966,6 +989,7 @@ export default function TeacherPanel() {
   }
 
   const assignGrade = (sessionDate, studentId, value) => {
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga baho qo‘yib bo‘lmaydi.')
     if (saving === 'grades') return
     const next = {
       ...grades,
@@ -1032,6 +1056,7 @@ export default function TeacherPanel() {
 
   const saveAttendanceForDate = async (sessionDate, snapshot) => {
     if (!groupId) return
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga davomat belgilab bo‘lmaydi.')
     if (data.students.some((student) => !snapshot[sessionDate]?.[student.id])) return
     setSaving('attendance')
     try {
@@ -1050,6 +1075,7 @@ export default function TeacherPanel() {
 
   const saveHomeworkForDate = async (sessionDate, snapshot, titles) => {
     if (!groupId) return
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga vazifa belgilab bo‘lmaydi.')
     setSaving('homework')
     try {
       await api(`/company/teacher/groups/${encodeURIComponent(groupId)}/homework`, {
@@ -1075,12 +1101,14 @@ export default function TeacherPanel() {
   }
 
   const changeAttendance = (sessionDate, studentId, status) => {
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga davomat belgilab bo‘lmaydi.')
     const next = { ...attendance, [sessionDate]: { ...attendance[sessionDate], [studentId]: status } }
     setAttendance(next)
     saveAttendanceForDate(sessionDate, next)
   }
 
   const changeHomework = (sessionDate, studentId, key, value) => {
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga vazifa belgilab bo‘lmaydi.')
     const next = {
       ...homework,
       [sessionDate]: {
@@ -1093,6 +1121,7 @@ export default function TeacherPanel() {
   }
 
   const changeGrade = (sessionDate, studentId, grade) => {
+    if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga baho qo‘yib bo‘lmaydi.')
     const next = { ...grades, [sessionDate]: { ...grades[sessionDate], [studentId]: { ...grades[sessionDate]?.[studentId], grade } } }
     setGrades(next)
     saveGradeForDate(sessionDate, next)
@@ -1471,7 +1500,14 @@ export default function TeacherPanel() {
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="sr-only" htmlFor="teacher-date">Sana</label>
-                    <input id="teacher-date" type="date" className="input w-auto" value={date} onChange={(event) => setDate(event.target.value)} />
+                    <input id="teacher-date" type="date" max={todayInput()} className="input w-auto" value={date} onChange={(event) => {
+                      const value = event.target.value
+                      if (value > todayInput()) {
+                        toast.error('Kelajakdagi sanani tanlab bo‘lmaydi.')
+                        return
+                      }
+                      setDate(value)
+                    }} />
                     <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label="Guruh ma’lumotlarini yangilash"><LuRefreshCcw className="h-4 w-4" /></button>
                   </div>
                 </div>
@@ -1539,7 +1575,7 @@ export default function TeacherPanel() {
                             <span key={status.value} className={`badge ${status.soft}`}>{status.label}: {attendanceTotals[status.value]}</span>
                           ))}
                         </div>
-                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const status = attendance[sessionDate]?.[student.id]
                             return (
@@ -1593,7 +1629,7 @@ export default function TeacherPanel() {
                           {homeworkImagePreview && <button type="button" onClick={() => applyHomeworkImage('')} className="btn-light text-xs"><LuTrash2 className="h-4 w-4" />O‘chirish</button>}
                         </div>
                         <p className="mb-3 text-xs font-semibold text-slate-500">Kerakli sana katagini bosib vazifa holatini belgilang yoki avvalgi holatni tahrirlang. Boshqa sanani tanlash uchun yuqoridagi sana maydonidan foydalaning.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const status = homework[sessionDate]?.[student.id]?.status || 'tekshirilmagan'
                             return (
@@ -1637,7 +1673,7 @@ export default function TeacherPanel() {
                     {tab === 'grades' && (
                       <div>
                         <p className="mb-4 text-xs text-slate-500">{date.slice(0, 7)} oyi · kerakli sana katagini bosib 1 dan 10 gacha baho qo‘ying yoki avvalgi bahoni tahrirlang. Boshqa sanani yuqoridagi sana maydonidan tanlang.</p>
-                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={(value) => value && setExtraDates((current) => current.includes(value) ? current : [...current, value])}
+                        <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
                             return (

@@ -78,11 +78,12 @@ router.get('/reviews', async (req, res, next) => {
     const db = await readDatabase()
     const companies = new Map(db.companies.filter((company) => !company.deletedAt).map((company) => [company.id, company]))
     const users = new Map(db.users.filter((user) => !user.deletedAt).map((user) => [user.id, user]))
-    const reviews = (db.reviews || [])
+    const all = String(req.query.all || '') === '1'
+    let reviews = (db.reviews || [])
       .filter((review) => companies.has(review.companyId))
       .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)))
-      .slice(0, 3)
-      .map((review) => ({
+    if (!all) reviews = reviews.slice(0, 3)
+    reviews = reviews.map((review) => ({
         id: review.id,
         rating: review.rating,
         comment: review.comment,
