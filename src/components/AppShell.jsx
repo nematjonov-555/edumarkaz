@@ -81,6 +81,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
 }
 
 function SidebarContent({ kind, account, onNavigate }) {
+  const { t } = useLanguage()
   const isOwner = kind === 'owner'
   const subscription = account?.subscription
   return (
@@ -88,31 +89,31 @@ function SidebarContent({ kind, account, onNavigate }) {
       <div className="px-5 pb-6 pt-5">
         <Brand light to={isOwner ? '/owner' : '/panel'} />
         <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">{isOwner ? 'Platforma' : 'Markaz'}</p>
-          <p className="mt-1 truncate text-sm font-extrabold text-white">{isOwner ? 'Boshqaruv markazi' : account?.company?.name}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">{t(isOwner ? 'Platforma' : 'Markaz')}</p>
+          <p className="mt-1 truncate text-sm font-extrabold text-white">{isOwner ? t('Boshqaruv markazi') : account?.company?.name}</p>
           <div className="mt-1.5 flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span className="text-[10px] font-semibold text-white/40">{ROLE_LABELS[account?.user?.role]}</span>
+            <span className="text-[10px] font-semibold text-white/40">{t(ROLE_LABELS[account?.user?.role])}</span>
           </div>
         </div>
       </div>
       <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
-        <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">Navigatsiya</p>
+        <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">{t('Navigatsiya')}</p>
         <SidebarNav kind={kind} userRole={account?.user?.role} subscription={subscription} onNavigate={onNavigate} />
       </div>
       <div className="border-t border-white/10 p-4">
         {!isOwner && subscription && (
           <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[10px] font-bold text-white/35"><LuClock3 className="h-3.5 w-3.5" />Obuna</span>
-              <span className={`badge ${subscription.active ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/10 text-red-300'}`}>{subscription.active ? 'Faol' : 'Tugagan'}</span>
+              <span className="flex items-center gap-1.5 text-[10px] font-bold text-white/35"><LuClock3 className="h-3.5 w-3.5" />{t('Obuna')}</span>
+              <span className={`badge ${subscription.active ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/10 text-red-300'}`}>{t(subscription.active ? 'Faol' : 'Tugagan')}</span>
             </div>
-            <p className="mt-2 text-[11px] font-bold text-white/65">{subscription.active ? `${subscription.daysLeft} kun qoldi` : `${money(subscription.billingAmount ?? subscription.monthlyFee)} to‘lanishi kerak`}</p>
-            <Link to="/tolov" className="mt-2 flex items-center gap-1 text-[10px] font-bold text-sky hover:text-white">To‘lov sahifasi <LuChevronRight className="h-3 w-3" /></Link>
+            <p className="mt-2 text-[11px] font-bold text-white/65">{subscription.active ? `${subscription.daysLeft} ${t('kun qoldi')}` : `${money(subscription.billingAmount ?? subscription.monthlyFee)} ${t('to‘lanishi kerak')}`}</p>
+            <Link to="/tolov" className="mt-2 flex items-center gap-1 text-[10px] font-bold text-sky hover:text-white">{t('To‘lov sahifasi')} <LuChevronRight className="h-3 w-3" /></Link>
           </div>
         )}
         <a href="https://t.me/edumarkaz_support" target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 rounded-xl px-2 py-2 text-[11px] font-semibold text-white/35 transition hover:bg-white/5 hover:text-white">
-          <LuHeadphones className="h-4 w-4 text-sky" /> Qo‘llab-quvvatlash
+          <LuHeadphones className="h-4 w-4 text-sky" /> {t('Qo‘llab-quvvatlash')}
         </a>
       </div>
     </div>
@@ -160,7 +161,7 @@ export default function AppShell({ kind = 'company' }) {
 
   const onLogout = async () => {
     await dispatch(logout())
-    toast.success('Tizimdan chiqdingiz.')
+    toast.success(t('Tizimdan chiqdingiz.'))
     navigate('/')
   }
 
@@ -185,7 +186,7 @@ export default function AppShell({ kind = 'company' }) {
     event.target.value = ''
     if (!file) return
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
-      toast.error('JPG, PNG yoki WEBP rasm tanlang (3 MB gacha).')
+      toast.error(t('JPG, PNG yoki WEBP rasm tanlang (3 MB gacha).'))
       return
     }
     const formData = new FormData()
@@ -213,7 +214,7 @@ export default function AppShell({ kind = 'company' }) {
 
       {drawer && (
         <div className="fixed inset-0 z-[90] lg:hidden">
-          <button type="button" aria-label="Yopish" className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
+          <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/70"><LuX className="h-4 w-4" /></button>
             <SidebarContent kind={kind} account={account} onNavigate={() => setDrawer(false)} />
@@ -230,7 +231,7 @@ export default function AppShell({ kind = 'company' }) {
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-slate-900">{isOwner ? t('Platforma boshqaruvi') : account?.company?.name}</p>
-                <p className="truncate text-[10px] font-semibold text-slate-400">{isOwner ? 'EduNur egasi paneli' : `${ROLE_LABELS[account?.user?.role]} · ${account?.company?.label || 'markaz'}`}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-400">{isOwner ? t('EduNur egasi paneli') : `${t(ROLE_LABELS[account?.user?.role])} · ${account?.company?.label || t('markaz')}`}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -238,7 +239,7 @@ export default function AppShell({ kind = 'company' }) {
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                   {account.subscription.active ? <LuShieldCheck className="h-3.5 w-3.5" /> : <LuCircleAlert className="h-3.5 w-3.5" />}
-                  {account.subscription.active ? `${account.subscription.daysLeft} kun` : 'Obuna tugagan'}
+                  {account.subscription.active ? `${account.subscription.daysLeft} ${t('kun')}` : t('Obuna tugagan')}
                 </div>
               )}
               {!isOwner && account?.user?.role === 'boshliq' && reviewInfo?.eligible && (
@@ -247,17 +248,17 @@ export default function AppShell({ kind = 'company' }) {
                   setReviewComment(reviewInfo.review?.comment || '')
                   setReviewOpen(true)
                 }} className="hidden items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-bold text-amber-700 sm:flex">
-                  <LuStar className="h-3.5 w-3.5" />{reviewInfo.review ? 'Fikrni tahrirlash' : 'Baholash'}
+                  <LuStar className="h-3.5 w-3.5" />{t(reviewInfo.review ? 'Fikrni tahrirlash' : 'Baholash')}
                 </button>
               )}
-              <button type="button" onClick={() => setPasswordOpen(true)} title="Parolni almashtirish" className="hidden h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-electric/30 hover:text-electric sm:grid">
+              <button type="button" onClick={() => setPasswordOpen(true)} title={t('Parolni almashtirish')} className="hidden h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-electric/30 hover:text-electric sm:grid">
                 <LuKeyRound className="h-4 w-4" />
               </button>
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1 pr-2">
                 {!isOwner ? (
                   <>
                     <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />
-                    <button type="button" onClick={() => photoInput.current?.click()} title="Profil rasmini o‘zgartirish" disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
+                    <button type="button" onClick={() => photoInput.current?.click()} title={t('Profil rasmini o‘zgartirish')} disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
                       <ProfileAvatar photo={account?.user?.profilePhoto} name={account?.user?.fullName} className="h-7 w-7" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
                       <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-white text-electric">{uploadingPhoto ? <Spinner className="h-3 w-3" /> : <LuCamera className="h-2.5 w-2.5" />}</span>
                     </button>
@@ -269,7 +270,7 @@ export default function AppShell({ kind = 'company' }) {
                   <p className="truncate text-[10px] font-extrabold text-slate-800">{account?.user?.fullName}</p>
                   <p className="text-[9px] text-slate-400">{account?.user?.login}</p>
                 </div>
-                <button type="button" onClick={onLogout} title="Chiqish" className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500">
+                <button type="button" onClick={onLogout} title={t('Chiqish')} className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500">
                   <LuLogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -285,30 +286,30 @@ export default function AppShell({ kind = 'company' }) {
       <Modal
         open={reviewOpen}
         onClose={() => { setReviewOpen(false); setReviewDismissed(true) }}
-        title="EduNur’ni baholang"
-        description="Markazingizdan foydalanish tajribasi haqida qisqacha fikr qoldiring."
+        title={t('EduNur’ni baholang')}
+        description={t('Markazingizdan foydalanish tajribasi haqida qisqacha fikr qoldiring.')}
         size="md"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => { setReviewOpen(false); setReviewDismissed(true) }}>Keyinroq</button>
+            <button type="button" className="btn-light" onClick={() => { setReviewOpen(false); setReviewDismissed(true) }}>{t('Keyinroq')}</button>
             <button type="submit" form="company-review-form" disabled={savingReview || !reviewRating} className="btn-primary">
-              {savingReview ? <Spinner className="h-4 w-4" /> : <LuStar className="h-4 w-4" />}Fikrni yuborish
+              {savingReview ? <Spinner className="h-4 w-4" /> : <LuStar className="h-4 w-4" />}{t('Fikrni yuborish')}
             </button>
           </>
         }
       >
         <form id="company-review-form" onSubmit={saveReview}>
-          <p className="text-center text-[11px] leading-5 text-slate-500">Baho, izoh, ismingiz va markazingiz nomi landing sahifada ommaga ko‘rsatiladi.</p>
-          <div className="flex justify-center gap-2 py-3" role="group" aria-label="1 dan 5 gacha baho">
+          <p className="text-center text-[11px] leading-5 text-slate-500">{t('Baho, izoh, ismingiz va markazingiz nomi landing sahifada ommaga ko‘rsatiladi.')}</p>
+          <div className="flex justify-center gap-2 py-3" role="group" aria-label={t('1 dan 5 gacha baho')}>
             {[1, 2, 3, 4, 5].map((star) => (
-              <button type="button" key={star} onClick={() => setReviewRating(star)} aria-label={`${star} yulduz`} aria-pressed={reviewRating === star}>
+              <button type="button" key={star} onClick={() => setReviewRating(star)} aria-label={`${star} ${t('yulduz')}`} aria-pressed={reviewRating === star}>
                 <LuStar className={`h-9 w-9 transition ${star <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300 hover:text-amber-300'}`} />
               </button>
             ))}
           </div>
           <label className="mt-3 block">
-            <span className="label">Izoh</span>
-            <textarea className="input min-h-[110px] resize-y" value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} minLength={10} maxLength={1000} placeholder="Tajribangiz haqida yozing..." required />
+            <span className="label">{t('Izoh')}</span>
+            <textarea className="input min-h-[110px] resize-y" value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} minLength={10} maxLength={1000} placeholder={t('Tajribangiz haqida yozing...')} required />
           </label>
         </form>
       </Modal>

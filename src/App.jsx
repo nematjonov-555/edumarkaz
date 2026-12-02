@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { bootstrapAuth } from './store/authSlice.js'
 import { Spinner } from './components/ui.jsx'
+import { useLanguage } from './lib/language.jsx'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import LandingPage from './pages/LandingPage.jsx'
@@ -36,13 +37,14 @@ const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
 import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
 
 function BootScreen() {
+  const { t } = useLanguage()
   return (
     <div className="landing-bg flex min-h-screen flex-col items-center justify-center gap-5">
       <Brand light />
       <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/[0.05]">
         <Spinner className="h-6 w-6 text-sky" />
       </div>
-      <p className="text-xs font-semibold text-white/35">Platforma yuklanmoqda...</p>
+      <p className="text-xs font-semibold text-white/35">{t('Platforma yuklanmoqda...')}</p>
     </div>
   )
 }
@@ -68,6 +70,7 @@ function RequireActiveSubscription() {
 }
 
 function NotFound() {
+  const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const home = !account ? '/' : account.user?.role === 'owner' ? '/owner' : '/panel'
   return (
@@ -75,11 +78,11 @@ function NotFound() {
       <div className="card w-full max-w-lg p-8 text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-electric"><LuCircleAlert className="h-7 w-7" /></span>
         <p className="mt-5 text-5xl font-extrabold tracking-tight text-slate-900">404</p>
-        <p className="mt-2 text-sm font-bold text-slate-700">Sahifa topilmadi</p>
-        <p className="mt-1 text-xs leading-6 text-slate-500">Siz izlagan sahifa o‘chirilgan, ko‘chirilgan yoki manzil xato kiritilgan bo‘lishi mumkin.</p>
+        <p className="mt-2 text-sm font-bold text-slate-700">{t('Sahifa topilmadi')}</p>
+        <p className="mt-1 text-xs leading-6 text-slate-500">{t('Siz izlagan sahifa o‘chirilgan, ko‘chirilgan yoki manzil xato kiritilgan bo‘lishi mumkin.')}</p>
         <div className="mt-6 flex justify-center gap-2">
-          <Link to={home} className="btn-primary"><LuHouse className="h-4 w-4" />Asosiy sahifa</Link>
-          <Link to="/" className="btn-light"><LuArrowLeft className="h-4 w-4" />Saytga qaytish</Link>
+          <Link to={home} className="btn-primary"><LuHouse className="h-4 w-4" />{t('Asosiy sahifa')}</Link>
+          <Link to="/" className="btn-light"><LuArrowLeft className="h-4 w-4" />{t('Saytga qaytish')}</Link>
         </div>
       </div>
     </div>

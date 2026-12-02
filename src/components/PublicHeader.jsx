@@ -35,7 +35,7 @@ export default function PublicHeader({ active = '' }) {
           <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
           <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
-        <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label="Menyu" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
+        <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label={t('Menyu')} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
           {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
         </button>
       </div>
