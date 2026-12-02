@@ -5,6 +5,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, initials } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, CredentialModal, CopyButton } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import {
   LuBuilding2, LuPlus, LuSearch, LuArrowRight, LuUsers, LuCalendarCheck, LuWallet,
   LuCircleAlert, LuCheck, LuCreditCard, LuUserRound
@@ -41,6 +42,7 @@ const emptyForm = {
 }
 
 export default function OwnerCompanies() {
+  const { t } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const [companies, setCompanies] = useState([])
   const [plans, setPlans] = useState([])
@@ -124,7 +126,7 @@ export default function OwnerCompanies() {
     setSaving(true)
     try {
       const data = await api('/owner/companies', { method: 'POST', body: form })
-      toast.success('Markaz va rahbar hisobi yaratildi.')
+      toast.success(t('Markaz va rahbar hisobi yaratildi.'))
       setCredentials(data.credentials)
       setCreateOpen(false)
       setForm({ ...emptyForm, paidThrough: nextPeriod() })
@@ -146,18 +148,18 @@ export default function OwnerCompanies() {
         eyebrow="Markazlar"
         title="O‘quv markazlari"
         description="Har bir markaz uchun rahbar hisobi, obuna to‘lovi va to‘lov rekvizitlarini boshqaring."
-        action={<button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Markaz qo‘shish</button>}
+        action={<button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Markaz qo‘shish')}</button>}
       />
 
       <div className="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full max-w-sm">
           <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input className="input pl-10" placeholder="Markaz, rahbar yoki login..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="input pl-10" placeholder={t('Markaz, rahbar yoki login...')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-500">
-          <span className="badge bg-slate-100 text-slate-600">Jami: {companies.length}</span>
-          <span className="badge bg-emerald-50 text-emerald-600">Faol: {companies.filter((c) => c.subscription.active).length}</span>
-          <span className="badge bg-red-50 text-red-600">Tugagan: {companies.filter((c) => !c.subscription.active).length}</span>
+          <span className="badge bg-slate-100 text-slate-600">{t('Jami:')} {companies.length}</span>
+          <span className="badge bg-emerald-50 text-emerald-600">{t('Faol:')} {companies.filter((c) => c.subscription.active).length}</span>
+          <span className="badge bg-red-50 text-red-600">{t('Tugagan:')} {companies.filter((c) => !c.subscription.active).length}</span>
         </div>
       </div>
 
@@ -170,7 +172,7 @@ export default function OwnerCompanies() {
           icon={LuBuilding2}
           title={companies.length === 0 ? 'Hali markaz qo‘shilmagan' : 'Qidiruv natijasi topilmadi'}
           description={companies.length === 0 ? "Birinchi o‘quv markazini yaratib, rahbarga kirish ma’lumotlarini bering." : "Boshqa nom yoki login bilan qayta urinib ko‘ring."}
-          action={companies.length === 0 ? <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />Birinchi markazni yaratish</button> : null}
+          action={companies.length === 0 ? <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Birinchi markazni yaratish')}</button> : null}
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -185,42 +187,42 @@ export default function OwnerCompanies() {
                   </div>
                 </div>
                 <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                  {company.subscription.trial ? company.subscription.active ? 'Demo · Faol' : 'Demo tugagan' : company.subscription.active ? 'Faol' : 'Tugagan'}
+                  {t(company.subscription.trial ? company.subscription.active ? 'Demo · Faol' : 'Demo tugagan' : company.subscription.active ? 'Faol' : 'Tugagan')}
                 </span>
               </div>
 
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <div className="rounded-lg bg-slate-50 p-2.5 text-center">
-                  <p className="text-[9px] font-bold uppercase text-slate-400">O‘quvchi</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400">{t('O‘quvchi')}</p>
                   <p className="mt-1 text-sm font-extrabold text-slate-800">{company.studentCount}</p>
                 </div>
                 <div className="rounded-lg bg-slate-50 p-2.5 text-center">
-                  <p className="text-[9px] font-bold uppercase text-slate-400">Guruh</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400">{t('Guruh')}</p>
                   <p className="mt-1 text-sm font-extrabold text-slate-800">{company.groupCount}</p>
                 </div>
                 <div className="rounded-lg bg-slate-50 p-2.5 text-center">
-                  <p className="text-[9px] font-bold uppercase text-slate-400">Xodim</p>
+                  <p className="text-[9px] font-bold uppercase text-slate-400">{t('Xodim')}</p>
                   <p className="mt-1 text-sm font-extrabold text-slate-800">{company.userCount}</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Rahbar</span>
+                  <span className="text-slate-400">{t('Rahbar')}</span>
                   <span className="max-w-[160px] truncate font-bold text-slate-700">{company.boss?.fullName || '—'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Oylik to‘lov</span>
-                  <span className="font-bold text-slate-700">{company.subscription.trial ? '14 kun bepul' : `${money(company.subscription.billingAmount ?? company.subscription.monthlyFee)} / ${company.subscription.billingPeriod === 'yearly' ? 'yil' : 'oy'}`}</span>
+                  <span className="text-slate-400">{t('Oylik to‘lov')}</span>
+                  <span className="font-bold text-slate-700">{company.subscription.trial ? t('14 kun bepul') : `${money(company.subscription.billingAmount ?? company.subscription.monthlyFee)} / ${t(company.subscription.billingPeriod === 'yearly' ? 'yil' : 'oy')}`}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Amal qiladi</span>
+                  <span className="text-slate-400">{t('Amal qiladi')}</span>
                   <span className={`font-bold ${company.subscription.active ? 'text-emerald-600' : 'text-red-600'}`}>{dateUz(company.subscription.paidThrough)}</span>
                 </div>
               </div>
 
               <Link to={`/owner/markazlar/${company.id}`} className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-600 transition group-hover:border-electric/30 group-hover:text-electric">
-                Batafsil boshqarish <LuArrowRight className="h-3.5 w-3.5" />
+                {t('Batafsil boshqarish')} <LuArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           ))}
@@ -230,67 +232,67 @@ export default function OwnerCompanies() {
       <Modal
         open={createOpen}
         onClose={closeCreate}
-        title="Yangi o‘quv markazi"
-        description="Markaz va uning rahbari uchun hisob yarating. Login butun platformada noyob bo‘lishi shart."
+        title={t('Yangi o‘quv markazi')}
+        description={t('Markaz va uning rahbari uchun hisob yarating. Login butun platformada noyob bo‘lishi shart.')}
         size="lg"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={closeCreate}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={closeCreate}>{t('Bekor qilish')}</button>
             <button type="submit" form="create-company-form" className="btn-primary" disabled={saving}>
               {saving ? <Spinner className="h-4 w-4" /> : <LuPlus className="h-4 w-4" />}
-              {saving ? 'Yaratilmoqda...' : 'Markazni yaratish'}
+              {t(saving ? 'Yaratilmoqda...' : 'Markazni yaratish')}
             </button>
           </>
         }
       >
         <form id="create-company-form" onSubmit={submit} className="space-y-5">
           <div>
-            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuBuilding2 className="h-4 w-4 text-electric" />Markaz ma’lumotlari</p>
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuBuilding2 className="h-4 w-4 text-electric" />{t('Markaz ma’lumotlari')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Markaz nomi *"><input className="input" placeholder="Bilim Ziyo o‘quv markazi" value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required /></Field>
+              <Field label="Markaz nomi *"><input className="input" placeholder={t('Bilim Ziyo o‘quv markazi')} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required /></Field>
               <Field label="Turi / yorliq"><input className="input" placeholder="markaz" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></Field>
-              <Field label="Manzil" className="sm:col-span-2"><input className="input" placeholder="Toshkent sh., Chilonzor tumani..." value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+              <Field label="Manzil" className="sm:col-span-2"><input className="input" placeholder={t('Toshkent sh., Chilonzor tumani...')} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
             </div>
           </div>
 
           <div className="border-t border-slate-200 pt-5">
-            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuUserRound className="h-4 w-4 text-electric" />Rahbar hisobi</p>
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuUserRound className="h-4 w-4 text-electric" />{t('Rahbar hisobi')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Rahbar F.I.Sh. *"><input className="input" placeholder="Dilnoza Karimova" value={form.bossFullName} onChange={(e) => setForm({ ...form, bossFullName: e.target.value })} required /></Field>
-              <Field label="Telefon *"><input className="input" placeholder="+998 90 123 45 67" value={form.bossPhone} onChange={(e) => setForm({ ...form, bossPhone: e.target.value })} required /></Field>
+              <Field label="Rahbar F.I.Sh. *"><input className="input" placeholder={t('Dilnoza Karimova')} value={form.bossFullName} onChange={(e) => setForm({ ...form, bossFullName: e.target.value })} required /></Field>
+              <Field label="Telefon *"><input className="input" placeholder={t('+998 90 123 45 67')} value={form.bossPhone} onChange={(e) => setForm({ ...form, bossPhone: e.target.value })} required /></Field>
               <Field label="Login *" hint="Faqat lotin harflari, raqamlar va . _ -"><input className="input" placeholder="bilimziyo" autoComplete="off" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required /></Field>
-              <Field label="Parol *" hint="Kamida 8 belgi, harf va raqam"><input className="input" placeholder="Kuchli parol" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></Field>
+              <Field label="Parol *" hint="Kamida 8 belgi, harf va raqam"><input className="input" placeholder={t('Kuchli parol')} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></Field>
             </div>
           </div>
 
           <div className="border-t border-slate-200 pt-5">
-            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />Obuna va to‘lov</p>
+            <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />{t('Obuna va to‘lov')}</p>
             <div className="space-y-4">
               <div>
-                <span className="label">Obuna turini tanlang *</span>
+                <span className="label">{t('Obuna turini tanlang *')}</span>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button type="button" onClick={() => chooseSubscriptionType('paid')}
                     className={`rounded-xl border p-3 text-left transition ${form.subscriptionType === 'paid' ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
-                    <span className="block text-xs font-extrabold text-slate-800">Pullik tarif</span>
-                    <span className="mt-1 block text-[10px] text-slate-500">Tanlangan tarif narxi bo‘yicha</span>
+                    <span className="block text-xs font-extrabold text-slate-800">{t('Pullik tarif')}</span>
+                    <span className="mt-1 block text-[10px] text-slate-500">{t('Tanlangan tarif narxi bo‘yicha')}</span>
                   </button>
                   <button type="button" onClick={() => chooseSubscriptionType('demo')}
                     className={`rounded-xl border p-3 text-left transition ${form.subscriptionType === 'demo' ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
-                    <span className="block text-xs font-extrabold text-slate-800">Demo · 14 kun bepul</span>
-                    <span className="mt-1 block text-[10px] text-slate-500">Tanlangan tarif imkoniyatlarini sinash</span>
+                    <span className="block text-xs font-extrabold text-slate-800">{t('Demo · 14 kun bepul')}</span>
+                    <span className="mt-1 block text-[10px] text-slate-500">{t('Tanlangan tarif imkoniyatlarini sinash')}</span>
                   </button>
                 </div>
               </div>
               <div>
-                <span className="label">Sinov yoki pullik tarifni tanlang *</span>
+                <span className="label">{t('Sinov yoki pullik tarifni tanlang *')}</span>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {plans.map((plan) => (
                     <button type="button" key={plan.id} onClick={() => choosePlan(plan)}
                       className={`rounded-xl border p-3 text-left transition ${form.planId === plan.id ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
                       <span className="block text-xs font-extrabold text-slate-800">{plan.name}</span>
-                      <span className="mt-1 block text-[10px] text-slate-500">{form.subscriptionType === 'demo' ? '14 kun bepul sinov' : `${money(plan.monthlyPrice)} / oy`}</span>
+                      <span className="mt-1 block text-[10px] text-slate-500">{form.subscriptionType === 'demo' ? t('14 kun bepul sinov') : `${money(plan.monthlyPrice)} / ${t('oy')}`}</span>
                       <span className="mt-1 block text-[10px] font-semibold text-slate-400">
-                      {plan.maxStudents ? `${plan.maxStudents} o‘quvchi` : 'Cheksiz o‘quvchi'} · {plan.maxTeachers ? `${plan.maxTeachers} o‘qituvchi` : 'Cheksiz o‘qituvchi'} · {plan.maxBranches ? `${plan.maxBranches} filial` : 'Cheksiz filial'}
+                      {plan.maxStudents ? `${plan.maxStudents} ${t('o‘quvchi')}` : t('Cheksiz o‘quvchi')} · {plan.maxTeachers ? `${plan.maxTeachers} ${t('o‘qituvchi')}` : t('Cheksiz o‘qituvchi')} · {plan.maxBranches ? `${plan.maxBranches} ${t('filial')}` : t('Cheksiz filial')}
                       </span>
                     </button>
                   ))}
@@ -304,28 +306,28 @@ export default function OwnerCompanies() {
                     {(plans.find((plan) => plan.id === form.planId)?.features || []).map((feature) => <span key={feature} className="badge bg-white text-slate-600">{feature}</span>)}
                   </div>
                   <p className="mt-3 text-[11px] font-bold text-electric">
-                    Limit: {plans.find((plan) => plan.id === form.planId)?.maxStudents
-                      ? `${plans.find((plan) => plan.id === form.planId).maxStudents} o‘quvchi`
-                      : 'cheklanmagan o‘quvchi'} · {plans.find((plan) => plan.id === form.planId)?.maxTeachers
-                      ? `${plans.find((plan) => plan.id === form.planId).maxTeachers} o‘qituvchi`
-                      : 'cheklanmagan o‘qituvchi'}
+                    {t('Limit:')} {plans.find((plan) => plan.id === form.planId)?.maxStudents
+                      ? `${plans.find((plan) => plan.id === form.planId).maxStudents} ${t('o‘quvchi')}`
+                      : t('cheklanmagan o‘quvchi')} · {plans.find((plan) => plan.id === form.planId)?.maxTeachers
+                      ? `${plans.find((plan) => plan.id === form.planId).maxTeachers} ${t('o‘qituvchi')}`
+                      : t('cheklanmagan o‘qituvchi')}
                     {' '}· {plans.find((plan) => plan.id === form.planId)?.maxBranches
-                      ? `${plans.find((plan) => plan.id === form.planId).maxBranches} filial`
-                      : 'cheklanmagan filial'}
+                      ? `${plans.find((plan) => plan.id === form.planId).maxBranches} ${t('filial')}`
+                      : t('cheklanmagan filial')}
                   </p>
                 </div>
               )}
               {form.subscriptionType === 'paid' && <div>
-                <span className="label">To‘lov davri *</span>
+                <span className="label">{t('To‘lov davri *')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { value: 'monthly', label: 'Oylik', price: Number(form.monthlyFee || 0) },
-                    { value: 'yearly', label: `Yillik${yearlyDiscount ? ` · ${yearlyDiscount}% chegirma` : ''}`, price: Math.round((Number(form.monthlyFee || 0) * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000 }
+                    { value: 'monthly', label: t('Oylik'), price: Number(form.monthlyFee || 0) },
+                    { value: 'yearly', label: `${t('Yillik')}${yearlyDiscount ? ` · ${yearlyDiscount}% ${t('chegirma')}` : ''}`, price: Math.round((Number(form.monthlyFee || 0) * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000 }
                   ].map((period) => (
                     <button type="button" key={period.value} onClick={() => choosePeriod(period.value)}
                       className={`rounded-xl border p-3 text-left transition ${form.billingPeriod === period.value ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}>
                       <span className="block text-xs font-extrabold text-slate-800">{period.label}</span>
-                      <span className="mt-1 block text-[11px] text-slate-500">{money(period.price)} / {period.value === 'yearly' ? 'yil' : 'oy'}</span>
+                      <span className="mt-1 block text-[11px] text-slate-500">{money(period.price)} / {t(period.value === 'yearly' ? 'yil' : 'oy')}</span>
                     </button>
                   ))}
                 </div>
@@ -333,16 +335,16 @@ export default function OwnerCompanies() {
               <div className="grid gap-3 sm:grid-cols-2">
               <Field label={form.subscriptionType === 'demo' ? 'Demo tugash sanasi (14 kun)' : 'Obuna amal qilish sanasi'}><input type="date" className="input" value={form.paidThrough} disabled={form.subscriptionType === 'demo'} onChange={(e) => setForm({ ...form, paidThrough: e.target.value })} /></Field>
               {form.subscriptionType === 'paid' && <>
-                <Field label="Karta raqami"><input className="input" placeholder="8600 0000 0000 0000" value={form.cardNumber} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} /></Field>
-                <Field label="Karta egasi"><input className="input" placeholder="MCHJ nomi" value={form.cardholderName} onChange={(e) => setForm({ ...form, cardholderName: e.target.value })} /></Field>
-                <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" placeholder="To‘lov izohida markaz nomini yozing" value={form.paymentNote} onChange={(e) => setForm({ ...form, paymentNote: e.target.value })} /></Field>
+                <Field label="Karta raqami"><input className="input" placeholder={t('8600 0000 0000 0000')} value={form.cardNumber} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} /></Field>
+                <Field label="Karta egasi"><input className="input" placeholder={t('MCHJ nomi')} value={form.cardholderName} onChange={(e) => setForm({ ...form, cardholderName: e.target.value })} /></Field>
+                <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" placeholder={t('To‘lov izohida markaz nomini yozing')} value={form.paymentNote} onChange={(e) => setForm({ ...form, paymentNote: e.target.value })} /></Field>
               </>}
               </div>
             </div>
           </div>
           <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-700">
             <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            Yaratilgandan so‘ng parol faqat bir marta ko‘rsatiladi. Uni rahbarga xavfsiz kanal orqali yetkazing.
+            {t('Yaratilgandan so‘ng parol faqat bir marta ko‘rsatiladi. Uni rahbarga xavfsiz kanal orqali yetkazing.')}
           </div>
         </form>
       </Modal>
@@ -351,7 +353,7 @@ export default function OwnerCompanies() {
         open={Boolean(credentials)}
         credentials={credentials}
         onClose={() => setCredentials(null)}
-        title="Rahbar hisobi yaratildi"
+        title={t('Rahbar hisobi yaratildi')}
       />
     </div>
   )

@@ -5,12 +5,14 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateTimeUz, dateUz } from '../lib/format.js'
 import { PageHeader, StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import {
   LuBuilding2, LuUsers, LuCreditCard, LuWallet, LuPlus, LuArrowRight, LuCircleAlert,
   LuMessagesSquare, LuChartNoAxesCombined, LuClock3, LuCheckCheck, LuSettings, LuActivity
 } from 'react-icons/lu'
 
 export default function OwnerDashboard() {
+  const { t } = useLanguage()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -32,7 +34,7 @@ export default function OwnerDashboard() {
     load()
   }, [])
 
-  if (loading) return <PageLoader label="Platforma ko‘rsatkichlari yuklanmoqda..." />
+  if (loading) return <PageLoader label={t('Platforma ko‘rsatkichlari yuklanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
   return (
@@ -43,8 +45,8 @@ export default function OwnerDashboard() {
         description="Markazlar, obunalar va to‘lovlar bo‘yicha umumiy holat."
         action={
           <div className="flex flex-wrap gap-2">
-            <Link to="/owner/markazlar?create=1" className="btn-primary"><LuPlus className="h-4 w-4" />Markaz qo‘shish</Link>
-            <Link to="/owner/tolovlar" className="btn-light"><LuCreditCard className="h-4 w-4" />To‘lovlar</Link>
+            <Link to="/owner/markazlar?create=1" className="btn-primary"><LuPlus className="h-4 w-4" />{t('Markaz qo‘shish')}</Link>
+            <Link to="/owner/tolovlar" className="btn-light"><LuCreditCard className="h-4 w-4" />{t('To‘lovlar')}</Link>
           </div>
         }
       />
@@ -61,8 +63,8 @@ export default function OwnerDashboard() {
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric/10 text-electric"><LuMessagesSquare className="h-5 w-5" /></span>
             <div>
-              <p className="text-sm font-extrabold text-slate-900">{data.newMessages} ta yangi bog‘lanish so‘rovi</p>
-              <p className="mt-0.5 text-xs text-slate-500">Landing sahifadagi forma orqali kelgan xabarlar</p>
+              <p className="text-sm font-extrabold text-slate-900">{data.newMessages} {t('ta yangi bog‘lanish so‘rovi')}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{t('Landing sahifadagi forma orqali kelgan xabarlar')}</p>
             </div>
           </div>
           <LuArrowRight className="h-4 w-4 text-electric" />
@@ -73,23 +75,23 @@ export default function OwnerDashboard() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">Faol markazlar</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Obuna holati va asosiy ko‘rsatkichlar</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Faol markazlar')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Obuna holati va asosiy ko‘rsatkichlar')}</p>
             </div>
-            <Link to="/owner/markazlar" className="text-xs font-bold text-electric hover:text-blue-700">Barchasi</Link>
+            <Link to="/owner/markazlar" className="text-xs font-bold text-electric hover:text-blue-700">{t('Barchasi')}</Link>
           </div>
           <div className="mt-4 overflow-x-auto">
             {data.recentCompanies.length === 0 ? (
-              <EmptyState icon={LuBuilding2} title="Hali markaz qo‘shilmagan" description="Birinchi o‘quv markazini yarating va rahbar hisobini oching." action={<Link to="/owner/markazlar?create=1" className="btn-primary"><LuPlus className="h-4 w-4" />Markaz qo‘shish</Link>} />
+              <EmptyState icon={LuBuilding2} title="Hali markaz qo‘shilmagan" description="Birinchi o‘quv markazini yarating va rahbar hisobini oching." action={<Link to="/owner/markazlar?create=1" className="btn-primary"><LuPlus className="h-4 w-4" />{t('Markaz qo‘shish')}</Link>} />
             ) : (
               <table className="w-full min-w-[600px] text-left">
                 <thead>
                   <tr className="border-b border-slate-100 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                    <th className="pb-3">Markaz</th>
-                    <th className="pb-3">Rahbar</th>
-                    <th className="pb-3">O‘quvchi</th>
-                    <th className="pb-3">Obuna</th>
-                    <th className="pb-3 text-right">Amal</th>
+                    <th className="pb-3">{t('Markaz')}</th>
+                    <th className="pb-3">{t('Rahbar')}</th>
+                    <th className="pb-3">{t('O‘quvchi')}</th>
+                    <th className="pb-3">{t('Obuna')}</th>
+                    <th className="pb-3 text-right">{t('Amal')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -108,11 +110,11 @@ export default function OwnerDashboard() {
                       <td className="py-3.5 text-xs font-bold text-slate-700">{company.studentCount}</td>
                       <td className="py-3.5">
                         <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                          {company.subscription.active ? 'Faol' : 'Tugagan'}
+                          {t(company.subscription.active ? 'Faol' : 'Tugagan')}
                         </span>
                       </td>
                       <td className="py-3.5 text-right">
-                        <Link to={`/owner/markazlar/${company.id}`} className="inline-flex items-center gap-1 text-[11px] font-bold text-electric hover:text-blue-700">Batafsil <LuArrowRight className="h-3 w-3" /></Link>
+                        <Link to={`/owner/markazlar/${company.id}`} className="inline-flex items-center gap-1 text-[11px] font-bold text-electric hover:text-blue-700">{t('Batafsil')} <LuArrowRight className="h-3 w-3" /></Link>
                       </td>
                     </tr>
                   ))}
@@ -125,15 +127,15 @@ export default function OwnerDashboard() {
         <div className="space-y-4">
           <div className="card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-900">To‘lovlar navbati</h2>
-              <Link to="/owner/tolovlar" className="text-xs font-bold text-electric">Ko‘rish</Link>
+              <h2 className="text-base font-extrabold text-slate-900">{t('To‘lovlar navbati')}</h2>
+              <Link to="/owner/tolovlar" className="text-xs font-bold text-electric">{t('Ko‘rish')}</Link>
             </div>
             <div className="mt-3 space-y-2">
               {data.recentPayments.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center">
                   <LuCheckCheck className="mx-auto h-6 w-6 text-emerald-400" />
-                  <p className="mt-2 text-xs font-bold text-slate-600">Kutilayotgan to‘lov yo‘q</p>
-                  <p className="mt-1 text-[10px] text-slate-400">Barcha cheklar ko‘rib chiqilgan.</p>
+                  <p className="mt-2 text-xs font-bold text-slate-600">{t('Kutilayotgan to‘lov yo‘q')}</p>
+                  <p className="mt-1 text-[10px] text-slate-400">{t('Barcha cheklar ko‘rib chiqilgan.')}</p>
                 </div>
               ) : data.recentPayments.map((payment) => (
                 <div key={payment.id} className="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
@@ -149,25 +151,25 @@ export default function OwnerDashboard() {
 
           <div className="card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-900">Tezkor amallar</h2>
+              <h2 className="text-base font-extrabold text-slate-900">{t('Tezkor amallar')}</h2>
               <LuActivity className="h-4 w-4 text-slate-300" />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link to="/owner/sozlamalar" className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-electric/30 hover:bg-white">
                 <LuSettings className="h-4 w-4 text-electric" />
-                <p className="mt-2 text-[11px] font-bold text-slate-700">Sayt sozlamalari</p>
+                <p className="mt-2 text-[11px] font-bold text-slate-700">{t('Sayt sozlamalari')}</p>
               </Link>
               <Link to="/owner/hisobot" className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-electric/30 hover:bg-white">
                 <LuChartNoAxesCombined className="h-4 w-4 text-electric" />
-                <p className="mt-2 text-[11px] font-bold text-slate-700">Moliyaviy hisobot</p>
+                <p className="mt-2 text-[11px] font-bold text-slate-700">{t('Moliyaviy hisobot')}</p>
               </Link>
               <Link to="/owner/tolovlar" className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-electric/30 hover:bg-white">
                 <LuCreditCard className="h-4 w-4 text-electric" />
-                <p className="mt-2 text-[11px] font-bold text-slate-700">Cheklarni tekshirish</p>
+                <p className="mt-2 text-[11px] font-bold text-slate-700">{t('Cheklarni tekshirish')}</p>
               </Link>
               <Link to="/owner/markazlar?create=1" className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-electric/30 hover:bg-white">
                 <LuPlus className="h-4 w-4 text-electric" />
-                <p className="mt-2 text-[11px] font-bold text-slate-700">Yangi markaz</p>
+                <p className="mt-2 text-[11px] font-bold text-slate-700">{t('Yangi markaz')}</p>
               </Link>
             </div>
           </div>

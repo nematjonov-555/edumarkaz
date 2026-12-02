@@ -4,9 +4,11 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { dateTimeUz } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Spinner } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import { LuMessagesSquare, LuSearch, LuPhone, LuMail, LuBuilding2, LuCheck, LuSend, LuRefreshCcw } from 'react-icons/lu'
 
 export default function OwnerMessages() {
+  const { t } = useLanguage()
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -46,7 +48,7 @@ export default function OwnerMessages() {
     setBusyId(message.id)
     try {
       const data = await api(`/owner/messages/${message.id}`, { method: 'PATCH', body: { status: 'javob berildi' } })
-      toast.success('Xabar holati yangilandi.')
+      toast.success(t('Xabar holati yangilandi.'))
       setMessages((current) => current.map((item) => item.id === message.id ? data.entry : item))
     } catch (err) {
       handleError(err, false)
@@ -61,18 +63,18 @@ export default function OwnerMessages() {
         eyebrow="Muloqot"
         title="Bog‘lanish so‘rovlari"
         description="Landing sahifadagi forma orqali kelgan xabarlar. Murojaat qilgach, holatni “javob berildi”ga o‘zgartiring."
-        action={<button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>}
+        action={<button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>}
       />
 
       <div className="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
           {[['all', 'Barchasi'], ['yangi', 'Yangi'], ['javob berildi', 'Javob berildi']].map(([value, label]) => (
-            <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${filter === value ? 'bg-white text-electric shadow-sm' : 'text-slate-500'}`}>{label}</button>
+            <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${filter === value ? 'bg-white text-electric shadow-sm' : 'text-slate-500'}`}>{t(label)}</button>
           ))}
         </div>
         <div className="relative w-full max-w-xs">
           <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input className="input pl-10" placeholder="Ism, telefon yoki xabar..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="input pl-10" placeholder={t('Ism, telefon yoki xabar...')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
       </div>
 
@@ -94,7 +96,7 @@ export default function OwnerMessages() {
                     <p className="mt-0.5 text-[10px] text-slate-400">{dateTimeUz(message.createdAt)}</p>
                   </div>
                 </div>
-                <span className={`badge ${message.status === 'yangi' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{message.status === 'yangi' ? 'Yangi' : 'Javob berildi'}</span>
+                <span className={`badge ${message.status === 'yangi' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{t(message.status === 'yangi' ? 'Yangi' : 'Javob berildi')}</span>
               </div>
               {message.centerName && <p className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-slate-600"><LuBuilding2 className="h-3.5 w-3.5 text-slate-400" />{message.centerName}</p>}
               <p className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs leading-6 text-slate-600">{message.message}</p>
@@ -105,7 +107,7 @@ export default function OwnerMessages() {
                 {message.status === 'yangi' && (
                   <button type="button" onClick={() => markAnswered(message)} disabled={busyId === message.id} className="btn-primary ml-auto text-xs">
                     {busyId === message.id ? <Spinner className="h-3.5 w-3.5" /> : <LuCheck className="h-3.5 w-3.5" />}
-                    Javob berildi
+                    {t('Javob berildi')}
                   </button>
                 )}
               </div>

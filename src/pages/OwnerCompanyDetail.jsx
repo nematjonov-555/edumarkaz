@@ -8,6 +8,7 @@ import { money, dateUz, dateTimeUz, ROLE_LABELS, BILLING_STATUS } from '../lib/f
 import {
   PageLoader, ErrorState, Modal, Field, Spinner, CredentialModal, ConfirmDialog, CopyButton, StatusBadge, ButtonSelect
 } from '../components/ui.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuBuilding2, LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuKeyRound,
   LuTrash2, LuFileText, LuCheck, LuCircleAlert, LuPhone, LuMapPin, LuSettings,
@@ -21,6 +22,7 @@ function nextPeriodDate(period = 'monthly') {
 }
 
 export default function OwnerCompanyDetail() {
+  const { t } = useLanguage()
   const { id } = useParams()
   const navigate = useNavigate()
   const [data, setData] = useState(null)
@@ -125,7 +127,7 @@ export default function OwnerCompanyDetail() {
       const result = await api(`/owner/users/${user.id}/reset-password`, { method: 'POST' })
       setCredentials({ login: user.login, password: result.password })
       setResetConfirm(null)
-      toast.success('Vaqtinchalik parol yaratildi.')
+      toast.success(t('Vaqtinchalik parol yaratildi.'))
     } catch (err) {
       handleError(err, false)
     } finally {
@@ -161,7 +163,7 @@ export default function OwnerCompanyDetail() {
     }
   }
 
-  if (loading) return <PageLoader label="Markaz ma’lumotlari yuklanmoqda..." />
+  if (loading) return <PageLoader label={t('Markaz ma’lumotlari yuklanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return null
   const { company, users, payments } = data
@@ -169,32 +171,32 @@ export default function OwnerCompanyDetail() {
   return (
     <div>
       <div className="mb-6">
-        <Link to="/owner/markazlar" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-electric"><LuArrowLeft className="h-3.5 w-3.5" />Markazlar ro‘yxati</Link>
+        <Link to="/owner/markazlar" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-electric"><LuArrowLeft className="h-3.5 w-3.5" />{t('Markazlar ro‘yxati')}</Link>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-electric to-sky text-white shadow-lg shadow-electric/20"><LuBuilding2 className="h-6 w-6" /></span>
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{company.name}</h1>
-              <p className="mt-0.5 text-xs font-semibold text-slate-400">{company.label} · {company.boss?.fullName || 'Rahbar tayinlanmagan'}</p>
+              <p className="mt-0.5 text-xs font-semibold text-slate-400">{company.label} · {company.boss?.fullName || t('Rahbar tayinlanmagan')}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
               {company.subscription.active
-                ? `${company.subscription.trial ? 'Demo faol' : 'Obuna faol'} · ${dateUz(company.subscription.paidThrough)}`
-                : `${company.subscription.trial ? 'Demo muddati tugagan' : 'Obuna tugagan'}`}
+                ? `${t(company.subscription.trial ? 'Demo faol' : 'Obuna faol')} · ${dateUz(company.subscription.paidThrough)}`
+                : `${t(company.subscription.trial ? 'Demo muddati tugagan' : 'Obuna tugagan')}`}
             </span>
-            <button type="button" onClick={() => setDeleteCompany(true)} className="btn-danger text-xs"><LuTrash2 className="h-3.5 w-3.5" />Markazni o‘chirish</button>
+            <button type="button" onClick={() => setDeleteCompany(true)} className="btn-danger text-xs"><LuTrash2 className="h-3.5 w-3.5" />{t('Markazni o‘chirish')}</button>
           </div>
         </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { icon: LuUsers, label: 'O‘quvchilar', value: company.studentCount, tone: 'bg-blue-50 text-electric' },
-          { icon: LuCalendarCheck, label: 'Guruhlar', value: company.groupCount, tone: 'bg-emerald-50 text-emerald-600' },
-          { icon: LuUserRound, label: 'O‘qituvchilar', value: users.filter((user) => user.role === 'xodim').length, tone: 'bg-violet-50 text-violet-600' },
-          { icon: LuWallet, label: company.subscription.trial ? 'Demo sinovi' : company.subscription.billingPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik obuna', value: company.subscription.trial ? '14 kun bepul' : money(company.subscription.billingAmount ?? company.subscription.monthlyFee), tone: 'bg-amber-50 text-amber-600' }
+          { icon: LuUsers, label: t('O‘quvchilar'), value: company.studentCount, tone: 'bg-blue-50 text-electric' },
+          { icon: LuCalendarCheck, label: t('Guruhlar'), value: company.groupCount, tone: 'bg-emerald-50 text-emerald-600' },
+          { icon: LuUserRound, label: t('O‘qituvchilar'), value: users.filter((user) => user.role === 'xodim').length, tone: 'bg-violet-50 text-violet-600' },
+          { icon: LuWallet, label: t(company.subscription.trial ? 'Demo sinovi' : company.subscription.billingPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik obuna'), value: company.subscription.trial ? t('14 kun bepul') : money(company.subscription.billingAmount ?? company.subscription.monthlyFee), tone: 'bg-amber-50 text-amber-600' }
         ].map((item) => (
           <div key={item.label} className="card flex items-center justify-between p-4">
             <div>
@@ -207,8 +209,8 @@ export default function OwnerCompanyDetail() {
       </div>
 
       <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs font-semibold text-blue-700">
-        {company.subscription.planName || 'Maxsus tarif'} · O‘quvchilar: {company.studentCount}/{company.subscription.maxStudents || 'cheksiz'} ·
-        {' '}O‘qituvchilar: {users.filter((user) => user.role === 'xodim').length}/{company.subscription.maxTeachers || 'cheksiz'} · Filiallar: {company.branchCount || 0}/{company.subscription.maxBranches || 'cheksiz'}
+        {company.subscription.planName || t('Maxsus tarif')} · {t('O‘quvchilar:')} {company.studentCount}/{company.subscription.maxStudents || t('cheksiz')} ·
+        {' '}{t('O‘qituvchilar:')} {users.filter((user) => user.role === 'xodim').length}/{company.subscription.maxTeachers || t('cheksiz')} · {t('Filiallar:')} {company.branchCount || 0}/{company.subscription.maxBranches || t('cheksiz')}
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
@@ -216,40 +218,40 @@ export default function OwnerCompanyDetail() {
           <div className="mb-4 flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600"><LuCreditCard className="h-4 w-4" /></span>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Obuna va to‘lov sozlamalari</h2>
-              <p className="text-[10px] text-slate-400">Tarif, to‘lov davri, amal qilish muddati va karta rekvizitlari</p>
+              <h2 className="text-sm font-extrabold text-slate-900">{t('Obuna va to‘lov sozlamalari')}</h2>
+              <p className="text-[10px] text-slate-400">{t('Tarif, to‘lov davri, amal qilish muddati va karta rekvizitlari')}</p>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {company.subscription.trial && (
               <div className="sm:col-span-2">
-                <span className="label">Sinov holati</span>
+                <span className="label">{t('Sinov holati')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setSubscription((current) => ({ ...current, trial: true }))}
                     className={`rounded-xl border p-3 text-xs font-extrabold transition ${subscription.trial ? 'border-electric bg-blue-50 text-electric ring-2 ring-electric/10' : 'border-slate-200 bg-white text-slate-500'}`}>
-                    Demo · 14 kunlik sinov
+                    {t('Demo · 14 kunlik sinov')}
                   </button>
                   <button type="button" onClick={() => setSubscription((current) => ({ ...current, trial: false, paidThrough: nextPeriodDate(current.billingPeriod) }))}
                     className={`rounded-xl border p-3 text-xs font-extrabold transition ${!subscription.trial ? 'border-electric bg-blue-50 text-electric ring-2 ring-electric/10' : 'border-slate-200 bg-white text-slate-500'}`}>
-                    Pullik tarifga o‘tkazish
+                    {t('Pullik tarifga o‘tkazish')}
                   </button>
                 </div>
-                {subscription.trial && <p className="mt-2 text-[11px] leading-5 text-slate-500">Sinov {dateUz(company.subscription.paidThrough)} kuni tugaydi. Markaz yoqqan bo‘lsa, pullik tarifga o‘tkazib, tanlangan tarif bo‘yicha to‘lovni kiriting.</p>}
+                {subscription.trial && <p className="mt-2 text-[11px] leading-5 text-slate-500">{t('Sinov')} {dateUz(company.subscription.paidThrough)} {t('kuni tugaydi. Markaz yoqqan bo‘lsa, pullik tarifga o‘tkazib, tanlangan tarif bo‘yicha to‘lovni kiriting.')}</p>}
               </div>
             )}
             <Field label="Tarif">
               <ButtonSelect value={subscription.planId} onChange={(event) => {
                 const plan = plans.find((item) => item.id === event.target.value)
                 setSubscription((current) => ({ ...current, planId: event.target.value, monthlyFee: plan?.monthlyPrice ?? current.monthlyFee }))
-              }} options={[{ value: '', label: 'Maxsus narx' }, ...plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${money(plan.monthlyPrice)} / oy` }))]} />
+              }} options={[{ value: '', label: t('Maxsus narx') }, ...plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${money(plan.monthlyPrice)} / ${t('oy')}` }))]} />
             </Field>
             <Field label="Oylik narx (so‘m)"><MoneyInput className="input" value={subscription.monthlyFee} onValueChange={(value) => setSubscription((current) => ({ ...current, monthlyFee: value, planId: '' }))} /></Field>
             <div className="sm:col-span-2">
-              <span className="label">To‘lov davri</span>
+              <span className="label">{t('To‘lov davri')}</span>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { value: 'monthly', label: 'Oylik' },
-                  { value: 'yearly', label: `Yillik${yearlyDiscount ? ` · ${yearlyDiscount}% chegirma` : ''}` }
+                  { value: 'monthly', label: t('Oylik') },
+                  { value: 'yearly', label: `${t('Yillik')}${yearlyDiscount ? ` · ${yearlyDiscount}% ${t('chegirma')}` : ''}` }
                 ].map((item) => (
                   <button type="button" key={item.value} onClick={() => setSubscription((current) => ({
                     ...current,
@@ -262,13 +264,13 @@ export default function OwnerCompanyDetail() {
                 ))}
               </div>
               <p className="mt-2 text-[11px] font-semibold text-slate-500">
-                Keyingi to‘lov: {money(subscription.billingPeriod === 'yearly'
+                {t('Keyingi to‘lov:')} {money(subscription.billingPeriod === 'yearly'
                   ? Math.round((Number(subscription.monthlyFee || 0) * 12 * (1 - yearlyDiscount / 100)) / 1000) * 1000
                   : Number(subscription.monthlyFee || 0))}
               </p>
               <p className="mt-1 text-[10px] text-slate-400">
-                Limit: {(plans.find((plan) => plan.id === subscription.planId)?.maxStudents ?? company.subscription.maxStudents) || 'cheksiz'} o‘quvchi · {(plans.find((plan) => plan.id === subscription.planId)?.maxTeachers ?? company.subscription.maxTeachers) || 'cheksiz'} o‘qituvchi
-                {' '}· {(plans.find((plan) => plan.id === subscription.planId)?.maxBranches ?? company.subscription.maxBranches) || 'cheksiz'} filial
+                {t('Limit:')} {(plans.find((plan) => plan.id === subscription.planId)?.maxStudents ?? company.subscription.maxStudents) || t('cheksiz')} {t('o‘quvchi')} · {(plans.find((plan) => plan.id === subscription.planId)?.maxTeachers ?? company.subscription.maxTeachers) || t('cheksiz')} {t('o‘qituvchi')}
+                {' '}· {(plans.find((plan) => plan.id === subscription.planId)?.maxBranches ?? company.subscription.maxBranches) || t('cheksiz')} {t('filial')}
               </p>
             </div>
             <Field label={subscription.trial ? 'Demo tugash sanasi' : 'To‘langan muddat'}><input type="date" className="input" value={subscription.paidThrough} disabled={subscription.trial} onChange={(e) => setSubscription({ ...subscription, paidThrough: e.target.value })} /></Field>
@@ -278,12 +280,12 @@ export default function OwnerCompanyDetail() {
           </div>
           {!company.subscription.active && (
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">
-              <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />Obuna tugagan: rahbar, menejer va xodimlar faqat to‘lov sahifasini ko‘ra oladi.
+              <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{t('Obuna tugagan: rahbar, menejer va xodimlar faqat to‘lov sahifasini ko‘ra oladi.')}
             </div>
           )}
           <button type="submit" disabled={savingSubscription} className="btn-primary mt-4 w-full sm:w-auto">
             {savingSubscription ? <Spinner className="h-4 w-4" /> : <LuCheck className="h-4 w-4" />}
-            Obunani saqlash
+            {t('Obunani saqlash')}
           </button>
         </form>
 
@@ -291,8 +293,8 @@ export default function OwnerCompanyDetail() {
           <div className="mb-4 flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-electric"><LuSettings className="h-4 w-4" /></span>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Markaz profili</h2>
-              <p className="text-[10px] text-slate-400">Nomi, manzili, telefoni va holati</p>
+              <h2 className="text-sm font-extrabold text-slate-900">{t('Markaz profili')}</h2>
+              <p className="text-[10px] text-slate-400">{t('Nomi, manzili, telefoni va holati')}</p>
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -304,7 +306,7 @@ export default function OwnerCompanyDetail() {
           </div>
           <button type="submit" disabled={savingProfile} className="btn-dark mt-4 w-full sm:w-auto">
             {savingProfile ? <Spinner className="h-4 w-4" /> : <LuCheck className="h-4 w-4" />}
-            Profilni saqlash
+            {t('Profilni saqlash')}
           </button>
         </form>
       </div>
@@ -312,21 +314,21 @@ export default function OwnerCompanyDetail() {
       <div className="card mt-4 overflow-hidden">
         <div className="flex flex-col gap-2 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900">Xodimlar hisoblari</h2>
-            <p className="mt-0.5 text-xs text-slate-400">Rahbar va uning jamoasi. Parolni tiklash — bir martalik ko‘rsatiladi.</p>
+            <h2 className="text-base font-extrabold text-slate-900">{t('Xodimlar hisoblari')}</h2>
+            <p className="mt-0.5 text-xs text-slate-400">{t('Rahbar va uning jamoasi. Parolni tiklash — bir martalik ko‘rsatiladi.')}</p>
           </div>
-          <span className="badge bg-slate-100 text-slate-500">{users.length} hisob</span>
+          <span className="badge bg-slate-100 text-slate-500">{users.length} {t('hisob')}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px] text-left">
             <thead className="bg-slate-50/80">
               <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3">Xodim</th>
-                <th className="px-5 py-3">Login</th>
-                <th className="px-5 py-3">Rol</th>
-                <th className="px-5 py-3">Telefon</th>
-                <th className="px-5 py-3">Oxirgi kirish</th>
-                <th className="px-5 py-3 text-right">Amallar</th>
+                <th className="px-5 py-3">{t('Xodim')}</th>
+                <th className="px-5 py-3">{t('Login')}</th>
+                <th className="px-5 py-3">{t('Rol')}</th>
+                <th className="px-5 py-3">{t('Telefon')}</th>
+                <th className="px-5 py-3">{t('Oxirgi kirish')}</th>
+                <th className="px-5 py-3 text-right">{t('Amallar')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -339,19 +341,19 @@ export default function OwnerCompanyDetail() {
                     </div>
                   </td>
                   <td className="px-5 py-3.5 font-mono text-[11px] text-slate-500">{user.login}</td>
-                  <td className="px-5 py-3.5"><span className="badge bg-blue-50 text-electric">{ROLE_LABELS[user.role]}</span></td>
+                  <td className="px-5 py-3.5"><span className="badge bg-blue-50 text-electric">{t(ROLE_LABELS[user.role])}</span></td>
                   <td className="px-5 py-3.5 text-slate-500">{user.phone || '—'}</td>
-                  <td className="px-5 py-3.5 text-slate-400">{user.lastLoginAt ? dateTimeUz(user.lastLoginAt) : 'Kirmagan'}</td>
+                  <td className="px-5 py-3.5 text-slate-400">{user.lastLoginAt ? dateTimeUz(user.lastLoginAt) : t('Kirmagan')}</td>
                   <td className="px-5 py-3.5">
                     <div className="flex justify-end gap-1.5">
-                      <button type="button" onClick={() => setResetConfirm(user)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-electric/30 hover:text-electric" title="Parolni tiklash"><LuKeyRound className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => setDeleteUser(user)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-500" title="Hisobni o‘chirish"><LuTrash2 className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => setResetConfirm(user)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-electric/30 hover:text-electric" title={t('Parolni tiklash')}><LuKeyRound className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => setDeleteUser(user)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-500" title={t('Hisobni o‘chirish')}><LuTrash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   </td>
                 </tr>
               ))}
               {users.length === 0 && (
-                <tr><td colSpan="6" className="px-5 py-8 text-center text-xs text-slate-400">Xodimlar mavjud emas.</td></tr>
+                <tr><td colSpan="6" className="px-5 py-8 text-center text-xs text-slate-400">{t('Xodimlar mavjud emas.')}</td></tr>
               )}
             </tbody>
           </table>
@@ -362,14 +364,14 @@ export default function OwnerCompanyDetail() {
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">To‘lov tarixi</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Markaz yuborgan cheklar</p>
+              <h2 className="text-base font-extrabold text-slate-900">{t('To‘lov tarixi')}</h2>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Markaz yuborgan cheklar')}</p>
             </div>
-            <Link to="/owner/tolovlar" className="text-xs font-bold text-electric">Barchasi</Link>
+            <Link to="/owner/tolovlar" className="text-xs font-bold text-electric">{t('Barchasi')}</Link>
           </div>
           <div className="mt-3 space-y-2">
             {payments.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">Hali to‘lov yuborilmagan.</p>
+              <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">{t('Hali to‘lov yuborilmagan.')}</p>
             ) : payments.slice(0, 5).map((payment) => (
               <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                 <div>
@@ -379,7 +381,7 @@ export default function OwnerCompanyDetail() {
                 <div className="flex items-center gap-2">
                   <StatusBadge status={payment.status} map={BILLING_STATUS} />
                   {payment.receiptFile && (
-                    <button type="button" onClick={() => previewReceipt(`/owner/payments/${payment.id}/receipt`).catch((err) => handleError(err, false))} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-electric" title="Chekni ochish"><LuFileText className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => previewReceipt(`/owner/payments/${payment.id}/receipt`).catch((err) => handleError(err, false))} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-electric" title={t('Chekni ochish')}><LuFileText className="h-3.5 w-3.5" /></button>
                   )}
                 </div>
               </div>
@@ -388,33 +390,33 @@ export default function OwnerCompanyDetail() {
         </div>
 
         <div className="card p-5">
-          <h2 className="text-base font-extrabold text-slate-900">Obuna tarixi</h2>
-          <p className="mt-0.5 text-xs text-slate-400">Amal qilish muddati o‘zgarishlari</p>
+          <h2 className="text-base font-extrabold text-slate-900">{t('Obuna tarixi')}</h2>
+          <p className="mt-0.5 text-xs text-slate-400">{t('Amal qilish muddati o‘zgarishlari')}</p>
           <div className="mt-3 space-y-2">
             {(company.subscription.paymentDetails ? [] : []).length === 0 && (
               <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-700">Joriy holat</p>
-                  <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{company.subscription.active ? 'Faol' : 'Tugagan'}</span>
+                  <p className="text-xs font-bold text-slate-700">{t('Joriy holat')}</p>
+                  <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{t(company.subscription.active ? 'Faol' : 'Tugagan')}</span>
                 </div>
-                <p className="mt-1.5 text-[10px] text-slate-400">To‘langan muddat: {dateUz(company.subscription.paidThrough)}</p>
+                <p className="mt-1.5 text-[10px] text-slate-400">{t('To‘langan muddat:')} {dateUz(company.subscription.paidThrough)}</p>
               </div>
             )}
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-100 p-3">
-                <p className="text-[10px] text-slate-400">Karta raqami</p>
+                <p className="text-[10px] text-slate-400">{t('Karta raqami')}</p>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] font-bold text-slate-700">{subscription.cardNumber || '—'}</span>
                   {subscription.cardNumber && <CopyButton value={subscription.cardNumber} label="" />}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-100 p-3">
-                <p className="text-[10px] text-slate-400">Karta egasi</p>
+                <p className="text-[10px] text-slate-400">{t('Karta egasi')}</p>
                 <p className="mt-1 text-[11px] font-bold text-slate-700">{subscription.cardholderName || '—'}</p>
               </div>
             </div>
             <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-[11px] leading-5 text-blue-700">
-              To‘lovni <Link to="/owner/tolovlar" className="font-bold underline">To‘lovlar bo‘limida</Link> tasdiqlang yoki rad eting. Tasdiqlanganda obuna avtomatik 1 oyga uzayadi.
+              {t('To‘lovni')} <Link to="/owner/tolovlar" className="font-bold underline">{t('To‘lovlar bo‘limida')}</Link> {t('tasdiqlang yoki rad eting. Tasdiqlanganda obuna avtomatik 1 oyga uzayadi.')}
             </div>
           </div>
         </div>
@@ -423,34 +425,34 @@ export default function OwnerCompanyDetail() {
       <Modal
         open={Boolean(resetConfirm)}
         onClose={() => setResetConfirm(null)}
-        title="Parolni tiklash"
-        description="Yangi vaqtinchalik parol yaratiladi va faqat bir marta ko‘rsatiladi. Foydalanuvchining barcha sessiyalari yopiladi."
+        title={t('Parolni tiklash')}
+        description={t('Yangi vaqtinchalik parol yaratiladi va faqat bir marta ko‘rsatiladi. Foydalanuvchining barcha sessiyalari yopiladi.')}
         size="sm"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => setResetConfirm(null)}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={() => setResetConfirm(null)}>{t('Bekor qilish')}</button>
             <button type="button" disabled={busy} className="btn-primary" onClick={() => resetPassword(resetConfirm)}>
               {busy && <Spinner className="h-4 w-4" />}
-              Parolni yaratish
+              {t('Parolni yaratish')}
             </button>
           </>
         }
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-sm font-extrabold text-slate-800">{resetConfirm?.fullName}</p>
-          <p className="mt-1 text-xs text-slate-500">Login: <span className="font-mono font-bold">{resetConfirm?.login}</span></p>
+          <p className="mt-1 text-xs text-slate-500">{t('Login:')} <span className="font-mono font-bold">{resetConfirm?.login}</span></p>
         </div>
       </Modal>
 
-      <CredentialModal open={Boolean(credentials)} credentials={credentials} onClose={() => setCredentials(null)} title="Vaqtinchalik parol" />
+      <CredentialModal open={Boolean(credentials)} credentials={credentials} onClose={() => setCredentials(null)} title={t('Vaqtinchalik parol')} />
 
       <ConfirmDialog
         open={Boolean(deleteUser)}
         onClose={() => setDeleteUser(null)}
         onConfirm={removeUser}
         loading={busy}
-        title="Hisobni o‘chirish"
-        description={`${deleteUser?.fullName || ''} hisobi o‘chiriladi va login boshqa hisob uchun bo‘shatiladi.`}
+        title={t('Hisobni o‘chirish')}
+        description={`${deleteUser?.fullName || ''} ${t('hisobi o‘chiriladi va login boshqa hisob uchun bo‘shatiladi.')}`}
       />
 
       <ConfirmDialog
@@ -458,8 +460,8 @@ export default function OwnerCompanyDetail() {
         onClose={() => setDeleteCompany(false)}
         onConfirm={removeCompany}
         loading={busy}
-        title="Markazni o‘chirish"
-        description="Markaz va unga tegishli barcha foydalanuvchilar o‘chiriladi. Bu amalni qaytarish mumkin emas."
+        title={t('Markazni o‘chirish')}
+        description={t('Markaz va unga tegishli barcha foydalanuvchilar o‘chiriladi. Bu amalni qaytarish mumkin emas.')}
       />
     </div>
   )
