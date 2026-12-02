@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { LEAD_STATUSES, money, dateTimeUz, initials } from '../lib/format.js'
@@ -30,6 +31,7 @@ const emptyForm = {
 }
 
 export default function CompanyLeads() {
+  const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const role = account?.user?.role
   const canManage = ['boshliq', 'menejer'].includes(role)
@@ -114,8 +116,8 @@ export default function CompanyLeads() {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (form.fullName.trim().length < 3) return toast.error("Lid ismini to‘liq kiriting.")
-    if (!form.phone.trim()) return toast.error('Telefon raqamini kiriting.')
+    if (form.fullName.trim().length < 3) return toast.error(t("Lid ismini to‘liq kiriting."))
+    if (!form.phone.trim()) return toast.error(t('Telefon raqamini kiriting.'))
     setSaving(true)
     try {
       const data = editing
@@ -185,8 +187,8 @@ export default function CompanyLeads() {
         description="Instagram, Telegram, tavsiya va boshqa manbalardan kelgan lidlarni kuzating. “O‘quvchi bo‘ldi” bosqichida bir tugma bilan kartaga aylantiring."
         action={
           <div className="flex gap-2">
-            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />Yangilash</button>
-            <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Yangi lid</button>
+            <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
+            <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Yangi lid')}</button>
           </div>
         }
       />
@@ -195,11 +197,11 @@ export default function CompanyLeads() {
         {funnel.slice(0, 4).map((item) => (
           <div key={item.value} className="card p-4">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t(item.label)}</p>
               <span className={`h-2 w-2 rounded-full ${item.value === 'yangi' ? 'bg-sky-500' : item.value === 'aloqa' ? 'bg-blue-500' : item.value === 'sinov' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
             </div>
             <p className="mt-1.5 text-xl font-extrabold text-slate-900">{item.count}</p>
-            <p className="mt-0.5 text-[10px] text-slate-400">{leads.length ? Math.round((item.count / leads.length) * 100) : 0}% ulushi</p>
+            <p className="mt-0.5 text-[10px] text-slate-400">{leads.length ? Math.round((item.count / leads.length) * 100) : 0}% {t('ulushi')}</p>
           </div>
         ))}
       </div>
@@ -208,14 +210,14 @@ export default function CompanyLeads() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-10" placeholder="Ism, telefon yoki mas’ul..." value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="input pl-10" placeholder={t('Ism, telefon yoki mas’ul...')} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <ButtonSelect className="sm:max-w-[210px]" value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'all', label: 'Barcha bosqichlar' }, ...LEAD_STATUSES]} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400"><LuFilter className="h-3 w-3" />Konversiya:</span>
+          <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400"><LuFilter className="h-3 w-3" />{t('Konversiya')}:</span>
           <span className="badge bg-blue-50 text-electric">{conversion}%</span>
-          <span className="text-[10px] text-slate-400">· {leads.filter((l) => l.status === 'yozildi').length} ta lid o‘quvchiga aylandi</span>
+          <span className="text-[10px] text-slate-400">· {leads.filter((l) => l.status === 'yozildi').length} {t('ta lid o‘quvchiga aylandi')}</span>
         </div>
       </div>
 
@@ -225,7 +227,7 @@ export default function CompanyLeads() {
         <ErrorState message={error} onRetry={load} />
       ) : filtered.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={LuTarget} title="Lid topilmadi" description={leads.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi murojaatni lid sifatida qo‘shing."} action={!leads.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />Yangi lid</button> : null} />
+          <EmptyState icon={LuTarget} title="Lid topilmadi" description={leads.length ? "Filtrlarni o‘zgartirib ko‘ring." : "Birinchi murojaatni lid sifatida qo‘shing."} action={!leads.length ? <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Yangi lid')}</button> : null} />
         </div>
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -246,21 +248,21 @@ export default function CompanyLeads() {
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {LEAD_STATUSES.filter((s) => s.value !== lead.status && s.value !== 'yozildi').map((s) => (
-                    <button key={s.value} type="button" onClick={() => quickStatus(lead, s.value)} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[9px] font-bold text-slate-500 transition hover:border-electric/30 hover:text-electric">{s.label}</button>
+                    <button key={s.value} type="button" onClick={() => quickStatus(lead, s.value)} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[9px] font-bold text-slate-500 transition hover:border-electric/30 hover:text-electric">{t(s.label)}</button>
                   ))}
                 </div>
 
                 {lead.note && <p className="mt-3 line-clamp-2 rounded-lg bg-slate-50 p-2.5 text-[11px] leading-5 text-slate-500">{lead.note}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
-                  <span>Manba: {SOURCES.find((s) => s.value === lead.source)?.label || lead.source}</span>
-                  <span>Mas’ul: {lead.assignedName}</span>
+                  <span>{t('Manba')}: {t(SOURCES.find((s) => s.value === lead.source)?.label || lead.source)}</span>
+                  <span>{t('Mas’ul')}: {lead.assignedName}</span>
                   <span>{dateTimeUz(lead.createdAt)}</span>
                 </div>
 
                 <div className="mt-4 flex gap-1.5 border-t border-slate-100 pt-3">
-                  {canEdit && <button type="button" onClick={() => openEdit(lead)} className="btn-light flex-1 text-[11px]"><LuPencil className="h-3.5 w-3.5" />Tahrirlash</button>}
+                  {canEdit && <button type="button" onClick={() => openEdit(lead)} className="btn-light flex-1 text-[11px]"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>}
                   {canManage && lead.status !== 'yozildi' && (
-                    <button type="button" onClick={() => openConvert(lead)} className="btn-primary flex-1 text-[11px]"><LuUserPlus className="h-3.5 w-3.5" />O‘quvchiga</button>
+                    <button type="button" onClick={() => openConvert(lead)} className="btn-primary flex-1 text-[11px]"><LuUserPlus className="h-3.5 w-3.5" />{t('O‘quvchiga')}</button>
                   )}
                   {canManage && (
                     <button type="button" onClick={() => setRemove(lead)} className="btn-danger px-2.5"><LuTrash2 className="h-3.5 w-3.5" /></button>
@@ -280,10 +282,10 @@ export default function CompanyLeads() {
         size="lg"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={() => setFormOpen(false)}>{t('Bekor qilish')}</button>
             <button type="submit" form="lead-form" disabled={saving} className="btn-primary">
               {saving ? <Spinner className="h-4 w-4" /> : <LuPlus className="h-4 w-4" />}
-              {editing ? 'Saqlash' : 'Qo‘shish'}
+              {editing ? t('Saqlash') : t('Qo‘shish')}
             </button>
           </>
         }
@@ -308,19 +310,19 @@ export default function CompanyLeads() {
         open={Boolean(convert)}
         onClose={() => setConvert(null)}
         title="Lidni o‘quvchiga aylantirish"
-        description={`${convert?.fullName || ''} uchun o‘quvchi kartasi yaratiladi. Guruh va oylik to‘lovni tanlang.`}
+        description={`${convert?.fullName || ''}${t(' uchun o‘quvchi kartasi yaratiladi. Guruh va oylik to‘lovni tanlang.')}`}
         size="md"
         footer={
           <>
-            <button type="button" className="btn-light" onClick={() => setConvert(null)}>Bekor qilish</button>
+            <button type="button" className="btn-light" onClick={() => setConvert(null)}>{t('Bekor qilish')}</button>
             <button type="button" onClick={submitConvert} disabled={converting} className="btn-primary">
               {converting ? <Spinner className="h-4 w-4" /> : <LuArrowRight className="h-4 w-4" />}
-              O‘quvchiga aylantirish
+              {t('O‘quvchiga aylantirish')}
             </button>
           </>
         }
       >
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] font-semibold text-emerald-700"><LuCircleCheck className="mb-1 inline h-4 w-4" /> Telefon va izoh o‘quvchi kartasiga ko‘chiriladi.</div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] font-semibold text-emerald-700"><LuCircleCheck className="mb-1 inline h-4 w-4" /> {t('Telefon va izoh o‘quvchi kartasiga ko‘chiriladi.')}</div>
         <div className="mt-4 grid gap-3">
           <Field label="Guruh">
             <ButtonSelect value={convertForm.groupId} onChange={(event) => {

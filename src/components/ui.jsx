@@ -371,5 +371,6 @@ export function Badge({ children, className = '' }) {
 }
 
 export function StatusBadge({ status, map }) {
-  return <span className={`badge ${map[status]?.color || 'bg-slate-100 text-slate-600'}`}>{map[status]?.label || status}</span>
+  const { t } = useLanguage()
+  return <span className={`badge ${map[status]?.color || 'bg-slate-100 text-slate-600'}`}>{t(map[status]?.label || status)}</span>
 }
