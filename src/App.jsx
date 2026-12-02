@@ -4,6 +4,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router
 import { bootstrapAuth } from './store/authSlice.js'
 import { Spinner } from './components/ui.jsx'
 import { useLanguage } from './lib/language.jsx'
+import { isStandaloneApp } from './lib/appEnvironment.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import LandingPage from './pages/LandingPage.jsx'
@@ -98,6 +99,7 @@ export default function App() {
   const { booted } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const location = useLocation()
+  const standaloneApp = isStandaloneApp()
 
   useEffect(() => {
     dispatch(bootstrapAuth())
@@ -108,7 +110,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/:locale?" element={<Outlet />}>
-        <Route index element={<LandingPage />} />
+        <Route index element={standaloneApp ? <Navigate to="/kirish" replace /> : <LandingPage />} />
         <Route path="narxlar" element={<PricingPage />} />
         <Route path="boglanish" element={<ContactPage />} />
         <Route path="fikrlar" element={<ReviewsPage />} />

@@ -17,6 +17,7 @@ import {
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
+import { isStandaloneApp } from '../lib/appEnvironment.js'
 
 const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
@@ -121,7 +122,7 @@ function SidebarContent({ kind, account, onNavigate }) {
 }
 
 export default function AppShell({ kind = 'company' }) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
@@ -162,7 +163,7 @@ export default function AppShell({ kind = 'company' }) {
   const onLogout = async () => {
     await dispatch(logout())
     toast.success(t('Tizimdan chiqdingiz.'))
-    navigate('/')
+    navigate(isStandaloneApp() ? localizedPath('/kirish', language) : '/')
   }
 
   const saveReview = async (event) => {

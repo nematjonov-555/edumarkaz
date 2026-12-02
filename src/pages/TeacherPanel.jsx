@@ -13,6 +13,7 @@ import RankMedal from '../components/RankMedal.jsx'
 import { Modal, Field, ButtonSelect } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
+import { isStandaloneApp } from '../lib/appEnvironment.js'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
@@ -1086,7 +1087,7 @@ export default function TeacherPanel() {
 
   const exit = async () => {
     await dispatch(logout())
-    navigate('/', { replace: true })
+    navigate(isStandaloneApp() ? localizedPath('/kirish', language) : '/', { replace: true })
   }
 
   const uploadProfilePhoto = async (event) => {
