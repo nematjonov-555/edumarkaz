@@ -1860,7 +1860,7 @@ export default function TeacherPanel() {
               {!!studentProfile.details.achievements.length && <section>
                 <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t("Yutuqlar")}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {studentProfile.details.achievements.filter((item) => item.unlocked).map((item) => <span key={item.id} className="rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">{item.icon} {item.title}</span>)}
+                  {studentProfile.details.achievements.filter((item) => item.unlocked).map((item) => <span key={item.id} className="rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">{item.icon} {t(item.title)}</span>)}
                   {!studentProfile.details.achievements.some((item) => item.unlocked) && <p className="text-[10px] text-slate-400">{t("Hozircha yutuq ochilmagan.")}</p>}
                 </div>
               </section>}

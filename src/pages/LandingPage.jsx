@@ -420,14 +420,14 @@ function CRMSection() {
                 {columns.map((col) => (
                   <div key={col.title} className={`min-h-[230px] rounded-xl border p-2.5 ${col.tone}`}>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] font-extrabold text-white/65">{col.title}</p>
+                      <p className="text-[10px] font-extrabold text-white/65">{t(col.title)}</p>
                       <span className="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-bold text-white/45">{col.count}</span>
                     </div>
                     <div className="mt-2 space-y-2">
                       {col.cards.map(([name, source]) => (
                         <div key={name} className="rounded-lg border border-white/10 bg-[#08152b] p-2.5">
                           <p className="truncate text-[9px] font-bold text-white/80">{name}</p>
-                          <p className="mt-1 text-[8px] text-white/30">{source}</p>
+                          <p className="mt-1 text-[8px] text-white/30">{t(source)}</p>
                           <div className="mt-2 flex items-center justify-between">
                             <span className="h-4 w-4 rounded-full bg-white/10" />
                             <span className="text-[8px] font-bold text-sky">{t("14:30")}</span>
@@ -717,8 +717,8 @@ function AttendanceSection() {
                 ['Hisobot eksporti', 'Oylik davomat jadvalini yuklab oling.']
               ].map(([title, text]) => (
                 <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <div className="flex items-center gap-2 text-xs font-extrabold text-white"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{title}</div>
-                  <p className="mt-2 text-xs leading-5 text-white/40">{text}</p>
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-white"><LuCheck className="h-3.5 w-3.5 text-emerald-300" />{t(title)}</div>
+                  <p className="mt-2 text-xs leading-5 text-white/40">{t(text)}</p>
                 </div>
               ))}
             </div>
@@ -749,8 +749,8 @@ function RolesSection() {
           {roles.map((role, index) => (
             <div key={role.title} className={`glass rounded-2xl p-6 transition hover:-translate-y-1 hover:border-white/20 ${index === 0 ? 'ring-1 ring-electric/25' : ''}`}>
               <IconTile icon={role.icon} tone={role.tone} />
-              <p className="mt-4 text-lg font-extrabold text-white">{role.title}</p>
-              <p className="mt-2 text-sm leading-6 text-white/45">{role.text}</p>
+              <p className="mt-4 text-lg font-extrabold text-white">{t(role.title)}</p>
+              <p className="mt-2 text-sm leading-6 text-white/45">{t(role.text)}</p>
               <div className="mt-5 flex items-center gap-2 text-[10px] font-bold text-white/30">
                 <LuLockKeyhole className="h-3.5 w-3.5" />{' '}{t("Server tomonida himoyalangan")}</div>
             </div>
@@ -1318,7 +1318,7 @@ function EcosystemSection() {
                     )}
                     <g transform={`translate(${flow.labelX}, ${flow.labelY})`}>
                       <rect x={-flow.labelWidth / 2} y="-12" width={flow.labelWidth} height="24" rx="12" fill="#08152b" stroke={active ? '#69b7ff' : '#264066'} className="transition-all duration-200" />
-                      <text x="0" y="4" textAnchor="middle" fontSize="11" fontWeight="600" fill="#bfdcff">{flow.label}</text>
+                      <text x="0" y="4" textAnchor="middle" fontSize="11" fontWeight="600" fill="#bfdcff">{t(flow.label)}</text>
                     </g>
                   </g>
                 )
@@ -1349,8 +1349,8 @@ function EcosystemSection() {
                     <node.Icon className="text-[18px]" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold leading-tight text-white">{node.title}</span>
-                    <span className="mt-0.5 block text-[11.5px] leading-snug text-white/40">{node.desc}</span>
+                    <span className="block text-[13px] font-semibold leading-tight text-white">{t(node.title)}</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-snug text-white/40">{t(node.desc)}</span>
                   </span>
                 </button>
               )
@@ -1366,8 +1366,8 @@ function EcosystemSection() {
                 <node.Icon className="text-[20px]" />
               </span>
               <div className="min-w-0">
-                <p className="font-semibold text-white">{node.title}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-white/40">{node.desc}</p>
+                <p className="font-semibold text-white">{t(node.title)}</p>
+                <p className="mt-0.5 text-sm leading-relaxed text-white/40">{t(node.desc)}</p>
               </div>
             </div>
           ))}
@@ -1382,7 +1382,7 @@ function EcosystemSection() {
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#071122] text-sky">
                     <StepIcon className="text-[14px]" />
                   </span>
-                  {step}
+                  {t(step)}
                 </div>
                 {index < flowSteps.length - 1 && <LuArrowRight className="mx-1 hidden shrink-0 text-sky/40 sm:block" />}
               </div>
@@ -1419,7 +1419,7 @@ function LivePanelSection() {
                 className={`flex h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition sm:justify-start sm:px-4 sm:text-sm ${activeTab === index ? 'bg-white text-[#041022]' : 'border border-white/10 bg-white/[0.05] text-white/60 hover:bg-white/[0.1] hover:text-white'}`}
               >
                 <tab.icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{tab.label}</span>
+                <span className="truncate">{t(tab.label)}</span>
               </button>
             ))}
           </div>
@@ -1430,7 +1430,7 @@ function LivePanelSection() {
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-            <span className="ml-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">{t("EduNur ·")}{' '}{tabs[activeTab].label}</span>
+            <span className="ml-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">{t("EduNur ·")}{' '}{t(tabs[activeTab].label)}</span>
           </div>
           <div key={activeTab} className="landing-demo-pop p-5 sm:p-6">
             {activeTab === 0 && (
@@ -2036,7 +2036,7 @@ function ContactSection({ settings, onSettingsLoaded }) {
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-electric/15 text-sky"><item.icon className="h-4 w-4" /></span>
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-white/30">{t(item.label)}</p>
-                    {item.href ? <a href={item.href} className="mt-0.5 block break-words text-sm font-bold text-white/75 hover:text-white">{item.value}</a> : <p className="mt-0.5 break-words text-sm font-bold text-white/75">{item.value}</p>}
+                    {item.href ? <a href={item.href} className="mt-0.5 block break-words text-sm font-bold text-white/75 hover:text-white">{item.value}</a> : <p className="mt-0.5 break-words text-sm font-bold text-white/75">{t(item.value)}</p>}
                   </div>
                 </div>
               ))}
@@ -2126,7 +2126,7 @@ function Footer({ settings }) {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Brand light />
-            <p className="mt-4 max-w-xs text-xs leading-6 text-white/35">{settings.tagline}{t(". CRM, ERP, davomat va moliya — o‘quv markazingiz uchun yagona platforma.")}</p>
+            <p className="mt-4 max-w-xs text-xs leading-6 text-white/35">{t(settings.tagline)}{t(". CRM, ERP, davomat va moliya — o‘quv markazingiz uchun yagona platforma.")}</p>
             <div className="mt-5 flex gap-2">
               <a href={settings.ownerContactLink || settings.telegram} target="_blank" rel="noreferrer" aria-label={t('Telegram')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuSend className="h-4 w-4" /></a>
               <a href={settings.instagram} target="_blank" rel="noreferrer" aria-label={t('Instagram')} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/50 transition hover:border-sky/30 hover:text-sky"><LuInstagram className="h-4 w-4" /></a>
@@ -2158,10 +2158,10 @@ function Footer({ settings }) {
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Aloqa")}</p>
             <div className="mt-4 space-y-3 text-xs text-white/35">
-              <p className="flex items-start gap-2"><LuMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky" />{settings.address}</p>
+              <p className="flex items-start gap-2"><LuMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky" />{t(settings.address)}</p>
               <p className="flex items-center gap-2"><LuPhone className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.phone}</p>
               <p className="flex items-center gap-2"><LuMail className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.email}</p>
-              <p className="flex items-center gap-2"><LuClock className="h-3.5 w-3.5 shrink-0 text-sky" />{settings.workingHours}</p>
+              <p className="flex items-center gap-2"><LuClock className="h-3.5 w-3.5 shrink-0 text-sky" />{t(settings.workingHours)}</p>
             </div>
           </div>
         </div>
