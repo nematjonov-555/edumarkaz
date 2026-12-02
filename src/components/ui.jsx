@@ -2,35 +2,38 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle } from 'react-icons/lu'
 import { toast } from 'sonner'
+import { useLanguage } from '../lib/language.jsx'
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return <LuLoaderCircle className={`animate-spin ${className}`} />
 }
 
 export function PageLoader({ label = 'Yuklanmoqda...' }) {
+  const { t } = useLanguage()
   return (
     <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-slate-500">
       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-soft">
         <Spinner className="h-6 w-6 text-electric" />
       </div>
-      <p className="text-sm font-semibold">{label}</p>
+      <p className="text-sm font-semibold">{t(label)}</p>
     </div>
   )
 }
 
 export function ErrorState({ message, onRetry }) {
+  const { t } = useLanguage()
   return (
     <div className="card flex flex-col items-center justify-center gap-4 p-10 text-center">
       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-500">
         <LuTriangleAlert className="h-6 w-6" />
       </div>
       <div>
-        <p className="font-bold text-slate-800">Ma’lumotni yuklab bo‘lmadi</p>
+        <p className="font-bold text-slate-800">{t('Ma’lumotni yuklab bo‘lmadi')}</p>
         <p className="mt-1 text-sm text-slate-500">{message}</p>
       </div>
       {onRetry && (
         <button type="button" onClick={onRetry} className="btn-light">
-          Qayta urinish
+          {t('Qayta urinish')}
         </button>
       )}
     </div>
@@ -38,6 +41,7 @@ export function ErrorState({ message, onRetry }) {
 }
 
 export function EmptyState({ icon: Icon, title, description, action }) {
+  const { t } = useLanguage()
   return (
     <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-white/45 px-6 py-14 text-center">
       {Icon && (
@@ -46,8 +50,8 @@ export function EmptyState({ icon: Icon, title, description, action }) {
         </div>
       )}
       <div>
-        <p className="text-base font-extrabold text-slate-800">{title}</p>
-        {description && <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">{description}</p>}
+        <p className="text-base font-extrabold text-slate-800">{t(title)}</p>
+        {description && <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">{t(description)}</p>}
       </div>
       {action}
     </div>
@@ -55,12 +59,13 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 }
 
 export function PageHeader({ eyebrow, title, description, action }) {
+  const { t } = useLanguage()
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        {eyebrow && <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-electric">{eyebrow}</p>}
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{description}</p>}
+        {eyebrow && <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-electric">{t(eyebrow)}</p>}
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t(title)}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{t(description)}</p>}
       </div>
       {action}
     </div>
@@ -68,6 +73,7 @@ export function PageHeader({ eyebrow, title, description, action }) {
 }
 
 export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
+  const { t } = useLanguage()
   const tones = {
     blue: 'bg-blue-50 text-electric',
     green: 'bg-emerald-50 text-emerald-600',
@@ -79,9 +85,9 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
     <div className="card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{label}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t(label)}</p>
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">{value}</p>
-          {hint && <p className="mt-1 text-xs font-medium text-slate-500">{hint}</p>}
+          {hint && <p className="mt-1 text-xs font-medium text-slate-500">{t(hint)}</p>}
         </div>
         {Icon && (
           <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
@@ -94,16 +100,18 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
 }
 
 export function Field({ label, hint, children, className = '' }) {
+  const { t } = useLanguage()
   return (
     <label className={`block ${className}`}>
-      {label && <span className="label">{label}</span>}
+      {label && <span className="label">{t(label)}</span>}
       {children}
-      {hint && <span className="mt-1 block text-[11px] font-medium leading-4 text-slate-400">{hint}</span>}
+      {hint && <span className="mt-1 block text-[11px] font-medium leading-4 text-slate-400">{t(hint)}</span>}
     </label>
   )
 }
 
 export function ButtonSelect({ value, onChange, options, className = '', placeholder = 'Tanlang', disabled = false, ariaLabel }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState(null)
   const rootRef = useRef(null)
@@ -172,7 +180,7 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
         onClick={() => setOpen((current) => !current)}
         className="input flex items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <span className={selected ? 'truncate text-slate-800' : 'truncate text-slate-400'}>{selected?.label || placeholder}</span>
+        <span className={selected ? 'truncate text-slate-800' : 'truncate text-slate-400'}>{t(selected?.label || placeholder)}</span>
         <span className={`shrink-0 text-[10px] text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}>▼</span>
       </button>
       {open && menuPosition && createPortal(
@@ -194,8 +202,8 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
                 className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${active ? 'bg-blue-50 text-electric' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate">{option.label}</span>
-                  {option.description && <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{option.description}</span>}
+                  <span className="block truncate">{t(option.label)}</span>
+                  {option.description && <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{t(option.description)}</span>}
                 </span>
                 {active && <LuCheck className="h-4 w-4 shrink-0" />}
               </button>
@@ -209,6 +217,7 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
 }
 
 export function Modal({ open, onClose, title, description, children, size = 'md', footer }) {
+  const { t } = useLanguage()
   useEffect(() => {
     if (!open) return undefined
     const handler = (event) => {
@@ -233,7 +242,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
     <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-5">
       <button
         type="button"
-        aria-label="Yopish"
+        aria-label={t('Yopish')}
         className="absolute inset-0 bg-[#020817]/65 backdrop-blur-sm"
         onClick={onClose}
       />
@@ -244,8 +253,8 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-extrabold tracking-tight text-slate-950">{title}</h3>
-            {description && <p className="mt-1 text-sm leading-5 text-slate-500">{description}</p>}
+            <h3 className="text-lg font-extrabold tracking-tight text-slate-950">{t(title)}</h3>
+            {description && <p className="mt-1 text-sm leading-5 text-slate-500">{t(description)}</p>}
           </div>
           <button
             type="button"
@@ -264,6 +273,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
 }
 
 export function ConfirmDialog({ open, onClose, onConfirm, title, description, confirmText = "O'chirish", loading, danger = true }) {
+  const { t } = useLanguage()
   return (
     <Modal
       open={open}
@@ -273,7 +283,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, description, co
       size="sm"
       footer={
         <>
-          <button type="button" className="btn-light" onClick={onClose}>Bekor qilish</button>
+          <button type="button" className="btn-light" onClick={onClose}>{t('Bekor qilish')}</button>
           <button
             type="button"
             onClick={onConfirm}
@@ -281,26 +291,27 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, description, co
             className={danger ? 'btn-danger' : 'btn-primary'}
           >
             {loading && <Spinner className="h-4 w-4" />}
-            {confirmText}
+            {t(confirmText)}
           </button>
         </>
       }
     >
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
         <LuTriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
-        <p>Bu amalni qaytarish mumkin emas. Ma’lumotlar serverda xavfsiz saqlanadi, lekin ro‘yxatdan yashiriladi.</p>
+        <p>{t('Bu amalni qaytarish mumkin emas. Ma’lumotlar serverda xavfsiz saqlanadi, lekin ro‘yxatdan yashiriladi.')}</p>
       </div>
     </Modal>
   )
 }
 
 export function CopyButton({ value, label = 'Nusxalash', dark = false, className = '' }) {
+  const { t } = useLanguage()
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(String(value ?? ''))
-      toast.success('Nusxalandi')
+      toast.success(t('Nusxalandi'))
     } catch {
-      toast.error('Nusxalab bo‘lmadi. Qiymatni qo‘lda belgilang.')
+      toast.error(t('Nusxalab bo‘lmadi. Qiymatni qo‘lda belgilang.'))
     }
   }
   return (
@@ -314,32 +325,33 @@ export function CopyButton({ value, label = 'Nusxalash', dark = false, className
       } ${className}`}
     >
       <LuCopy className="h-3.5 w-3.5" />
-      {label}
+      {t(label)}
     </button>
   )
 }
 
 export function CredentialModal({ open, onClose, credentials, title = "Yangi hisob ma'lumotlari" }) {
+  const { t } = useLanguage()
   if (!credentials) return null
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={title}
-      description="Parol xavfsizligi uchun faqat shu oynada bir marta ko‘rsatiladi. Uni xavfsiz joyda saqlang."
+      description={t('Parol xavfsizligi uchun faqat shu oynada bir marta ko‘rsatiladi. Uni xavfsiz joyda saqlang.')}
       size="md"
-      footer={<button type="button" className="btn-primary" onClick={onClose}>Tushundim, saqladim</button>}
+      footer={<button type="button" className="btn-primary" onClick={onClose}>{t('Tushundim, saqladim')}</button>}
     >
       <div className="space-y-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Login</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t('Login')}</p>
           <div className="mt-1 flex items-center justify-between gap-3">
             <code className="text-base font-bold text-slate-900">{credentials.login}</code>
             <CopyButton value={credentials.login} />
           </div>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-blue-500">Parol</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-blue-500">{t('Parol')}</p>
           <div className="mt-1 flex items-center justify-between gap-3">
             <code className="text-base font-bold text-blue-950">{credentials.password}</code>
             <CopyButton value={credentials.password} />
@@ -347,7 +359,7 @@ export function CredentialModal({ open, onClose, credentials, title = "Yangi his
         </div>
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium leading-5 text-amber-800">
           <LuTriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          Bu parol boshqa ko‘rsatilmaydi. Foydalanuvchi birinchi kirishda parolni almashtirishi tavsiya etiladi.
+          {t('Bu parol boshqa ko‘rsatilmaydi. Foydalanuvchi birinchi kirishda parolni almashtirishi tavsiya etiladi.')}
         </div>
       </div>
     </Modal>
