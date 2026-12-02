@@ -43,6 +43,7 @@ import {
   normalizePhone,
   todayISO,
   isValidISODate,
+  canAssignGradeForAttendance,
   safeNumber,
   nonNegativeNumberProblem,
   findGroupScheduleConflict,
@@ -2401,6 +2402,17 @@ router.post('/teacher/groups/:id/grades', teacherOnly, async (req, res, next) =>
         throw error
       }
       const studentMap = new Map(teacherStudents(db, req, groupId).map((s) => [s.id, s]))
+      const attendance = db.attendance.find((entry) =>
+        entry.companyId === req.company.id && entry.groupId === groupId && entry.date === date
+      )
+      const absentStudentIds = new Set((attendance?.records || [])
+        .filter((record) => !canAssignGradeForAttendance(record.status))
+        .map((record) => record.studentId))
+      if (records.some((record) => record.studentId && Number(record.grade) > 0 && absentStudentIds.has(record.studentId))) {
+        const error = new Error('Davomatda kelmagan o‘quvchiga baho qo‘yib bo‘lmaydi.')
+        error.status = 400
+        throw error
+      }
       const at = new Date().toISOString()
       const entries = records
         .filter((record) => record.studentId && Number(record.grade) > 0)

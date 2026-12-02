@@ -41,6 +41,10 @@ export function isValidISODate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) && !Number.isNaN(new Date(value).getTime())
 }
 
+export function canAssignGradeForAttendance(status) {
+  return status !== 'absent' && status !== 'excused'
+}
+
 function scheduleMinutes(value) {
   const match = String(value || '').match(/^\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*$/)
   if (!match) return null

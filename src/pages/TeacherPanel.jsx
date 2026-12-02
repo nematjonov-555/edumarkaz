@@ -90,6 +90,33 @@ function nestedRecords(days, getValue) {
   ]))
 }
 
+function TeacherMonthSelector({ value, language, onChange, t }) {
+  const today = todayInput()
+  const currentMonth = value.slice(0, 7)
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+  const label = new Date(`${currentMonth}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+
+  const shiftMonth = (amount) => {
+    const [year, month, day] = value.split('-').map(Number)
+    const target = new Date(year, month - 1 + amount, 1)
+    const targetDay = Math.min(day, new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate())
+    const targetDate = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`
+    onChange(targetDate > today ? today : targetDate)
+  }
+
+  return (
+    <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1">
+      <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('Oldingi oy')} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+        <LuChevronLeft className="h-4 w-4" />
+      </button>
+      <span className="min-w-[126px] text-center text-xs font-extrabold capitalize text-slate-800">{label}</span>
+      <button type="button" onClick={() => shiftMonth(1)} aria-label={t('Keyingi oy')} disabled={currentMonth >= today.slice(0, 7)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30">
+        <LuChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  )
+}
+
 function MatrixRows({ students, dates, currentDate, renderCell, renderActions, editingStudentId, onToggleEditing, onSelectDate }) {
   const { t } = useLanguage()
   const today = todayInput()
@@ -225,6 +252,10 @@ function scheduledDatesInMonth(date, days = []) {
       : null
   }).filter(Boolean)
   return dates.length ? dates : [date]
+}
+
+function canGradeAttendance(status) {
+  return status !== 'absent' && status !== 'excused'
 }
 
 function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
@@ -1004,6 +1035,15 @@ export default function TeacherPanel() {
   const saveGradeForDate = async (sessionDate, snapshot) => {
     if (!groupId) return
     if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga baho qo‘yib bo‘lmaydi.')
+    const absentStudent = data.students.find((student) =>
+      Number(snapshot[sessionDate]?.[student.id]?.grade) > 0 &&
+      !canGradeAttendance(attendance[sessionDate]?.[student.id])
+    )
+    if (absentStudent) {
+      toast.error(t('O‘quvchi kelmagan kunga baho qo‘yib bo‘lmaydi.'))
+      await loadGroup()
+      return
+    }
     const records = data.students
       .filter((student) => Number(snapshot[sessionDate]?.[student.id]?.grade) > 0)
       .map((student) => ({
@@ -1029,6 +1069,9 @@ export default function TeacherPanel() {
 
   const assignGrade = (sessionDate, studentId, value) => {
     if (sessionDate > todayInput()) return toast.error('Kelajakdagi sanaga baho qo‘yib bo‘lmaydi.')
+    if (!canGradeAttendance(attendance[sessionDate]?.[studentId])) {
+      return toast.error(t('O‘quvchi kelmagan kunga baho qo‘yib bo‘lmaydi.'))
+    }
     if (saving === 'grades') return
     const next = {
       ...grades,
@@ -1246,8 +1289,11 @@ export default function TeacherPanel() {
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim')}</h1>
             <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
-          <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
-            <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />{t("Yangilash")}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!groupId && ['finance', 'plans'].includes(tab) && <TeacherMonthSelector value={date} language={language} onChange={setDate} t={t} />}
+            <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
+              <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />{t("Yangilash")}</button>
+          </div>
         </div>
 
         {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
@@ -1264,7 +1310,7 @@ export default function TeacherPanel() {
 
         {loadingGroups ? (
           <div className="card p-6 text-sm text-slate-500">{t("Guruhlar yuklanmoqda...")}</div>
-        ) : groups.length === 0 && !['finance', 'plans'].includes(tab) ? (
+        ) : groups.length === 0 && !['finance', 'plans', 'tests'].includes(tab) ? (
           <div className="card p-8 text-center">
             <LuGraduationCap className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 font-bold text-slate-700">{t("Sizga hali guruh biriktirilmagan")}</p>
@@ -1365,6 +1411,9 @@ export default function TeacherPanel() {
             )}
 
             {!groupId && tab === 'tests' && (
+              testsLoading
+                ? <div className="card mt-5 p-8 text-center text-sm text-slate-500">{t("Testlar yuklanmoqda...")}</div>
+                : (
               <div className="mt-5 space-y-4">
                 <section className="card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1499,6 +1548,7 @@ export default function TeacherPanel() {
                   )}
                 </section>
               </div>
+                )
             )}
 
             {tab === 'certificates' && (
@@ -1536,16 +1586,8 @@ export default function TeacherPanel() {
                     <h2 className="text-lg font-extrabold text-slate-900">{selectedGroup.name}</h2>
                     <p className="mt-1 text-xs text-slate-500">{selectedGroup.course}{' '}{t("·")}{' '}{selectedGroup.room || t('Xona belgilanmagan')}{' '}{t("·")}{' '}{data.students.length}{' '}{t("o‘quvchi")}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="sr-only" htmlFor="teacher-date">{t("Sana")}</label>
-                    <input id="teacher-date" type="date" max={todayInput()} className="input w-auto" value={date} onChange={(event) => {
-                      const value = event.target.value
-                      if (value > todayInput()) {
-                        toast.error(t('Kelajakdagi sanani tanlab bo‘lmaydi.'))
-                        return
-                      }
-                      setDate(value)
-                    }} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TeacherMonthSelector value={date} language={language} onChange={setDate} t={t} />
                     <button type="button" onClick={loadGroup} className="btn-light px-3" aria-label={t('Guruh ma’lumotlarini yangilash')}><LuRefreshCcw className="h-4 w-4" /></button>
                   </div>
                 </div>
@@ -1711,6 +1753,9 @@ export default function TeacherPanel() {
                         <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
                           renderActions={(student, sessionDate) => {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
+                            if (!canGradeAttendance(attendance[sessionDate]?.[student.id])) {
+                              return <p className="text-xs font-semibold text-red-600">{t('O‘quvchi kelmagan, baho qo‘yilmaydi.')}</p>
+                            }
                             return (
                               <div className="grid w-fit grid-cols-5 gap-1.5">
                                 {GRADE_VALUES.map((value) => (

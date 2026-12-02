@@ -14,7 +14,7 @@ const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../exce
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
-const { addDays, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
+const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
@@ -30,6 +30,13 @@ test('company feature map protects matching routes and respects plan modules', (
   assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
   assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
   assert.equal(planModules({ modules: { grades: true }, educoin: false }).educoin, false)
+})
+
+test('absent or excused students cannot receive grades while attended students remain gradeable', () => {
+  assert.equal(canAssignGradeForAttendance('absent'), false)
+  assert.equal(canAssignGradeForAttendance('excused'), false)
+  assert.equal(canAssignGradeForAttendance('present'), true)
+  assert.equal(canAssignGradeForAttendance('late'), true)
 })
 
 test('app downloads remain controlled by the subscription module', () => {
