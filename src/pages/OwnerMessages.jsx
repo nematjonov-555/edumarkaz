@@ -35,7 +35,7 @@ export default function OwnerMessages() {
     const term = query.trim().toLowerCase()
     return messages.filter((message) => {
       const matchFilter = filter === 'all' || message.status === filter
-      const matchQuery = !term || [message.fullName, message.phone, message.email, message.centerName, message.message]
+      const matchQuery = !term || [message.fullName, message.phone, message.telegramUsername, message.email, message.centerName, message.message]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
       return matchFilter && matchQuery
@@ -100,6 +100,7 @@ export default function OwnerMessages() {
               <p className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs leading-6 text-slate-600">{message.message}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href={`tel:${message.phone}`} className="btn-light text-xs"><LuPhone className="h-3.5 w-3.5" />{message.phone}</a>
+                {message.telegramUsername && <a href={`https://t.me/${message.telegramUsername.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className="btn-light text-xs"><LuSend className="h-3.5 w-3.5" />{message.telegramUsername}</a>}
                 {message.email && <a href={`mailto:${message.email}`} className="btn-light text-xs"><LuMail className="h-3.5 w-3.5" />{message.email}</a>}
                 {message.status === 'yangi' && (
                   <button type="button" onClick={() => markAnswered(message)} disabled={busyId === message.id} className="btn-primary ml-auto text-xs">

@@ -1991,7 +1991,7 @@ function UpdatesSection() {
 }
 
 function ContactSection({ settings, onSettingsLoaded }) {
-  const [form, setForm] = useState({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+  const [form, setForm] = useState({ fullName: '', phone: '', telegramUsername: '', centerName: '', message: '' })
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const submit = async (event) => {
@@ -2001,7 +2001,7 @@ function ContactSection({ settings, onSettingsLoaded }) {
       const data = await api('/public/contact', { method: 'POST', body: form })
       toast.success(data.message)
       setSent(true)
-      setForm({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+      setForm({ fullName: '', phone: '', telegramUsername: '', centerName: '', message: '' })
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -2064,8 +2064,8 @@ function ContactSection({ settings, onSettingsLoaded }) {
                     <input className="input-dark" placeholder="Markazingiz nomi" value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} />
                   </label>
                   <label className="block">
-                    <span className="label-dark">Email</span>
-                    <input type="email" className="input-dark" placeholder="email@markaz.uz" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                    <span className="label-dark">Telegram username *</span>
+                    <input className="input-dark" placeholder="@username" value={form.telegramUsername} onChange={(e) => setForm({ ...form, telegramUsername: e.target.value })} required />
                   </label>
                 </div>
                 <label className="block">

@@ -136,14 +136,15 @@ router.post('/contact', async (req, res, next) => {
   try {
     const fullName = cleanString(req.body.fullName, 100)
     const phone = cleanString(req.body.phone, 30)
-    const email = cleanString(req.body.email, 120)
+    const rawTelegramUsername = cleanString(req.body.telegramUsername, 34)
+    const telegramUsername = rawTelegramUsername.startsWith('@') ? rawTelegramUsername : `@${rawTelegramUsername}`
     const centerName = cleanString(req.body.centerName, 140)
     const message = cleanString(req.body.message, 1500)
     if (fullName.length < 3) return res.status(400).json({ error: "Ismingizni to'liq kiriting." })
     const phoneError = phoneProblem(phone)
     if (phoneError) return res.status(400).json({ error: phoneError })
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "Email manzili noto'g'ri." })
+    if (!/^@[A-Za-z][A-Za-z0-9_]{4,31}$/.test(telegramUsername)) {
+      return res.status(400).json({ error: "Telegram username noto‘g‘ri. Masalan: @username." })
     }
     if (message.length < 5) return res.status(400).json({ error: "Xabar kamida 5 belgi bo'lishi kerak." })
     const saved = await mutateDatabase((db) => {
@@ -151,7 +152,7 @@ router.post('/contact', async (req, res, next) => {
         id: newId(),
         fullName,
         phone,
-        email,
+        telegramUsername,
         centerName,
         message,
         status: 'yangi',

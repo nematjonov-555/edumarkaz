@@ -20,7 +20,7 @@ const IMAGE = 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto
 
 export default function ContactPage() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
-  const [form, setForm] = useState({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+  const [form, setForm] = useState({ fullName: '', phone: '', telegramUsername: '', centerName: '', message: '' })
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
@@ -35,7 +35,7 @@ export default function ContactPage() {
       const data = await api('/public/contact', { method: 'POST', body: form })
       toast.success(data.message)
       setSent(true)
-      setForm({ fullName: '', phone: '', email: '', centerName: '', message: '' })
+      setForm({ fullName: '', phone: '', telegramUsername: '', centerName: '', message: '' })
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -106,8 +106,8 @@ export default function ContactPage() {
                     <input className="input-dark" placeholder="Markazingiz nomi" value={form.centerName} onChange={(event) => setForm({ ...form, centerName: event.target.value })} />
                   </label>
                   <label className="block">
-                    <span className="label-dark">Email</span>
-                    <input type="email" className="input-dark" placeholder="email@markaz.uz" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+                    <span className="label-dark">Telegram username *</span>
+                    <input className="input-dark" placeholder="@username" value={form.telegramUsername} onChange={(event) => setForm({ ...form, telegramUsername: event.target.value })} required />
                   </label>
                 </div>
                 <label className="block">
