@@ -18,6 +18,7 @@ const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscri
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
+const { normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -141,6 +142,79 @@ test('support Telegram setting only accepts secure Telegram profile links', () =
   assert.equal(isValidSupportTelegramLink('https://attacker@t.me/my_support'), false)
   assert.equal(isValidSupportTelegramLink('https://t.me:8443/my_support'), false)
   assert.equal(isValidSupportTelegramLink('https://t.me/'), false)
+})
+
+test('learning center map profile validates coordinates, course levels and assigned teachers', () => {
+  const teachers = [{ id: 'teacher-1', companyId: 'company-1' }]
+  const course = { id: 'course-12345678', type: 'it', teacherId: 'teacher-1', qualification: 'Senior' }
+  const valid = normalizeCenterProfile({
+    address: 'Toshkent, Chilonzor',
+    latitude: '41.28',
+    longitude: '69.20',
+    published: true,
+    courses: [course]
+  }, teachers)
+  assert.equal(valid.error, undefined)
+  assert.equal(valid.profile.latitude, 41.28)
+  assert.equal(valid.profile.courses[0].qualification, 'Senior')
+
+  assert.match(normalizeCenterProfile({
+    address: 'Toshkent',
+    latitude: 200,
+    longitude: 69,
+    published: true,
+    courses: [course]
+  }, teachers).error, /kenglik/)
+  assert.match(normalizeCenterProfile({
+    address: 'Toshkent',
+    latitude: false,
+    longitude: 69,
+    published: true,
+    courses: [course]
+  }, teachers).error, /kenglik/)
+  assert.match(normalizeCenterProfile({
+    address: 'Toshkent',
+    latitude: 41,
+    longitude: 69,
+    published: true,
+    courses: [{ ...course, qualification: 'A+' }]
+  }, teachers).error, /darajasi/)
+  assert.match(normalizeCenterProfile({
+    address: 'Toshkent',
+    latitude: 41,
+    longitude: 69,
+    published: true,
+    courses: [{ ...course, teacherId: 'outside-company-teacher' }]
+  }, teachers).error, /o‘qituvchi/)
+})
+
+test('learning center enrollment requests require valid days, phone and increasing time range', () => {
+  const center = {
+    company: { id: 'company-1', name: 'Edu Center' },
+    profile: {
+      courses: [{
+        id: 'course-12345678',
+        type: 'ielts',
+        teacherName: 'Teacher',
+        qualification: '7.5'
+      }]
+    }
+  }
+  const input = {
+    fullName: 'Ali Valiyev',
+    phone: '+998 90 123 45 67',
+    courseId: 'course-12345678',
+    days: ['Du', 'Ch'],
+    startTime: '16:00',
+    endTime: '18:00'
+  }
+  const result = validateCenterInquiry(input, center, () => 'inquiry-1', '2026-12-03T10:00:00.000Z')
+  assert.equal(result.error, undefined)
+  assert.equal(result.inquiry.companyId, 'company-1')
+  assert.deepEqual(result.inquiry.days, ['Du', 'Ch'])
+  assert.equal(validateCenterInquiry({ ...input, startTime: '19:00' }, center, () => 'inquiry-2').error !== undefined, true)
+  assert.equal(validateCenterInquiry({ ...input, days: [] }, center, () => 'inquiry-3').error !== undefined, true)
+  assert.equal(validateCenterInquiry({ ...input, phone: 'bad' }, center, () => 'inquiry-4').error !== undefined, true)
 })
 
 function signedInitData(authDate, user) {

@@ -14,7 +14,7 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -40,6 +40,7 @@ const companyNav = [
 const ownerNav = [
   { to: '/owner', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
   { to: '/owner/markazlar', label: 'Markazlar', icon: LuBuilding2 },
+  { to: '/owner/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin },
   { to: '/owner/tolovlar', label: "To'lovlar", icon: LuCreditCard },
   { to: '/owner/xabarlar', label: 'Xabarlar', icon: LuMessagesSquare },
   { to: '/owner/hisobot', label: 'Hisobot', icon: LuChartNoAxesCombined },

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
 import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
 import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
+import { validateCenterInquiry } from '../learning-centers.js'
 
 const router = express.Router()
 
@@ -128,6 +129,83 @@ router.get('/student-store/photos/:filename', async (req, res, next) => {
     res.sendFile(path.join(PRODUCT_IMAGE_DIR, filename), (error) => {
       if (error && !res.headersSent) next(error)
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/learning-centers', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    const companies = new Map((db.companies || [])
+      .filter((company) => !company.deletedAt && company.status !== 'disabled')
+      .map((company) => [company.id, company]))
+    const teachers = new Map((db.users || [])
+      .filter((user) => !user.deletedAt && user.role === 'xodim')
+      .map((user) => [user.id, user]))
+    const centers = [...companies.values()].flatMap((company) => {
+      const profile = company.learningCenterProfile
+      const latitude = Number(profile?.latitude)
+      const longitude = Number(profile?.longitude)
+      if (!profile?.published || profile.latitude == null || profile.longitude == null ||
+        profile.latitude === '' || profile.longitude === '' ||
+        !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return []
+      const courses = (profile.courses || []).flatMap((course) => {
+        const teacher = teachers.get(course.teacherId)
+        return teacher?.companyId === company.id
+          ? [{ ...course, teacherName: teacher.fullName || 'O‘qituvchi' }]
+          : []
+      })
+      if (!courses.length) return []
+      return [{
+        id: company.id,
+        name: company.name,
+        address: profile.address || company.address || '',
+        latitude,
+        longitude,
+        courses
+      }]
+    })
+    res.json({ centers })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/learning-center-inquiries', async (req, res, next) => {
+  try {
+    const db = await readDatabase()
+    const company = (db.companies || []).find((entry) =>
+      entry.id === String(req.body?.centerId || '') && !entry.deletedAt && entry.status !== 'disabled' &&
+      entry.learningCenterProfile?.published
+    )
+    if (!company) return res.status(404).json({ error: 'Tanlangan o‘quv markazi xaritada topilmadi.' })
+
+    const teacherById = new Map((db.users || [])
+      .filter((user) => !user.deletedAt && user.role === 'xodim')
+      .map((user) => [user.id, user]))
+    const center = {
+      company,
+      profile: {
+        ...company.learningCenterProfile,
+        courses: (company.learningCenterProfile.courses || []).flatMap((course) => {
+          const teacher = teacherById.get(course.teacherId)
+          return teacher?.companyId === company.id
+            ? [{ ...course, teacherName: teacher.fullName || 'O‘qituvchi' }]
+            : []
+        })
+      }
+    }
+    const result = validateCenterInquiry(req.body, center, newId)
+    if (result.error) return res.status(400).json({ error: result.error })
+    const saved = await mutateDatabase((current) => {
+      current.learningCenterInquiries ||= []
+      current.learningCenterInquiries.unshift(result.inquiry)
+      logActivity(current, null, 'public', 'learning-center-inquiry', `${result.inquiry.fullName} ${company.name} markaziga yozilish so‘rovini yubordi`)
+      return result.inquiry
+    })
+    res.status(201).json({ message: 'So‘rovingiz markazga yuborildi.', inquiry: saved })
   } catch (error) {
     next(error)
   }

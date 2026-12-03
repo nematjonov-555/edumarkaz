@@ -1,0 +1,109 @@
+import { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES, LEARNING_DAYS } from '../shared/learning-center-options.js'
+import { phoneProblem } from './utils.js'
+
+export { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES, LEARNING_DAYS }
+
+function coordinateValue(value) {
+  if (value == null) return null
+  if (typeof value !== 'number' && typeof value !== 'string') return Number.NaN
+  if (typeof value === 'string' && !value.trim()) return null
+  return Number(value)
+}
+
+export function normalizeCenterProfile(input, teachers, fallbackAddress = '') {
+  const address = String(input?.address || fallbackAddress || '').trim().slice(0, 220)
+  const published = input?.published === true
+  const latitude = coordinateValue(input?.latitude)
+  const longitude = coordinateValue(input?.longitude)
+  const rawCourses = Array.isArray(input?.courses) ? input.courses : []
+  const errors = []
+  const courseIds = new Set()
+  const hasLatitude = latitude !== null
+  const hasLongitude = longitude !== null
+
+  if (!address) errors.push('Markaz manzilini kiriting.')
+  if (published && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
+    errors.push('Xaritadagi kenglik koordinatasi noto‘g‘ri.')
+  }
+  if (published && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+    errors.push('Xaritadagi uzunlik koordinatasi noto‘g‘ri.')
+  }
+  if (hasLatitude && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
+    errors.push('Xaritadagi kenglik koordinatasi noto‘g‘ri.')
+  }
+  if (hasLongitude && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+    errors.push('Xaritadagi uzunlik koordinatasi noto‘g‘ri.')
+  }
+  if (published && !rawCourses.length) errors.push('Xaritaga chiqarishdan oldin kamida bitta yo‘nalish qo‘shing.')
+  if (rawCourses.length > 30) errors.push('Ko‘pi bilan 30 ta yo‘nalish qo‘shish mumkin.')
+
+  const teacherById = new Map(teachers.map((teacher) => [teacher.id, teacher]))
+  const courses = rawCourses.slice(0, 30).map((rawCourse) => {
+    const type = String(rawCourse?.type || '')
+    const id = String(rawCourse?.id || '')
+    const teacherId = String(rawCourse?.teacherId || '')
+    const qualification = String(rawCourse?.qualification || '')
+    const allowedLevels = CENTER_COURSE_LEVELS[type]
+    if (!/^[a-z0-9][a-z0-9_-]{7,63}$/i.test(id) || courseIds.has(id)) errors.push('Yo‘nalish identifikatori noto‘g‘ri yoki takrorlangan.')
+    courseIds.add(id)
+    if (!allowedLevels) errors.push('Yo‘nalish turi noto‘g‘ri.')
+    if (!teacherById.has(teacherId)) errors.push('Har bir yo‘nalishga faol o‘qituvchi biriktiring.')
+    if (allowedLevels && !allowedLevels.includes(qualification)) errors.push('O‘qituvchi darajasi noto‘g‘ri.')
+    return {
+      id,
+      type,
+      teacherId,
+      qualification
+    }
+  })
+
+  if (errors.length) return { error: errors[0] }
+  return {
+    profile: {
+      address: address || String(fallbackAddress || '').trim().slice(0, 220),
+      published,
+      latitude: Number.isFinite(latitude) ? latitude : null,
+      longitude: Number.isFinite(longitude) ? longitude : null,
+      courses
+    }
+  }
+}
+
+export function validateCenterInquiry(input, center, newId, now = new Date().toISOString()) {
+  const fullName = String(input?.fullName || '').trim().replace(/\s+/g, ' ')
+  const phone = String(input?.phone || '').trim()
+  const courseId = String(input?.courseId || '')
+  const days = [...new Set(Array.isArray(input?.days) ? input.days.map(String) : [])]
+  const startTime = String(input?.startTime || '')
+  const endTime = String(input?.endTime || '')
+  const course = center?.profile?.courses?.find((entry) => entry.id === courseId)
+
+  if (fullName.length < 3 || fullName.length > 100) return { error: 'Ism-familiyangizni to‘liq kiriting.' }
+  const phoneError = phoneProblem(phone)
+  if (phoneError) return { error: phoneError }
+  if (!course) return { error: 'Tanlangan yo‘nalish topilmadi.' }
+  if (!days.length || days.some((day) => !LEARNING_DAYS.includes(day))) return { error: 'Kamida bitta dars kunini tanlang.' }
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+  if (!timePattern.test(startTime) || !timePattern.test(endTime) || startTime >= endTime) {
+    return { error: 'Dars vaqtining oralig‘ini to‘g‘ri tanlang.' }
+  }
+
+  return {
+    inquiry: {
+      id: newId(),
+      companyId: center.company.id,
+      centerName: center.company.name,
+      courseId: course.id,
+      courseType: course.type,
+      teacherName: course.teacherName,
+      qualification: course.qualification,
+      fullName,
+      phone,
+      days,
+      startTime,
+      endTime,
+      status: 'yangi',
+      createdAt: now
+    }
+  }
+}

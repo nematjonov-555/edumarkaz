@@ -22,6 +22,7 @@ import {
 
 const NAV = [
   { label: 'Bosh sahifa', href: '#bosh-sahifa' },
+  { label: 'Xarita', href: '/xarita' },
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
   { label: 'Narxlar', to: '/narxlar' },
   { label: 'Fikrlar', to: '/fikrlar' },

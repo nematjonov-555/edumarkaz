@@ -1,4 +1,5 @@
 import express from 'express'
+import { normalizeCenterProfile } from '../learning-centers.js'
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import multer from 'multer'
@@ -197,6 +198,71 @@ function monthlyPaymentInfo(db, companyId, student, group, month) {
   const status = fee <= 0 ? 'not_set' : remaining === 0 ? 'paid' : beforeDeadline ? 'pending' : 'overdue'
   return { fee, paid, remaining, status, month }
 }
+
+router.get('/learning-center', bossOnly, (req, res) => {
+  const profile = req.company.learningCenterProfile || {
+    address: req.company.address || '',
+    published: false,
+    latitude: null,
+    longitude: null,
+    courses: []
+  }
+  const teachers = req.db.users
+    .filter((user) => user.companyId === req.company.id && !user.deletedAt && user.role === 'xodim')
+    .map((user) => ({ id: user.id, fullName: user.fullName || '' }))
+  const inquiries = (req.db.learningCenterInquiries || [])
+    .filter((entry) => entry.companyId === req.company.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  res.json({ profile, teachers, inquiries })
+})
+
+router.put('/learning-center', bossOnly, async (req, res, next) => {
+  try {
+    const teachers = req.db.users.filter((user) =>
+      user.companyId === req.company.id && !user.deletedAt && user.role === 'xodim'
+    )
+    const result = normalizeCenterProfile(req.body, teachers, req.company.address)
+    if (result.error) return res.status(400).json({ error: result.error })
+    const profile = await mutateDatabase((db) => {
+      const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
+      if (!company) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      company.learningCenterProfile = result.profile
+      return company.learningCenterProfile
+    })
+    res.json({ message: 'Markaz xaritasi va yo‘nalishlari saqlandi.', profile })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/learning-center-inquiries/:id', bossOnly, async (req, res, next) => {
+  try {
+    const status = String(req.body?.status || '')
+    if (!['yangi', 'javob berildi'].includes(status)) {
+      return res.status(400).json({ error: 'Ariza holati noto‘g‘ri.' })
+    }
+    const inquiry = await mutateDatabase((db) => {
+      const entry = (db.learningCenterInquiries || []).find((item) =>
+        item.id === req.params.id && item.companyId === req.company.id
+      )
+      if (!entry) {
+        const error = new Error('Ariza topilmadi.')
+        error.status = 404
+        throw error
+      }
+      entry.status = status
+      entry.updatedAt = new Date().toISOString()
+      return entry
+    })
+    res.json({ message: 'Ariza holati yangilandi.', inquiry })
+  } catch (error) {
+    next(error)
+  }
+})
 
 router.get('/branches', manageOnly, (req, res) => {
   const usersById = new Map(req.db.users.map((user) => [user.id, user]))

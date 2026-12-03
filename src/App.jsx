@@ -18,6 +18,7 @@ import OwnerCompanies from './pages/OwnerCompanies.jsx'
 import OwnerCompanyDetail from './pages/OwnerCompanyDetail.jsx'
 import OwnerPayments from './pages/OwnerPayments.jsx'
 import OwnerMessages from './pages/OwnerMessages.jsx'
+import OwnerLearningCenterInquiries from './pages/OwnerLearningCenterInquiries.jsx'
 import OwnerReports from './pages/OwnerReports.jsx'
 import OwnerSettings from './pages/OwnerSettings.jsx'
 import CompanyDashboard from './pages/CompanyDashboard.jsx'
@@ -36,6 +37,7 @@ import TeacherPanel from './pages/TeacherPanel.jsx'
 import TeacherSettings from './pages/TeacherSettings.jsx'
 import BillingPage from './pages/BillingPage.jsx'
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
+const LearningCenterMap = lazy(() => import('./pages/LearningCenterMap.jsx'))
 import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
 
 function BootScreen() {
@@ -113,6 +115,7 @@ export default function App() {
         <Route index element={standaloneApp ? <Navigate to="/kirish" replace /> : <LandingPage />} />
         <Route path="narxlar" element={<PricingPage />} />
         <Route path="boglanish" element={<ContactPage />} />
+        <Route path="xarita" element={<Suspense fallback={<BootScreen />}><LearningCenterMap /></Suspense>} />
         <Route path="fikrlar" element={<ReviewsPage />} />
         <Route path="kirish" element={<LoginPage />} />
         <Route path="royxatdan-otish" element={<RegisterPage />} />
@@ -134,6 +137,7 @@ export default function App() {
             <Route path="owner/markazlar/:id" element={<OwnerCompanyDetail />} />
             <Route path="owner/tolovlar" element={<OwnerPayments />} />
             <Route path="owner/xabarlar" element={<OwnerMessages />} />
+            <Route path="owner/xarita-arizalar" element={<OwnerLearningCenterInquiries />} />
             <Route path="owner/hisobot" element={<OwnerReports />} />
             <Route path="owner/sozlamalar" element={<OwnerSettings />} />
             <Route path="owner/settings" element={<Navigate to="/owner/sozlamalar" replace />} />

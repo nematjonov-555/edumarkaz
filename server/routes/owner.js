@@ -687,6 +687,38 @@ router.patch('/messages/:id', async (req, res, next) => {
   }
 })
 
+router.get('/learning-center-inquiries', (req, res) => {
+  const companyNames = new Map((req.db.companies || []).map((company) => [company.id, company.name]))
+  const inquiries = (req.db.learningCenterInquiries || [])
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((entry) => ({ ...entry, centerName: companyNames.get(entry.companyId) || entry.centerName }))
+  res.json({ inquiries })
+})
+
+router.patch('/learning-center-inquiries/:id', async (req, res, next) => {
+  try {
+    const status = String(req.body?.status || '')
+    if (!['yangi', 'javob berildi'].includes(status)) {
+      return res.status(400).json({ error: 'Ariza holati noto‘g‘ri.' })
+    }
+    const inquiry = await mutateDatabase((db) => {
+      const entry = (db.learningCenterInquiries || []).find((item) => item.id === req.params.id)
+      if (!entry) {
+        const error = new Error('Ariza topilmadi.')
+        error.status = 404
+        throw error
+      }
+      entry.status = status
+      entry.updatedAt = new Date().toISOString()
+      return entry
+    })
+    res.json({ message: 'Ariza holati yangilandi.', inquiry })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/activity', async (req, res) => {
   const excludedActions = new Set(['login', 'logout', 'contact', 'owner-registered'])
   const activity = req.db.activity.filter((item) => !excludedActions.has(item.action)).slice(0, 40)

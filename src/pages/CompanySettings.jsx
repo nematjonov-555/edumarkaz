@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -13,6 +13,8 @@ import {
   LuSettings, LuBuilding2, LuSave, LuCreditCard, LuPhone, LuMapPin, LuShieldCheck,
   LuUsersRound, LuCalendarCheck, LuCircleCheck, LuClock3, LuArrowRight, LuExternalLink, LuKeyRound
 } from 'react-icons/lu'
+
+const CompanyLearningCenterSettings = lazy(() => import('../components/CompanyLearningCenterSettings.jsx'))
 
 export default function CompanySettings() {
   const { t } = useLanguage()
@@ -78,6 +80,12 @@ export default function CompanySettings() {
           <Link to="/tolov" className="btn-light"><LuCreditCard className="h-4 w-4" />{t('Obuna va to‘lov')}</Link>
         }
       />
+
+      {isBoss && (
+        <Suspense fallback={<div className="card mt-4 grid min-h-40 place-items-center"><Spinner className="h-6 w-6 text-electric" /></div>}>
+          <CompanyLearningCenterSettings />
+        </Suspense>
+      )}
 
       {!isBoss && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-700">
