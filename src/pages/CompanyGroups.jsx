@@ -9,7 +9,8 @@ import MoneyInput from '../components/MoneyInput.jsx'
 import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
   LuCalendarCheck, LuPlus, LuSearch, LuPencil, LuTrash2, LuUsers, LuClock3,
-  LuMapPin, LuRefreshCcw, LuGraduationCap, LuUserRound, LuTriangleAlert, LuFileSpreadsheet
+  LuMapPin, LuRefreshCcw, LuGraduationCap, LuUserRound, LuTriangleAlert, LuFileSpreadsheet,
+  LuListPlus, LuPhone, LuUserPlus, LuX
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -33,6 +34,22 @@ const STATUSES = [
   { value: 'yakunlangan', label: 'Yakunlangan', color: 'bg-slate-200 text-slate-600' }
 ]
 
+const WAITLIST_STATUSES = [
+  { value: 'kutmoqda', label: 'Kutmoqda', color: 'bg-amber-100 text-amber-700' },
+  { value: 'aloqada', label: 'Aloqada', color: 'bg-blue-100 text-blue-700' },
+  { value: 'yozildi', label: 'Yozildi', color: 'bg-emerald-100 text-emerald-700' },
+  { value: 'bekor', label: 'Bekor', color: 'bg-slate-100 text-slate-500' }
+]
+
+const emptyWaitlistForm = {
+  fullName: '',
+  phone: '',
+  parentName: '',
+  parentPhone: '',
+  groupId: '',
+  note: ''
+}
+
 export default function CompanyGroups() {
   const { t } = useLanguage()
   const [groups, setGroups] = useState([])
@@ -48,6 +65,11 @@ export default function CompanyGroups() {
   const [saving, setSaving] = useState(false)
   const [remove, setRemove] = useState(null)
   const [removing, setRemoving] = useState(false)
+  const [waitlistOpen, setWaitlistOpen] = useState(false)
+  const [waitlist, setWaitlist] = useState([])
+  const [waitlistLoading, setWaitlistLoading] = useState(false)
+  const [waitlistSaving, setWaitlistSaving] = useState(false)
+  const [waitlistForm, setWaitlistForm] = useState(emptyWaitlistForm)
   const monthKey = todayInput().slice(0, 7)
 
   const topicFor = (group) => {
@@ -162,6 +184,63 @@ export default function CompanyGroups() {
     }
   }
 
+  const loadWaitlist = async () => {
+    setWaitlistLoading(true)
+    try {
+      const data = await api('/company/waitlist')
+      setWaitlist(data.entries || [])
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setWaitlistLoading(false)
+    }
+  }
+
+  const openWaitlist = (group = null) => {
+    setWaitlistForm({ ...emptyWaitlistForm, groupId: group?.id || groups[0]?.id || '' })
+    setWaitlistOpen(true)
+    void loadWaitlist()
+  }
+
+  const setWaitlistField = (key) => (event) => setWaitlistForm((current) => ({ ...current, [key]: event.target.value }))
+
+  const addToWaitlist = async (event) => {
+    event.preventDefault()
+    if (waitlistForm.fullName.trim().length < 3) return toast.error('O‘quvchi ismini to‘liq kiriting.')
+    if (!waitlistForm.phone.trim()) return toast.error('Telefon raqamini kiriting.')
+    if (!waitlistForm.groupId) return toast.error('Guruhni tanlang.')
+    setWaitlistSaving(true)
+    try {
+      const data = await api('/company/waitlist', { method: 'POST', body: waitlistForm })
+      toast.success(data.message)
+      setWaitlistForm({ ...emptyWaitlistForm, groupId: waitlistForm.groupId })
+      await Promise.all([loadWaitlist(), load()])
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setWaitlistSaving(false)
+    }
+  }
+
+  const setWaitlistStatus = async (entry, status) => {
+    try {
+      await api(`/company/waitlist/${entry.id}`, { method: 'PATCH', body: { status } })
+      await Promise.all([loadWaitlist(), load()])
+    } catch (err) {
+      handleError(err, false)
+    }
+  }
+
+  const removeFromWaitlist = async (entry) => {
+    try {
+      const data = await api(`/company/waitlist/${entry.id}`, { method: 'DELETE' })
+      toast.success(data.message)
+      await Promise.all([loadWaitlist(), load()])
+    } catch (err) {
+      handleError(err, false)
+    }
+  }
+
   return (
     <div>
       <PageHeader
@@ -171,6 +250,7 @@ export default function CompanyGroups() {
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
+            <button type="button" onClick={() => openWaitlist()} className="btn-light"><LuListPlus className="h-4 w-4" />{t('Navbat')}</button>
             <button type="button" onClick={() => setImportOpen(true)} className="btn-light"><LuFileSpreadsheet className="h-4 w-4" />{t('Excel import')}</button>
             <button type="button" onClick={openCreate} className="btn-primary"><LuPlus className="h-4 w-4" />{t('Yangi guruh')}</button>
           </div>
@@ -249,6 +329,7 @@ export default function CompanyGroups() {
 
                 <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
                   <button type="button" onClick={() => openEdit(group)} className="btn-light flex-1 text-xs"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>
+                  <button type="button" onClick={() => openWaitlist(group)} className={`btn-light px-3 text-xs ${group.waitlistCount ? 'text-amber-600' : ''}`} title={t('Navbat')}><LuListPlus className="h-3.5 w-3.5" />{group.waitlistCount || 0}</button>
                   <button type="button" onClick={() => setRemove(group)} className="btn-danger px-3 text-xs"><LuTrash2 className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
@@ -303,6 +384,71 @@ export default function CompanyGroups() {
             </p>
           )}
         </form>
+      </Modal>
+
+      <Modal
+        open={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        title="Guruh navbati"
+        description="To‘lgan guruhlarga yozilmoqchi bo‘lganlarni navbatga qo‘shing, aloqa holatini belgilang va yozilganda yangilang."
+        size="lg"
+      >
+        <form onSubmit={addToWaitlist} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-2">
+          <Field label="O‘quvchi ismi *"><input className="input" value={waitlistForm.fullName} onChange={setWaitlistField('fullName')} placeholder="Masalan: Ali Valiyev" required /></Field>
+          <Field label="Telefon *"><input className="input" value={waitlistForm.phone} onChange={setWaitlistField('phone')} placeholder="+998 90 123 45 67" required /></Field>
+          <Field label="Ota-ona ismi"><input className="input" value={waitlistForm.parentName} onChange={setWaitlistField('parentName')} placeholder="Ixtiyoriy" /></Field>
+          <Field label="Ota-ona telefoni"><input className="input" value={waitlistForm.parentPhone} onChange={setWaitlistField('parentPhone')} placeholder="+998 90 123 45 67" /></Field>
+          <Field label="Guruh *">
+            <ButtonSelect value={waitlistForm.groupId} onChange={setWaitlistField('groupId')} options={groups.map((group) => ({ value: group.id, label: `${group.name} (${group.studentCount}/${group.capacity})` }))} />
+          </Field>
+          <Field label="Izoh"><input className="input" value={waitlistForm.note} onChange={setWaitlistField('note')} placeholder="Masalan: ertalabki guruhga" /></Field>
+          <div className="sm:col-span-2">
+            <button type="submit" disabled={waitlistSaving || !groups.length} className="btn-primary w-full sm:w-auto">
+              {waitlistSaving ? <Spinner className="h-4 w-4" /> : <LuUserPlus className="h-4 w-4" />}
+              {t('Navbatga qo‘shish')}
+            </button>
+          </div>
+        </form>
+
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{t('Navbatdagilar')}</h3>
+            <button type="button" onClick={loadWaitlist} className="text-[11px] font-bold text-electric">{t('Yangilash')}</button>
+          </div>
+          {waitlistLoading ? (
+            <PageLoader label="Navbat yuklanmoqda..." />
+          ) : waitlist.length === 0 ? (
+            <EmptyState icon={LuListPlus} title="Navbat bo‘sh" description="To‘lgan guruhga o‘quvchi qo‘shilmoqchi bo‘lsa, yuqoridagi shakldan navbatga yozing." />
+          ) : (
+            <div className="grid gap-2">
+              {waitlist.map((entry) => {
+                const statusMeta = WAITLIST_STATUSES.find((item) => item.value === entry.status) || WAITLIST_STATUSES[0]
+                return (
+                  <div key={entry.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-extrabold text-slate-900">{entry.fullName}</p>
+                          <span className={`badge ${statusMeta.color}`}>{t(statusMeta.label)}</span>
+                        </div>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
+                          <span className="inline-flex items-center gap-1"><LuPhone className="h-3 w-3" />{entry.phone}</span>
+                          <span>{entry.groupName}</span>
+                          {entry.parentPhone && <span>{t('Ota-ona')}: {entry.parentPhone}</span>}
+                        </p>
+                        {entry.note && <p className="mt-1 text-[11px] text-slate-400">{entry.note}</p>}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <ButtonSelect className="min-w-[130px]" value={entry.status} onChange={(event) => setWaitlistStatus(entry, event.target.value)} options={WAITLIST_STATUSES} />
+                        <button type="button" onClick={() => removeFromWaitlist(entry)} className="btn-danger px-3" title={t('Navbatdan chiqarish')}><LuX className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </Modal>
 
       <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} mode="groups" onImported={load} />

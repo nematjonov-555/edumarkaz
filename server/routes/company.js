@@ -17,6 +17,7 @@ import { studentAchievements } from '../student-achievements.js'
 import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts } from '../student-insights.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
+import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import {
   createAssignment,
   createTestCategory,
@@ -994,6 +995,100 @@ router.delete('/students/:id', manageOnly, async (req, res, next) => {
   }
 })
 
+router.get('/waitlist', async (req, res) => {
+  const groups = activeGroups(req.db, req.company.id)
+  const groupMap = new Map(groups.map((group) => [group.id, group.name]))
+  const entries = (req.db.waitlist || [])
+    .filter((entry) => entry.companyId === req.company.id && !entry.deletedAt)
+    .map((entry) => ({ ...entry, groupName: groupMap.get(entry.groupId) || "Guruh o‘chirilgan" }))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  res.json({ entries })
+})
+
+router.post('/waitlist', manageOnly, async (req, res, next) => {
+  try {
+    const fullName = cleanString(req.body.fullName, 100)
+    const phone = normalizePhone(req.body.phone)
+    const parentName = cleanString(req.body.parentName, 100)
+    const parentPhone = normalizePhone(req.body.parentPhone)
+    const groupId = cleanString(req.body.groupId, 80)
+    const note = cleanString(req.body.note, 500)
+    if (fullName.length < 3) return res.status(400).json({ error: "O‘quvchi ismini to‘liq kiriting." })
+    const phoneErr = phoneProblem(phone)
+    if (phoneErr) return res.status(400).json({ error: phoneErr })
+    if (!validateGroupForCompany(req.db, req.company.id, groupId)) return res.status(400).json({ error: 'Guruh topilmadi.' })
+    if (waitlistDuplicate(req.db.waitlist, { companyId: req.company.id, phone, groupId })) {
+      return res.status(409).json({ error: 'Bu telefon raqami ushbu guruh navbatida allaqachon bor.' })
+    }
+    const entry = await mutateDatabase((db) => {
+      const target = {
+        id: newId(),
+        companyId: req.company.id,
+        fullName,
+        phone,
+        parentName,
+        parentPhone,
+        groupId,
+        note,
+        status: 'kutmoqda',
+        createdAt: new Date().toISOString(),
+        createdBy: req.user.id
+      }
+      db.waitlist = db.waitlist || []
+      db.waitlist.push(target)
+      logActivity(db, req.user.id, req.user.role, 'waitlist-created', `${fullName} guruh navbatiga qo‘shildi`)
+      return target
+    })
+    res.status(201).json({ message: 'Navbatga qo‘shildi.', entry })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/waitlist/:id', manageOnly, async (req, res, next) => {
+  try {
+    const targetStatus = String(req.body.status || '')
+    if (!WAITLIST_STATUSES.includes(targetStatus)) return res.status(400).json({ error: 'Navbat holati noto‘g‘ri.' })
+    const entry = await mutateDatabase((db) => {
+      const target = (db.waitlist || []).find((entry) => entry.id === req.params.id && entry.companyId === req.company.id && !entry.deletedAt)
+      if (!target) {
+        const error = new Error('Navbat yozuvi topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.status = waitlistStatus(targetStatus)
+      const note = cleanString(req.body.note, 500)
+      if (note || req.body.note === '') target.note = note
+      target.updatedAt = new Date().toISOString()
+      if (target.status === 'yozildi') target.enrolledAt = target.updatedAt
+      if (target.status === 'bekor') target.cancelledAt = target.updatedAt
+      logActivity(db, req.user.id, req.user.role, 'waitlist-updated', `${target.fullName} navbat holati yangilandi`)
+      return target
+    })
+    res.json({ message: 'Navbat yangilandi.', entry })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/waitlist/:id', manageOnly, async (req, res, next) => {
+  try {
+    await mutateDatabase((db) => {
+      const target = (db.waitlist || []).find((entry) => entry.id === req.params.id && entry.companyId === req.company.id && !entry.deletedAt)
+      if (!target) {
+        const error = new Error('Navbat yozuvi topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.deletedAt = new Date().toISOString()
+      logActivity(db, req.user.id, req.user.role, 'waitlist-deleted', `${target.fullName} navbatdan chiqarildi`)
+    })
+    res.json({ message: 'Navbatdan chiqarildi.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/groups', async (req, res) => {
   const students = activeStudents(req.db, req.company.id)
   const teachers = req.db.users.filter((u) => u.companyId === req.company.id && !u.deletedAt)
@@ -1002,12 +1097,14 @@ router.get('/groups', async (req, res) => {
   const planMap = new Map((req.db.teacherPlans || [])
     .filter((plan) => plan.companyId === req.company.id)
     .map((plan) => [plan.id, plan]))
+  const waitlistByGroup = waitlistCounts(req.db.waitlist, req.company.id)
   const groups = activeGroups(req.db, req.company.id)
     .map((g) => {
       const currentPlan = planMap.get(g.currentPlanId) || null
       return {
         ...g,
         studentCount: students.filter((s) => studentInGroup(s, g.id)).length,
+        waitlistCount: waitlistByGroup.get(g.id) || 0,
         teacherName: teacherMap.get(g.teacherId) || "Tayinlanmagan",
         currentPlanId: currentPlan?.id || '',
         currentPlan

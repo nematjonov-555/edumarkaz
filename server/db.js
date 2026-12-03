@@ -164,6 +164,7 @@ export function defaultDatabase() {
     users: [],
     students: [],
     groups: [],
+    waitlist: [],
     branches: [],
     attendance: [],
     homeworkChecks: [],

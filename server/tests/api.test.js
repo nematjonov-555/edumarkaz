@@ -21,6 +21,7 @@ const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
+const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -74,6 +75,23 @@ test('group capacity counts active students and allows excluding the student bei
   assert.match(groupCapacityProblem(db, 'company-1', 'group-1'), /to‘lgan \(2\/2\)/)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-1', 'student-1'), null)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-2'), null)
+})
+
+test('waitlist rejects duplicates and counts only pending entries per group', () => {
+  const entries = [
+    { id: 'w1', companyId: 'c1', phone: '998901112233', groupId: 'g1', status: 'kutmoqda' },
+    { id: 'w2', companyId: 'c1', phone: '998901112233', groupId: 'g1', status: 'bekor' },
+    { id: 'w3', companyId: 'c1', phone: '998901112233', groupId: 'g2', status: 'aloqada' },
+    { id: 'w4', companyId: 'c2', phone: '998901112233', groupId: 'g1', status: 'kutmoqda' }
+  ]
+
+  assert.equal(waitlistDuplicate(entries, { companyId: 'c1', phone: '998901112233', groupId: 'g1' })?.id, 'w1')
+  assert.equal(waitlistDuplicate(entries, { companyId: 'c1', phone: '998901112233', groupId: 'g1', excludeId: 'w1' }), null)
+  assert.equal(waitlistDuplicate(entries, { companyId: 'c1', phone: '998901112233', groupId: 'g1', excludeId: 'w1' })?.id, undefined)
+  const counts = waitlistCounts(entries, 'c1')
+  assert.equal(counts.get('g1'), 1)
+  assert.equal(counts.get('g2'), 1)
+  assert.equal(waitlistStatus('noto‘g‘ri'), 'kutmoqda')
 })
 
 test('company feature map protects matching routes and respects plan modules', () => {
