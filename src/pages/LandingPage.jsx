@@ -15,7 +15,7 @@ import {
   LuDatabase, LuLockKeyhole, LuRefreshCcw, LuBadgeCheck, LuBookOpen, LuGraduationCap,
   LuBuilding2, LuPhone, LuMail, LuMapPin, LuSend, LuInstagram, LuCreditCard, LuCheckCheck,
   LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
-  LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle,
+  LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle, LuNavigation,
   LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare, LuQrCode,
   LuDoorOpen
 } from 'react-icons/lu'
@@ -1972,6 +1972,51 @@ function BranchesSection() {
   )
 }
 
+function MapDiscoverySection() {
+  const { t } = useLanguage()
+  return (
+    <Section id="xarita" className="border-y border-white/[0.07] bg-white/[0.018]">
+      <div className="section grid items-center gap-10 lg:grid-cols-[.9fr_1.1fr] lg:gap-14">
+        <div>
+          <SectionHead
+            eyebrow="EduNur xaritasi"
+            title="O‘zingizga mos o‘quv markazini xaritadan toping"
+            text="Markaz manzili, mavjud kurslar va o‘qituvchilar darajasini ko‘ring. Qiziqqan yo‘nalishingizga to‘g‘ridan-to‘g‘ri so‘rov yuboring."
+          />
+          <div className="mt-7 space-y-3">
+            {[
+              [LuMapPin, 'Markaz manzili va joylashuvi xaritada'],
+              [LuBookOpen, 'Kurslar va o‘qituvchi darajasi'],
+              [LuNavigation, 'Yo‘l va taxminiy vaqt']
+            ].map(([Icon, text]) => (
+              <div key={text} className="flex items-center gap-3 text-sm font-semibold text-white/65">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-electric/15 text-sky"><Icon className="h-4 w-4" /></span>
+                {t(text)}
+              </div>
+            ))}
+          </div>
+          <Link to="/xarita" className="btn-primary mt-8">{t('Xaritani ko‘rish')} <LuArrowRight className="h-4 w-4" /></Link>
+        </div>
+
+        <div className="relative min-h-[330px] overflow-hidden rounded-[28px] border border-white/15 bg-[#344737] shadow-2xl shadow-black/25 sm:min-h-[390px]">
+          <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/12248/22690" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/15/12248/22690" alt="" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute left-[27%] top-[31%] grid h-12 w-12 place-items-center rounded-full border-[5px] border-white bg-blue-600 text-white shadow-xl shadow-black/30"><LuMapPin className="h-5 w-5" /></div>
+          <div className="absolute right-[20%] top-[56%] grid h-10 w-10 place-items-center rounded-full border-4 border-white bg-amber-500 text-white shadow-xl shadow-black/30"><LuMapPin className="h-4 w-4" /></div>
+          <div className="absolute left-4 top-4 flex items-center gap-2 rounded-xl border border-white/70 bg-white/95 px-3 py-2 text-[11px] font-extrabold text-slate-800 shadow-lg">
+            <LuMapPin className="h-4 w-4 text-blue-600" />{t('O‘quv markazlari xaritasi')}
+          </div>
+          <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl sm:left-auto sm:max-w-[270px]">
+            <p className="text-xs font-extrabold text-slate-900">{t('Yaqin markazlarni toping')}</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">{t('Kursni tanlang va o‘qishga yozilish uchun so‘rov yuboring.')}</p>
+          </div>
+          <span className="absolute bottom-1 right-2 rounded bg-white/80 px-1 text-[8px] font-medium text-slate-700">Imagery © Esri · Roads © Esri, HERE, Garmin, OpenStreetMap</span>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 function UpdatesSection() {
   const { t } = useLanguage()
   return (
@@ -2348,6 +2393,7 @@ export default function LandingPage() {
       <ValuesSection />
       <RoadmapSection />
       <BranchesSection />
+      <MapDiscoverySection />
       <UpdatesSection />
       <FaqSection />
       <ContactSection settings={settings} />

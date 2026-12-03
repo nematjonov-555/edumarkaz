@@ -33,6 +33,8 @@ const companyNav = [
   { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck, feature: 'team' },
   { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2, feature: 'branches' },
   { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined, feature: 'reports' },
+  { to: '/panel/xarita', label: 'Xarita', icon: LuMapPin, feature: 'learningCenterMap' },
+  { to: '/panel/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin, feature: 'learningCenterMap' },
   { to: '/panel/sozlamalar', label: 'Sozlamalar', icon: LuSettings },
   { to: '/tolov', label: 'Obuna va to‘lov', icon: LuCreditCard }
 ]
@@ -53,7 +55,8 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
       ? companyNav.filter((item) => item.to === '/tolov')
-      : companyNav.filter((item) => !item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature]))
+      : companyNav.filter((item) => (!item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature])) &&
+        (item.feature !== 'learningCenterMap' || userRole === 'boshliq'))
   return (
     <nav className="space-y-1">
       {items.map((item) => (

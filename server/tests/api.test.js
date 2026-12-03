@@ -156,7 +156,7 @@ test('support Telegram setting only accepts secure Telegram profile links', () =
   assert.equal(isValidSupportTelegramLink('https://t.me/'), false)
 })
 
-test('learning center map profile validates coordinates, course levels and assigned teachers', () => {
+test('learning center map profile validates coordinates and assigned teachers', () => {
   const teachers = [{ id: 'teacher-1', companyId: 'company-1' }]
   const course = { id: 'course-12345678', type: 'it', teacherId: 'teacher-1', qualification: 'Senior' }
   const valid = normalizeCenterProfile({
@@ -189,15 +189,31 @@ test('learning center map profile validates coordinates, course levels and assig
     latitude: 41,
     longitude: 69,
     published: true,
-    courses: [{ ...course, qualification: 'A+' }]
-  }, teachers).error, /darajasi/)
-  assert.match(normalizeCenterProfile({
+    courses: [{ ...course, teacherId: 'outside-company-teacher' }]
+  }, teachers).error, /o‘qituvchi/)
+})
+
+test('learning center map accepts manually entered course and qualification names', () => {
+  const result = normalizeCenterProfile({
     address: 'Toshkent',
     latitude: 41,
     longitude: 69,
     published: true,
-    courses: [{ ...course, teacherId: 'outside-company-teacher' }]
-  }, teachers).error, /o‘qituvchi/)
+    courses: [{
+      id: 'course-12345678',
+      type: 'Koreys tili',
+      teacherId: 'teacher-1',
+      qualification: 'TOPIK 4'
+    }]
+  }, [{ id: 'teacher-1', companyId: 'company-1' }])
+
+  assert.equal(result.error, undefined)
+  assert.equal(result.profile.courses[0].type, 'Koreys tili')
+  assert.equal(result.profile.courses[0].qualification, 'TOPIK 4')
+  assert.match(normalizeCenterProfile({
+    address: 'Toshkent',
+    courses: [{ id: 'course-12345678', type: ' ', teacherId: 'teacher-1', qualification: '' }]
+  }, [{ id: 'teacher-1' }]).error, /Yo‘nalish nomi/)
 })
 
 test('learning center enrollment requests require valid days, phone and increasing time range', () => {

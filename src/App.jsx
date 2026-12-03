@@ -38,6 +38,7 @@ import TeacherSettings from './pages/TeacherSettings.jsx'
 import BillingPage from './pages/BillingPage.jsx'
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
 const LearningCenterMap = lazy(() => import('./pages/LearningCenterMap.jsx'))
+const CompanyLearningCenterSettings = lazy(() => import('./components/CompanyLearningCenterSettings.jsx'))
 import { LuArrowLeft, LuCircleAlert, LuHouse } from 'react-icons/lu'
 
 function BootScreen() {
@@ -75,6 +76,11 @@ function RequireActiveSubscription() {
   const { account } = useSelector((state) => state.auth)
   const canAccess = account?.subscription?.active && account.company?.status !== 'disabled'
   return canAccess ? <Outlet /> : <Navigate to="/tolov" replace />
+}
+
+function RequireCompanyBoss() {
+  const { account } = useSelector((state) => state.auth)
+  return account?.user?.role === 'boshliq' ? <Outlet /> : <Navigate to="/panel" replace />
 }
 
 function NotFound() {
@@ -160,6 +166,10 @@ export default function App() {
               <Route path="panel/sertifikatlar" element={<CompanyCertificates />} />
               <Route path="panel/hisobotlar" element={<CompanyReports />} />
               <Route path="panel/sozlamalar" element={<CompanySettings />} />
+              <Route element={<RequireCompanyBoss />}>
+                <Route path="panel/xarita" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="map" /></Suspense>} />
+                <Route path="panel/xarita-arizalar" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="inquiries" /></Suspense>} />
+              </Route>
             </Route>
             <Route path="tolov" element={<BillingPage />} />
           </Route>

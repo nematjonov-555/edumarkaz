@@ -64,7 +64,7 @@ export default function OwnerLearningCenterInquiries() {
                     <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${entry.status === 'yangi' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{t(entry.status === 'yangi' ? 'Yangi' : 'Javob berildi')}</span>
                   </div>
                   <p className="mt-1 flex items-center gap-1 text-xs font-bold text-blue-700"><LuMapPin className="h-3.5 w-3.5" />{entry.centerName}</p>
-                  <p className="mt-2 text-xs text-slate-600">{t(COURSE_TYPES[entry.courseType])} · {entry.qualification}{entry.teacherName ? ` · ${entry.teacherName}` : ''}</p>
+                  <p className="mt-2 text-xs text-slate-600">{t(COURSE_TYPES[entry.courseType] || entry.courseType)} · {entry.qualification}{entry.teacherName ? ` · ${entry.teacherName}` : ''}</p>
                   <p className="mt-1 text-xs text-slate-500">{entry.days.map((day) => t(day)).join(', ')} · {entry.startTime}–{entry.endTime}</p>
                   <p className="mt-1 text-[10px] text-slate-400">{dateTimeUz(entry.createdAt)}</p>
                 </div>

@@ -29,6 +29,7 @@ export default function LearningCenterMap() {
   const [centers, setCenters] = useState([])
   const [selectedCenterId, setSelectedCenterId] = useState('')
   const [search, setSearch] = useState('')
+  const [panelOpen, setPanelOpen] = useState(true)
   const [course, setCourse] = useState(null)
   const [form, setForm] = useState(emptyInquiry)
   const [directionsOpen, setDirectionsOpen] = useState(false)
@@ -46,7 +47,6 @@ export default function LearningCenterMap() {
       .then(({ centers: result }) => {
         if (!active) return
         setCenters(result || [])
-        if (result?.length) setSelectedCenterId(result[0].id)
       })
       .catch((requestError) => {
         if (active) setError(requestError.message || t('Markazlar xaritasini yuklab bo‘lmadi.'))
@@ -58,12 +58,12 @@ export default function LearningCenterMap() {
   const visibleCenters = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
     if (!query) return centers
-    return centers.filter((center) => [center.name, center.address, ...center.courses.map((entry) => COURSE_TYPES[entry.type])]
+    return centers.filter((center) => [center.name, center.address, ...center.courses.map((entry) => COURSE_TYPES[entry.type] || entry.type)]
       .filter(Boolean)
       .some((value) => value.toLocaleLowerCase().includes(query)))
   }, [centers, search])
 
-  const selectedCenter = visibleCenters.find((center) => center.id === selectedCenterId) || visibleCenters[0]
+  const selectedCenter = visibleCenters.find((center) => center.id === selectedCenterId)
   const visibleRoute = route?.centerId === selectedCenter?.id ? route : null
   const selectCenter = (id) => {
     if (id !== selectedCenterId) {
@@ -172,123 +172,120 @@ export default function LearningCenterMap() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link to="/" aria-label={t('Bosh sahifaga qaytish')} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><LuArrowLeft className="h-4 w-4" /></Link>
-            <Brand to="/" />
-            <span className="hidden h-6 w-px bg-slate-200 sm:block" />
-            <h1 className="hidden text-sm font-extrabold text-slate-800 sm:block">{t('O‘quv markazlari xaritasi')}</h1>
-          </div>
-          <LanguageSelector />
-        </div>
-      </header>
+    <main className="relative h-[100dvh] min-h-[560px] overflow-hidden bg-slate-950 text-slate-900">
+      <CenterMap
+        centers={visibleCenters}
+        selectedCenterId={selectedCenter?.id || ''}
+        onSelectCenter={selectCenter}
+        route={visibleRoute}
+        focusOffset={panelOpen ? 220 : 0}
+        className="absolute inset-0"
+      />
 
-      <div className="mx-auto max-w-[1500px] px-4 py-5 sm:py-7">
-        <div className="mb-5">
-          <p className="text-[11px] font-extrabold uppercase tracking-[.16em] text-blue-600">{t('EduNur xaritasi')}</p>
-          <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{t('O‘zingizga mos o‘quv markazini toping')}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{t('Markazlar manzili, kurslari va o‘qituvchilar darajalarini ko‘ring. Mos yo‘nalishni tanlab, dars uchun so‘rov yuboring.')}</p>
-        </div>
+      <aside className="absolute inset-y-0 left-0 z-[1200] flex w-16 flex-col items-center gap-2 border-r border-slate-200/70 bg-white/95 py-3 shadow-xl backdrop-blur-xl">
+        <Brand compact to="/" />
+        <Link to="/" title={t('Bosh sahifaga qaytish')} aria-label={t('Bosh sahifaga qaytish')} className="mt-3 grid h-11 w-11 place-items-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-blue-700">
+          <LuArrowLeft className="h-5 w-5" />
+        </Link>
+        <button type="button" title={t('O‘quv markazlari xaritasi')} aria-label={t('O‘quv markazlari xaritasi')} aria-pressed={panelOpen} onClick={() => setPanelOpen((open) => !open)} className={`grid h-11 w-11 place-items-center rounded-2xl transition ${panelOpen ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-500 hover:bg-slate-100 hover:text-blue-700'}`}>
+          <LuSearch className="h-5 w-5" />
+        </button>
+      </aside>
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(320px,.82fr)_minmax(0,1.8fr)]">
-          <section className="order-2 flex min-h-[420px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm xl:order-1 xl:max-h-[calc(100vh-210px)]">
-            <div className="border-b border-slate-100 p-4">
-              <div className="relative">
-                <LuSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input className="input pl-10" placeholder={t('Markaz, manzil yoki yo‘nalish bo‘yicha qidiring')} value={search} onChange={(event) => setSearch(event.target.value)} />
-              </div>
-              <p className="mt-2 text-[11px] font-semibold text-slate-400">{centers.length} {t('ta markaz xaritada')}</p>
+      {panelOpen && (
+        <section aria-label={t('Xaritadagi o‘quv markazlari')} className="absolute bottom-3 left-[72px] top-3 z-[1100] flex w-[min(410px,calc(100vw-80px))] flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+          <div className="border-b border-slate-100 p-3">
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
+              <LuSearch className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:text-slate-400 focus:ring-0"
+                placeholder={t('Markaz, manzil yoki yo‘nalish bo‘yicha qidiring')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && <button type="button" aria-label={t('Qidiruvni tozalash')} onClick={() => setSearch('')} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><LuX className="h-4 w-4" /></button>}
             </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-              {loading ? <div className="grid min-h-48 place-items-center"><Spinner className="h-6 w-6 text-blue-600" /></div>
-                : error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>
+            <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
+              <span>{t('Xaritadagi o‘quv markazlari')}</span>
+              <span>{visibleCenters.length} {t('ta joy')}</span>
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="space-y-2 p-3">
+              {loading ? <div className="grid min-h-32 place-items-center"><Spinner className="h-6 w-6 text-blue-600" /></div>
+                : error ? <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>
                   : visibleCenters.map((center) => (
-                    <button key={center.id} type="button" onClick={() => selectCenter(center.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${selectedCenter?.id === center.id ? 'border-blue-300 bg-blue-50/70 ring-2 ring-blue-100' : 'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50'}`}>
-                      <span className="flex items-start gap-2">
+                    <button key={center.id} type="button" onClick={() => selectCenter(center.id)} className={`w-full rounded-2xl border p-3 text-left transition ${selectedCenter?.id === center.id ? 'border-blue-300 bg-blue-50/80 ring-2 ring-blue-100' : 'border-slate-100 bg-white hover:border-blue-200 hover:bg-slate-50'}`}>
+                      <span className="flex items-start gap-2.5">
                         <LuMapPin className={`mt-0.5 h-4 w-4 shrink-0 ${selectedCenter?.id === center.id ? 'text-blue-600' : 'text-slate-400'}`} />
-                        <span className="min-w-0">
+                        <span className="min-w-0 flex-1">
                           <span className="block text-sm font-black text-slate-900">{center.name}</span>
                           <span className="mt-1 block text-xs leading-5 text-slate-500">{center.address}</span>
                         </span>
                       </span>
-                      <span className="mt-3 flex flex-wrap gap-1.5">
-                        {center.courses.map((entry) => <span key={entry.id} className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-blue-100">{t(COURSE_TYPES[entry.type])} · {entry.qualification}</span>)}
-                      </span>
                     </button>
                   ))}
-              {!loading && !error && !visibleCenters.length && <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{t(centers.length ? 'Qidiruv bo‘yicha markaz topilmadi.' : 'Hozircha xaritada markazlar yo‘q.')}</div>}
+              {!loading && !error && !visibleCenters.length && <div className="rounded-2xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-500">{t(centers.length ? 'Qidiruv bo‘yicha markaz topilmadi.' : 'Hozircha xaritada markazlar yo‘q.')}</div>}
             </div>
-          </section>
 
-          <section className="order-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm xl:order-2">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <p className="text-sm font-extrabold">{t('Xaritadagi o‘quv markazlari')}</p>
-              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{visibleCenters.length} {t('ta joy')}</span>
-            </div>
-            <div className="h-[52vh] min-h-[360px] sm:h-[62vh] xl:h-[calc(100vh-270px)]">
-              <CenterMap centers={visibleCenters} selectedCenterId={selectedCenter?.id || ''} onSelectCenter={selectCenter} route={visibleRoute} />
-            </div>
-          </section>
-        </div>
-
-        {selectedCenter && (
-          <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="text-lg font-black">{selectedCenter.name}</h3>
-                <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-500"><LuMapPin className="mt-0.5 h-4 w-4 shrink-0" />{selectedCenter.address}</p>
-              </div>
-              <button type="button" aria-expanded={directionsOpen} onClick={() => setDirectionsOpen((open) => !open)} className="btn-primary text-xs"><LuNavigation className="h-4 w-4" />{t('Yo‘l olish')}</button>
-            </div>
-            {directionsOpen && (
-              <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                <p className="text-xs font-extrabold">{t('Qaysi transport turida borasiz?')}</p>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {ROUTING_MODES.map((mode) => (
-                    <button key={mode.id} type="button" aria-pressed={routeMode === mode.id}
-                      onClick={() => { setRouteMode(mode.id); setRoute(null); setRouteError('') }}
-                      className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition ${routeMode === mode.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>
-                      {t(mode.label)}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <button type="button" disabled={routing} onClick={calculateDirections} className="btn-primary text-xs">
-                    {routing ? <Spinner className="h-4 w-4" /> : <LuNavigation className="h-4 w-4" />}
-                    {routing ? t('Yo‘l hisoblanmoqda...') : t('Yo‘lni ko‘rsat')}
-                  </button>
-                  <div className="text-[11px] leading-5 text-slate-500">
-                    <p>{t('Joylashuvingiz marshrut hisoblash uchun OpenStreetMap xizmatiga yuboriladi.')}</p>
-                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">© OpenStreetMap contributors</a>
+            {selectedCenter && (
+              <div className="border-t border-slate-100 bg-slate-50/80 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h1 className="text-base font-black leading-5 text-slate-900">{selectedCenter.name}</h1>
+                    <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-slate-500"><LuMapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{selectedCenter.address}</p>
                   </div>
+                  <button type="button" aria-expanded={directionsOpen} onClick={() => setDirectionsOpen((open) => !open)} className="btn-primary shrink-0 px-3 py-2 text-[11px]"><LuNavigation className="h-3.5 w-3.5" />{t('Yo‘l olish')}</button>
                 </div>
-                {routeError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700">{routeError}</p>}
-                {visibleRoute && (
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800">
-                    <span>{t('Taxminiy vaqt')}: {durationLabel}</span>
-                    <span>{t('Masofa')}: {(visibleRoute.distance / 1000).toLocaleString(numberLocale, { maximumFractionDigits: 1 })} km</span>
+
+                {directionsOpen && (
+                  <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs font-extrabold">{t('Qaysi transport turida borasiz?')}</p>
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                      {ROUTING_MODES.map((mode) => (
+                        <button key={mode.id} type="button" aria-pressed={routeMode === mode.id} onClick={() => { setRouteMode(mode.id); setRoute(null); setRouteError('') }} className={`rounded-xl border px-1.5 py-2 text-[11px] font-bold transition ${routeMode === mode.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>
+                          {t(mode.label)}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" disabled={routing} onClick={calculateDirections} className="btn-primary mt-2 w-full text-xs">
+                      {routing ? <Spinner className="h-4 w-4" /> : <LuNavigation className="h-4 w-4" />}
+                      {routing ? t('Yo‘l hisoblanmoqda...') : t('Yo‘lni ko‘rsat')}
+                    </button>
+                    <p className="mt-2 text-[10px] leading-4 text-slate-500">{t('Joylashuvingiz marshrut hisoblash uchun OpenStreetMap xizmatiga yuboriladi.')}</p>
+                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-[10px] font-semibold underline underline-offset-2">© OpenStreetMap contributors</a>
+                    {routeError && <p role="alert" className="mt-2 rounded-xl bg-red-50 p-2.5 text-xs text-red-700">{routeError}</p>}
+                    {visibleRoute && <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{t('Taxminiy vaqt')}: {durationLabel} · {t('Masofa')}: {(visibleRoute.distance / 1000).toLocaleString(numberLocale, { maximumFractionDigits: 1 })} km</p>}
                   </div>
                 )}
+
+                <div className="mt-3 space-y-2">
+                  {selectedCenter.courses.map((entry) => (
+                    <div key={entry.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+                      <div className="flex items-start gap-2">
+                        <LuBookOpen className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-extrabold">{t(COURSE_TYPES[entry.type] || entry.type)}</p>
+                          <p className="mt-1 text-[11px] text-slate-500"><LuGraduationCap className="mr-1 inline h-3.5 w-3.5" />{entry.teacherName}</p>
+                          <p className="mt-1 text-[11px] font-bold text-slate-700">{t('O‘qituvchi darajasi')}: {entry.qualification}</p>
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => { setCourse(entry); setForm(emptyInquiry) }} className="btn-primary mt-3 w-full text-xs"><LuSend className="h-3.5 w-3.5" />{t('Shu yo‘nalishga yozilish')}</button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {selectedCenter.courses.map((entry) => (
-                <div key={entry.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                  <p className="flex items-center gap-2 text-sm font-extrabold"><LuBookOpen className="h-4 w-4 text-blue-600" />{t(COURSE_TYPES[entry.type])}</p>
-                  <p className="mt-2 text-xs text-slate-500"><LuGraduationCap className="mr-1 inline h-3.5 w-3.5" />{entry.teacherName}</p>
-                  <p className="mt-1 text-xs font-bold text-slate-700">{t('O‘qituvchi darajasi')}: {entry.qualification}</p>
-                  <button type="button" onClick={() => { setCourse(entry); setForm(emptyInquiry) }} className="btn-primary mt-4 w-full text-xs"><LuSend className="h-3.5 w-3.5" />{t('Shu yo‘nalishga yozilish')}</button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+          </div>
+        </section>
+      )}
+
+      <div className="absolute right-3 top-3 z-[1200] rounded-xl bg-white/95 shadow-lg backdrop-blur">
+        <LanguageSelector />
       </div>
 
-      <Modal open={Boolean(course)} onClose={closeForm} title={t('Darsga yozilish so‘rovi')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type])} · ${course.qualification}` : ''} size="md"
+      <Modal open={Boolean(course)} onClose={closeForm} title={t('Darsga yozilish so‘rovi')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type] || course.type)} · ${course.qualification}` : ''} size="md"
         footer={<><button type="button" className="btn-light" onClick={closeForm}><LuX className="h-4 w-4" />{t('Bekor qilish')}</button><button type="submit" form="learning-center-inquiry" disabled={saving} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}{t('So‘rov yuborish')}</button></>}>
         <form id="learning-center-inquiry" onSubmit={submitInquiry} className="space-y-4">
           <div>

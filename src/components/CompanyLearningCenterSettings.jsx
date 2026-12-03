@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { LuCheck, LuMapPin, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu'
+import { LuCheck, LuChevronDown, LuExternalLink, LuMapPin, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu'
 import CenterMap from './CenterMap.jsx'
 import { api } from '../lib/api.js'
-import { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES } from '../../shared/learning-center-options.js'
 import { useLanguage } from '../lib/language.jsx'
-import { ErrorState, Spinner } from './ui.jsx'
+import { ErrorState, PageHeader, Spinner } from './ui.jsx'
 
 const EMPTY_PROFILE = {
   address: '',
@@ -15,17 +15,85 @@ const EMPTY_PROFILE = {
   courses: []
 }
 
-export default function CompanyLearningCenterSettings() {
+const COURSE_TYPE_LABELS = {
+  russian: 'Rus tili',
+  it: 'IT',
+  english: 'Ingliz tili',
+  ielts: 'IELTS'
+}
+
+function TeacherPicker({ teachers, value, onChange, label, t }) {
+  const [open, setOpen] = useState(false)
+  const selected = teachers.find((teacher) => teacher.id === value)
+  return (
+    <div className="relative">
+      <label className="label">{label}</label>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} className="input flex items-center justify-between gap-2 text-left">
+        <span className={selected ? 'truncate text-slate-800' : 'truncate text-slate-400'}>{selected?.fullName || t('O‘qituvchini tanlang')}</span>
+        <LuChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div role="listbox" className="absolute left-0 right-0 top-full z-[1200] mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+          {teachers.map((teacher) => (
+            <button key={teacher.id} type="button" role="option" aria-selected={value === teacher.id} onClick={() => { onChange(teacher.id); setOpen(false) }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${value === teacher.id ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+              {teacher.fullName}
+            </button>
+          ))}
+          {!teachers.length && <p className="px-3 py-2 text-xs text-slate-400">{t('O‘qituvchilar mavjud emas.')}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function CompanyLearningCenterSettings({ view = 'map' }) {
   const { t } = useLanguage()
   const [profile, setProfile] = useState(EMPTY_PROFILE)
   const [teachers, setTeachers] = useState([])
   const [inquiries, setInquiries] = useState([])
   const [canPublish, setCanPublish] = useState(false)
+  const [addCourseOpen, setAddCourseOpen] = useState(false)
+  const [newCourse, setNewCourse] = useState({ type: '', teacherId: '', qualification: '' })
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const load = async () => {
+  const requestLocation = useCallback((automatic = false) => {
+    if (!navigator.geolocation) {
+      setLocationError(t('Bu brauzer joylashuvni aniqlashni qo‘llamaydi.'))
+      return
+    }
+    setLocating(true)
+    setLocationError('')
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude) ||
+        coords.latitude < -90 || coords.latitude > 90 || coords.longitude < -180 || coords.longitude > 180) {
+        setLocationError(t('Joylashuv koordinatalari yaroqsiz.'))
+        setLocating(false)
+        return
+      }
+      setProfile((current) => ({
+        ...current,
+        latitude: Number(coords.latitude.toFixed(6)),
+        longitude: Number(coords.longitude.toFixed(6))
+      }))
+      setLocating(false)
+      if (!automatic) toast.success(t('Joylashuv xaritaga qo‘shildi.'))
+    }, (positionError) => {
+      const message = t(positionError.code === 1
+        ? 'Joylashuvga ruxsat berilmadi.'
+        : positionError.code === 3
+          ? 'Joylashuvni aniqlash vaqti tugadi.'
+          : 'Joylashuvni aniqlab bo‘lmadi.')
+      setLocationError(message)
+      setLocating(false)
+      if (!automatic) toast.error(message)
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+  }, [t])
+
+  const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -34,40 +102,43 @@ export default function CompanyLearningCenterSettings() {
       setTeachers(data.teachers || [])
       setInquiries(data.inquiries || [])
       setCanPublish(Boolean(data.canPublish))
+      const hasSavedLocation = data.profile?.latitude != null && data.profile?.latitude !== '' &&
+        data.profile?.longitude != null && data.profile?.longitude !== ''
+      if (view === 'map' && !hasSavedLocation) requestLocation(true)
     } catch (requestError) {
       setError(requestError.message || t('Markaz xaritasi ma’lumotlarini yuklab bo‘lmadi.'))
     } finally {
       setLoading(false)
     }
-  }
+  }, [requestLocation, t, view])
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [load])
 
   const updateCourse = (index, key, value) => {
     setProfile((current) => ({
       ...current,
-      courses: current.courses.map((course, courseIndex) => {
-        if (courseIndex !== index) return course
-        if (key === 'type') return { ...course, type: value, qualification: CENTER_COURSE_LEVELS[value][0] }
-        return { ...course, [key]: value }
-      })
+      courses: current.courses.map((course, courseIndex) => courseIndex === index ? { ...course, [key]: value } : course)
     }))
   }
 
   const addCourse = () => {
-    if (!teachers.length) {
-      toast.error(t('Avval jamoa bo‘limida o‘qituvchi hisobini yarating.'))
+    const type = newCourse.type.trim().replace(/\s+/g, ' ')
+    const qualification = newCourse.qualification.trim().replace(/\s+/g, ' ')
+    if (!type || !qualification || !newCourse.teacherId) {
+      toast.error(t('Yo‘nalish, o‘qituvchi va darajani to‘liq kiriting.'))
       return
     }
     setProfile((current) => ({
       ...current,
       courses: [...current.courses, {
-        id: globalThis.crypto?.randomUUID?.() || `course-${Date.now()}`,
-        type: 'russian',
-        teacherId: teachers[0].id,
-        qualification: CENTER_COURSE_LEVELS.russian[0]
+        id: globalThis.crypto?.randomUUID?.() || `course-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        type,
+        teacherId: newCourse.teacherId,
+        qualification
       }]
     }))
+    setNewCourse({ type: '', teacherId: '', qualification: '' })
+    setAddCourseOpen(false)
   }
 
   const save = async (event) => {
@@ -76,7 +147,7 @@ export default function CompanyLearningCenterSettings() {
     try {
       const body = canPublish ? profile : { ...profile, published: false }
       const result = await api('/company/learning-center', { method: 'PUT', body })
-      setProfile({ ...EMPTY_PROFILE, ...result.profile })
+      setProfile({ ...EMPTY_PROFILE, ...result.profile, courses: result.profile?.courses || [] })
       toast.success(t(result.message))
     } catch (requestError) {
       toast.error(t(requestError.message))
@@ -106,7 +177,14 @@ export default function CompanyLearningCenterSettings() {
 
   return (
     <div className="mt-4 space-y-4">
-      <form onSubmit={save} className="card overflow-hidden">
+      <PageHeader
+        eyebrow={t('Xarita')}
+        title={t(view === 'map' ? 'Markaz xaritasi va yo‘nalishlari' : 'Xaritadan kelgan yozilish so‘rovlari')}
+        description={t(view === 'map' ? 'Markaz manzili, joylashuvi va xaritada ko‘rinadigan kurslarni boshqaring.' : 'Xarita orqali kelgan yozilish so‘rovlarini ko‘ring va holatini yangilang.')}
+        action={view === 'map' ? <Link to="/xarita" className="btn-light"><LuExternalLink className="h-4 w-4" />{t('Ommaviy xaritani ko‘rish')}</Link> : <button type="button" onClick={load} className="btn-light"><LuCheck className="h-4 w-4" />{t('Yangilash')}</button>}
+      />
+
+      {view === 'map' && <form onSubmit={save} className="card overflow-hidden">
         <div className="border-b border-slate-100 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -129,15 +207,24 @@ export default function CompanyLearningCenterSettings() {
           <div className="h-[340px] min-h-[300px] border-b border-slate-100 lg:border-b-0 lg:border-r">
             <CenterMap
               location={hasLocation ? { latitude: profile.latitude, longitude: profile.longitude, label: profile.address } : null}
-              onChooseLocation={({ lat, lng }) => setProfile((current) => ({
-                ...current,
-                latitude: Number(lat.toFixed(6)),
-                longitude: Number(lng.toFixed(6))
-              }))}
+              onChooseLocation={({ lat, lng }) => {
+                setLocationError('')
+                setProfile((current) => ({
+                  ...current,
+                  latitude: Number(lat.toFixed(6)),
+                  longitude: Number(lng.toFixed(6))
+                }))
+              }}
             />
           </div>
           <div className="space-y-3 p-4">
-            <p className="text-xs font-extrabold text-slate-800">{t('Koordinatalar')}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-slate-800">{t('Koordinatalar')}</p>
+              <button type="button" disabled={locating} onClick={() => requestLocation(false)} className="btn-light px-3 py-2 text-[10px]">
+                {locating ? <Spinner className="h-3.5 w-3.5" /> : <LuMapPin className="h-3.5 w-3.5" />}
+                {t('Joylashuvimdan foydalanish')}
+              </button>
+            </div>
             <div>
               <label className="label">{t('Kenglik')}</label>
               <input type="number" step="any" min="-90" max="90" className="input" value={profile.latitude ?? ''} onChange={(event) => setProfile((current) => ({ ...current, latitude: event.target.value }))} />
@@ -147,6 +234,7 @@ export default function CompanyLearningCenterSettings() {
               <input type="number" step="any" min="-180" max="180" className="input" value={profile.longitude ?? ''} onChange={(event) => setProfile((current) => ({ ...current, longitude: event.target.value }))} />
             </div>
             <p className="rounded-xl bg-blue-50 p-3 text-[11px] leading-5 text-blue-700">{t('Xaritadagi istalgan joyni bosing yoki koordinatalarni qo‘lda kiriting.')}</p>
+            {locationError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-[11px] leading-5 text-red-700">{locationError}</p>}
           </div>
         </div>
 
@@ -156,31 +244,39 @@ export default function CompanyLearningCenterSettings() {
               <h3 className="text-sm font-extrabold">{t('Yo‘nalishlar va o‘qituvchilar')}</h3>
               <p className="mt-1 text-[11px] text-slate-500">{t('Xarita sahifasida ommaga ko‘rinadigan fan, ustoz va malaka darajalarini kiriting.')}</p>
             </div>
-            <button type="button" onClick={addCourse} className="btn-light text-xs"><LuPlus className="h-4 w-4" />{t('Yo‘nalish qo‘shish')}</button>
+            <button type="button" aria-expanded={addCourseOpen} onClick={() => setAddCourseOpen((open) => !open)} className="btn-light text-xs"><LuPlus className="h-4 w-4" />{t('Yo‘nalish qo‘shish')}</button>
           </div>
 
-          {!teachers.length && <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t('Yo‘nalish qo‘shishdan oldin Jamoa bo‘limida o‘qituvchi hisobini yarating.')}</p>}
+          {addCourseOpen && (
+            <div className="mb-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div>
+                  <label className="label">{t('Yo‘nalish')}</label>
+                  <input className="input" maxLength={80} value={newCourse.type} onChange={(event) => setNewCourse((current) => ({ ...current, type: event.target.value }))} placeholder={t('Yo‘nalish nomini yozing')} required />
+                </div>
+                <TeacherPicker teachers={teachers} value={newCourse.teacherId} onChange={(teacherId) => setNewCourse((current) => ({ ...current, teacherId }))} label={t('O‘qituvchi')} t={t} />
+                <div>
+                  <label className="label">{t('O‘qituvchi darajasi')}</label>
+                  <input className="input" maxLength={60} value={newCourse.qualification} onChange={(event) => setNewCourse((current) => ({ ...current, qualification: event.target.value }))} placeholder={t('Darajani yozing')} required />
+                </div>
+              </div>
+              {!teachers.length && <p className="mt-2 text-[11px] text-amber-700">{t('Avval jamoa bo‘limida o‘qituvchi hisobini yarating.')}</p>}
+              <div className="mt-3 flex justify-end">
+                <button type="button" onClick={addCourse} disabled={!teachers.length} className="btn-primary text-xs"><LuPlus className="h-4 w-4" />{t('Qo‘shish')}</button>
+              </div>
+            </div>
+          )}
           <div className="space-y-3">
             {profile.courses.map((course, index) => (
               <div key={course.id} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1fr_auto]">
                 <div>
                   <label className="label">{t('Yo‘nalish')}</label>
-                  <select className="input" value={course.type} onChange={(event) => updateCourse(index, 'type', event.target.value)}>
-                    {CENTER_COURSE_TYPES.map((type) => <option key={type} value={type}>{t({ russian: 'Rus tili', it: 'IT', english: 'Ingliz tili', ielts: 'IELTS' }[type])}</option>)}
-                  </select>
+                  <input className="input" maxLength={80} value={COURSE_TYPE_LABELS[course.type] || course.type} onChange={(event) => updateCourse(index, 'type', event.target.value)} required />
                 </div>
-                <div>
-                  <label className="label">{t('O‘qituvchi')}</label>
-                  <select className="input" value={course.teacherId} onChange={(event) => updateCourse(index, 'teacherId', event.target.value)} required>
-                    <option value="">{t('O‘qituvchini tanlang')}</option>
-                    {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}
-                  </select>
-                </div>
+                <TeacherPicker teachers={teachers} value={course.teacherId} onChange={(teacherId) => updateCourse(index, 'teacherId', teacherId)} label={t('O‘qituvchi')} t={t} />
                 <div>
                   <label className="label">{t('O‘qituvchi darajasi')}</label>
-                  <select className="input" value={course.qualification} onChange={(event) => updateCourse(index, 'qualification', event.target.value)}>
-                    {CENTER_COURSE_LEVELS[course.type].map((level) => <option key={level} value={level}>{level}</option>)}
-                  </select>
+                  <input className="input" maxLength={60} value={course.qualification} onChange={(event) => updateCourse(index, 'qualification', event.target.value)} required />
                 </div>
                 <button type="button" aria-label={t('Yo‘nalishni o‘chirish')} onClick={() => setProfile((current) => ({ ...current, courses: current.courses.filter((_, courseIndex) => courseIndex !== index) }))} className="grid h-10 w-10 place-items-center self-end rounded-xl border border-red-100 bg-white text-red-500 hover:bg-red-50"><LuTrash2 className="h-4 w-4" /></button>
               </div>
@@ -192,9 +288,9 @@ export default function CompanyLearningCenterSettings() {
             <button type="submit" disabled={saving} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSave className="h-4 w-4" />}{t('Xarita profilini saqlash')}</button>
           </div>
         </div>
-      </form>
+      </form>}
 
-      <section className="card p-5">
+      {view === 'inquiries' && <section className="card p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-extrabold">{t('Xaritadan kelgan yozilish so‘rovlari')}</h2>
@@ -206,7 +302,7 @@ export default function CompanyLearningCenterSettings() {
           {inquiries.map((inquiry) => (
             <div key={inquiry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
               <div>
-                <p className="text-xs font-extrabold">{inquiry.fullName} <span className="font-semibold text-slate-400">· {inquiry.courseType === 'russian' ? t('Rus tili') : inquiry.courseType === 'english' ? t('Ingliz tili') : t(inquiry.courseType.toUpperCase())} · {inquiry.qualification}</span></p>
+                <p className="text-xs font-extrabold">{inquiry.fullName} <span className="font-semibold text-slate-400">· {t({ russian: 'Rus tili', it: 'IT', english: 'Ingliz tili', ielts: 'IELTS' }[inquiry.courseType] || inquiry.courseType)} · {inquiry.qualification}</span></p>
                 <p className="mt-1 text-[11px] text-slate-500">{inquiry.days.map((day) => t(day)).join(', ')} · {inquiry.startTime}–{inquiry.endTime} · <a href={`tel:${inquiry.phone}`} className="font-bold text-blue-700">{inquiry.phone}</a></p>
               </div>
               <button type="button" onClick={() => updateInquiry(inquiry)} className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${inquiry.status === 'javob berildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -216,7 +312,7 @@ export default function CompanyLearningCenterSettings() {
           ))}
           {!inquiries.length && <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">{t('Hozircha yozilish so‘rovlari yo‘q.')}</p>}
         </div>
-      </section>
+      </section>}
     </div>
   )
 }

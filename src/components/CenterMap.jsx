@@ -36,6 +36,7 @@ export default function CenterMap({
   onChooseLocation,
   route,
   location,
+  focusOffset = 0,
   className = ''
 }) {
   const { t } = useLanguage()
@@ -51,7 +52,8 @@ export default function CenterMap({
   callbacksRef.current = { onChooseLocation, onSelectCenter }
 
   useEffect(() => {
-    const map = L.map(containerRef.current, { scrollWheelZoom: true }).setView(UZBEKISTAN_CENTER, 6)
+    const map = L.map(containerRef.current, { scrollWheelZoom: true, zoomControl: false }).setView(UZBEKISTAN_CENTER, 6)
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
     const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community',
       maxZoom: 23
@@ -62,6 +64,7 @@ export default function CenterMap({
     })
     const roadsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Roads &copy; Esri, HERE, Garmin, and OpenStreetMap contributors',
+      maxNativeZoom: 15,
       maxZoom: 23
     }).addTo(map)
     const layers = L.layerGroup().addTo(map)
@@ -150,24 +153,46 @@ export default function CenterMap({
 
     const selectedCenter = centers.find((center) => center.id === selectedCenterId)
     if (routeLine) {
-      map.fitBounds(routeLine.getBounds(), { padding: [40, 40], maxZoom: 16 })
+      map.fitBounds(routeLine.getBounds(), {
+        paddingTopLeft: [40 + focusOffset, 40],
+        paddingBottomRight: [40, 40],
+        maxZoom: 16
+      })
     } else if (selectedCenter) {
-      map.flyTo([selectedCenter.latitude, selectedCenter.longitude], Math.max(map.getZoom(), 13), { duration: 0.6 })
+      const target = L.latLng(selectedCenter.latitude, selectedCenter.longitude)
+      const zoom = Math.max(map.getZoom(), 16)
+      const center = focusOffset
+        ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)
+        : target
+      map.flyTo(center, zoom, { duration: 0.6 })
     } else if (location) {
-      map.flyTo([Number(location.latitude), Number(location.longitude)], Math.max(map.getZoom(), 13), { duration: 0.6 })
+      const target = L.latLng(Number(location.latitude), Number(location.longitude))
+      const zoom = Math.max(map.getZoom(), 16)
+      const center = focusOffset
+        ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)
+        : target
+      map.flyTo(center, zoom, { duration: 0.6 })
     } else if (centers.length > 1) {
-      map.fitBounds(centers.map((center) => [center.latitude, center.longitude]), { padding: [36, 36], maxZoom: 13 })
+      map.fitBounds(centers.map((center) => [center.latitude, center.longitude]), {
+        paddingTopLeft: [36 + focusOffset, 36],
+        paddingBottomRight: [36, 36],
+        maxZoom: 13
+      })
     } else if (centers.length === 1) {
-      map.flyTo([centers[0].latitude, centers[0].longitude], 12, { duration: 0.6 })
+      const target = L.latLng(centers[0].latitude, centers[0].longitude)
+      const center = focusOffset
+        ? map.unproject(map.project(target, 16).subtract(L.point(focusOffset, 0)), 16)
+        : target
+      map.flyTo(center, 16, { duration: 0.6 })
     }
-  }, [centers, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
+  }, [centers, focusOffset, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
 
   const layerButtonClass = (active) => `rounded-lg px-2.5 py-2 text-[10px] font-extrabold shadow-sm transition ${active ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-700 hover:bg-white'}`
 
   return (
     <div className={`relative h-full min-h-[300px] w-full ${className}`}>
       <div ref={containerRef} className="absolute inset-0" />
-      <div className="absolute right-3 top-3 z-[1000] flex flex-wrap gap-1 rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur">
+      <div className="absolute right-3 top-20 z-[1000] flex flex-wrap gap-1 rounded-xl bg-white/90 p-1 shadow-lg backdrop-blur">
         <button type="button" aria-pressed={baseLayer === 'satellite'} onClick={() => setBaseLayer('satellite')} className={layerButtonClass(baseLayer === 'satellite')}>{t('Sun’iy yo‘ldosh')}</button>
         <button type="button" aria-pressed={baseLayer === 'streets'} onClick={() => setBaseLayer('streets')} className={layerButtonClass(baseLayer === 'streets')}>{t('Ko‘cha xaritasi')}</button>
         {baseLayer === 'satellite' && <button type="button" aria-pressed={roadsVisible} onClick={() => setRoadsVisible((visible) => !visible)} className={layerButtonClass(roadsVisible)}>{t('Yo‘llar')}</button>}

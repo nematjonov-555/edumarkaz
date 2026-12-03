@@ -39,16 +39,17 @@ export function normalizeCenterProfile(input, teachers, fallbackAddress = '') {
 
   const teacherById = new Map(teachers.map((teacher) => [teacher.id, teacher]))
   const courses = rawCourses.slice(0, 30).map((rawCourse) => {
-    const type = String(rawCourse?.type || '')
+    const rawType = String(rawCourse?.type || '').trim().replace(/\s+/g, ' ')
+    const type = rawType.slice(0, 80)
     const id = String(rawCourse?.id || '')
     const teacherId = String(rawCourse?.teacherId || '')
-    const qualification = String(rawCourse?.qualification || '')
-    const allowedLevels = CENTER_COURSE_LEVELS[type]
+    const rawQualification = String(rawCourse?.qualification || '').trim().replace(/\s+/g, ' ')
+    const qualification = rawQualification.slice(0, 60)
     if (!/^[a-z0-9][a-z0-9_-]{7,63}$/i.test(id) || courseIds.has(id)) errors.push('Yo‘nalish identifikatori noto‘g‘ri yoki takrorlangan.')
     courseIds.add(id)
-    if (!allowedLevels) errors.push('Yo‘nalish turi noto‘g‘ri.')
+    if (!type || rawType.length > 80) errors.push('Yo‘nalish nomini 1–80 ta belgida kiriting.')
     if (!teacherById.has(teacherId)) errors.push('Har bir yo‘nalishga faol o‘qituvchi biriktiring.')
-    if (allowedLevels && !allowedLevels.includes(qualification)) errors.push('O‘qituvchi darajasi noto‘g‘ri.')
+    if (!qualification || rawQualification.length > 60) errors.push('O‘qituvchi darajasini 1–60 ta belgida kiriting.')
     return {
       id,
       type,
