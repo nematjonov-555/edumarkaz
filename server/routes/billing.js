@@ -6,6 +6,7 @@ import fs from 'node:fs/promises'
 import { mutateDatabase, newId, RECEIPT_DIR } from '../db.js'
 import { authRequired, companyOnly } from '../auth.js'
 import { cleanString, logActivity, subscriptionState, todayISO } from '../utils.js'
+import { billingPeriod, billingPlanAmount, billingPlansForCompany, findBillingPlan } from '../billing-plans.js'
 
 const router = express.Router()
 
@@ -57,6 +58,7 @@ function billingPayload(db, company) {
     .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))
   const latest = payments[0] || null
   const details = company.subscription?.paymentDetails || {}
+  const plans = billingPlansForCompany(db, company)
   return {
     company: {
       id: company.id,
@@ -67,6 +69,10 @@ function billingPayload(db, company) {
     subscription: subscriptionState(company),
     amountDue: amountDue(db, company),
     billingPeriod: company.subscription?.billingPeriod || 'monthly',
+    currentPlanId: company.subscription?.planId || '',
+    currentPlanName: company.subscription?.planName || '',
+    yearlyDiscount: Math.min(100, Math.max(0, Number(settings.pricingYearlyDiscount || 0))),
+    plans,
     paymentDetails: {
       cardNumber: details.cardNumber || settings.cardNumber || '',
       cardholderName: details.cardholderName || settings.cardholderName || '',
@@ -77,6 +83,11 @@ function billingPayload(db, company) {
     payments: payments.map((p) => ({
       id: p.id,
       amount: p.amount,
+      planId: p.planId || '',
+      planName: p.planName || '',
+      billingPeriod: p.billingPeriod || '',
+      monthlyFee: Number(p.monthlyFee || 0),
+      provider: p.provider || 'manual',
       status: p.status,
       submittedAt: p.submittedAt,
       reviewedAt: p.reviewedAt || null,
@@ -89,6 +100,10 @@ function billingPayload(db, company) {
       ? {
           id: latest.id,
           amount: latest.amount,
+          planId: latest.planId || '',
+          planName: latest.planName || '',
+          billingPeriod: latest.billingPeriod || '',
+          provider: latest.provider || 'manual',
           status: latest.status,
           submittedAt: latest.submittedAt,
           reviewedAt: latest.reviewedAt || null,
@@ -160,7 +175,20 @@ router.post('/submit', (req, res, next) => {
       return res.status(400).json({ error: "Fayl mazmuni rasm formatiga mos emas." })
     }
     const note = cleanString(req.body.note, 500)
-    const amount = amountDue(req.db, req.company)
+    const selectedPeriod = billingPeriod(req.body.billingPeriod || req.company.subscription?.billingPeriod)
+    const requestedPlanId = cleanString(req.body.planId, 80)
+    const selectedPlan = requestedPlanId
+      ? findBillingPlan(req.db, requestedPlanId)
+      : findBillingPlan(req.db, req.company.subscription?.planId)
+    if (requestedPlanId && !selectedPlan) {
+      return res.status(400).json({ error: "Tanlangan tarif topilmadi." })
+    }
+    const amount = selectedPlan
+      ? billingPlanAmount(req.db, selectedPlan, selectedPeriod)
+      : amountDue(req.db, req.company)
+    if (amount <= 0) {
+      return res.status(400).json({ error: "Tanlangan tarif uchun to‘lov summasi noto‘g‘ri." })
+    }
     const pending = (req.company.payments || []).some((p) => p.status === 'pending')
     if (pending) return res.status(409).json({ error: "Avvalgi to'lov hali ko'rib chiqilmoqda. Tasdiqlanishini kuting." })
     const filename = `${crypto.randomUUID()}.${extForMime(file.mimetype)}`
@@ -185,6 +213,11 @@ router.post('/submit', (req, res, next) => {
         id: newId(),
         amount,
         currency: 'UZS',
+        planId: selectedPlan?.id || req.company.subscription?.planId || '',
+        planName: selectedPlan?.name || req.company.subscription?.planName || '',
+        billingPeriod: selectedPeriod,
+        monthlyFee: Number(selectedPlan?.monthlyPrice ?? req.company.subscription?.monthlyFee ?? 0),
+        provider: 'manual',
         status: 'pending',
         note,
         submittedAt: at,

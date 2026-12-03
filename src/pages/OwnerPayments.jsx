@@ -58,7 +58,7 @@ export default function OwnerPayments() {
     const term = query.trim().toLowerCase()
     return payments.filter((payment) => {
       const matchTab = tab === 'all' || payment.status === tab
-      const matchQuery = !term || [payment.companyName, payment.amount, payment.rejectionReason]
+      const matchQuery = !term || [payment.companyName, payment.amount, payment.planName, payment.billingPeriod, payment.rejectionReason]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
       return matchTab && matchQuery
@@ -169,6 +169,9 @@ export default function OwnerPayments() {
                       <StatusBadge status={payment.status} map={BILLING_STATUS} />
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                      {payment.planName && (
+                        <span>{t(payment.planName)} · {t(payment.billingPeriod === 'yearly' ? 'yillik' : 'oylik')}</span>
+                      )}
                       <span>{t('Yuborilgan:')} {dateTimeUz(payment.submittedAt)}</span>
                       <span>{t('Amal qiladi:')} {payment.paidThrough || '—'}</span>
                       {payment.reviewedAt && <span>{t('Ko‘rilgan:')} {dateTimeUz(payment.reviewedAt)}</span>}
@@ -217,7 +220,9 @@ export default function OwnerPayments() {
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
           <p className="font-extrabold text-slate-800">{review?.companyName}</p>
-          <p className="mt-1 text-slate-500">{money(review?.amount)} · {dateTimeUz(review?.submittedAt)}</p>
+          <p className="mt-1 text-slate-500">
+            {money(review?.amount)}{review?.planName ? ` · ${t(review.planName)}` : ''} · {dateTimeUz(review?.submittedAt)}
+          </p>
         </div>
         <label className="mt-4 block">
           <span className="label">{t('Rad etish sababi *')}</span>
@@ -232,7 +237,7 @@ export default function OwnerPayments() {
         loading={busy}
         danger={false}
         title={t('To‘lovni tasdiqlash')}
-        description={`${approveConfirm?.companyName || ''} — ${money(approveConfirm?.amount)}. ${t('Tasdiqlangach obuna 1 oyga uzayadi va markaz dostupi tiklanadi.')}`}
+        description={`${approveConfirm?.companyName || ''} — ${money(approveConfirm?.amount)}${approveConfirm?.planName ? ` · ${t(approveConfirm.planName)}` : ''}. ${t('Tasdiqlangach obuna')} ${t(approveConfirm?.billingPeriod === 'yearly' ? '1 yilga' : '1 oyga')} ${t('uzayadi va markaz dostupi tiklanadi.')}`}
         confirmText={t('Tasdiqlash')}
       />
     </div>

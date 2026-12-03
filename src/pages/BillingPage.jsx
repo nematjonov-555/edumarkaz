@@ -29,6 +29,8 @@ export default function BillingPage() {
   const [checking, setChecking] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [receiptUploadOpen, setReceiptUploadOpen] = useState(false)
+  const [selectedPlanId, setSelectedPlanId] = useState('')
+  const [selectedPeriod, setSelectedPeriod] = useState('monthly')
   const fileRef = useRef(null)
 
   const load = async () => {
@@ -37,6 +39,10 @@ export default function BillingPage() {
     try {
       const result = await api('/billing')
       setData(result)
+      const resultPlans = result.plans || []
+      const initialPlan = resultPlans.find((plan) => plan.id === result.currentPlanId) || resultPlans[0] || null
+      setSelectedPlanId((current) => resultPlans.some((plan) => plan.id === current) ? current : initialPlan?.id || '')
+      setSelectedPeriod((current) => ['monthly', 'yearly'].includes(current) ? current : result.subscription?.billingPeriod || 'monthly')
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -57,6 +63,13 @@ export default function BillingPage() {
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
+
+  const plans = data?.plans || []
+  const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) || plans[0] || null
+  const selectedAmount = selectedPlan
+    ? Number(selectedPeriod === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.monthlyPrice) || 0
+    : Number(data?.amountDue || 0)
+  const selectedPeriodLabel = selectedPeriod === 'yearly' ? t('yillik') : t('oylik')
 
   const chooseFile = (event) => {
     const selected = event.target.files?.[0]
@@ -82,11 +95,14 @@ export default function BillingPage() {
   const submit = async (event) => {
     event.preventDefault()
     if (!file) return toast.error(t('To‘lov chekini yuklang.'))
+    if (plans.length && !selectedPlan) return toast.error(t('Tarifni tanlang.'))
     setSubmitting(true)
     try {
       const formData = new FormData()
       formData.append('receipt', file)
       formData.append('note', note)
+      formData.append('planId', selectedPlan?.id || '')
+      formData.append('billingPeriod', selectedPeriod)
       const result = await api('/billing/submit', { method: 'POST', body: formData, isForm: true })
       toast.success(result.message)
       setFile(null)
@@ -137,7 +153,7 @@ export default function BillingPage() {
       <PageHeader
         eyebrow={t('Obuna')}
         title={t('Obuna va to‘lov')}
-        description={t('Platforma obunasini karta orqali to‘lang va chekni yuboring. Egasi tasdiqlagach obuna avtomatik uzayadi.')}
+        description={t('Tarifni tanlang, karta orqali to‘lang va chekni yuboring. Egasi tasdiqlagach obuna avtomatik uzayadi.')}
         action={<div className="flex flex-wrap gap-2">
           {sub?.active && data.company.status !== 'disabled' && <Link to={account?.user?.role === 'xodim' ? '/oqituvchi' : '/panel'} className="btn-primary">{t('Panelga qaytish')}</Link>}
           <button type="button" onClick={checkStatus} disabled={checking} className="btn-light">{checking ? <Spinner className="h-4 w-4" /> : <LuRefreshCcw className="h-4 w-4" />}{t('Holatni tekshirish')}</button>
@@ -160,8 +176,8 @@ export default function BillingPage() {
               </div>
               <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-white/35">{t(sub.billingPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik to‘lov')}</p>
-                  <p className="mt-1 text-3xl font-extrabold">{money(data.amountDue)}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-white/35">{t(selectedPeriod === 'yearly' ? 'Yillik to‘lov' : 'Oylik to‘lov')}</p>
+                  <p className="mt-1 text-3xl font-extrabold">{money(selectedAmount)}</p>
                   {sub.planName && <p className="mt-1 text-xs text-white/45">{sub.planName} {t('tarifi')}</p>}
                 </div>
                 <div className="text-right">
@@ -177,7 +193,7 @@ export default function BillingPage() {
               )}
             </div>
             <div className="grid grid-cols-3 divide-x divide-slate-100">
-              <div className="p-4 text-center"><LuWallet className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t(sub.billingPeriod === 'yearly' ? 'Yillik' : 'Oylik')}</p><p className="text-xs font-extrabold text-slate-800">{money(data.amountDue)}</p></div>
+              <div className="p-4 text-center"><LuWallet className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t(selectedPeriod === 'yearly' ? 'Yillik' : 'Oylik')}</p><p className="text-xs font-extrabold text-slate-800">{money(selectedAmount)}</p></div>
               <div className="p-4 text-center"><LuCalendarCheck className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t('To‘lovlar')}</p><p className="text-xs font-extrabold text-slate-800">{data.payments.length}</p></div>
               <div className="p-4 text-center"><LuShieldCheck className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t('Holat')}</p><p className="text-xs font-extrabold text-slate-800">{t(sub.active ? 'Xavfsiz' : 'Bloklangan')}</p></div>
             </div>
@@ -195,7 +211,11 @@ export default function BillingPage() {
                       <p className="text-xs font-extrabold text-slate-800">{t('Oxirgi to‘lov')}: {money(latest.amount)}</p>
                       <StatusBadge status={latest.status} map={BILLING_STATUS} />
                     </div>
-                    <p className="mt-0.5 text-[10px] text-slate-400">{t('Yuborilgan')}: {dateTimeUz(latest.submittedAt)}{latest.reviewedAt ? ` · ${t('Ko‘rilgan')}: ${dateTimeUz(latest.reviewedAt)}` : ''}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-400">
+                      {latest.planName ? `${t(latest.planName)} · ${t(latest.billingPeriod === 'yearly' ? 'yillik' : 'oylik')} · ` : ''}
+                      {t('Yuborilgan')}: {dateTimeUz(latest.submittedAt)}
+                      {latest.reviewedAt ? ` · ${t('Ko‘rilgan')}: ${dateTimeUz(latest.reviewedAt)}` : ''}
+                    </p>
                     {latest.status === 'rejected' && latest.rejectionReason && <p className="mt-1.5 rounded-lg bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-600">{latest.rejectionReason}</p>}
                   </div>
                 </div>
@@ -224,10 +244,66 @@ export default function BillingPage() {
             <section className="card p-5">
               <p className="text-[10px] font-bold uppercase tracking-wide text-electric">{t('Obuna to‘lovi')}</p>
               <h2 className="mt-2 text-lg font-extrabold text-slate-900">{t('Obunani davom ettirish')}</h2>
-              <p className="mt-1 text-xs text-slate-500">{data.company.name} {t('uchun')} {t(sub.billingPeriod === 'yearly' ? 'yillik' : 'oylik')} {t('to‘lov.')}</p>
+              <p className="mt-1 text-xs text-slate-500">{data.company.name} {t('uchun tarif va to‘lov davrini tanlang.')}</p>
+              {plans.length > 0 && (
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('Tarif')}</span>
+                    <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+                      {['monthly', 'yearly'].map((period) => (
+                        <button
+                          key={period}
+                          type="button"
+                          onClick={() => setSelectedPeriod(period)}
+                          className={`rounded-md px-3 py-1.5 text-[10px] font-extrabold transition ${selectedPeriod === period ? 'bg-white text-electric shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                        >
+                          {period === 'yearly'
+                            ? `${t('Yillik')}${data.yearlyDiscount ? ` −${data.yearlyDiscount}%` : ''}`
+                            : t('Oylik')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={`grid gap-2 ${plans.length === 1 ? 'sm:grid-cols-1' : plans.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+                    {plans.map((plan) => {
+                      const active = selectedPlan?.id === plan.id
+                      const price = Number(selectedPeriod === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice) || 0
+                      return (
+                        <button
+                          key={plan.id}
+                          type="button"
+                          onClick={() => setSelectedPlanId(plan.id)}
+                          className={`rounded-xl border p-3 text-left transition ${active ? 'border-electric bg-blue-50 ring-2 ring-electric/10' : 'border-slate-200 bg-white hover:border-electric/40'}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-slate-900">{t(plan.name)}</span>
+                            {plan.current && <span className="badge bg-emerald-50 text-emerald-600">{t('Joriy')}</span>}
+                          </div>
+                          <p className="mt-2 text-sm font-extrabold text-slate-900">
+                            {money(price)}
+                            <span className="text-[10px] font-semibold text-slate-400">/{selectedPeriod === 'yearly' ? t('yil') : t('oy')}</span>
+                          </p>
+                          <p className="mt-1 text-[10px] leading-4 text-slate-400">
+                            {plan.maxStudents ? `${plan.maxStudents} ${t('o‘quvchi')}` : t('cheksiz o‘quvchi')}
+                            {' · '}
+                            {plan.maxTeachers ? `${plan.maxTeachers} ${t('o‘qituvchi')}` : t('cheksiz o‘qituvchi')}
+                          </p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {selectedPlan?.features?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedPlan.features.slice(0, 4).map((feature) => (
+                        <span key={feature} className="badge bg-slate-100 text-slate-500">{t(feature)}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-                <span className="text-xs text-slate-500">{t('To‘lanishi kerak')}</span>
-                <span className="text-base font-extrabold text-slate-900">{money(data.amountDue)}</span>
+                <span className="text-xs text-slate-500">{selectedPlan ? `${t(selectedPlan.name)} · ${selectedPeriodLabel}` : t('To‘lanishi kerak')}</span>
+                <span className="text-base font-extrabold text-slate-900">{money(selectedAmount)}</span>
               </div>
               {latest?.status === 'rejected' && (
                 <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
@@ -255,8 +331,11 @@ export default function BillingPage() {
                     </div>
                     <p className="mt-3 text-[10px] text-white/55">{t('Karta egasi')}: <span className="font-bold text-white">{data.paymentDetails.cardholderName || '—'}</span></p>
                     <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-white/45">{t('To‘lov summasi')}</p>
-                    <p className="mt-1 text-sm font-extrabold">{money(data.amountDue)}</p>
-                    <p className="mt-2 text-[10px] text-white/55">{t('Izoh')}: {data.company.name}</p>
+                    <p className="mt-1 text-sm font-extrabold">{money(selectedAmount)}</p>
+                    <p className="mt-2 text-[10px] text-white/55">
+                      {selectedPlan ? `${t(selectedPlan.name)} · ${selectedPeriodLabel}` : data.company.name}
+                    </p>
+                    <p className="mt-1 text-[10px] text-white/55">{t('Izoh')}: {data.company.name}</p>
                   </div>
                   {data.paymentDetails.note && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-[10px] leading-5 text-slate-500">{data.paymentDetails.note}</p>}
                   {!receiptUploadOpen ? (
@@ -311,7 +390,10 @@ export default function BillingPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-xs font-extrabold text-slate-800">{money(payment.amount)}</p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">{dateTimeUz(payment.submittedAt)}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {payment.planName ? `${t(payment.planName)} · ${t(payment.billingPeriod === 'yearly' ? 'yillik' : 'oylik')} · ` : ''}
+                          {dateTimeUz(payment.submittedAt)}
+                        </p>
                       </div>
                       <StatusBadge status={payment.status} map={BILLING_STATUS} />
                     </div>

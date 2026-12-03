@@ -19,10 +19,39 @@ const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
+const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
   assert.equal(subscriptionState({ subscription: { trial: true, paidThrough: '2026-12-16' } }).trial, true)
+})
+
+test('billing plans calculate monthly and yearly subscription amounts from settings', () => {
+  const plan = {
+    id: 'standard',
+    name: 'Standart',
+    monthlyPrice: 899000,
+    maxStudents: 200,
+    maxTeachers: 10,
+    maxBranches: 3,
+    features: ['CRM', 'Davomat']
+  }
+  const db = {
+    settings: {
+      pricingYearlyDiscount: 15,
+      pricingPlans: [plan]
+    }
+  }
+
+  assert.equal(billingPlanAmount(db, plan, 'monthly'), 899000)
+  assert.equal(billingPlanAmount(db, plan, 'yearly'), 9170000)
+  assert.equal(billingPlanAmount(db, plan, 'anything'), 899000)
+
+  const plans = billingPlansForCompany(db, { subscription: { planId: 'standard' } })
+  assert.equal(plans.length, 1)
+  assert.equal(plans[0].current, true)
+  assert.equal(plans[0].monthlyPrice, 899000)
+  assert.equal(plans[0].yearlyPrice, 9170000)
 })
 
 test('company feature map protects matching routes and respects plan modules', () => {

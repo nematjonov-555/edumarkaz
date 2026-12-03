@@ -30,6 +30,7 @@ import {
   subscriptionState
 } from '../utils.js'
 import { isValidSupportTelegramLink } from '../support-link.js'
+import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
@@ -475,27 +476,38 @@ router.post('/payments/:id/review', async (req, res, next) => {
       })
       if (decision === 'approved') {
         if (!company.subscription) company.subscription = {}
+        const selectedPlan = findBillingPlan(db, payment.planId)
+          || findBillingPlan(db, company.subscription.planId)
+        if (selectedPlan) applyPlanToSubscription(company.subscription, selectedPlan)
+        const period = normalizeBillingPeriod(payment.billingPeriod || company.subscription.billingPeriod)
+        company.subscription.billingPeriod = period
         const base = company.subscription.paidThrough && company.subscription.paidThrough > todayISO()
           ? company.subscription.paidThrough
           : todayISO()
-        const periodMonths = company.subscription.billingPeriod === 'yearly' ? 12 : 1
+        const periodMonths = period === 'yearly' ? 12 : 1
         company.subscription.paidThrough = addMonths(base, periodMonths)
         company.subscription.lastPaymentAt = at
         company.subscription.trial = false
         company.subscription.trialStartedAt = null
-        const monthlyFee = Number(company.subscription.monthlyFee || 0)
-        const discount = Number(db.settings?.pricingYearlyDiscount || 0)
-        company.subscription.billingAmount = company.subscription.billingPeriod === 'yearly'
-          ? Math.round((monthlyFee * 12 * (1 - discount / 100)) / 1000) * 1000
-          : monthlyFee
+        const monthlyFee = Number(selectedPlan?.monthlyPrice ?? company.subscription.monthlyFee ?? payment.monthlyFee ?? 0)
+        company.subscription.monthlyFee = monthlyFee
+        company.subscription.billingAmount = selectedPlan
+          ? billingPlanAmount(db, selectedPlan, period)
+          : Number(payment.amount || monthlyFee)
+        payment.planId = selectedPlan?.id || payment.planId || company.subscription.planId || ''
+        payment.planName = selectedPlan?.name || payment.planName || company.subscription.planName || ''
+        payment.billingPeriod = period
+        payment.monthlyFee = monthlyFee
         company.subscription.history = company.subscription.history || []
         company.subscription.history.unshift({
           id: newId(),
           action: 'payment-approved',
           paymentId: payment.id,
           amount: payment.amount,
+          planId: payment.planId,
+          planName: payment.planName,
           paidThrough: company.subscription.paidThrough,
-          billingPeriod: company.subscription.billingPeriod || 'monthly',
+          billingPeriod: period,
           at,
           by: req.user.id
         })
