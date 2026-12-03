@@ -24,12 +24,17 @@ const ROUTING_MODES = [
 
 const emptyInquiry = { fullName: '', phone: '', days: [], startTime: '16:00', endTime: '18:00' }
 
+function isCompactMapViewport() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches
+}
+
 export default function LearningCenterMap() {
   const { t, language } = useLanguage()
   const [centers, setCenters] = useState([])
   const [selectedCenterId, setSelectedCenterId] = useState('')
   const [search, setSearch] = useState('')
-  const [panelOpen, setPanelOpen] = useState(true)
+  const [compactLayout, setCompactLayout] = useState(isCompactMapViewport)
+  const [panelOpen, setPanelOpen] = useState(() => !isCompactMapViewport())
   const [course, setCourse] = useState(null)
   const [form, setForm] = useState(emptyInquiry)
   const [directionsOpen, setDirectionsOpen] = useState(false)
@@ -44,6 +49,16 @@ export default function LearningCenterMap() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 1024px)')
+    const updateLayout = (event) => {
+      setCompactLayout(event.matches)
+      if (event.matches) setPanelOpen(false)
+    }
+    mediaQuery.addEventListener('change', updateLayout)
+    return () => mediaQuery.removeEventListener('change', updateLayout)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -230,13 +245,14 @@ export default function LearningCenterMap() {
           longitude: routeOrigin.longitude,
           label: t(routeOrigin.source === 'device' ? 'Sizning joylashuvingiz' : 'Tanlangan boshlanish nuqtasi')
         } : null}
-        focusOffset={panelOpen ? 220 : 0}
+        focusOffset={panelOpen && !compactLayout ? 220 : 0}
+        focusOffsetY={panelOpen && compactLayout ? Math.min(220, Math.round(window.innerHeight * 0.25)) : 0}
         className="absolute inset-0"
       />
 
-      <aside className="absolute inset-y-0 left-0 z-[1200] flex w-16 flex-col items-center gap-2 border-r border-slate-200/70 bg-white/95 py-3 shadow-xl backdrop-blur-xl">
+      <aside className="absolute inset-y-0 left-0 z-[1200] flex w-16 flex-col items-center gap-2 border-r border-slate-200/70 bg-white/95 py-3 shadow-xl backdrop-blur-xl max-[1024px]:inset-y-auto max-[1024px]:left-3 max-[1024px]:top-3 max-[1024px]:w-auto max-[1024px]:flex-row max-[1024px]:rounded-2xl max-[1024px]:border max-[1024px]:px-2 max-[1024px]:py-2">
         <Brand compact to="/" />
-        <Link to="/" title={t('Bosh sahifaga qaytish')} aria-label={t('Bosh sahifaga qaytish')} className="mt-3 grid h-11 w-11 place-items-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-blue-700">
+        <Link to="/" title={t('Bosh sahifaga qaytish')} aria-label={t('Bosh sahifaga qaytish')} className="mt-3 grid h-11 w-11 place-items-center rounded-2xl text-slate-500 transition hover:bg-slate-100 hover:text-blue-700 max-[1024px]:mt-0">
           <LuArrowLeft className="h-5 w-5" />
         </Link>
         <button type="button" title={t('O‘quv markazlari xaritasi')} aria-label={t('O‘quv markazlari xaritasi')} aria-pressed={panelOpen} onClick={() => setPanelOpen((open) => !open)} className={`grid h-11 w-11 place-items-center rounded-2xl transition ${panelOpen ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-500 hover:bg-slate-100 hover:text-blue-700'}`}>
@@ -245,7 +261,7 @@ export default function LearningCenterMap() {
       </aside>
 
       {panelOpen && (
-        <section aria-label={t('Xaritadagi o‘quv markazlari')} className="absolute bottom-3 left-[72px] top-3 z-[1100] flex w-[min(410px,calc(100vw-80px))] flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+        <section aria-label={t('Xaritadagi o‘quv markazlari')} className="absolute bottom-3 left-[72px] top-3 z-[1100] flex w-[min(410px,calc(100vw-80px))] flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/95 shadow-2xl shadow-slate-950/20 backdrop-blur-xl max-[1024px]:left-3 max-[1024px]:right-3 max-[1024px]:top-auto max-[1024px]:h-[50dvh] max-[1024px]:max-h-[460px] max-[1024px]:w-auto">
           <div className="border-b border-slate-100 p-3">
             <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-100">
               <LuSearch className="h-4 w-4 shrink-0 text-slate-400" />

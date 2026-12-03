@@ -37,6 +37,7 @@ export default function CenterMap({
   route,
   location,
   focusOffset = 0,
+  focusOffsetY = 0,
   className = ''
 }) {
   const { t } = useLanguage()
@@ -152,40 +153,35 @@ export default function CenterMap({
     }
 
     const selectedCenter = centers.find((center) => center.id === selectedCenterId)
+    const focusMapOn = (target, zoom) => {
+      const projected = map.project(target, zoom)
+      projected.x -= focusOffset
+      projected.y += focusOffsetY
+      map.flyTo(map.unproject(projected, zoom), zoom, { duration: 0.6 })
+    }
     if (routeLine) {
       map.fitBounds(routeLine.getBounds(), {
         paddingTopLeft: [40 + focusOffset, 40],
-        paddingBottomRight: [40, 40],
+        paddingBottomRight: [40, 40 + focusOffsetY],
         maxZoom: 16
       })
     } else if (location) {
       const target = L.latLng(Number(location.latitude), Number(location.longitude))
-      const zoom = Math.max(map.getZoom(), 16)
-      const center = focusOffset
-        ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)
-        : target
-      map.flyTo(center, zoom, { duration: 0.6 })
+      focusMapOn(target, Math.max(map.getZoom(), 16))
     } else if (selectedCenter) {
       const target = L.latLng(selectedCenter.latitude, selectedCenter.longitude)
-      const zoom = Math.max(map.getZoom(), 16)
-      const center = focusOffset
-        ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)
-        : target
-      map.flyTo(center, zoom, { duration: 0.6 })
+      focusMapOn(target, Math.max(map.getZoom(), 16))
     } else if (centers.length > 1) {
       map.fitBounds(centers.map((center) => [center.latitude, center.longitude]), {
         paddingTopLeft: [36 + focusOffset, 36],
-        paddingBottomRight: [36, 36],
+        paddingBottomRight: [36, 36 + focusOffsetY],
         maxZoom: 13
       })
     } else if (centers.length === 1) {
       const target = L.latLng(centers[0].latitude, centers[0].longitude)
-      const center = focusOffset
-        ? map.unproject(map.project(target, 16).subtract(L.point(focusOffset, 0)), 16)
-        : target
-      map.flyTo(center, 16, { duration: 0.6 })
+      focusMapOn(target, 16)
     }
-  }, [centers, focusOffset, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
+  }, [centers, focusOffset, focusOffsetY, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
 
   const layerButtonClass = (active) => `rounded-lg px-2.5 py-2 text-[10px] font-extrabold shadow-sm transition ${active ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-700 hover:bg-white'}`
 
