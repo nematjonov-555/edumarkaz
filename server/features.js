@@ -10,6 +10,7 @@ export const MODULE_KEYS = [
   'studentPortal',
   'achievements',
   'educoin',
+  'liveLessons',
   'finance',
   'receipts',
   'refunds',

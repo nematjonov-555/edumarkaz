@@ -12,7 +12,8 @@ export const PLAN_MODULE_GROUPS = [
       { key: 'rooms', label: 'Xona va jadval boshqaruvi' },
       { key: 'studentPortal', label: 'Telegram o‘quvchi paneli' },
       { key: 'achievements', label: 'O‘quvchi yutuqlari va medallar' },
-      { key: 'educoin', label: 'EduCoin va sovg‘alar do‘koni' }
+      { key: 'educoin', label: 'EduCoin va sovg‘alar do‘koni' },
+      { key: 'liveLessons', label: 'Onlayn darslar va jonli efir' }
     ]
   },
   {
@@ -68,7 +69,7 @@ const STARTER_KEYS = [
   'finance', 'receipts', 'expenses', 'reports', 'team', 'payroll', 'leads', 'messages', 'reminders'
 ]
 const STANDARD_KEYS = [
-  ...STARTER_KEYS, 'faceAttendance', 'studentPortal', 'achievements', 'certificates',
+  ...STARTER_KEYS, 'faceAttendance', 'studentPortal', 'achievements', 'liveLessons', 'certificates',
   'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support', 'appDownloads', 'learningCenterMap'
 ]
 

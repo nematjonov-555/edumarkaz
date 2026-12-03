@@ -7,6 +7,8 @@ import { LandingMobileBar } from '../components/MobileTabBar.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
+import EduCoinIcon from '../components/EduCoinIcon.jsx'
+import { AchievementIcon, ACHIEVEMENT_LIST } from '../lib/achievements.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
@@ -826,62 +828,93 @@ function ParentsSection() {
 
 function EduCoinSection() {
   const { t } = useLanguage()
-  const benefits = [
-    { icon: LuStar, title: 'Ball yig‘ing', text: 'Baholar, davomat va vazifalar uchun har oy EduCoin avtomatik hisoblanadi.' },
-    { icon: LuWallet, title: 'Do‘konda almashtiring', text: 'Markaz do‘konidagi sovg‘alar, sertifikatlar va chegirmalarga almashtiring.' },
-    { icon: LuTrendingUp, title: 'Motivatsiyani oshiring', text: 'O‘quvchilar o‘rtasida sog‘lom raqobat va doimiy o‘sish muhitini yarating.' }
+  const rules = [
+    { icon: LuStar, label: '“10” baho uchun', value: '+2' },
+    { icon: LuBookOpen, label: 'Bajarilgan uyga vazifa', value: '+2' },
+    { icon: LuCalendarCheck, label: 'Darsga kelgani uchun', value: '+1' },
+    { icon: LuAward, label: 'Oylik reyting 1-o‘rin', value: '+10' }
+  ]
+  const gifts = [
+    { name: 'Brendli ruchka', price: 40 },
+    { name: 'Ingliz tili kitobi', price: 120 },
+    { name: 'Bepul dars', price: 200 }
   ]
   return (
     <Section id="educoin" className="scroll-mt-[68px] border-y border-white/[0.07] bg-white/[0.018]">
       <div className="section">
-        <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
-          <div>
-            <SectionHead eyebrow="EduCoin" title="O‘quvchilarni rag‘batlantiruvchi coin tizimi" text="EduCoin — markazingiz o‘quvchilari uchun ichki motivatsiya tizimi. Har bir yaxshi natija ballga aylanadi va foydali sovg‘alarga almashtiriladi." />
-            <div className="mt-7 space-y-3">
-              {benefits.map((item) => (
-                <div key={item.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <IconTile icon={item.icon} tone="amber" />
-                  <div>
-                    <p className="text-sm font-extrabold text-white">{t(item.title)}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/40">{t(item.text)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Link to="/boglanish" className="btn-primary mt-7 h-11 px-6">{t("EduCoin’ni yoqish")}{' '}<LuArrowRight className="h-4 w-4" /></Link>
-          </div>
-          <div className="relative">
-            <div className="absolute -inset-8 rounded-full bg-amber-400/10 blur-3xl" />
-            <div className="relative rounded-[28px] border border-amber-300/20 bg-gradient-to-br from-amber-400/15 via-white/[0.04] to-transparent p-6">
-              <div className="flex items-start justify-between gap-4">
+        <SectionHead eyebrow="EduCoin" title="O‘qigani uchun tanga, tangaga — sovg‘a" text="EduCoin — filial ichidagi o‘yin valyutasi. O‘quvchi har bir yaxshi baho, bajarilgan vazifa, darsga kelgani va reytingdagi o‘rni uchun tanga yig‘adi, so‘ng ularni markaz do‘konidagi sovg‘alarga almashtiradi." />
+        <div className="mt-10 grid gap-6 lg:grid-cols-[.82fr_1.18fr] lg:items-start">
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-[28px] border border-amber-300/20 bg-gradient-to-br from-amber-400/15 via-white/[0.04] to-transparent p-6">
+              <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-amber-400/10 blur-2xl" />
+              <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-200/70">{t("O‘quvchi balansi")}</p>
-                  <p className="mt-2 flex items-center gap-2 text-4xl font-extrabold text-white">{t("1 240")}{' '}<span className="grid h-9 w-9 place-items-center rounded-full bg-amber-400 text-sm font-black text-amber-950">{t("EC")}</span></p>
-                  <p className="mt-1 text-xs font-semibold text-emerald-300">{t("+180 coin shu oy")}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-200/70">{t("O‘quvchi hamyoni")}</p>
+                  <p className="mt-2 flex items-center gap-2 text-4xl font-extrabold text-white">1 240<EduCoinIcon className="h-9 w-9 text-base" /></p>
+                  <p className="mt-1 text-xs font-semibold text-emerald-300">{t("Bu oy +180 EduCoin yig‘ildi")}</p>
                 </div>
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-400/15 text-amber-300"><LuWallet className="h-6 w-6" /></span>
               </div>
-              <div className="mt-6 space-y-3">
-                {[
-                  { icon: LuStar, label: 'A’lo baholar uchun', value: '+60' },
-                  { icon: LuZap, label: 'Mukammal davomat', value: '+40' },
-                  { icon: LuAward, label: 'Guruh chempioni', value: '+80' }
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400/15 text-amber-300"><item.icon className="h-4 w-4" /></span>
-                    <span className="flex-1 text-xs font-bold text-white/70">{t(item.label)}</span>
-                    <span className="text-xs font-extrabold text-amber-200">{item.value}</span>
+              <div className="relative mt-5 grid grid-cols-2 gap-2">
+                {rules.map((rule) => (
+                  <div key={rule.label} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-400/15 text-amber-300"><rule.icon className="h-3.5 w-3.5" /></span>
+                    <span className="min-w-0 flex-1 text-[10px] font-bold leading-4 text-white/60">{t(rule.label)}</span>
+                    <span className="text-[10px] font-extrabold text-amber-200">{rule.value}</span>
                   </div>
                 ))}
               </div>
-              <div className="mt-5 rounded-2xl border border-white/10 bg-[#071122]/70 p-4">
-                <div className="flex items-center justify-between text-[10px] font-bold text-white/40"><span>{t("Do‘kon sovg‘alari")}</span><span>{t("3 ta mavjud")}</span></div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {['Bloknot', 'Krujka', 'Sertifikat'].map((item) => (
-                    <div key={item} className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-center text-[9px] font-bold text-white/55">{item}</div>
-                  ))}
-                </div>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-extrabold text-white">{t("Markaz do‘koni")}</p>
+                <span className="text-[10px] font-bold text-white/35">{t("Sovg‘alar")}</span>
               </div>
+              <div className="mt-3 space-y-2">
+                {gifts.map((gift) => (
+                  <div key={gift.name} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+                    <span className="text-[11px] font-bold text-white/70">{t(gift.name)}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-200">{gift.price}<EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Link to="/boglanish" className="btn-primary h-11 px-6">{t("EduCoin’ni yoqish")}{' '}<LuArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-extrabold text-white">{t("Yutuq nishonlari")}</p>
+                <p className="mt-1 text-[11px] leading-5 text-white/40">{t("Oy davomida 7 xil nishon uchun kurashiladi. Har bir nishonning o‘z sharti, ikonkasi va EduCoin mukofoti bor.")}</p>
+              </div>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-bold text-white/50">{t("Tarifga qarab yoqiladi")}</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ACHIEVEMENT_LIST.map((item) => (
+                <div key={item.id} className={`rounded-2xl border bg-gradient-to-br p-4 ${item.tone}`}>
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
+                      <AchievementIcon id={item.id} icon={item.icon} className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-extrabold text-white">{t(item.title)}</p>
+                      <p className="mt-1 text-[10px] leading-5 text-white/40">{t(item.description)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-[9px] font-bold uppercase tracking-wide text-white/30">{t("Nishon mukofoti")}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-1 text-[10px] font-extrabold text-amber-200">+{item.coins}<EduCoinIcon className="h-3 w-3 text-[7px]" /></span>
+                  </div>
+                </div>
+              ))}
+              <div className="flex flex-col justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-4">
+                <p className="text-xs font-extrabold text-white">{t("Progress jonli ko‘rinadi")}</p>
+                <p className="mt-1 text-[10px] leading-5 text-white/40">{t("A’lochi uchun 3/4 baho, seriya uchun 7/10 dars kabi holat o‘quvchi panelida avtomatik yangilanadi.")}</p>
+              </div>
+            </div>
+            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <IconTile icon={LuTrendingUp} tone="green" />
+              <p className="text-[11px] leading-6 text-white/45">{t("EduCoin naqd pul emas — u faqat markaz ichida ishlaydi. Yutuqlar va coin tizimi tarif orqali yoqiladi, har filialda alohida sozlanadi.")}</p>
             </div>
           </div>
         </div>

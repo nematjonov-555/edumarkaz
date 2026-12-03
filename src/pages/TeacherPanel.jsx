@@ -10,6 +10,9 @@ import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../li
 import { logout, setAccount } from '../store/authSlice.js'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import RankMedal from '../components/RankMedal.jsx'
+import EduCoinIcon from '../components/EduCoinIcon.jsx'
+import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
+import LiveLessonRoom from '../components/LiveLessonRoom.jsx'
 import { Modal, Field, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -19,7 +22,7 @@ import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus,
-  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings
+  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings, LuVideo
 } from 'react-icons/lu'
 
 const TABS = [
@@ -28,6 +31,7 @@ const TABS = [
   { id: 'homework', label: 'Vazifalar', icon: LuBookOpen, feature: 'homework' },
   { id: 'grades', label: 'Baholash', icon: LuClipboardCheck, feature: 'grades' },
   { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck, feature: 'lessonPlans' },
+  { id: 'live', label: 'Jonli efir', icon: LuVideo, feature: 'liveLessons' },
   { id: 'finance', label: 'Moliya', icon: LuWallet, feature: 'payroll' },
   { id: 'certificates', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' }
 ]
@@ -228,7 +232,7 @@ function canGradeAttendance(status) {
   return status !== 'absent' && status !== 'excused'
 }
 
-function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
+function TeacherSidebar({ account, groups, groupId, tab, onHome, onLive, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
   const { language, t } = useLanguage()
   const supportLink = useSupportTelegramLink()
   const modules = account?.subscription?.modules || {}
@@ -262,6 +266,12 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onFinance, onPl
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'tests' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuClipboardList className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'tests' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">{t("Testlar")}</span>
+        </button>}
+        {enabled('liveLessons') && <button type="button" onClick={onLive}
+          className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'live' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
+          <LuVideo className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'live' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
+          <span className="flex-1">{t("Jonli efir")}</span>
+          <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[8px] font-black uppercase text-red-300">live</span>
         </button>}
         {enabled('payroll') && <button type="button" onClick={onFinance}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'finance' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
@@ -371,6 +381,23 @@ export default function TeacherPanel() {
   const activeTopicLabel = testTopics.find((topic) => topic.id === activeTopic)?.label || activeTopic
   const firstTopicId = testTopics[0]?.id || ''
   const visibleQuestions = (testData?.manualQuestions || []).filter((question) => activeTopic === 'all' || question.topic === activeTopic)
+
+  const profile = studentProfile?.details
+  const profileAttendance = profile?.attendance || []
+  const profileAttendanceRate = profileAttendance.length
+    ? Math.round((profileAttendance.filter((entry) => ['present', 'late'].includes(entry.status)).length / profileAttendance.length) * 100)
+    : 0
+  const profileGrades = profile?.grades || []
+  const profileAverage = profileGrades.length
+    ? (profileGrades.reduce((sum, entry) => sum + Number(entry.grade || 0), 0) / profileGrades.length).toFixed(1)
+    : '—'
+  const profileAchievements = profile?.achievements || []
+  const profileUnlocked = profileAchievements.filter((entry) => entry.unlocked).length
+  const profileCoinBalance = profile?.educoin?.balance || 0
+  const profileAttendanceSummary = ATTENDANCE_BUTTONS.reduce((acc, item) => {
+    acc[item.value] = profileAttendance.filter((entry) => entry.status === item.value).length
+    return acc
+  }, {})
 
   useEffect(() => { setSelectedQuestionIds([]) }, [activeTopic])
 
@@ -1196,6 +1223,7 @@ export default function TeacherPanel() {
             groupId={groupId}
             tab={tab}
             onHome={() => { setGroupId(''); setTab('students') }}
+            onLive={() => { setGroupId(''); setTab('live') }}
             onPlans={() => { setGroupId(''); setTab('plans') }}
             onTests={() => { setGroupId(''); setTab('tests') }}
             onFinance={() => { setGroupId(''); setTab('finance') }}
@@ -1216,6 +1244,7 @@ export default function TeacherPanel() {
               groupId={groupId}
               tab={tab}
               onHome={() => { setGroupId(''); setTab('students'); setDrawer(false) }}
+              onLive={() => { setGroupId(''); setTab('live'); setDrawer(false) }}
               onPlans={() => { setGroupId(''); setTab('plans'); setDrawer(false) }}
               onTests={() => { setGroupId(''); setTab('tests'); setDrawer(false) }}
               onFinance={() => { setGroupId(''); setTab('finance'); setDrawer(false) }}
@@ -1234,7 +1263,7 @@ export default function TeacherPanel() {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim')}</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim')}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name}{' '}{t("·")}{' '}{t('O‘qituvchilar paneli')}</p>
               </div>
             </div>
@@ -1258,8 +1287,8 @@ export default function TeacherPanel() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">{t("O‘qituvchi paneli")}</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim')}</h1>
-            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim')}</h1>
+            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'live' ? t('Google Meet uslubidagi onlayn dars xonasi: kamera, mikrofon va ekran namoyishi.') : !groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!groupId && ['finance', 'plans'].includes(tab) && <MonthSelector value={date} language={language} onChange={setDate} t={t} />}
@@ -1282,7 +1311,7 @@ export default function TeacherPanel() {
 
         {loadingGroups ? (
           <div className="card p-6 text-sm text-slate-500">{t("Guruhlar yuklanmoqda...")}</div>
-        ) : groups.length === 0 && !['finance', 'plans', 'tests'].includes(tab) ? (
+        ) : groups.length === 0 && !['live', 'finance', 'plans', 'tests'].includes(tab) ? (
           <div className="card p-8 text-center">
             <LuGraduationCap className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 font-bold text-slate-700">{t("Sizga hali guruh biriktirilmagan")}</p>
@@ -1290,6 +1319,13 @@ export default function TeacherPanel() {
           </div>
         ) : (
           <>
+            {!groupId && tab === 'live' && (
+              <LiveLessonRoom
+                companyName={account?.company?.name || ''}
+                teacherName={account?.user?.fullName || ''}
+                groups={groups}
+              />
+            )}
             {!groupId && tab === 'finance' && (
               <section className="card mt-5 p-4 sm:p-5">
                 <h2 className="mb-4 text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi moliyasi")}</h2>
@@ -1529,7 +1565,7 @@ export default function TeacherPanel() {
               </div>
             )}
 
-            {!groupId && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && tab !== 'certificates' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {!groupId && tab !== 'live' && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && tab !== 'certificates' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((group) => (
                 <button
                   type="button"
@@ -1854,36 +1890,143 @@ export default function TeacherPanel() {
           ) : (
             <div className="space-y-5">
               <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                <ProfileAvatar photo={studentProfile.details.student.profilePhoto} name={studentProfile.details.student.fullName} className="h-12 w-12" />
-                <div className="min-w-0">
-                  <p className="font-bold text-slate-900">{studentProfile.details.student.fullName}</p>
-                  <p className="text-xs text-slate-500">{studentProfile.details.student.phone || t('Telefon kiritilmagan')}{' '}{t("·")}{' '}{studentProfile.details.student.groups.join(', ') || t('Guruh biriktirilmagan')}</p>
-                  {studentProfile.details.student.parentName && <p className="mt-1 text-xs text-slate-500">{t("Ota-ona:")}{' '}{studentProfile.details.student.parentName}{' '}{t("·")}{' '}{studentProfile.details.student.parentPhone}</p>}
+                <ProfileAvatar photo={profile.student.profilePhoto} name={profile.student.fullName} className="h-12 w-12" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-900">{profile.student.fullName}</p>
+                  <p className="text-xs text-slate-500">{profile.student.phone || t('Telefon kiritilmagan')}{' '}{t("·")}{' '}{profile.student.groups.join(', ') || t('Guruh biriktirilmagan')}</p>
+                  {profile.student.parentName && <p className="mt-1 text-xs text-slate-500">{t("Ota-ona:")}{' '}{profile.student.parentName}{' '}{t("·")}{' '}{profile.student.parentPhone}</p>}
+                </div>
+                <div className="hidden shrink-0 rounded-xl bg-white px-3 py-2 text-center shadow-sm sm:block">
+                  <p className="flex items-center gap-1 text-sm font-black text-amber-700">{profileCoinBalance}<EduCoinIcon className="h-4 w-4 text-[9px]" /></p>
+                  <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400">{t('EduCoin')}</p>
                 </div>
               </div>
-              {studentProfile.details.educoin && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-bold text-amber-800">{t("EduCoin balansi:")}{' '}{studentProfile.details.educoin.balance}</p>
-                <p className="mt-1 text-[10px] text-amber-700">{studentProfile.details.educoin.transactions.slice(0, 3).map((entry) => entry.reason || entry.description || `${entry.amount} EduCoin`).join(' · ') || t('Hali tranzaksiya yo‘q.')}</p>
-              </div>}
-              <div className="grid gap-4 sm:grid-cols-3">
+
+              <div className="grid gap-3 sm:grid-cols-4">
                 {[
-                  ['Davomat', studentProfile.details.attendance.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${t(entry.status)}`)],
-                  ['Uy vazifalari', studentProfile.details.homework.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${t(entry.status)}${entry.title ? ` · ${entry.title}` : ''}`)],
-                  ['Baholar', studentProfile.details.grades.slice(0, 5).map((entry) => `${dateUz(entry.date)} · ${entry.grade}/10`)]
-                ].map(([heading, rows]) => (
-                  <section key={heading} className="rounded-xl border border-slate-100 p-3">
-                    <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t(heading)}</h3>
-                    {rows.length ? rows.map((row) => <p key={row} className="border-t border-slate-100 py-1.5 text-[10px] text-slate-500">{row}</p>) : <p className="text-[10px] text-slate-400">{t("Ma’lumot yo‘q.")}</p>}
-                  </section>
+                  { label: 'Davomat', value: `${profileAttendanceRate}%`, hint: `${profileAttendance.length} ${t('ta dars')}`, tone: 'bg-emerald-50 text-emerald-700', icon: LuCalendarCheck },
+                  { label: 'O‘rtacha baho', value: profileAverage, hint: `${profileGrades.length} ${t('ta baho')}`, tone: 'bg-blue-50 text-electric', icon: LuClipboardCheck },
+                  { label: 'Yutuqlar', value: `${profileUnlocked}/${profileAchievements.length}`, hint: t('ochilgan nishon'), tone: 'bg-amber-50 text-amber-700', icon: LuAward },
+                  { label: 'EduCoin', value: profileCoinBalance, hint: t('joriy balans'), tone: 'bg-orange-50 text-orange-700', icon: LuWallet }
+                ].map((item) => (
+                  <div key={item.label} className="rounded-2xl border border-slate-100 p-3">
+                    <span className={`grid h-8 w-8 place-items-center rounded-lg ${item.tone}`}><item.icon className="h-4 w-4" /></span>
+                    <p className="mt-2 text-lg font-black text-slate-900">{item.value}</p>
+                    <p className="text-[10px] font-bold text-slate-500">{t(item.label)}</p>
+                    <p className="text-[9px] text-slate-400">{item.hint}</p>
+                  </div>
                 ))}
               </div>
-              {!!studentProfile.details.achievements.length && <section>
-                <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t("Yutuqlar")}</h3>
-                <div className="flex flex-wrap gap-2">
-                  {studentProfile.details.achievements.filter((item) => item.unlocked).map((item) => <span key={item.id} className="rounded-full bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">{item.icon} {t(item.title)}</span>)}
-                  {!studentProfile.details.achievements.some((item) => item.unlocked) && <p className="text-[10px] text-slate-400">{t("Hozircha yutuq ochilmagan.")}</p>}
+
+              {profile.educoin && (
+                <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-800"><EduCoinIcon className="h-4 w-4 text-[9px]" />{t('EduCoin harakati')}</p>
+                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-800">{profile.educoin.balance} {t('balans')}</span>
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    {profile.educoin.transactions.slice(0, 5).map((entry, index) => (
+                      <div key={entry.id || index} className="flex items-center justify-between gap-3 rounded-lg bg-white/70 px-3 py-2 text-[10px]">
+                        <span className="min-w-0 flex-1 truncate font-semibold text-slate-600">{t(entry.reason || entry.description || 'EduCoin')}</span>
+                        <span className={`flex shrink-0 items-center gap-1 font-black ${Number(entry.amount) >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>{Number(entry.amount) > 0 ? '+' : ''}{entry.amount}<EduCoinIcon className="h-3 w-3 text-[7px]" /></span>
+                      </div>
+                    ))}
+                    {!profile.educoin.transactions.length && <p className="text-[10px] text-amber-700">{t('Hali tranzaksiya yo‘q.')}</p>}
+                  </div>
                 </div>
-              </section>}
+              )}
+
+              <section>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-extrabold text-slate-800">{t('Kunlar bo‘yicha davomat')}</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ATTENDANCE_BUTTONS.map((item) => (
+                      <span key={item.value} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[9px] font-bold text-slate-500">
+                        <item.Icon className="h-3 w-3" />{t(item.label)}: {profileAttendanceSummary[item.value] || 0}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {profileAttendance.length ? (
+                  <div className="grid max-h-52 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {profileAttendance.slice(0, 30).map((entry, index) => {
+                      const meta = ATTENDANCE_BUTTONS.find((item) => item.value === entry.status) || ATTENDANCE_BUTTONS[0]
+                      const Icon = meta.Icon
+                      const tone = entry.status === 'present' ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : entry.status === 'absent' ? 'border-red-200 bg-red-50 text-red-700'
+                          : entry.status === 'late' ? 'border-amber-200 bg-amber-50 text-amber-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-600'
+                      return (
+                        <div key={`${entry.date}-${index}`} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${tone}`}>
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="flex-1 text-[10px] font-bold">{dateUz(entry.date)}</span>
+                          <span className="text-[9px] font-extrabold uppercase tracking-wide">{t(meta.label)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : <p className="text-[10px] text-slate-400">{t('Davomat ma’lumoti yo‘q.')}</p>}
+              </section>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <section className="rounded-2xl border border-slate-100 p-3">
+                  <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t('Baholar')}</h3>
+                  <div className="space-y-1.5">
+                    {profileGrades.slice(0, 8).map((entry) => {
+                      const tone = GRADE_COLORS[Math.max(0, Math.min(9, Number(entry.grade) - 1))] || GRADE_COLORS[0]
+                      return (
+                        <div key={`${entry.date}-${entry.grade}`} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
+                          <span className="text-[10px] font-semibold text-slate-500">{dateUz(entry.date)}</span>
+                          <span className={`rounded-md border px-2 py-0.5 text-[10px] font-black ${tone}`}>{entry.grade}/10</span>
+                        </div>
+                      )
+                    })}
+                    {!profileGrades.length && <p className="text-[10px] text-slate-400">{t('Baholar yo‘q.')}</p>}
+                  </div>
+                </section>
+                <section className="rounded-2xl border border-slate-100 p-3">
+                  <h3 className="mb-2 text-xs font-extrabold text-slate-800">{t('Uy vazifalari')}</h3>
+                  <div className="space-y-1.5">
+                    {profile.homework.slice(0, 8).map((entry, index) => (
+                      <div key={`${entry.date}-${index}`} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
+                        <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-slate-500">{dateUz(entry.date)}{entry.title ? ` · ${entry.title}` : ''}</span>
+                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[9px] font-extrabold ${entry.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>{t(entry.status)}</span>
+                      </div>
+                    ))}
+                    {!profile.homework.length && <p className="text-[10px] text-slate-400">{t('Vazifalar yo‘q.')}</p>}
+                  </div>
+                </section>
+              </div>
+
+              <section>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-extrabold text-slate-800">{t('Yutuqlar va mukofotlar')}</h3>
+                  <span className="text-[10px] font-bold text-slate-400">{profileUnlocked}/{profileAchievements.length} {t('ochilgan')}</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {profileAchievements.map((item) => {
+                    const coins = achievementCoins(item)
+                    return (
+                      <div key={item.id} className={`rounded-xl border p-3 ${item.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}>
+                        <div className="flex items-start gap-2.5">
+                          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${item.unlocked ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}>
+                            <AchievementIcon icon={item.icon} id={item.id} className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-[11px] font-extrabold text-slate-800">{t(item.title)}</p>
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black text-amber-700">+{coins}<EduCoinIcon className="h-2.5 w-2.5 text-[6px]" /></span>
+                            </div>
+                            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${item.unlocked ? 'bg-amber-500' : 'bg-blue-400'}`} style={{ width: `${item.progress}%` }} /></div>
+                            <p className="mt-1 text-[9px] font-bold text-slate-400">{item.current}/{item.target} · {item.awarded ? t('berilgan') : item.unlocked ? t('oy oxirida beriladi') : t(`yana ${item.remaining} qoldi`)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {!profileAchievements.length && <p className="text-[10px] text-slate-400">{t('Yutuqlar moduli tarifda yoqilmagan yoki ma’lumot yo‘q.')}</p>}
+                </div>
+              </section>
             </div>
           )}
         </Modal>

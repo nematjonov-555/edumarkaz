@@ -9,18 +9,9 @@ import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
   LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet, LuClipboardList,
-  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame,
-  LuZap, LuTrendingUp
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame
 } from 'react-icons/lu'
-
-const ACHIEVEMENT_ICONS = {
-  calendar: LuCalendarDays,
-  star: LuStar,
-  award: LuAward,
-  flame: LuFlame,
-  zap: LuZap,
-  trending: LuTrendingUp
-}
+import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 
 const BOTTOM_TABS = [
   { id: 'home', title: 'Bosh sahifa', icon: LuHouse },
@@ -905,8 +896,19 @@ function StudentPortal() {
         {tab === 'grades' && <Card><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-black text-slate-900">{t('Baholar')}</h2><p className="mt-1 text-xs leading-5 text-slate-500">{t('Sana va dars qaydi bilan')}</p></div><MonthSelector value={historyMonth} language={language} onChange={setHistoryMonth} t={t} /></div>{historyLoading ? <p className="text-sm text-slate-400">{t('Yuklanmoqda...')}</p> : historyError ? <p role="alert" className="text-sm text-red-600">{historyError}</p> : <div className="space-y-2">{monthGrades.map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><div><p className="text-sm font-extrabold">{t(grade.note || 'Dars bahosi')}</p><p className="mt-1 text-[11px] text-slate-500">{formatDate(grade.date)}</p></div><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-lg font-black text-amber-700">{grade.grade}</span></div>)}{!monthGrades.length && <p className="text-sm text-slate-400">{t('Baholar kiritilmagan.')}</p>}</div>}</Card>}
 
         {tab === 'achievements' && <Card><Title hint={`${awardedAchievements} ${t('ta berildi')} · ${unlockedAchievements} / ${achievements.length} ${t('shart bajarildi')} · ${t('yutuqlar oy oxirida beriladi')}`}>{t('Yutuqlar va nishonlar')}</Title><div className="grid gap-3 sm:grid-cols-2">{achievements.map((achievement) => {
-          const AchievementIcon = ACHIEVEMENT_ICONS[achievement.icon] || LuAward
-          return <div key={achievement.id} className={`rounded-2xl border p-4 ${achievement.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}><div className="flex items-start gap-3"><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${achievement.unlocked ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}><AchievementIcon className="h-5 w-5" /></span><div className="min-w-0"><p className="text-sm font-black">{t(achievement.title)}</p><p className="mt-1 text-xs leading-5 text-slate-500">{t(achievement.description)}</p></div></div><div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${achievement.unlocked ? 'bg-amber-500' : 'bg-blue-500'}`} style={{ width: `${achievement.progress}%` }} /></div><div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold"><span className="text-slate-400">{achievement.current}/{achievement.target} {t(achievement.unit)}</span><span className={achievement.awarded ? 'text-amber-700' : achievement.unlocked ? 'text-blue-700' : 'text-slate-500'}>{achievement.awarded ? t('Berildi') : achievement.unlocked ? t('Oy oxirida beriladi') : `${t('Yana')} ${achievement.remaining} ${t(achievement.unit)} ${t('qoldi')}`}</span></div></div>
+          const coins = achievementCoins(achievement)
+          return <div key={achievement.id} className={`rounded-2xl border p-4 ${achievement.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}>
+            <div className="flex items-start gap-3">
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${achievement.unlocked ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}><AchievementIcon icon={achievement.icon} id={achievement.id} className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black">{t(achievement.title)}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{t(achievement.description)}</p>
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-1 text-[10px] font-bold text-amber-800">+{coins}<EduCoinIcon className="h-3 w-3 text-[7px]" />{t('mukofot')}</span>
+              </div>
+            </div>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full ${achievement.unlocked ? 'bg-amber-500' : 'bg-blue-500'}`} style={{ width: `${achievement.progress}%` }} /></div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold"><span className="text-slate-400">{achievement.current}/{achievement.target} {t(achievement.unit)}</span><span className={achievement.awarded ? 'text-amber-700' : achievement.unlocked ? 'text-blue-700' : 'text-slate-500'}>{achievement.awarded ? t('Berildi') : achievement.unlocked ? t('Oy oxirida beriladi') : `${t('Yana')} ${achievement.remaining} ${t(achievement.unit)} ${t('qoldi')}`}</span></div>
+          </div>
         })}</div></Card>}
 
         {tab === 'qr' && <Card className="mx-auto max-w-lg text-center"><Title hint={t('O‘qituvchi QR-kodni skanerlab davomatni belgilaydi')}>{t('QR davomat kartasi')}</Title>{student.qrCode ? <><div ref={qrRef} className="mx-auto inline-block rounded-2xl border border-slate-100 bg-white p-4"><QRCodeCanvas value={student.qrCode} size={240} level="H" includeMargin /></div><p className="mt-3 text-sm font-black">{student.fullName}</p><p className="mt-1 text-xs text-slate-500">{student.companyName}</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(false)} className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50">{busy === 'download-qr' ? t('Tayyorlanmoqda...') : t('Rasmni yuklab olish')}</button><button type="button" disabled={Boolean(busy)} onClick={() => makeQrCard(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-extrabold text-slate-700 disabled:opacity-50">{busy === 'send-qr' ? t('Yuborilmoqda...') : t('Telegram botga yuborish')}</button></div></> : <p className="text-sm text-slate-500">{t('QR karta tayyor emas. Telegram bot orqali qayta bog‘laning.')}</p>}</Card>}

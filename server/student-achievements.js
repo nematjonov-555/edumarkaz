@@ -7,7 +7,7 @@ const ACHIEVEMENTS = [
   { id: 'attendance-perfect', title: 'Mukammal davomat', description: 'Oy davomida barcha darslarda qatnashing.', icon: 'calendar', metric: 'attendancePerfect', target: 6, unit: 'ta dars' },
   { id: 'excellent', title: "A'lochi", description: 'Oy davomida barcha baholar 9 va undan yuqori bo‘lsin.', icon: 'star', metric: 'high', target: 4, unit: 'ta baho' },
   { id: 'perfect', title: 'Mukammal', description: 'Oy davomida barcha baholar 10 bo‘lsin.', icon: 'award', metric: 'perfect', target: 3, unit: 'ta baho' },
-  { id: 'attendance-streak', title: 'Olovli seriya', description: '10 ta dars ketma-ket qatnashing.', icon: 'flame', metric: 'streak', target: 10, unit: 'ta dars' },
+  { id: 'attendance-streak', title: 'Feniks', description: '10 ta darsga ketma-ket qatnashing.', icon: 'flame', metric: 'streak', target: 10, unit: 'ta dars' },
   { id: 'ten-streak', title: '10 lar seriyasi', description: 'Ketma-ket 10 ta “10” baho oling.', icon: 'zap', metric: 'tenStreak', target: 10, unit: 'ta baho' },
   { id: 'group-champion', title: 'Guruh chempioni', description: 'Oylik reytingda 1-o‘rinni egallang.', icon: 'award', metric: 'rankFirst', target: 1, unit: 'marta' },
   { id: 'most-growth', title: 'Eng ko‘p o‘sgan', description: 'O‘tgan oyga nisbatan o‘rtacha bahoni yaxshilang.', icon: 'trending', metric: 'growth', target: 1, unit: 'ball' }
