@@ -90,7 +90,7 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
       setLocationError(message)
       setLocating(false)
       if (!automatic) toast.error(message)
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 })
   }, [t])
 
   const load = useCallback(async () => {

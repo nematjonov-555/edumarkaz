@@ -54,8 +54,8 @@ export default function CenterMap({
   useEffect(() => {
     const map = L.map(containerRef.current, { scrollWheelZoom: true, zoomControl: false }).setView(UZBEKISTAN_CENTER, 6)
     L.control.zoom({ position: 'bottomright' }).addTo(map)
-    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+    const satelliteLayer = L.tileLayer('https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10842/{z}/{y}/{x}', {
+      attribution: 'Imagery &copy; Esri, World Imagery Wayback (2026-05-28); imagery acquisition dates vary by location',
       maxZoom: 23
     }).addTo(map)
     const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -158,15 +158,15 @@ export default function CenterMap({
         paddingBottomRight: [40, 40],
         maxZoom: 16
       })
-    } else if (selectedCenter) {
-      const target = L.latLng(selectedCenter.latitude, selectedCenter.longitude)
+    } else if (location) {
+      const target = L.latLng(Number(location.latitude), Number(location.longitude))
       const zoom = Math.max(map.getZoom(), 16)
       const center = focusOffset
         ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)
         : target
       map.flyTo(center, zoom, { duration: 0.6 })
-    } else if (location) {
-      const target = L.latLng(Number(location.latitude), Number(location.longitude))
+    } else if (selectedCenter) {
+      const target = L.latLng(selectedCenter.latitude, selectedCenter.longitude)
       const zoom = Math.max(map.getZoom(), 16)
       const center = focusOffset
         ? map.unproject(map.project(target, zoom).subtract(L.point(focusOffset, 0)), zoom)

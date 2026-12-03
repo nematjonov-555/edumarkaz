@@ -1999,7 +1999,7 @@ function MapDiscoverySection() {
         </div>
 
         <div className="relative min-h-[330px] overflow-hidden rounded-[28px] border border-white/15 bg-[#344737] shadow-2xl shadow-black/25 sm:min-h-[390px]">
-          <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/15/12248/22690" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src="https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10842/15/12248/22690" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           <img src="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/15/12248/22690" alt="" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
           <div className="absolute left-[27%] top-[31%] grid h-12 w-12 place-items-center rounded-full border-[5px] border-white bg-blue-600 text-white shadow-xl shadow-black/30"><LuMapPin className="h-5 w-5" /></div>
           <div className="absolute right-[20%] top-[56%] grid h-10 w-10 place-items-center rounded-full border-4 border-white bg-amber-500 text-white shadow-xl shadow-black/30"><LuMapPin className="h-4 w-4" /></div>
@@ -2010,7 +2010,7 @@ function MapDiscoverySection() {
             <p className="text-xs font-extrabold text-slate-900">{t('Yaqin markazlarni toping')}</p>
             <p className="mt-1 text-[11px] leading-5 text-slate-500">{t('Kursni tanlang va o‘qishga yozilish uchun so‘rov yuboring.')}</p>
           </div>
-          <span className="absolute bottom-1 right-2 rounded bg-white/80 px-1 text-[8px] font-medium text-slate-700">Imagery © Esri · Roads © Esri, HERE, Garmin, OpenStreetMap</span>
+          <span className="absolute bottom-1 right-2 rounded bg-white/80 px-1 text-[8px] font-medium text-slate-700">Esri World Imagery Wayback (2026-05-28) · Roads © Esri, HERE, Garmin, OpenStreetMap</span>
         </div>
       </div>
     </Section>

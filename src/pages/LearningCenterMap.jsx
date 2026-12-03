@@ -35,6 +35,10 @@ export default function LearningCenterMap() {
   const [directionsOpen, setDirectionsOpen] = useState(false)
   const [routeMode, setRouteMode] = useState('car')
   const [route, setRoute] = useState(null)
+  const [routeOrigin, setRouteOrigin] = useState(null)
+  const [locationAccuracy, setLocationAccuracy] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [choosingOrigin, setChoosingOrigin] = useState(false)
   const [routeError, setRouteError] = useState('')
   const [routing, setRouting] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -70,6 +74,7 @@ export default function LearningCenterMap() {
       setRoute(null)
       setRouteError('')
       setDirectionsOpen(false)
+      setChoosingOrigin(false)
     }
     setSelectedCenterId(id)
   }
@@ -83,66 +88,107 @@ export default function LearningCenterMap() {
     days: current.days.includes(day) ? current.days.filter((entry) => entry !== day) : [...current.days, day]
   }))
 
-  const calculateDirections = () => {
+  const calculateRouteFrom = async (origin) => {
     if (!selectedCenter) return
-    if (!navigator.geolocation) {
-      setRouteError(t('Bu brauzer joylashuvni aniqlashni qo‘llamaydi.'))
-      return
-    }
-
     setRouting(true)
     setRoute(null)
     setRouteError('')
     const destination = selectedCenter
     const mode = ROUTING_MODES.find((entry) => entry.id === routeMode) || ROUTING_MODES[0]
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 20000)
+    try {
+      const url = `https://routing.openstreetmap.de/${mode.endpoint}/route/v1/${mode.profile}/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=false`
+      const response = await fetch(url, { signal: controller.signal })
+      if (!response.ok) throw new Error('route-service-failed')
+      const data = await response.json()
+      const selectedRoute = data.routes?.[0]
+      const coordinates = selectedRoute?.geometry?.coordinates
+      if (data.code !== 'Ok' || !selectedRoute || !Array.isArray(coordinates) ||
+        coordinates.length < 2 || !Number.isFinite(selectedRoute.distance) ||
+        !Number.isFinite(selectedRoute.duration) ||
+        coordinates.some((point) => !Array.isArray(point) || point.length < 2 ||
+          !Number.isFinite(point[0]) || point[0] < -180 || point[0] > 180 ||
+          !Number.isFinite(point[1]) || point[1] < -90 || point[1] > 90)) {
+        throw new Error('route-not-found')
+      }
+      setRoute({
+        centerId: destination.id,
+        coordinates,
+        distance: selectedRoute.distance,
+        duration: selectedRoute.duration
+      })
+    } catch (requestError) {
+      setRouteError(t(requestError.name === 'AbortError'
+        ? 'Marshrutni hisoblash vaqti tugadi.'
+        : requestError.message === 'route-not-found'
+          ? 'Tanlangan transport turi uchun yo‘l topilmadi.'
+          : 'Yo‘lni hisoblash xizmati vaqtincha ishlamayapti.'))
+    } finally {
+      window.clearTimeout(timeout)
+      setRouting(false)
+    }
+  }
+
+  const locateRouteOrigin = (calculateAfterLocate = false) => {
+    if (!navigator.geolocation) {
+      setRouteError(t('Bu brauzer joylashuvni aniqlashni qo‘llamaydi.'))
+      return
+    }
+    setLocating(true)
+    setRouteError('')
+    setRoute(null)
+    setRouteOrigin(null)
+    setLocationAccuracy(null)
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
       const { latitude, longitude } = coords
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
         latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
         setRouteError(t('Joylashuv koordinatalari yaroqsiz.'))
-        setRouting(false)
+        setLocating(false)
         return
       }
-
-      const controller = new AbortController()
-      const timeout = window.setTimeout(() => controller.abort(), 20000)
-      try {
-        const url = `https://routing.openstreetmap.de/${mode.endpoint}/route/v1/${mode.profile}/${longitude},${latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=false`
-        const response = await fetch(url, { signal: controller.signal })
-        if (!response.ok) throw new Error('route-service-failed')
-        const data = await response.json()
-        const selectedRoute = data.routes?.[0]
-        const coordinates = selectedRoute?.geometry?.coordinates
-        if (data.code !== 'Ok' || !selectedRoute || !Array.isArray(coordinates) ||
-          coordinates.length < 2 || !Number.isFinite(selectedRoute.distance) ||
-          !Number.isFinite(selectedRoute.duration) ||
-          coordinates.some((point) => !Array.isArray(point) || point.length < 2 ||
-            !Number.isFinite(point[0]) || point[0] < -180 || point[0] > 180 ||
-            !Number.isFinite(point[1]) || point[1] < -90 || point[1] > 90)) {
-          throw new Error('route-not-found')
-        }
-        setRoute({
-          centerId: destination.id,
-          coordinates,
-          distance: selectedRoute.distance,
-          duration: selectedRoute.duration
-        })
-      } catch (requestError) {
-        setRouteError(t(requestError.name === 'AbortError'
-          ? 'Marshrutni hisoblash vaqti tugadi.'
-          : requestError.message === 'route-not-found'
-            ? 'Tanlangan transport turi uchun yo‘l topilmadi.'
-            : 'Yo‘lni hisoblash xizmati vaqtincha ishlamayapti.'))
-      } finally {
-        window.clearTimeout(timeout)
-        setRouting(false)
+      const origin = { latitude, longitude, source: 'device' }
+      const accuracy = Number(coords.accuracy)
+      setRouteOrigin(origin)
+      setLocationAccuracy(Number.isFinite(accuracy) ? accuracy : null)
+      setLocating(false)
+      setChoosingOrigin(false)
+      if (Number.isFinite(accuracy) && accuracy > 150) {
+        setRouteError(t('Joylashuv aniqligi past. Boshlanish nuqtasini xaritada tanlang.'))
+        return
       }
+      if (calculateAfterLocate) void calculateRouteFrom(origin)
     }, (positionError) => {
       setRouteError(t(positionError.code === 1
         ? 'Joylashuvga ruxsat berilmadi.'
-        : 'Joylashuvni aniqlab bo‘lmadi.'))
-      setRouting(false)
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+        : positionError.code === 3
+          ? 'Joylashuvni aniqlash vaqti tugadi.'
+          : 'Joylashuvni aniqlab bo‘lmadi.'))
+      setLocating(false)
+    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 })
+  }
+
+  const calculateDirections = () => {
+    if (!selectedCenter) return
+    if (!routeOrigin) {
+      locateRouteOrigin(true)
+      return
+    }
+    if (routeOrigin.source === 'device' && locationAccuracy > 150) {
+      setRouteError(t('Joylashuv aniqligi past. Boshlanish nuqtasini xaritada tanlang.'))
+      return
+    }
+    void calculateRouteFrom(routeOrigin)
+  }
+
+  const chooseOriginOnMap = ({ lat, lng }) => {
+    if (!choosingOrigin) return
+    setRouteOrigin({ latitude: Number(lat.toFixed(6)), longitude: Number(lng.toFixed(6)), source: 'map' })
+    setLocationAccuracy(null)
+    setChoosingOrigin(false)
+    setRoute(null)
+    setRouteError('')
   }
 
   const durationMinutes = visibleRoute ? Math.max(1, Math.round(visibleRoute.duration / 60)) : 0
@@ -177,7 +223,13 @@ export default function LearningCenterMap() {
         centers={visibleCenters}
         selectedCenterId={selectedCenter?.id || ''}
         onSelectCenter={selectCenter}
+        onChooseLocation={chooseOriginOnMap}
         route={visibleRoute}
+        location={routeOrigin ? {
+          latitude: routeOrigin.latitude,
+          longitude: routeOrigin.longitude,
+          label: t(routeOrigin.source === 'device' ? 'Sizning joylashuvingiz' : 'Tanlangan boshlanish nuqtasi')
+        } : null}
         focusOffset={panelOpen ? 220 : 0}
         className="absolute inset-0"
       />
@@ -242,6 +294,21 @@ export default function LearningCenterMap() {
                 {directionsOpen && (
                   <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
                     <p className="text-xs font-extrabold">{t('Qaysi transport turida borasiz?')}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                      <button type="button" disabled={locating || routing} onClick={() => locateRouteOrigin(false)} className="rounded-xl border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-50">
+                        {locating ? <Spinner className="mx-auto h-4 w-4" /> : t('Mening joylashuvimni aniqlash')}
+                      </button>
+                      <button type="button" aria-pressed={choosingOrigin} onClick={() => { setChoosingOrigin((value) => !value); setRouteError('') }} className={`rounded-xl border px-2 py-2 text-[10px] font-bold transition ${choosingOrigin ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700'}`}>
+                        {t('Xaritadan boshlanish nuqtasini tanlash')}
+                      </button>
+                    </div>
+                    {routeOrigin && (
+                      <p className="mt-2 text-[10px] text-slate-500">
+                        {t(routeOrigin.source === 'device' ? 'Sizning joylashuvingiz' : 'Tanlangan boshlanish nuqtasi')}
+                        {locationAccuracy != null && routeOrigin.source === 'device' && ` · ${t('Joylashuv aniqligi')}: ±${Math.round(locationAccuracy)} m`}
+                      </p>
+                    )}
+                    {choosingOrigin && <p className="mt-2 rounded-xl bg-blue-50 p-2 text-[10px] leading-4 text-blue-700">{t('Boshlanish nuqtasini xaritada belgilang.')}</p>}
                     <div className="mt-2 grid grid-cols-3 gap-1.5">
                       {ROUTING_MODES.map((mode) => (
                         <button key={mode.id} type="button" aria-pressed={routeMode === mode.id} onClick={() => { setRouteMode(mode.id); setRoute(null); setRouteError('') }} className={`rounded-xl border px-1.5 py-2 text-[11px] font-bold transition ${routeMode === mode.id ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>
@@ -249,9 +316,9 @@ export default function LearningCenterMap() {
                         </button>
                       ))}
                     </div>
-                    <button type="button" disabled={routing} onClick={calculateDirections} className="btn-primary mt-2 w-full text-xs">
-                      {routing ? <Spinner className="h-4 w-4" /> : <LuNavigation className="h-4 w-4" />}
-                      {routing ? t('Yo‘l hisoblanmoqda...') : t('Yo‘lni ko‘rsat')}
+                    <button type="button" disabled={routing || locating || choosingOrigin} onClick={calculateDirections} className="btn-primary mt-2 w-full text-xs">
+                      {routing || locating ? <Spinner className="h-4 w-4" /> : <LuNavigation className="h-4 w-4" />}
+                      {routing ? t('Yo‘l hisoblanmoqda...') : locating ? t('Joylashuv aniqlanmoqda...') : t('Yo‘lni ko‘rsat')}
                     </button>
                     <p className="mt-2 text-[10px] leading-4 text-slate-500">{t('Joylashuvingiz marshrut hisoblash uchun OpenStreetMap xizmatiga yuboriladi.')}</p>
                     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-[10px] font-semibold underline underline-offset-2">© OpenStreetMap contributors</a>
