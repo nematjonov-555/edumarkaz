@@ -2010,7 +2010,7 @@ function MapDiscoverySection() {
             <p className="text-xs font-extrabold text-slate-900">{t('Yaqin markazlarni toping')}</p>
             <p className="mt-1 text-[11px] leading-5 text-slate-500">{t('Kursni tanlang va o‘qishga yozilish uchun so‘rov yuboring.')}</p>
           </div>
-          <span className="absolute bottom-1 right-2 rounded bg-white/80 px-1 text-[8px] font-medium text-slate-700">Esri World Imagery Wayback (2026-05-28) · Roads © Esri, HERE, Garmin, OpenStreetMap</span>
+          <span className="absolute bottom-1 right-2 rounded bg-white/80 px-1 text-[8px] font-medium text-slate-700">{t('Esri World Imagery Wayback (2026-05-28) · Roads © Esri, HERE, Garmin, OpenStreetMap')}</span>
         </div>
       </div>
     </Section>
