@@ -22,6 +22,7 @@ const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInq
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
+const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -75,6 +76,27 @@ test('group capacity counts active students and allows excluding the student bei
   assert.match(groupCapacityProblem(db, 'company-1', 'group-1'), /to‘lgan \(2\/2\)/)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-1', 'student-1'), null)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-2'), null)
+})
+
+test('student movements keep an audit trail scoped to the company and student', () => {
+  const db = { studentMovements: [] }
+  const created = addStudentMovement(db, {
+    companyId: 'c1',
+    studentId: 's1',
+    type: 'groups',
+    fromGroups: ['A1'],
+    toGroups: ['A2'],
+    createdBy: 'u1'
+  })
+  addStudentMovement(db, { companyId: 'c2', studentId: 's1', type: 'status', fromStatus: 'faol', toStatus: 'muzlatilgan' })
+  addStudentMovement(db, { companyId: 'c1', studentId: 's2', type: 'created', toStatus: 'faol' })
+
+  assert.equal(created.type, 'groups')
+  assert.deepEqual(created.fromGroups, ['A1'])
+  assert.deepEqual(created.toGroups, ['A2'])
+  const movements = studentMovementsFor(db, 'c1', 's1')
+  assert.equal(movements.length, 1)
+  assert.equal(movements[0].id, created.id)
 })
 
 test('waitlist rejects duplicates and counts only pending entries per group', () => {

@@ -182,6 +182,7 @@ export function defaultDatabase() {
     studentNotifications: [],
     studentCoinAwards: [],
     studentAchievementAwards: [],
+    studentMovements: [],
     testQuestions: [],
     testAssignments: [],
     testAttempts: [],

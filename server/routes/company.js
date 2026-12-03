@@ -18,6 +18,7 @@ import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts } from '../student-insights.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
+import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
 import {
   createAssignment,
   createTestCategory,
@@ -832,6 +833,12 @@ function validateGroupForCompany(db, companyId, groupId) {
   return db.groups.find((g) => g.id === groupId && g.companyId === companyId && !g.deletedAt) || null
 }
 
+function groupNamesFor(db, companyId, groupIds) {
+  return (groupIds || []).map((groupId) =>
+    db.groups.find((group) => group.id === groupId && group.companyId === companyId && !group.deletedAt)?.name
+  ).filter(Boolean)
+}
+
 router.post('/students', manageOnly, async (req, res, next) => {
   try {
     const fullName = cleanString(req.body.fullName, 100)
@@ -899,6 +906,14 @@ router.post('/students', manageOnly, async (req, res, next) => {
         createdBy: req.user.id
       }
       db.students.push(entry)
+      addStudentMovement(db, {
+        companyId: req.company.id,
+        studentId: entry.id,
+        type: 'created',
+        toGroups: groupNamesFor(db, req.company.id, groupIds),
+        toStatus: status,
+        createdBy: req.user.id
+      })
       logActivity(db, req.user.id, req.user.role, 'student-created', `${fullName} o'quvchi sifatida qo'shildi`)
       return entry
     })
@@ -906,6 +921,12 @@ router.post('/students', manageOnly, async (req, res, next) => {
   } catch (error) {
     next(error)
   }
+})
+
+router.get('/students/:id/movements', async (req, res) => {
+  const student = req.db.students.find((entry) => entry.id === req.params.id && entry.companyId === req.company.id && !entry.deletedAt)
+  if (!student) return res.status(404).json({ error: 'O‘quvchi topilmadi.' })
+  res.json({ movements: studentMovementsFor(req.db, req.company.id, student.id) })
 })
 
 router.patch('/students/:id', manageOnly, async (req, res, next) => {
@@ -948,7 +969,9 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
         throw error
       }
       const nextStatus = fields.status || target.status
-      const currentGroupIds = new Set(studentGroupIds(target))
+      const previousStatus = target.status
+      const previousGroupIds = studentGroupIds(target)
+      const currentGroupIds = new Set(previousGroupIds)
       const requestedGroupIds = fields.groupIds || [...currentGroupIds]
       if (nextStatus === 'faol') {
         for (const groupId of requestedGroupIds) {
@@ -967,6 +990,26 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
         ...(groupIds ? { groupIds, groupId: groupIds[0] || null } : {}),
         updatedAt: new Date().toISOString()
       })
+      if (nextStatus !== previousStatus) {
+        addStudentMovement(db, {
+          companyId: req.company.id,
+          studentId: target.id,
+          type: 'status',
+          fromStatus: previousStatus,
+          toStatus: nextStatus,
+          createdBy: req.user.id
+        })
+      }
+      if (groupIds && [...requestedGroupIds].sort().join('|') !== [...previousGroupIds].sort().join('|')) {
+        addStudentMovement(db, {
+          companyId: req.company.id,
+          studentId: target.id,
+          type: 'groups',
+          fromGroups: groupNamesFor(db, req.company.id, previousGroupIds),
+          toGroups: groupNamesFor(db, req.company.id, requestedGroupIds),
+          createdBy: req.user.id
+        })
+      }
       logActivity(db, req.user.id, req.user.role, 'student-updated', `${target.fullName} ma'lumotlari yangilandi`)
       return target
     })
@@ -986,6 +1029,13 @@ router.delete('/students/:id', manageOnly, async (req, res, next) => {
         throw error
       }
       target.deletedAt = new Date().toISOString()
+      addStudentMovement(db, {
+        companyId: req.company.id,
+        studentId: target.id,
+        type: 'deleted',
+        fromGroups: groupNamesFor(db, req.company.id, studentGroupIds(target)),
+        createdBy: req.user.id
+      })
       logActivity(db, req.user.id, req.user.role, 'student-deleted', `${target.fullName} o'quvchilar ro'yxatidan chiqarildi`)
       return true
     })

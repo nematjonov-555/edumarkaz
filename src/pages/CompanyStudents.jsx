@@ -4,14 +4,14 @@ import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
-import { money, dateUz, STUDENT_STATUSES, todayInput } from '../lib/format.js'
+import { money, dateUz, dateTimeUz, STUDENT_STATUSES, todayInput } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, StatusBadge, ButtonSelect, DatePicker } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
 import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
   LuUsers, LuPlus, LuSearch, LuPencil, LuTrash2, LuPhone, LuWallet, LuCircleAlert,
-  LuFilter, LuRefreshCcw, LuUserRound, LuArrowUpRight, LuCamera, LuFileSpreadsheet
+  LuFilter, LuRefreshCcw, LuUserRound, LuArrowUpRight, LuCamera, LuFileSpreadsheet, LuHistory
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -26,6 +26,25 @@ const emptyForm = {
   joinedAt: todayInput(),
   birthDate: '',
   notes: ''
+}
+
+const MOVEMENT_LABELS = {
+  created: 'Qo‘shildi',
+  groups: 'Guruh o‘zgardi',
+  status: 'Holat o‘zgardi',
+  deleted: 'Ro‘yxatdan chiqarildi'
+}
+
+function statusLabel(value) {
+  return STUDENT_STATUSES.find((item) => item.value === value)?.label || value || '—'
+}
+
+function movementDescription(entry) {
+  if (entry.type === 'groups') return `${entry.fromGroups?.join(', ') || 'Guruhsiz'} → ${entry.toGroups?.join(', ') || 'Guruhsiz'}`
+  if (entry.type === 'status') return `${statusLabel(entry.fromStatus)} → ${statusLabel(entry.toStatus)}`
+  if (entry.type === 'created') return entry.toGroups?.length ? `Guruh: ${entry.toGroups.join(', ')}` : 'Guruhsiz qo‘shildi'
+  if (entry.type === 'deleted') return entry.fromGroups?.length ? `Guruhlar: ${entry.fromGroups.join(', ')}` : 'Guruhsiz edi'
+  return ''
 }
 
 export default function CompanyStudents() {
@@ -46,6 +65,9 @@ export default function CompanyStudents() {
   const [uploadingPhoto, setUploadingPhoto] = useState('')
   const [remove, setRemove] = useState(null)
   const [removing, setRemoving] = useState(false)
+  const [historyStudent, setHistoryStudent] = useState(null)
+  const [history, setHistory] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -157,6 +179,20 @@ export default function CompanyStudents() {
       handleError(err, false)
     } finally {
       setRemoving(false)
+    }
+  }
+
+  const openHistory = async (student) => {
+    setHistoryStudent(student)
+    setHistory([])
+    setHistoryLoading(true)
+    try {
+      const data = await api(`/company/students/${student.id}/movements`)
+      setHistory(data.movements || [])
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setHistoryLoading(false)
     }
   }
 
@@ -291,6 +327,7 @@ export default function CompanyStudents() {
                           <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" disabled={uploadingPhoto === student.id} onChange={(event) => uploadStudentPhoto(student.id, event)} />
                           {uploadingPhoto === student.id ? <Spinner className="h-3.5 w-3.5" /> : <LuCamera className="h-3.5 w-3.5" />}
                         </label>
+                        <button type="button" onClick={() => openHistory(student)} title={t('Harakatlar tarixi')} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric"><LuHistory className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => openEdit(student)} title={t('Tahrirlash')} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric"><LuPencil className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => setRemove(student)} title={t('O‘chirish')} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
                       </div>
@@ -348,6 +385,37 @@ export default function CompanyStudents() {
           <div><span className="label">{t('Qabul sanasi')}</span><DatePicker value={form.joinedAt} onChange={(value) => setForm((current) => ({ ...current, joinedAt: value }))} /></div>
           <Field label="Izoh" className="sm:col-span-2"><textarea className="input min-h-[80px] resize-y" value={form.notes} onChange={set('notes')} /></Field>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(historyStudent)}
+        onClose={() => setHistoryStudent(null)}
+        title="O‘quvchi harakatlari"
+        description={historyStudent ? `${historyStudent.fullName} bo‘yicha guruh va holat o‘zgarishlari tarixi.` : ''}
+        size="lg"
+      >
+        {historyLoading ? (
+          <PageLoader label="Tarix yuklanmoqda..." />
+        ) : history.length === 0 ? (
+          <EmptyState icon={LuHistory} title="Tarix bo‘sh" description="O‘quvchi guruhi yoki holati o‘zgarganda bu yerda paydo bo‘ladi." />
+        ) : (
+          <div className="relative grid gap-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-slate-200">
+            {history.map((entry) => (
+              <div key={entry.id} className="relative flex gap-3">
+                <span className="relative z-10 mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-500">
+                  <LuHistory className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-slate-800">{MOVEMENT_LABELS[entry.type] || entry.type}</p>
+                    <p className="text-[10px] font-semibold text-slate-400">{dateTimeUz(entry.createdAt)}</p>
+                  </div>
+                  <p className="mt-1 text-[11px] font-semibold text-slate-500">{movementDescription(entry)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
 
       <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} mode="students" onImported={load} />
