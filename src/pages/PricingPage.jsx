@@ -20,6 +20,10 @@ const PUBLIC_PLAN_MODULE_GROUPS = PLAN_MODULE_GROUPS
   .map((group) => ({ ...group, items: group.items.filter((item) => item.key !== 'ubuntuDownloads') }))
   .filter((group) => group.items.length)
 
+const PLAN_CARD_MODULE_GROUPS = PUBLIC_PLAN_MODULE_GROUPS
+  .map((group) => ({ ...group, items: group.items.filter((item) => item.key !== 'learningCenterMap') }))
+  .filter((group) => group.items.length)
+
 const DEFAULT_SETTINGS = {
   phone: '+998 71 200 07 07',
   email: 'salom@edumarkaz.uz',
@@ -122,6 +126,7 @@ export default function PricingPage() {
           <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
             {plans.map((plan, index) => {
               const isPopular = index === popularPlanIndex
+              const mapIncluded = planModuleEnabled(plan, 'learningCenterMap')
               return (
                 <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
                   {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">{t('Eng ommabop')}</span>}
@@ -140,6 +145,14 @@ export default function PricingPage() {
                   </div>
                   {plan.description && <p className="mt-2 text-xs leading-5 text-white/40">{t(plan.description)}</p>}
 
+                  <div className={`mt-4 flex items-center gap-3 rounded-xl border px-3 py-3 ${mapIncluded ? 'border-sky-400/20 bg-sky-400/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}>
+                    <LuMapPin className={`h-4 w-4 shrink-0 ${mapIncluded ? 'text-sky' : 'text-white/30'}`} />
+                    <span className="min-w-0 flex-1 text-xs font-bold text-white/75">{t('Ommaviy o‘quv markazlari xaritasi')}</span>
+                    {mapIncluded
+                      ? <LuCheck aria-label={t('Yoqilgan')} className="h-4 w-4 shrink-0 text-emerald-300" />
+                      : <LuX aria-label={t('O‘chirilgan')} className="h-4 w-4 shrink-0 text-white/25" />}
+                  </div>
+
                   <div className="mt-6 space-y-2 border-t border-white/10 pt-5">
                     {[
                       [t('Filial'), planLimit(plan.maxBranches, t)],
@@ -156,7 +169,7 @@ export default function PricingPage() {
                   <div className="mt-6">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-white/40">{t('Asosiy imkoniyatlar')}</p>
                     <div className="mt-3 space-y-4">
-                      {PUBLIC_PLAN_MODULE_GROUPS.map((group) => (
+                      {PLAN_CARD_MODULE_GROUPS.map((group) => (
                         <div key={group.title}>
                           <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/35">{t(group.title)}</p>
                           <div className="space-y-2">
