@@ -4,6 +4,7 @@ import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DI
 import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
 import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
 import { validateCenterInquiry } from '../learning-centers.js'
+import { moduleEnabled } from '../features.js'
 
 const router = express.Router()
 
@@ -138,7 +139,8 @@ router.get('/learning-centers', async (req, res, next) => {
   try {
     const db = await readDatabase()
     const companies = new Map((db.companies || [])
-      .filter((company) => !company.deletedAt && company.status !== 'disabled')
+      .filter((company) => !company.deletedAt && company.status !== 'disabled' &&
+        moduleEnabled(company.subscription, 'learningCenterMap'))
       .map((company) => [company.id, company]))
     const teachers = new Map((db.users || [])
       .filter((user) => !user.deletedAt && user.role === 'xodim')
@@ -178,6 +180,7 @@ router.post('/learning-center-inquiries', async (req, res, next) => {
     const db = await readDatabase()
     const company = (db.companies || []).find((entry) =>
       entry.id === String(req.body?.centerId || '') && !entry.deletedAt && entry.status !== 'disabled' &&
+      moduleEnabled(entry.subscription, 'learningCenterMap') &&
       entry.learningCenterProfile?.published
     )
     if (!company) return res.status(404).json({ error: 'Tanlangan o‘quv markazi xaritada topilmadi.' })

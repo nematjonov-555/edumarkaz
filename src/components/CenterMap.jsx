@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useLanguage } from '../lib/language.jsx'
@@ -34,6 +34,7 @@ export default function CenterMap({
   selectedCenterId = '',
   onSelectCenter,
   onChooseLocation,
+  route,
   location,
   className = ''
 }) {
@@ -41,26 +42,63 @@ export default function CenterMap({
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const layersRef = useRef(null)
+  const satelliteLayerRef = useRef(null)
+  const streetLayerRef = useRef(null)
+  const roadsLayerRef = useRef(null)
   const callbacksRef = useRef({})
+  const [baseLayer, setBaseLayer] = useState('satellite')
+  const [roadsVisible, setRoadsVisible] = useState(true)
   callbacksRef.current = { onChooseLocation, onSelectCenter }
 
   useEffect(() => {
     const map = L.map(containerRef.current, { scrollWheelZoom: true }).setView(UZBEKISTAN_CENTER, 6)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+      maxZoom: 23
+    }).addTo(map)
+    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19
+    })
+    const roadsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Roads &copy; Esri, HERE, Garmin, and OpenStreetMap contributors',
+      maxZoom: 23
     }).addTo(map)
     const layers = L.layerGroup().addTo(map)
     map.on('click', (event) => callbacksRef.current.onChooseLocation?.(event.latlng))
     mapRef.current = map
     layersRef.current = layers
+    satelliteLayerRef.current = satelliteLayer
+    streetLayerRef.current = streetLayer
+    roadsLayerRef.current = roadsLayer
 
     return () => {
       map.remove()
       mapRef.current = null
       layersRef.current = null
+      satelliteLayerRef.current = null
+      streetLayerRef.current = null
+      roadsLayerRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    const map = mapRef.current
+    const selectedLayer = baseLayer === 'satellite' ? satelliteLayerRef.current : streetLayerRef.current
+    const hiddenLayer = baseLayer === 'satellite' ? streetLayerRef.current : satelliteLayerRef.current
+    if (!map || !selectedLayer || !hiddenLayer) return
+    if (map.hasLayer(hiddenLayer)) map.removeLayer(hiddenLayer)
+    if (!map.hasLayer(selectedLayer)) map.addLayer(selectedLayer)
+  }, [baseLayer])
+
+  useEffect(() => {
+    const map = mapRef.current
+    const roadsLayer = roadsLayerRef.current
+    if (!map || !roadsLayer) return
+    const shouldShow = roadsVisible && baseLayer === 'satellite'
+    if (shouldShow && !map.hasLayer(roadsLayer)) map.addLayer(roadsLayer)
+    if (!shouldShow && map.hasLayer(roadsLayer)) map.removeLayer(roadsLayer)
+  }, [baseLayer, roadsVisible])
 
   useEffect(() => {
     const map = mapRef.current
@@ -80,6 +118,23 @@ export default function CenterMap({
         .addTo(layers)
     }
 
+    let routeLine
+    if (route?.coordinates?.length > 1) {
+      routeLine = L.polyline(route.coordinates.map(([longitude, latitude]) => [latitude, longitude]), {
+        color: '#e11d48',
+        weight: 5,
+        opacity: 0.9
+      }).addTo(layers)
+      const [longitude, latitude] = route.coordinates[0]
+      L.circleMarker([latitude, longitude], {
+        radius: 8,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#16a34a',
+        fillOpacity: 1
+      }).bindPopup(t('Boshlanish nuqtasi')).addTo(layers)
+    }
+
     for (const center of centers) {
       const marker = L.circleMarker([center.latitude, center.longitude], {
         radius: center.id === selectedCenterId ? 12 : 9,
@@ -94,7 +149,9 @@ export default function CenterMap({
     }
 
     const selectedCenter = centers.find((center) => center.id === selectedCenterId)
-    if (selectedCenter) {
+    if (routeLine) {
+      map.fitBounds(routeLine.getBounds(), { padding: [40, 40], maxZoom: 16 })
+    } else if (selectedCenter) {
       map.flyTo([selectedCenter.latitude, selectedCenter.longitude], Math.max(map.getZoom(), 13), { duration: 0.6 })
     } else if (location) {
       map.flyTo([Number(location.latitude), Number(location.longitude)], Math.max(map.getZoom(), 13), { duration: 0.6 })
@@ -103,7 +160,18 @@ export default function CenterMap({
     } else if (centers.length === 1) {
       map.flyTo([centers[0].latitude, centers[0].longitude], 12, { duration: 0.6 })
     }
-  }, [centers, location?.latitude, location?.longitude, location?.label, onSelectCenter, selectedCenterId, t])
+  }, [centers, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
 
-  return <div ref={containerRef} className={`h-full min-h-[300px] w-full ${className}`} />
+  const layerButtonClass = (active) => `rounded-lg px-2.5 py-2 text-[10px] font-extrabold shadow-sm transition ${active ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-700 hover:bg-white'}`
+
+  return (
+    <div className={`relative h-full min-h-[300px] w-full ${className}`}>
+      <div ref={containerRef} className="absolute inset-0" />
+      <div className="absolute right-3 top-3 z-[1000] flex flex-wrap gap-1 rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur">
+        <button type="button" aria-pressed={baseLayer === 'satellite'} onClick={() => setBaseLayer('satellite')} className={layerButtonClass(baseLayer === 'satellite')}>{t('Sun’iy yo‘ldosh')}</button>
+        <button type="button" aria-pressed={baseLayer === 'streets'} onClick={() => setBaseLayer('streets')} className={layerButtonClass(baseLayer === 'streets')}>{t('Ko‘cha xaritasi')}</button>
+        {baseLayer === 'satellite' && <button type="button" aria-pressed={roadsVisible} onClick={() => setRoadsVisible((visible) => !visible)} className={layerButtonClass(roadsVisible)}>{t('Yo‘llar')}</button>}
+      </div>
+    </div>
+  )
 }

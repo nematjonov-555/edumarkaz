@@ -62,6 +62,18 @@ test('Ubuntu downloads are independent from existing app downloads and propagate
   assert.equal(planModules({ modules: { ubuntuDownloads: true } }).ubuntuDownloads, true)
 })
 
+test('learning center map publication follows an Owner-managed plan module and is off for legacy subscriptions', () => {
+  const subscription = { modules: { students: true } }
+  assert.equal(moduleEnabled(subscription, 'learningCenterMap'), false)
+
+  applyPlanModules(subscription, { modules: { learningCenterMap: true } })
+  assert.equal(moduleEnabled(subscription, 'learningCenterMap'), true)
+
+  applyPlanModules(subscription, { modules: { learningCenterMap: false } })
+  assert.equal(moduleEnabled(subscription, 'learningCenterMap'), false)
+  assert.equal(planModules({ modules: { learningCenterMap: true } }).learningCenterMap, true)
+})
+
 test('group schedule conflicts block overlapping teacher or room reservations', () => {
   const existing = [{
     id: 'group-1',

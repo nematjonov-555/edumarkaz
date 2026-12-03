@@ -46,6 +46,7 @@ export const PLAN_MODULE_GROUPS = [
       { key: 'support', label: 'Ustuvor qo‘llab-quvvatlash' },
       { key: 'manager', label: 'Shaxsiy menejer' },
       { key: 'api', label: 'API va webhook' },
+      { key: 'learningCenterMap', label: 'Ommaviy o‘quv markazlari xaritasi' },
       { key: 'appDownloads', label: 'Android va Windows ilovasi' },
       { key: 'ubuntuDownloads', label: 'Ubuntu ilovasini yuklab olish' }
     ]
@@ -68,7 +69,7 @@ const STARTER_KEYS = [
 ]
 const STANDARD_KEYS = [
   ...STARTER_KEYS, 'faceAttendance', 'studentPortal', 'achievements', 'certificates',
-  'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support', 'appDownloads'
+  'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support', 'appDownloads', 'learningCenterMap'
 ]
 
 export const DEFAULT_PRICING_PLANS = [

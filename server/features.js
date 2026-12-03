@@ -28,6 +28,7 @@ export const MODULE_KEYS = [
   'support',
   'manager',
   'api',
+  'learningCenterMap',
   'appDownloads',
   'ubuntuDownloads'
 ]
@@ -72,6 +73,7 @@ export function subscriptionModules(subscription) {
     return {
       ...ALL_MODULES,
       ...stored,
+      learningCenterMap: Boolean(stored.learningCenterMap),
       appDownloads: Boolean(stored.appDownloads),
       ubuntuDownloads: Boolean(stored.ubuntuDownloads)
     }
@@ -81,6 +83,7 @@ export function subscriptionModules(subscription) {
     modules[key] = Boolean(subscription?.[key])
   }
   modules.appDownloads = false
+  modules.learningCenterMap = false
   modules.ubuntuDownloads = false
   return modules
 }

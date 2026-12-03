@@ -20,6 +20,7 @@ export default function CompanyLearningCenterSettings() {
   const [profile, setProfile] = useState(EMPTY_PROFILE)
   const [teachers, setTeachers] = useState([])
   const [inquiries, setInquiries] = useState([])
+  const [canPublish, setCanPublish] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -32,6 +33,7 @@ export default function CompanyLearningCenterSettings() {
       setProfile({ ...EMPTY_PROFILE, ...data.profile, courses: data.profile?.courses || [] })
       setTeachers(data.teachers || [])
       setInquiries(data.inquiries || [])
+      setCanPublish(Boolean(data.canPublish))
     } catch (requestError) {
       setError(requestError.message || t('Markaz xaritasi ma’lumotlarini yuklab bo‘lmadi.'))
     } finally {
@@ -72,7 +74,8 @@ export default function CompanyLearningCenterSettings() {
     event.preventDefault()
     setSaving(true)
     try {
-      const result = await api('/company/learning-center', { method: 'PUT', body: profile })
+      const body = canPublish ? profile : { ...profile, published: false }
+      const result = await api('/company/learning-center', { method: 'PUT', body })
       setProfile({ ...EMPTY_PROFILE, ...result.profile })
       toast.success(t(result.message))
     } catch (requestError) {
@@ -111,10 +114,11 @@ export default function CompanyLearningCenterSettings() {
               <p className="mt-1 text-xs leading-5 text-slate-500">{t('Xaritada ko‘rsatish uchun manzilni kiriting va xaritada markaz joylashgan nuqtani bosing.')}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold">
-              <input type="checkbox" checked={Boolean(profile.published)} onChange={(event) => setProfile((current) => ({ ...current, published: event.target.checked }))} />
+              <input type="checkbox" checked={canPublish && Boolean(profile.published)} disabled={!canPublish} onChange={(event) => setProfile((current) => ({ ...current, published: event.target.checked }))} />
               {t('Xaritada ommaga ko‘rsatish')}
             </label>
           </div>
+          {!canPublish && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t('Ommaviy xarita ushbu tarifda yoqilmagan. Owner tarif sozlamalarida xarita modulini yoqishi kerak.')}</p>}
           <div className="mt-4">
             <label className="label">{t('O‘quv markazi manzili *')}</label>
             <input className="input" maxLength={220} value={profile.address} onChange={(event) => setProfile((current) => ({ ...current, address: event.target.value }))} placeholder={t('Shahar, tuman, ko‘cha va bino')} required />

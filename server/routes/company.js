@@ -213,7 +213,12 @@ router.get('/learning-center', bossOnly, (req, res) => {
   const inquiries = (req.db.learningCenterInquiries || [])
     .filter((entry) => entry.companyId === req.company.id)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-  res.json({ profile, teachers, inquiries })
+  res.json({
+    profile,
+    teachers,
+    inquiries,
+    canPublish: moduleEnabled(req.company.subscription, 'learningCenterMap')
+  })
 })
 
 router.put('/learning-center', bossOnly, async (req, res, next) => {
@@ -223,6 +228,9 @@ router.put('/learning-center', bossOnly, async (req, res, next) => {
     )
     const result = normalizeCenterProfile(req.body, teachers, req.company.address)
     if (result.error) return res.status(400).json({ error: result.error })
+    if (result.profile.published && !moduleEnabled(req.company.subscription, 'learningCenterMap')) {
+      return res.status(403).json({ error: 'Xarita moduli hozirgi tarifingizda yoqilmagan.' })
+    }
     const profile = await mutateDatabase((db) => {
       const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
       if (!company) {
