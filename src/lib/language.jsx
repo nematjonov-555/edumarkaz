@@ -3972,11 +3972,11 @@ export function LanguageSelector({ dark = false }) {
 
   return (
     <div className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}
+      <button type="button" aria-label={selected.label} title={selected.label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}
         className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${dark ? 'border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.08]' : 'border-slate-200 bg-white text-slate-600 hover:border-electric/40'}`}>
         <span aria-hidden="true" className="text-base leading-none">{selected.flag}</span>
-        <span>{selected.label}</span>
-        <LuChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="max-[374px]:hidden">{selected.label}</span>
+        <LuChevronDown className={`h-3.5 w-3.5 transition-transform max-[374px]:hidden ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div role="menu" className={`absolute right-0 top-full z-[100] mt-2 min-w-40 overflow-hidden rounded-xl border p-1 shadow-xl ${dark ? 'border-white/10 bg-[#0b1425]' : 'border-slate-200 bg-white'}`}>
