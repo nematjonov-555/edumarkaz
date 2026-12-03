@@ -1,8 +1,10 @@
 import { mutateDatabase, newId, readDatabase } from './db.js'
 import { deliverTelegramNotifications } from './telegram.js'
-import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentParts } from './student-coins.js'
+import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentMonthKey, tashkentParts } from './student-coins.js'
 import { studentAchievements } from './student-achievements.js'
-import { notificationPreferences, queueStudentNotification } from './notification-queue.js'
+import { companyEducoinRules } from './educoin-rules.js'
+import { notificationPreferences, queueParentNotification, queueStudentNotification } from './notification-queue.js'
+import { monthlyPaymentInfo } from './student-payment.js'
 
 export { defaultNotificationPreferences, notificationPreferences, queueStudentNotification } from './notification-queue.js'
 
@@ -52,6 +54,7 @@ async function awardMonthlyAchievements() {
       const awardedIds = new Set(db.studentAchievementAwards
         .filter((entry) => entry.companyId === company.id)
         .map((entry) => `${entry.studentId}:${entry.achievementId}`))
+      const rules = companyEducoinRules(company)
       const students = db.students.filter((student) =>
         student.companyId === company.id && !student.deletedAt && student.status === 'faol'
       )
@@ -61,6 +64,8 @@ async function awardMonthlyAchievements() {
           const identity = `${student.id}:${achievement.id}`
           if (awardedIds.has(identity)) continue
           const key = `${company.id}:${student.id}:${achievement.id}`
+          const at = new Date().toISOString()
+          const coins = Number(rules.achievements[achievement.id] || 0)
           db.studentAchievementAwards.push({
             id: newId(),
             key,
@@ -69,13 +74,26 @@ async function awardMonthlyAchievements() {
             monthKey,
             achievementId: achievement.id,
             title: achievement.title,
-            createdAt: new Date().toISOString()
+            coins,
+            createdAt: at
           })
+          if (coins > 0 && company.subscription?.educoin) {
+            db.studentCoinTransactions = db.studentCoinTransactions || []
+            db.studentCoinTransactions.push({
+              id: newId(),
+              companyId: company.id,
+              studentId: student.id,
+              amount: coins,
+              reason: `“${achievement.title}” yutug‘i uchun`,
+              type: 'achievement-award',
+              createdAt: at
+            })
+          }
           awardedIds.add(identity)
           queueStudentNotification(db, student, {
             type: 'achievement',
             title: `Oylik yutuq: ${achievement.title}`,
-            text: `${monthKey} oyidagi natijalaringiz uchun “${achievement.title}” yutug‘i berildi.`,
+            text: `${monthKey} oyidagi natijalaringiz uchun “${achievement.title}” yutug‘i berildi.${coins > 0 ? ` +${coins} EduCoin.` : ''}`,
             dedupeKey: `monthly-achievement:${key}`
           })
         }
@@ -165,6 +183,16 @@ async function scheduleLessonMessages() {
               text: `Bir soatdan keyin ${group.name} darsi boshlanadi (${group.time}).`,
               dedupeKey: `lesson-reminder:${company.id}:${group.id}:${student.id}:${date}`
             })
+            const payment = monthlyPaymentInfo(db, company.id, student, group, tashkentMonthKey())
+            if (payment.remaining > 0) {
+              const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Farzandingiz'
+              queueParentNotification(db, student, {
+                type: 'parent-payment-reminder',
+                title: 'To‘lov eslatmasi',
+                text: `Hurmatli ota-ona, ${name} uchun ${payment.month} oyi to‘lovidan ${payment.remaining.toLocaleString('uz-UZ')} so‘m qarz qoldi. ${group.name} darsi bir soatdan keyin boshlanadi (${group.time}).`,
+                dedupeKey: `parent-payment:${company.id}:${group.id}:${student.id}:${date}`
+              })
+            }
           }
           if (minute === end) {
             queueStudentNotification(db, student, {

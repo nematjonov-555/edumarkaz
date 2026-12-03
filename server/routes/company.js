@@ -14,6 +14,7 @@ import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from 
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import { buildCompanyExportWorkbook } from '../company-export.js'
 import { studentAchievements } from '../student-achievements.js'
+import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts } from '../student-insights.js'
 import {
   createAssignment,
@@ -2779,6 +2780,29 @@ function requireEducoin(req, res, next) {
   }
   next()
 }
+
+router.get('/educoin-rules', bossOnly, requireEducoin, (req, res) => {
+  res.json({ rules: companyEducoinRules(req.company) })
+})
+
+router.patch('/educoin-rules', bossOnly, requireEducoin, async (req, res, next) => {
+  try {
+    const company = await mutateDatabase((db) => {
+      const target = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
+      if (!target) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.educoinRules = mergeEducoinRules(target.educoinRules, req.body)
+      logActivity(db, req.user.id, req.user.role, 'educoin-rules', 'EduCoin mukofot qiymatlari yangilandi')
+      return target
+    })
+    res.json({ message: 'EduCoin mukofot qiymatlari saqlandi.', rules: companyEducoinRules(company) })
+  } catch (error) {
+    next(error)
+  }
+})
 
 function storeProductPayload(body) {
   const name = cleanString(body?.name, 80)

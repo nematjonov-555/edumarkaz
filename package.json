@@ -37,6 +37,7 @@
     "tailwindcss": "^3.4.19",
     "undici": "^6.29.1",
     "vite": "^5.4.21",
+    "ws": "^8.23.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

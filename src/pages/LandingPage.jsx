@@ -8,7 +8,7 @@ import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
-import { AchievementIcon, ACHIEVEMENT_LIST } from '../lib/achievements.jsx'
+import { AchievementIcon, ACHIEVEMENT_LIST, LANDING_ACHIEVEMENT_IDS } from '../lib/achievements.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
@@ -828,6 +828,9 @@ function ParentsSection() {
 
 function EduCoinSection() {
   const { t } = useLanguage()
+  const featuredAchievements = LANDING_ACHIEVEMENT_IDS
+    .map((id) => ACHIEVEMENT_LIST.find((item) => item.id === id))
+    .filter(Boolean)
   const rules = [
     { icon: LuStar, label: '“10” baho uchun', value: '+2' },
     { icon: LuBookOpen, label: 'Bajarilgan uyga vazifa', value: '+2' },
@@ -885,12 +888,12 @@ function EduCoinSection() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-extrabold text-white">{t("Yutuq nishonlari")}</p>
-                <p className="mt-1 text-[11px] leading-5 text-white/40">{t("Oy davomida 7 xil nishon uchun kurashiladi. Har bir nishonning o‘z sharti, ikonkasi va EduCoin mukofoti bor.")}</p>
+                <p className="mt-1 text-[11px] leading-5 text-white/40">{t("Oy davomida 15 xil nishon uchun kurashiladi. Quyida eng qiyin 8 tasi ko‘rsatilgan — har birining sharti, ikonkasi va EduCoin mukofoti bor.")}</p>
               </div>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-bold text-white/50">{t("Tarifga qarab yoqiladi")}</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {ACHIEVEMENT_LIST.map((item) => (
+              {featuredAchievements.map((item) => (
                 <div key={item.id} className={`rounded-2xl border bg-gradient-to-br p-4 ${item.tone}`}>
                   <div className="flex items-start gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">

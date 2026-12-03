@@ -4,12 +4,13 @@ import { mutateDatabase, readDatabase } from './db.js'
 import { normalizePhone } from './utils.js'
 import { readHomeworkImage } from './homework-image.js'
 import { prepareRetryFromCallback } from './test-service.js'
-import { MINI_APP_URL, studentMiniAppUrl } from './urls.js'
+import { MINI_APP_URL, parentMiniAppUrl, studentMiniAppUrl } from './urls.js'
 
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
 const telegramDispatcher = new Agent({ connect: { family: 4 } })
 let pollingStarted = false
 let updateOffset = 0
+const parentContactChats = new Set()
 
 export function phoneDigits(value) {
   const digits = normalizePhone(value).replace(/\D/g, '')
@@ -107,7 +108,7 @@ export async function sendTelegramPhotoBuffer(chatId, buffer, caption, replyMark
 async function showPhoneRequest(chatId) {
   await sendTelegramMessage(
     chatId,
-    'O‘quvchi paneliga ulanish uchun o‘zingizning telefon raqamingizni ulashing.',
+    'O‘quvchi paneliga ulanish uchun o‘zingizning telefon raqamingizni ulashing. Ota-ona bo‘lsangiz /ota-ona buyrug‘ini yuboring.',
     {
       keyboard: [[{ text: '📱 Telefon raqamni ulashish', request_contact: true }]],
       resize_keyboard: true,
@@ -116,7 +117,80 @@ async function showPhoneRequest(chatId) {
   )
 }
 
+async function showParentPhoneRequest(chatId) {
+  parentContactChats.add(String(chatId))
+  await sendTelegramMessage(
+    chatId,
+    'Ota-ona paneliga ulanish uchun farzandingiz markazda qayd etilgan telefon raqamingizni ulashing.',
+    {
+      keyboard: [[{ text: '📱 Ota-ona raqamini ulashish', request_contact: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
+  )
+}
+
+async function linkParentByPhone(message) {
+  parentContactChats.delete(String(message.chat.id))
+  const contact = message.contact
+  if (!contact || !message.from || String(contact.user_id || '') !== String(message.from.id)) {
+    await sendTelegramMessage(message.chat.id, 'Iltimos, faqat o‘zingizning Telegram profilingizdagi raqamni ulashing.')
+    return
+  }
+  const digits = phoneDigits(contact.phone_number)
+  const db = await readDatabase()
+  const matches = db.students.filter((student) => {
+    const company = db.companies.find((entry) => entry.id === student.companyId && !entry.deletedAt)
+    return !student.deletedAt && student.status === 'faol' && company?.status === 'active' &&
+      digits.length >= 7 && [student.phone, student.parentPhone].some((phone) => phoneDigits(phone) === digits)
+  })
+  if (!matches.length) {
+    await sendTelegramMessage(message.chat.id, 'Bu telefon raqami bo‘yicha faol o‘quvchi topilmadi. Markazingizga murojaat qiling.')
+    return
+  }
+  const telegramId = String(message.from.id)
+  const allowed = matches.filter((student) => {
+    const parentId = String(student.parentTelegramUserId || '')
+    const studentId = String(student.telegramUserId || '')
+    return !parentId || parentId === telegramId || studentId === telegramId
+  })
+  if (!allowed.length) {
+    await sendTelegramMessage(message.chat.id, 'Bu o‘quvchi profili boshqa Telegram akkauntga bog‘langan. Markazingizga murojaat qiling.')
+    return
+  }
+  await mutateDatabase((current) => {
+    for (const match of allowed) {
+      const student = current.students.find((entry) => entry.id === match.id && !entry.deletedAt)
+      if (!student) continue
+      if (!student.parentTelegramUserId || student.parentTelegramUserId === telegramId) {
+        student.parentTelegramUserId = telegramId
+        student.parentTelegramChatId = String(message.chat.id)
+        student.parentLinkedAt = new Date().toISOString()
+      }
+    }
+  })
+  const rows = allowed.map((student) => {
+    const company = db.companies.find((entry) => entry.id === student.companyId)
+    const group = (db.groups || []).find((entry) =>
+      (Array.isArray(student.groupIds) ? student.groupIds : [student.groupId]).includes(entry.id) && !entry.deletedAt
+    )
+    const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'O‘quvchi'
+    const context = [company?.name, group?.name].filter(Boolean).join(' · ')
+    return { text: `${name}${context ? ` — ${context}` : ''}`, web_app: { url: parentMiniAppUrl(student.id) } }
+  }).filter((button) => button.web_app.url)
+  await sendTelegramMessage(
+    message.chat.id,
+    rows.length
+      ? allowed.length === 1
+        ? 'Ota-ona paneliga ulandingiz. Farzandingiz natijalarini ko‘rish uchun tugmani bosing.'
+        : 'Telefon raqamingiz bir nechta o‘quvchi profiliga mos keldi. Kerakli farzandingizni tanlang.'
+      : 'MiNi App manzili sozlanmagan. Bot egasiga murojaat qiling.',
+    rows.length ? { inline_keyboard: rows.map((button) => [button]) } : undefined
+  )
+}
+
 async function linkByPhone(message) {
+  if (parentContactChats.has(String(message.chat.id))) return linkParentByPhone(message)
   const contact = message.contact
   if (!contact || !message.from || String(contact.user_id || '') !== String(message.from.id)) {
     await sendTelegramMessage(message.chat.id, 'Iltimos, faqat o‘zingizning Telegram profilingizdagi raqamni ulashing.')
@@ -134,10 +208,20 @@ async function linkByPhone(message) {
     return
   }
   const telegramId = String(message.from.id)
+  const parentLinks = new Set()
   await mutateDatabase((current) => {
     for (const match of matches) {
       const student = current.students.find((entry) => entry.id === match.id && !entry.deletedAt)
       if (!student) continue
+      if (student.telegramUserId && student.telegramUserId !== telegramId) {
+        if (!student.parentTelegramUserId || student.parentTelegramUserId === telegramId) {
+          student.parentTelegramUserId = telegramId
+          student.parentTelegramChatId = String(message.chat.id)
+          student.parentLinkedAt = new Date().toISOString()
+        }
+        parentLinks.add(student.id)
+        continue
+      }
       student.telegramUserId = telegramId
       student.telegramChatId = String(message.chat.id)
       student.telegramLinkedAt = new Date().toISOString()
@@ -149,10 +233,12 @@ async function linkByPhone(message) {
     const group = db.groups.find((entry) => entry.id === student.groupId && !entry.deletedAt)
     const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'O‘quvchi'
     const context = [company?.name, group?.name].filter(Boolean).join(' · ')
-    return { text: `${name}${context ? ` — ${context}` : ''}`, web_app: { url: studentMiniAppUrl(student.id) } }
+    return { text: `${name}${context ? ` — ${context}` : ''}`, web_app: { url: parentLinks.has(student.id) ? parentMiniAppUrl(student.id) : studentMiniAppUrl(student.id) } }
   })
   const messageText = matches.length === 1
-    ? `Siz ${db.companies.find((entry) => entry.id === matches[0].companyId)?.name || 'markaz'} o‘quvchisisiz. Mini App’ni ochish uchun tugmani bosing.`
+    ? parentLinks.has(matches[0].id)
+      ? `Siz ${db.companies.find((entry) => entry.id === matches[0].companyId)?.name || 'markaz'} ota-onasi sifatida ulandingiz. Farzandingiz natijalarini ko‘rish uchun tugmani bosing.`
+      : `Siz ${db.companies.find((entry) => entry.id === matches[0].companyId)?.name || 'markaz'} o‘quvchisisiz. Mini App’ni ochish uchun tugmani bosing.`
     : 'Telefon raqamingiz bir nechta o‘quvchi profiliga mos keldi. Kerakli profilni tanlang.'
   const readyRows = rows.filter((button) => button.web_app.url)
   const keyboard = readyRows.length ? { inline_keyboard: readyRows.map((button) => [button]) } : undefined
@@ -184,6 +270,7 @@ async function handleUpdate(update) {
   if (!message?.chat?.id) return
   if (message.contact) return linkByPhone(message)
   if (String(message.text || '').startsWith('/start')) return showPhoneRequest(message.chat.id)
+  if (/^\/(?:parent|ota-?ona)\b/i.test(String(message.text || ''))) return showParentPhoneRequest(message.chat.id)
 }
 
 async function poll() {
@@ -261,24 +348,22 @@ export function telegramBotReady() {
   return Boolean(BOT_TOKEN)
 }
 
-export async function deliverTelegramNotifications() {
-  if (!BOT_TOKEN) return
+async function deliverNotificationQueue(collection) {
   const snapshot = await readDatabase()
-  const canSend = (snapshot.studentNotifications || []).some((item) =>
-    item.status === 'queued' && item.chatId
-  )
-  const staleSending = (snapshot.studentNotifications || []).some((item) =>
+  const items = snapshot[collection] || []
+  const canSend = items.some((item) => item.status === 'queued' && item.chatId)
+  const staleSending = items.some((item) =>
     item.status === 'sending' && Date.now() - new Date(item.updatedAt || item.createdAt).getTime() > 5 * 60_000
   )
   if (!canSend && !staleSending) return
   const batch = await mutateDatabase((db) => {
     const now = Date.now()
-    for (const item of db.studentNotifications || []) {
+    for (const item of db[collection] || []) {
       if (item.status === 'sending' && now - new Date(item.updatedAt || item.createdAt).getTime() > 5 * 60_000) {
         item.status = 'queued'
       }
     }
-    const queued = (db.studentNotifications || []).filter((item) => item.status === 'queued' && item.chatId).slice(0, 20)
+    const queued = (db[collection] || []).filter((item) => item.status === 'queued' && item.chatId).slice(0, 20)
     queued.forEach((item) => {
       item.status = 'sending'
       item.updatedAt = new Date().toISOString()
@@ -291,7 +376,7 @@ export async function deliverTelegramNotifications() {
       if (photo) await sendTelegramPhotoBuffer(item.chatId, photo, item.text, item.replyMarkup)
       else await sendTelegramMessage(item.chatId, item.text, item.replyMarkup)
       await mutateDatabase((db) => {
-        const target = db.studentNotifications.find((entry) => entry.id === item.id)
+        const target = (db[collection] || []).find((entry) => entry.id === item.id)
         if (target) {
           target.status = 'sent'
           target.sentAt = new Date().toISOString()
@@ -300,7 +385,7 @@ export async function deliverTelegramNotifications() {
       })
     } catch (error) {
       await mutateDatabase((db) => {
-        const target = db.studentNotifications.find((entry) => entry.id === item.id)
+        const target = (db[collection] || []).find((entry) => entry.id === item.id)
         if (target) {
           target.status = 'failed'
           target.attempts = Number(target.attempts || 0) + 1
@@ -311,4 +396,10 @@ export async function deliverTelegramNotifications() {
       })
     }
   }
+}
+
+export async function deliverTelegramNotifications() {
+  if (!BOT_TOKEN) return
+  await deliverNotificationQueue('studentNotifications')
+  await deliverNotificationQueue('parentNotifications')
 }

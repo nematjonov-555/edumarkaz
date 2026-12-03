@@ -6,7 +6,8 @@ import { handleError } from '../lib/handleError.js'
 import { dateTimeUz } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
-import { LuCoins, LuImagePlus, LuPackagePlus, LuPencil, LuRefreshCcw, LuShoppingBag, LuTrash2, LuUpload } from 'react-icons/lu'
+import { LuCoins, LuImagePlus, LuPackagePlus, LuPencil, LuRefreshCcw, LuSave, LuSettings2, LuShoppingBag, LuTrash2, LuUpload } from 'react-icons/lu'
+import { ACHIEVEMENT_LIST, DEFAULT_EDUCOIN_VALUES } from '../lib/achievements.jsx'
 
 const EMPTY_PRODUCT = { name: '', description: '', price: '', stock: '' }
 
@@ -22,13 +23,20 @@ export default function CompanyStudentStore() {
   const [busy, setBusy] = useState('')
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState('')
+  const [rules, setRules] = useState(null)
+  const [savingRules, setSavingRules] = useState(false)
   const imageObjectUrl = useRef('')
 
   const load = async () => {
     setLoading(true)
     setError('')
     try {
-      setData(await api('/company/student-store'))
+      const [storeData, ruleData] = await Promise.all([
+        api('/company/student-store'),
+        api('/company/educoin-rules')
+      ])
+      setData(storeData)
+      setRules(ruleData.rules)
     } catch (requestError) {
       setError(handleError(requestError, false))
     } finally {
@@ -123,6 +131,30 @@ export default function CompanyStudentStore() {
     }
   }
 
+  const setRuleValue = (key, value, achievementId = '') => {
+    setRules((current) => {
+      if (!current) return current
+      if (achievementId) {
+        return { ...current, achievements: { ...current.achievements, [achievementId]: value } }
+      }
+      return { ...current, [key]: value }
+    })
+  }
+
+  const saveRules = async () => {
+    if (!rules) return
+    setSavingRules(true)
+    try {
+      const result = await api('/company/educoin-rules', { method: 'PATCH', body: rules })
+      setRules(result.rules)
+      toast.success(result.message)
+    } catch (requestError) {
+      handleError(requestError, false)
+    } finally {
+      setSavingRules(false)
+    }
+  }
+
   if (loading) return <PageLoader label={t('EduCoin do‘koni yuklanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
@@ -140,6 +172,44 @@ export default function CompanyStudentStore() {
         <div className="card flex items-center justify-between p-4"><div><p className="text-[10px] font-bold uppercase text-slate-400">{t('Kutilayotgan xaridlar')}</p><p className="mt-1 text-xl font-black text-slate-900">{data.purchases.filter((item) => item.status === 'pending').length}</p></div><LuCoins className="h-6 w-6 text-amber-500" /></div>
       </div>
 
+      {rules && (
+        <div className="card mb-4 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900"><LuSettings2 className="h-4 w-4 text-amber-600" />{t('EduCoin mukofot qiymatlari')}</h2>
+              <p className="mt-1 text-[10px] leading-5 text-slate-400">{t('Baho, davomat, uy vazifasi, reyting va har bir nishon uchun beriladigan EduCoin miqdorini markaz o‘zi belgilaydi.')}</p>
+            </div>
+            <button type="button" disabled={savingRules} onClick={saveRules} className="btn-primary text-xs">{savingRules ? <Spinner className="h-3.5 w-3.5" /> : <LuSave className="h-3.5 w-3.5" />}{t('Saqlash')}</button>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              ['grade', 'Har bir baho'],
+              ['homework', 'Uy vazifasi'],
+              ['attendance', 'Davomat'],
+              ['rankFirst', '1-o‘rin'],
+              ['rankSecond', '2-o‘rin'],
+              ['rankThird', '3-o‘rin']
+            ].map(([key, label]) => (
+              <label key={key} className="rounded-xl border border-slate-100 bg-slate-50 p-2.5">
+                <span className="block text-[9px] font-extrabold uppercase tracking-wide text-slate-400">{t(label)}</span>
+                <input type="number" min="0" max="10000" step="1" value={rules[key] ?? DEFAULT_EDUCOIN_VALUES[key]} onChange={(event) => setRuleValue(key, event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-blue-400" />
+              </label>
+            ))}
+          </div>
+          <details className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <summary className="cursor-pointer text-xs font-extrabold text-slate-700">{t('Nishonlar uchun mukofotlar')} ({ACHIEVEMENT_LIST.length})</summary>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {ACHIEVEMENT_LIST.map((achievement) => (
+                <label key={achievement.id} className="flex items-center gap-2 rounded-lg border border-white bg-white p-2">
+                  <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-600">{t(achievement.title)}</span>
+                  <input type="number" min="0" max="10000" step="1" value={rules.achievements?.[achievement.id] ?? 0} onChange={(event) => setRuleValue('', event.target.value, achievement.id)} className="w-16 rounded-md border border-slate-200 px-1.5 py-1 text-xs font-black text-amber-700 outline-none focus:border-amber-400" />
+                </label>
+              ))}
+            </div>
+          </details>
+        </div>
+      )}
+
       <div className="card overflow-hidden">
         <div className="border-b border-slate-100 p-4"><h2 className="text-sm font-extrabold text-slate-900">{t('Mahsulotlar')}</h2></div>
         {data.products.length ? <div className="divide-y divide-slate-100">{data.products.map((product) => <div key={product.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-3">{product.image && <img src={`${API_BASE}/public/student-store/photos/${encodeURIComponent(product.image)}`} alt={product.name} className="h-16 w-16 shrink-0 rounded-xl object-cover" />}<div className="min-w-0"><p className="text-sm font-extrabold text-slate-800">{product.name} <span className="ml-1 inline-flex items-center gap-1 text-xs text-amber-600">{product.price} <EduCoinIcon className="h-4 w-4 text-[9px]" /></span></p><p className="mt-1 text-xs text-slate-500">{product.description || t('Tavsif yo‘q')} · {product.stock === null ? t('Cheklanmagan') : `${product.stock} ${t('dona')}`}</p><p className="mt-1 text-[10px] font-bold text-slate-400">{t(product.active === false ? 'Yashirilgan' : 'Sotuvda')}</p></div></div><div className="flex gap-2"><button type="button" onClick={() => editProduct(product)} className="btn-light text-xs"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>{product.active !== false && <button type="button" disabled={busy === product.id} onClick={() => removeProduct(product)} className="btn-light text-xs text-red-600"><LuTrash2 className="h-3.5 w-3.5" />{t('Yashirish')}</button>}</div></div>)}</div> : <EmptyState icon={LuShoppingBag} title={t('Mahsulotlar yo‘q')} description={t('Do‘konga birinchi mahsulotni qo‘shing.')} action={<button type="button" onClick={() => editProduct()} className="btn-primary"><LuPackagePlus className="h-4 w-4" />{t('Mahsulot qo‘shish')}</button>} />}
@@ -151,7 +221,7 @@ export default function CompanyStudentStore() {
       </div>
 
       <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-800">
-        {t('Oylik mukofot: har bir baho, topshirilgan vazifa va kelgan dars uchun 1 EduCoin; guruhdagi 1-, 2- va 3-o‘rinlar uchun 5/3/1 ta qo‘shimcha coin har oyning boshida beriladi.')}
+        {t('Oylik mukofot: har bir baho, topshirilgan vazifa va kelgan dars uchun belgilangan miqdorda EduCoin; guruhdagi 1-, 2- va 3-o‘rinlar uchun alohida qo‘shimcha coin har oyning boshida beriladi. Nishonlar ochilganda ularning mukofoti ham avtomatik qo‘shiladi.')}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={t(editing ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot')}>

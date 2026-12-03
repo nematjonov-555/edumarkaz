@@ -37,6 +37,7 @@ import TeacherPanel from './pages/TeacherPanel.jsx'
 import TeacherSettings from './pages/TeacherSettings.jsx'
 import BillingPage from './pages/BillingPage.jsx'
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'))
+const ParentPortal = lazy(() => import('./pages/ParentPortal.jsx'))
 const LiveJoinPage = lazy(() => import('./pages/LiveJoinPage.jsx'))
 const LearningCenterMap = lazy(() => import('./pages/LearningCenterMap.jsx'))
 const CompanyLearningCenterSettings = lazy(() => import('./components/CompanyLearningCenterSettings.jsx'))
@@ -129,6 +130,7 @@ export default function App() {
         <Route path="oferta" element={<LegalPage type="oferta" />} />
         <Route path="maxfiylik" element={<LegalPage type="maxfiylik" />} />
         <Route path="oquvchi" element={<Suspense fallback={<BootScreen />}><StudentPortal /></Suspense>} />
+        <Route path="ota-ona" element={<Suspense fallback={<BootScreen />}><ParentPortal /></Suspense>} />
         <Route path="jonli/:code" element={<Suspense fallback={<BootScreen />}><LiveJoinPage /></Suspense>} />
 
         <Route element={<RequireRole kind="teacher" />}>

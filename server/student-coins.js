@@ -1,3 +1,5 @@
+import { companyEducoinRules } from './educoin-rules.js'
+
 export function tashkentParts(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Tashkent',
@@ -28,6 +30,7 @@ export function studentGroupIds(student) {
 }
 
 export function calculateMonthReward(db, company, student, monthKey) {
+  const rules = companyEducoinRules(company)
   const students = (db.students || []).filter((entry) =>
     entry.companyId === company.id && !entry.deletedAt && entry.status === 'faol'
   )
@@ -64,17 +67,18 @@ export function calculateMonthReward(db, company, student, monthKey) {
       .filter((entry) => entry.average !== null)
       .sort((a, b) => b.average - a.average)
     const position = ranked.findIndex((entry) => entry.id === student.id)
-    if (position >= 0) ranking += position === 0 ? 5 : position === 1 ? 3 : position === 2 ? 1 : 0
+    if (position >= 0) ranking += position === 0 ? rules.rankFirst : position === 1 ? rules.rankSecond : position === 2 ? rules.rankThird : 0
   }
   const breakdown = {
-    grades: grades.length,
-    homework: homework.length,
-    attendance: attendance.length,
+    grades: grades.length * rules.grade,
+    homework: homework.length * rules.homework,
+    attendance: attendance.length * rules.attendance,
     ranking
   }
   return {
     monthKey,
     ...breakdown,
+    rules,
     amount: breakdown.grades + breakdown.homework + breakdown.attendance + breakdown.ranking
   }
 }

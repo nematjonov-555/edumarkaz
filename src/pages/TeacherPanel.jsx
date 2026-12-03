@@ -2005,7 +2005,7 @@ export default function TeacherPanel() {
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {profileAchievements.map((item) => {
-                    const coins = achievementCoins(item)
+                    const coins = Number.isFinite(Number(item.coins)) ? Number(item.coins) : achievementCoins(item)
                     return (
                       <div key={item.id} className={`rounded-xl border p-3 ${item.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}>
                         <div className="flex items-start gap-2.5">

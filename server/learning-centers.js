@@ -75,19 +75,43 @@ export function normalizeCenterProfile(input, teachers, fallbackAddress = '') {
   }
 }
 
+function groupTimeRange(value) {
+  const matches = [...String(value || '').matchAll(/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)/g)]
+  if (matches.length < 2) return null
+  const toTime = (match) => `${String(match[1]).padStart(2, '0')}:${match[2]}`
+  const startTime = toTime(matches[0])
+  const endTime = toTime(matches[1])
+  if (startTime >= endTime) return null
+  return { startTime, endTime }
+}
+
 export function validateCenterInquiry(input, center, newId, now = new Date().toISOString()) {
   const fullName = String(input?.fullName || '').trim().replace(/\s+/g, ' ')
   const phone = String(input?.phone || '').trim()
   const courseId = String(input?.courseId || '')
-  const days = [...new Set(Array.isArray(input?.days) ? input.days.map(String) : [])]
-  const startTime = String(input?.startTime || '')
-  const endTime = String(input?.endTime || '')
+  const groupId = String(input?.groupId || '')
   const course = center?.profile?.courses?.find((entry) => entry.id === courseId)
+  const group = groupId
+    ? (center?.groups || []).find((entry) =>
+      entry.id === groupId && entry.teacherId === course?.teacherId && !entry.deletedAt && entry.status === 'faol'
+    )
+    : null
+  let days = [...new Set(Array.isArray(input?.days) ? input.days.map(String) : [])]
+  let startTime = String(input?.startTime || '')
+  let endTime = String(input?.endTime || '')
 
   if (fullName.length < 3 || fullName.length > 100) return { error: 'Ism-familiyangizni to‘liq kiriting.' }
   const phoneError = phoneProblem(phone)
   if (phoneError) return { error: phoneError }
   if (!course) return { error: 'Tanlangan yo‘nalish topilmadi.' }
+  if (groupId && !group) return { error: 'Tanlangan guruh topilmadi yoki o‘qituvchiga biriktirilmagan.' }
+  if (group) {
+    days = [...new Set((group.days || []).map(String))]
+    const range = groupTimeRange(group.time)
+    if (!range) return { error: 'Tanlangan guruhning dars vaqti hali kiritilmagan.' }
+    startTime = range.startTime
+    endTime = range.endTime
+  }
   if (!days.length || days.some((day) => !LEARNING_DAYS.includes(day))) return { error: 'Kamida bitta dars kunini tanlang.' }
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/
   if (!timePattern.test(startTime) || !timePattern.test(endTime) || startTime >= endTime) {
@@ -103,6 +127,8 @@ export function validateCenterInquiry(input, center, newId, now = new Date().toI
       courseType: course.type,
       teacherName: course.teacherName,
       qualification: course.qualification,
+      groupId: group?.id || '',
+      groupName: group?.name || '',
       fullName,
       phone,
       days,

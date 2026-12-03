@@ -49,8 +49,9 @@ const ownerNav = [
   { to: '/owner/sozlamalar', label: 'Sayt sozlamalari', icon: LuSettings }
 ]
 
-function SidebarNav({ kind, userRole, subscription, onNavigate }) {
+function SidebarNav({ kind, userRole, subscription, pendingInquiries = 0, onNavigate }) {
   const { language, t } = useLanguage()
+  const inquiryPath = kind === 'owner' ? '/owner/xarita-arizalar' : '/panel/xarita-arizalar'
   const items = kind === 'owner'
     ? ownerNav
     : userRole === 'xodim' || !subscription?.active
@@ -77,6 +78,11 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
             <>
               <item.icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
               <span className="flex-1">{t(item.label)}</span>
+              {item.to === inquiryPath && pendingInquiries > 0 && (
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-sm" aria-label={`${pendingInquiries} ${t('yangi ariza')}`}>
+                  {pendingInquiries > 99 ? '99+' : pendingInquiries}
+                </span>
+              )}
               {isActive && <LuChevronRight className="h-3.5 w-3.5 text-white/60" />}
             </>
           )}
@@ -86,7 +92,7 @@ function SidebarNav({ kind, userRole, subscription, onNavigate }) {
   )
 }
 
-function SidebarContent({ kind, account, onNavigate }) {
+function SidebarContent({ kind, account, pendingInquiries = 0, onNavigate }) {
   const { t } = useLanguage()
   const supportLink = useSupportTelegramLink()
   const isOwner = kind === 'owner'
@@ -106,7 +112,7 @@ function SidebarContent({ kind, account, onNavigate }) {
       </div>
       <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
         <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">{t('Navigatsiya')}</p>
-        <SidebarNav kind={kind} userRole={account?.user?.role} subscription={subscription} onNavigate={onNavigate} />
+        <SidebarNav kind={kind} userRole={account?.user?.role} subscription={subscription} pendingInquiries={pendingInquiries} onNavigate={onNavigate} />
       </div>
       <div className="border-t border-white/10 p-4">
         {!isOwner && subscription && (
@@ -142,8 +148,39 @@ export default function AppShell({ kind = 'company' }) {
   const [reviewComment, setReviewComment] = useState('')
   const [savingReview, setSavingReview] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [pendingInquiries, setPendingInquiries] = useState(0)
   const photoInput = useRef(null)
   const isOwner = kind === 'owner'
+
+  useEffect(() => {
+    const canSee = isOwner || account?.user?.role === 'boshliq'
+    if (!canSee) {
+      setPendingInquiries(0)
+      return undefined
+    }
+    let active = true
+    const load = async () => {
+      try {
+        const result = isOwner
+          ? await api('/owner/learning-center-inquiries')
+          : await api('/company/learning-center')
+        if (!active) return
+        const list = Array.isArray(result?.inquiries) ? result.inquiries : []
+        setPendingInquiries(list.filter((item) => item.status === 'yangi').length)
+      } catch {
+        /* ignore badge refresh errors */
+      }
+    }
+    load()
+    const timer = window.setInterval(load, 60000)
+    const refresh = () => load()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [isOwner, account?.user?.role, location.pathname])
 
   useEffect(() => {
     dispatch(refreshMe())
@@ -215,7 +252,7 @@ export default function AppShell({ kind = 'company' }) {
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[258px] overflow-hidden border-r border-white/10 bg-[#061022] lg:block">
         <div className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-electric/20 blur-3xl" />
         <div className="relative h-full">
-          <SidebarContent kind={kind} account={account} />
+          <SidebarContent kind={kind} account={account} pendingInquiries={pendingInquiries} />
         </div>
       </aside>
 
@@ -224,7 +261,7 @@ export default function AppShell({ kind = 'company' }) {
           <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/70"><LuX className="h-4 w-4" /></button>
-            <SidebarContent kind={kind} account={account} onNavigate={() => setDrawer(false)} />
+            <SidebarContent kind={kind} account={account} pendingInquiries={pendingInquiries} onNavigate={() => setDrawer(false)} />
           </div>
         </div>
       )}

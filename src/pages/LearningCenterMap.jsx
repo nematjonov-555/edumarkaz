@@ -7,7 +7,8 @@ import CenterMap from '../components/CenterMap.jsx'
 import { API_BASE, api } from '../lib/api.js'
 import { Modal, Spinner } from '../components/ui.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
-import { LEARNING_DAYS } from '../../shared/learning-center-options.js'
+import { daysLabel } from '../lib/format.js'
+import { getBestDevicePosition, positionPayload } from '../lib/deviceLocation.js'
 
 const COURSE_TYPES = {
   russian: 'Rus tili',
@@ -22,7 +23,7 @@ const ROUTING_MODES = [
   { id: 'bicycle', endpoint: 'routed-bike', profile: 'bike', label: 'Velosiped' }
 ]
 
-const emptyInquiry = { fullName: '', phone: '', days: [], startTime: '16:00', endTime: '18:00' }
+const emptyInquiry = { fullName: '', phone: '' }
 
 function isCompactMapViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches
@@ -36,6 +37,7 @@ export default function LearningCenterMap() {
   const [compactLayout, setCompactLayout] = useState(isCompactMapViewport)
   const [panelOpen, setPanelOpen] = useState(() => !isCompactMapViewport())
   const [course, setCourse] = useState(null)
+  const [selectedGroup, setSelectedGroup] = useState(null)
   const [form, setForm] = useState(emptyInquiry)
   const [directionsOpen, setDirectionsOpen] = useState(false)
   const [routeMode, setRouteMode] = useState('car')
@@ -45,6 +47,7 @@ export default function LearningCenterMap() {
   const [locating, setLocating] = useState(false)
   const [choosingOrigin, setChoosingOrigin] = useState(false)
   const [routeError, setRouteError] = useState('')
+  const [myLocation, setMyLocation] = useState(null)
   const [routing, setRouting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -58,6 +61,18 @@ export default function LearningCenterMap() {
     }
     mediaQuery.addEventListener('change', updateLayout)
     return () => mediaQuery.removeEventListener('change', updateLayout)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    getBestDevicePosition({ timeout: 12000 })
+      .then((position) => {
+        if (!active) return
+        const payload = positionPayload(position)
+        if (payload) setMyLocation(payload)
+      })
+      .catch(() => {})
+    return () => { active = false }
   }, [])
 
   useEffect(() => {
@@ -96,12 +111,14 @@ export default function LearningCenterMap() {
   const setField = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
   const closeForm = () => {
     setCourse(null)
+    setSelectedGroup(null)
     setForm(emptyInquiry)
   }
-  const toggleDay = (day) => setForm((current) => ({
-    ...current,
-    days: current.days.includes(day) ? current.days.filter((entry) => entry !== day) : [...current.days, day]
-  }))
+  const openInquiry = (entry, group) => {
+    setCourse(entry)
+    setSelectedGroup(group)
+    setForm(emptyInquiry)
+  }
 
   const calculateRouteFrom = async (origin) => {
     if (!selectedCenter) return
@@ -145,43 +162,35 @@ export default function LearningCenterMap() {
     }
   }
 
-  const locateRouteOrigin = (calculateAfterLocate = false) => {
-    if (!navigator.geolocation) {
-      setRouteError(t('Bu brauzer joylashuvni aniqlashni qo‘llamaydi.'))
-      return
-    }
+  const locateRouteOrigin = async (calculateAfterLocate = false) => {
     setLocating(true)
     setRouteError('')
     setRoute(null)
     setRouteOrigin(null)
     setLocationAccuracy(null)
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      const { latitude, longitude } = coords
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-        latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-        setRouteError(t('Joylashuv koordinatalari yaroqsiz.'))
-        setLocating(false)
-        return
-      }
-      const origin = { latitude, longitude, source: 'device' }
-      const accuracy = Number(coords.accuracy)
+    try {
+      const position = await getBestDevicePosition()
+      const payload = positionPayload(position)
+      if (!payload) throw Object.assign(new Error('invalid-coordinates'), { code: 2 })
+      const origin = { ...payload, source: 'device' }
+      setMyLocation(payload)
       setRouteOrigin(origin)
-      setLocationAccuracy(Number.isFinite(accuracy) ? accuracy : null)
-      setLocating(false)
+      setLocationAccuracy(payload.accuracy)
       setChoosingOrigin(false)
-      if (Number.isFinite(accuracy) && accuracy > 150) {
+      if (Number.isFinite(payload.accuracy) && payload.accuracy > 150) {
         setRouteError(t('Joylashuv aniqligi past. Boshlanish nuqtasini xaritada tanlang.'))
         return
       }
       if (calculateAfterLocate) void calculateRouteFrom(origin)
-    }, (positionError) => {
+    } catch (positionError) {
       setRouteError(t(positionError.code === 1
         ? 'Joylashuvga ruxsat berilmadi.'
         : positionError.code === 3
           ? 'Joylashuvni aniqlash vaqti tugadi.'
           : 'Joylashuvni aniqlab bo‘lmadi.'))
+    } finally {
       setLocating(false)
-    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 })
+    }
   }
 
   const calculateDirections = () => {
@@ -216,12 +225,12 @@ export default function LearningCenterMap() {
 
   const submitInquiry = async (event) => {
     event.preventDefault()
-    if (!selectedCenter || !course) return
+    if (!selectedCenter || !course || !selectedGroup) return
     setSaving(true)
     try {
       const result = await api('/public/learning-center-inquiries', {
         method: 'POST',
-        body: { ...form, centerId: selectedCenter.id, courseId: course.id }
+        body: { ...form, centerId: selectedCenter.id, courseId: course.id, groupId: selectedGroup.id }
       })
       toast.success(t(result.message))
       closeForm()
@@ -244,6 +253,9 @@ export default function LearningCenterMap() {
           latitude: routeOrigin.latitude,
           longitude: routeOrigin.longitude,
           label: t(routeOrigin.source === 'device' ? 'Sizning joylashuvingiz' : 'Tanlangan boshlanish nuqtasi')
+        } : myLocation ? {
+          ...myLocation,
+          label: t('Sizning joylashuvingiz')
         } : null}
         focusOffset={panelOpen && !compactLayout ? 220 : 0}
         focusOffsetY={panelOpen && compactLayout ? Math.min(220, Math.round(window.innerHeight * 0.25)) : 0}
@@ -363,7 +375,19 @@ export default function LearningCenterMap() {
                           <p className="mt-1 text-[11px] font-bold text-slate-700">{t('O‘qituvchi darajasi')}: {entry.qualification}</p>
                         </div>
                       </div>
-                      <button type="button" onClick={() => { setCourse(entry); setForm(emptyInquiry) }} className="btn-primary mt-3 w-full text-xs"><LuSend className="h-3.5 w-3.5" />{t('Shu yo‘nalishga yozilish')}</button>
+                      <div className="mt-2 space-y-1.5">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{t('O‘qituvchi guruhlari va jadvali')}</p>
+                        {(entry.groups || []).map((group) => (
+                          <div key={group.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-[11px] font-extrabold text-slate-800">{group.name}</p>
+                              <p className="text-[10px] text-slate-500">{daysLabel(group.days)} · {group.time}{group.room ? ` · ${group.room}` : ''}</p>
+                            </div>
+                            <button type="button" onClick={() => openInquiry(entry, group)} className="btn-primary px-2.5 py-1.5 text-[10px]"><LuSend className="h-3 w-3" />{t('Yozilish')}</button>
+                          </div>
+                        ))}
+                        {!(entry.groups || []).length && <p className="rounded-xl border border-dashed border-slate-200 px-2.5 py-2 text-[10px] text-slate-400">{t('Bu o‘qituvchiga hali faol guruh biriktirilmagan.')}</p>}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -377,9 +401,15 @@ export default function LearningCenterMap() {
         <LanguageSelector />
       </div>
 
-      <Modal open={Boolean(course)} onClose={closeForm} title={t('Darsga yozilish so‘rovi')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type] || course.type)} · ${course.qualification}` : ''} size="md"
-        footer={<><button type="button" className="btn-light" onClick={closeForm}><LuX className="h-4 w-4" />{t('Bekor qilish')}</button><button type="submit" form="learning-center-inquiry" disabled={saving} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}{t('So‘rov yuborish')}</button></>}>
+      <Modal open={Boolean(course) && Boolean(selectedGroup)} onClose={closeForm} title={t('Darsga yozilish so‘rovi')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type] || course.type)} · ${course.teacherName}` : ''} size="md"
+        footer={<><button type="button" className="btn-light" onClick={closeForm}><LuX className="h-4 w-4" />{t('Bekor qilish')}</button><button type="submit" form="learning-center-inquiry" disabled={saving || !selectedGroup} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}{t('So‘rov yuborish')}</button></>}>
         <form id="learning-center-inquiry" onSubmit={submitInquiry} className="space-y-4">
+          <div className="rounded-2xl border border-blue-100 bg-blue-50 p-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-blue-500">{t('Tanlangan guruh')}</p>
+            <p className="mt-1 text-sm font-extrabold text-blue-900">{selectedGroup?.name}</p>
+            <p className="mt-1 text-xs font-semibold text-blue-700">{daysLabel(selectedGroup?.days || [])} · {selectedGroup?.time}{selectedGroup?.room ? ` · ${selectedGroup.room}` : ''}</p>
+            <p className="mt-2 text-[10px] leading-4 text-blue-600">{t('Dars kuni va vaqti guruh jadvalidan avtomatik olinadi. Siz vaqt tanlashingiz shart emas.')}</p>
+          </div>
           <div>
             <label className="label">{t('Ism familiya *')}</label>
             <input className="input" autoComplete="name" minLength={3} maxLength={100} value={form.fullName} onChange={setField('fullName')} required />
@@ -387,17 +417,6 @@ export default function LearningCenterMap() {
           <div>
             <label className="label">{t('Aloqa uchun telefon raqam *')}</label>
             <input className="input" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={setField('phone')} required />
-          </div>
-          <fieldset>
-            <legend className="label">{t('Qaysi kunlari darsga bora olasiz? *')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {LEARNING_DAYS.map((day) => <button key={day} type="button" aria-pressed={form.days.includes(day)} onClick={() => toggleDay(day)}
-                className={`h-9 min-w-10 rounded-lg border px-2 text-xs font-bold ${form.days.includes(day) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}>{t(day)}</button>)}
-            </div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">{t('Boshlanish vaqti *')}</label><input type="time" className="input" value={form.startTime} onChange={setField('startTime')} required /></div>
-            <div><label className="label">{t('Tugash vaqti *')}</label><input type="time" className="input" value={form.endTime} onChange={setField('endTime')} required /></div>
           </div>
           <p className="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-700">{t('So‘rovingiz tanlangan o‘quv markaziga yuboriladi. Markaz siz bilan telefon orqali bog‘lanadi.')}</p>
         </form>

@@ -1,23 +1,29 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import http from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { initDatabase, ROOT_DIR } from './db.js'
+import { attachLiveSignaling } from './live-signaling.js'
 import publicRoutes from './routes/public.js'
 import authRoutes from './routes/auth.js'
 import ownerRoutes from './routes/owner.js'
 import companyRoutes from './routes/company.js'
 import billingRoutes from './routes/billing.js'
 import studentRoutes from './routes/student.js'
+import parentRoutes from './routes/parent.js'
 import { setSecurityHeaders } from './security-headers.js'
 import { startTelegramBot } from './telegram.js'
 import { startStudentScheduler } from './student-notifications.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
+const server = http.createServer(app)
 const PORT = Number(process.env.PORT || 4000)
+
+attachLiveSignaling(server)
 
 app.disable('x-powered-by')
 app.use(cors())
@@ -32,6 +38,7 @@ app.use('/api/owner', ownerRoutes)
 app.use('/api/company', companyRoutes)
 app.use('/api/billing', billingRoutes)
 app.use('/api/student', studentRoutes)
+app.use('/api/parent', parentRoutes)
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API manzili topilmadi.' })
@@ -62,7 +69,7 @@ app.use((error, req, res, next) => {
 
 async function start() {
   await initDatabase()
-  app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`EduNur API http://localhost:${PORT} da ishga tushdi`)
     startTelegramBot()
     startStudentScheduler()

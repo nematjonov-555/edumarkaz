@@ -1,5 +1,6 @@
 import {
-  LuCalendarCheck, LuStar, LuAward, LuFlame, LuZap, LuTrendingUp, LuTrophy
+  LuCalendarCheck, LuStar, LuAward, LuFlame, LuZap, LuTrendingUp, LuTrophy,
+  LuCrown, LuMedal, LuShieldCheck, LuTarget, LuGem, LuSparkles, LuRocket
 } from 'react-icons/lu'
 
 export const ACHIEVEMENT_ICONS = {
@@ -9,7 +10,14 @@ export const ACHIEVEMENT_ICONS = {
   flame: LuFlame,
   zap: LuZap,
   trending: LuTrendingUp,
-  trophy: LuTrophy
+  trophy: LuTrophy,
+  crown: LuCrown,
+  medal: LuMedal,
+  shield: LuShieldCheck,
+  target: LuTarget,
+  gem: LuGem,
+  sparkles: LuSparkles,
+  rocket: LuRocket
 }
 
 export const ACHIEVEMENT_LIST = [
@@ -68,8 +76,92 @@ export const ACHIEVEMENT_LIST = [
     icon: 'trending',
     coins: 35,
     tone: 'from-teal-400/20 to-teal-400/5 text-teal-300 border-teal-300/20'
+  },
+  {
+    id: 'top3-streak',
+    title: 'Zafar yo‘li',
+    description: 'Ketma-ket 3 oy guruh reytingida kuchli uchlikdan joy oling.',
+    icon: 'medal',
+    coins: 70,
+    tone: 'from-indigo-400/20 to-indigo-400/5 text-indigo-300 border-indigo-300/20'
+  },
+  {
+    id: 'rank-first-streak',
+    title: 'Taxt vorisi',
+    description: 'Ketma-ket 3 oy guruh reytingida 1-o‘rinni egallang.',
+    icon: 'crown',
+    coins: 100,
+    tone: 'from-amber-300/25 to-amber-500/5 text-amber-200 border-amber-300/30'
+  },
+  {
+    id: 'iron-discipline',
+    title: 'Temir iroda',
+    description: '25 ta darsga ketma-ket qatnashing.',
+    icon: 'shield',
+    coins: 55,
+    tone: 'from-slate-300/20 to-slate-400/5 text-slate-200 border-slate-300/20'
+  },
+  {
+    id: 'knowledge-master',
+    title: 'Bilim donishmandi',
+    description: 'Bir oy ichida 30 ta 9 yoki undan yuqori baho oling.',
+    icon: 'target',
+    coins: 45,
+    tone: 'from-blue-400/20 to-blue-400/5 text-blue-300 border-blue-300/20'
+  },
+  {
+    id: 'homework-hero',
+    title: 'Vazifa qahramoni',
+    description: 'Bir oy ichida kamida 10 ta uy vazifasini topshiring.',
+    icon: 'gem',
+    coins: 30,
+    tone: 'from-pink-400/20 to-pink-400/5 text-pink-300 border-pink-300/20'
+  },
+  {
+    id: 'perfect-marathon',
+    title: 'Mukammallik marafoni',
+    description: 'Bir oy ichida 20 ta “10” baho oling.',
+    icon: 'sparkles',
+    coins: 65,
+    tone: 'from-fuchsia-400/20 to-fuchsia-400/5 text-fuchsia-300 border-fuchsia-300/20'
+  },
+  {
+    id: 'growth-master',
+    title: 'Yuksalish ustasi',
+    description: 'O‘tgan oyga nisbatan o‘rtacha bahoni 2 ballga yaxshilang.',
+    icon: 'rocket',
+    coins: 40,
+    tone: 'from-cyan-400/20 to-cyan-400/5 text-cyan-300 border-cyan-300/20'
+  },
+  {
+    id: 'top3-club',
+    title: 'Sof top-3',
+    description: 'Oylik reytingda kuchli uchlikka kiring.',
+    icon: 'award',
+    coins: 50,
+    tone: 'from-lime-400/20 to-lime-400/5 text-lime-300 border-lime-300/20'
   }
 ]
+
+export const LANDING_ACHIEVEMENT_IDS = [
+  'rank-first-streak',
+  'top3-streak',
+  'group-champion',
+  'perfect-marathon',
+  'ten-streak',
+  'most-growth',
+  'attendance-perfect',
+  'homework-hero'
+]
+
+export const DEFAULT_EDUCOIN_VALUES = {
+  grade: 1,
+  homework: 1,
+  attendance: 1,
+  rankFirst: 5,
+  rankSecond: 3,
+  rankThird: 1
+}
 
 const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENT_LIST.map((item) => [item.id, item]))
 const ACHIEVEMENT_BY_ICON = new Map(ACHIEVEMENT_LIST.map((item) => [item.icon, item]))
@@ -79,6 +171,8 @@ export function achievementMeta(item = {}) {
 }
 
 export function achievementCoins(item = {}) {
+  const explicit = Number(item.coins)
+  if (Number.isFinite(explicit)) return explicit
   return achievementMeta(item).coins
 }
 

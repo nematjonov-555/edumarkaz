@@ -5,6 +5,7 @@ import { LuCheck, LuChevronDown, LuExternalLink, LuImage, LuMapPin, LuPlus, LuSa
 import CenterMap from './CenterMap.jsx'
 import { api, apiBlob } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
+import { getBestDevicePosition, positionPayload } from '../lib/deviceLocation.js'
 import { ErrorState, PageHeader, Spinner } from './ui.jsx'
 
 const EMPTY_PROFILE = {
@@ -84,37 +85,30 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
     }
   }, [profile.photo, t])
 
-  const requestLocation = useCallback((automatic = false) => {
-    if (!navigator.geolocation) {
-      setLocationError(t('Bu brauzer joylashuvni aniqlashni qo‘llamaydi.'))
-      return
-    }
+  const requestLocation = useCallback(async (automatic = false) => {
     setLocating(true)
     setLocationError('')
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude) ||
-        coords.latitude < -90 || coords.latitude > 90 || coords.longitude < -180 || coords.longitude > 180) {
-        setLocationError(t('Joylashuv koordinatalari yaroqsiz.'))
-        setLocating(false)
-        return
-      }
+    try {
+      const position = await getBestDevicePosition()
+      const payload = positionPayload(position)
+      if (!payload) throw Object.assign(new Error('invalid-coordinates'), { code: 2 })
       setProfile((current) => ({
         ...current,
-        latitude: Number(coords.latitude.toFixed(6)),
-        longitude: Number(coords.longitude.toFixed(6))
+        latitude: payload.latitude,
+        longitude: payload.longitude
       }))
-      setLocating(false)
       if (!automatic) toast.success(t('Joylashuv xaritaga qo‘shildi.'))
-    }, (positionError) => {
+    } catch (positionError) {
       const message = t(positionError.code === 1
         ? 'Joylashuvga ruxsat berilmadi.'
         : positionError.code === 3
           ? 'Joylashuvni aniqlash vaqti tugadi.'
           : 'Joylashuvni aniqlab bo‘lmadi.')
       setLocationError(message)
-      setLocating(false)
       if (!automatic) toast.error(message)
-    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 })
+    } finally {
+      setLocating(false)
+    }
   }, [t])
 
   const load = useCallback(async () => {

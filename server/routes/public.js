@@ -145,6 +145,9 @@ router.get('/learning-centers', async (req, res, next) => {
     const teachers = new Map((db.users || [])
       .filter((user) => !user.deletedAt && user.role === 'xodim')
       .map((user) => [user.id, user]))
+    const groups = (db.groups || []).filter((group) =>
+      !group.deletedAt && group.status === 'faol' && Array.isArray(group.days) && group.days.length && group.time
+    )
     const centers = [...companies.values()].flatMap((company) => {
       const profile = company.learningCenterProfile
       const latitude = Number(profile?.latitude)
@@ -155,9 +158,18 @@ router.get('/learning-centers', async (req, res, next) => {
         !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return []
       const courses = (profile.courses || []).flatMap((course) => {
         const teacher = teachers.get(course.teacherId)
-        return teacher?.companyId === company.id
-          ? [{ ...course, teacherName: teacher.fullName || 'O‘qituvchi' }]
-          : []
+        if (teacher?.companyId !== company.id) return []
+        const teacherGroups = groups
+          .filter((group) => group.companyId === company.id && group.teacherId === course.teacherId)
+          .map((group) => ({
+            id: group.id,
+            name: group.name,
+            course: group.course || '',
+            days: group.days || [],
+            time: group.time || '',
+            room: group.room || ''
+          }))
+        return [{ ...course, teacherName: teacher.fullName || 'O‘qituvchi', groups: teacherGroups }]
       })
       if (!courses.length) return []
       return [{
@@ -211,6 +223,9 @@ router.post('/learning-center-inquiries', async (req, res, next) => {
       .map((user) => [user.id, user]))
     const center = {
       company,
+      groups: (db.groups || []).filter((group) =>
+        group.companyId === company.id && !group.deletedAt && group.status === 'faol'
+      ),
       profile: {
         ...company.learningCenterProfile,
         courses: (company.learningCenterProfile.courses || []).flatMap((course) => {

@@ -25,6 +25,26 @@ export function notificationPreferences(student) {
   return { ...defaultNotificationPreferences(), ...(student.notificationPreferences || {}) }
 }
 
+export function queueParentNotification(db, student, { type, title, text, dedupeKey }) {
+  if (!student.parentTelegramChatId) return null
+  db.parentNotifications = db.parentNotifications || []
+  if (dedupeKey && db.parentNotifications.some((entry) => entry.dedupeKey === dedupeKey)) return null
+  const notification = {
+    id: newId(),
+    companyId: student.companyId,
+    studentId: student.id,
+    chatId: student.parentTelegramChatId,
+    type,
+    title,
+    text,
+    dedupeKey: dedupeKey || '',
+    status: 'queued',
+    createdAt: new Date().toISOString()
+  }
+  db.parentNotifications.push(notification)
+  return notification
+}
+
 export function queueStudentNotification(db, student, { type, title, text, dedupeKey, replyMarkup, photoFile }) {
   const allowKey = NOTIFICATION_PREFERENCE_MAP[type]
   if (allowKey && !notificationPreferences(student)[allowKey]) return null

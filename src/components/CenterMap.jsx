@@ -165,11 +165,11 @@ export default function CenterMap({
         paddingBottomRight: [40, 40 + focusOffsetY],
         maxZoom: 16
       })
-    } else if (location) {
-      const target = L.latLng(Number(location.latitude), Number(location.longitude))
-      focusMapOn(target, Math.max(map.getZoom(), 16))
     } else if (selectedCenter) {
       const target = L.latLng(selectedCenter.latitude, selectedCenter.longitude)
+      focusMapOn(target, Math.max(map.getZoom(), 16))
+    } else if (location) {
+      const target = L.latLng(Number(location.latitude), Number(location.longitude))
       focusMapOn(target, Math.max(map.getZoom(), 16))
     } else if (centers.length > 1) {
       map.fitBounds(centers.map((center) => [center.latitude, center.longitude]), {

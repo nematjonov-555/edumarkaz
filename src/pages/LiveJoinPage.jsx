@@ -1,14 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Brand from '../components/Brand.jsx'
+import LiveLessonRoom from '../components/LiveLessonRoom.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import { LuArrowLeft, LuVideo, LuCircleAlert, LuUsers, LuScreenShare, LuMic } from 'react-icons/lu'
-
-function jitsiLink(code, displayName) {
-  const slug = `EduNur-${String(code || '').replace(/[^a-zA-Z0-9]/g, '')}`
-  const name = encodeURIComponent(displayName || 'Mehmon')
-  return `https://meet.jit.si/${slug}#config.prejoinPageEnabled=false&config.startWithAudioMuted=false&config.startWithVideoMuted=false&userInfo.displayName=${name}`
-}
 
 export default function LiveJoinPage() {
   const { code = '' } = useParams()
@@ -64,18 +59,13 @@ export default function LiveJoinPage() {
         </div>
 
         {joined ? (
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-black shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
-              <p className="text-[11px] font-semibold text-white/60">{t('Xonadasiz:')} {name}</p>
-              <button type="button" onClick={() => setJoined(false)} className="text-[11px] font-bold text-red-300 hover:text-red-200">{t('Chiqish')}</button>
-            </div>
-            <iframe
-              title={t('Jonli dars xonasi')}
-              src={jitsiLink(code, name)}
-              allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
-              className="h-[600px] w-full border-0 bg-black sm:h-[680px]"
-            />
-          </div>
+          <LiveLessonRoom
+            isHost={false}
+            roomCode={code}
+            displayName={name}
+            companyName={t('Onlayn dars')}
+            onLeave={() => setJoined(false)}
+          />
         ) : (
           <div className="grid gap-5 lg:grid-cols-[1fr_.9fr]">
             <form onSubmit={join} className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-7">
