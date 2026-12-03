@@ -3,6 +3,11 @@ import { phoneProblem } from './utils.js'
 
 export { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES, LEARNING_DAYS }
 
+export function isLearningCenterPhotoFilename(value) {
+  return typeof value === 'string' &&
+    /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}\.(?:jpg|png|webp)$/i.test(value)
+}
+
 function coordinateValue(value) {
   if (value == null) return null
   if (typeof value !== 'number' && typeof value !== 'string') return Number.NaN

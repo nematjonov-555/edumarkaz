@@ -18,7 +18,7 @@ const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscri
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
-const { normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
+const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -214,6 +214,13 @@ test('learning center map accepts manually entered course and qualification name
     address: 'Toshkent',
     courses: [{ id: 'course-12345678', type: ' ', teacherId: 'teacher-1', qualification: '' }]
   }, [{ id: 'teacher-1' }]).error, /Yo‘nalish nomi/)
+})
+
+test('learning center photos accept only generated image filenames', () => {
+  assert.equal(isLearningCenterPhotoFilename('123e4567-e89b-42d3-a456-426614174000.jpg'), true)
+  assert.equal(isLearningCenterPhotoFilename('123e4567-e89b-42d3-a456-426614174000.webp'), true)
+  assert.equal(isLearningCenterPhotoFilename('../../profile.jpg'), false)
+  assert.equal(isLearningCenterPhotoFilename('123e4567-e89b-42d3-a456-426614174000.svg'), false)
 })
 
 test('learning center enrollment requests require valid days, phone and increasing time range', () => {

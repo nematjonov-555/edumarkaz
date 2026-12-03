@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { LuCheck, LuChevronDown, LuExternalLink, LuMapPin, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu'
+import { LuCheck, LuChevronDown, LuExternalLink, LuImage, LuMapPin, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu'
 import CenterMap from './CenterMap.jsx'
-import { api } from '../lib/api.js'
+import { api, apiBlob } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 import { ErrorState, PageHeader, Spinner } from './ui.jsx'
 
@@ -54,11 +54,35 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
   const [canPublish, setCanPublish] = useState(false)
   const [addCourseOpen, setAddCourseOpen] = useState(false)
   const [newCourse, setNewCourse] = useState({ type: '', teacherId: '', qualification: '' })
+  const [centerPhotoUrl, setCenterPhotoUrl] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let objectUrl = ''
+    setCenterPhotoUrl('')
+    setPhotoError('')
+    if (!profile.photo) return () => { active = false }
+    apiBlob(`/company/learning-center/photo/${encodeURIComponent(profile.photo)}`)
+      .then((blob) => {
+        if (!active) return
+        objectUrl = URL.createObjectURL(blob)
+        setCenterPhotoUrl(objectUrl)
+      })
+      .catch((requestError) => {
+        if (active) setPhotoError(requestError.message || t('Markaz rasmini yuklab bo‘lmadi.'))
+      })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [profile.photo, t])
 
   const requestLocation = useCallback((automatic = false) => {
     if (!navigator.geolocation) {
@@ -156,6 +180,29 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
     }
   }
 
+  const uploadCenterPhoto = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
+      toast.error(t('JPG, PNG yoki WEBP rasm tanlang (3 MB gacha).'))
+      return
+    }
+    const formData = new FormData()
+    formData.append('photo', file)
+    setUploadingPhoto(true)
+    setPhotoError('')
+    try {
+      const result = await api('/company/learning-center/photo', { method: 'POST', body: formData, isForm: true })
+      setProfile((current) => ({ ...current, photo: result.photo }))
+      toast.success(t(result.message))
+    } catch (requestError) {
+      toast.error(t(requestError.message))
+    } finally {
+      setUploadingPhoto(false)
+    }
+  }
+
   const updateInquiry = async (inquiry) => {
     try {
       const result = await api(`/company/learning-center-inquiries/${encodeURIComponent(inquiry.id)}`, {
@@ -200,6 +247,21 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
           <div className="mt-4">
             <label className="label">{t('O‘quv markazi manzili *')}</label>
             <input className="input" maxLength={220} value={profile.address} onChange={(event) => setProfile((current) => ({ ...current, address: event.target.value }))} placeholder={t('Shahar, tuman, ko‘cha va bino')} required />
+          </div>
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold text-slate-800">{t('Markaz binosining tashqi ko‘rinishi')}</p>
+                <p className="mt-1 text-[11px] text-slate-500">{t('JPG, PNG yoki WEBP, 3 MB gacha.')}</p>
+              </div>
+              <label className="btn-light relative cursor-pointer text-xs">
+                {uploadingPhoto ? <Spinner className="h-4 w-4" /> : <LuImage className="h-4 w-4" />}
+                {t(profile.photo ? 'Rasmni almashtirish' : 'Rasm yuklash')}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingPhoto} onChange={uploadCenterPhoto} />
+              </label>
+            </div>
+            {centerPhotoUrl && <img src={centerPhotoUrl} alt={t('Markaz binosining tashqi ko‘rinishi')} className="mt-3 max-h-56 w-full rounded-xl object-cover" />}
+            {photoError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-[11px] leading-5 text-red-700">{photoError}</p>}
           </div>
         </div>
 

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { LuArrowLeft, LuBookOpen, LuGraduationCap, LuMapPin, LuNavigation, LuSearch, LuSend, LuX } from 'react-icons/lu'
 import Brand from '../components/Brand.jsx'
 import CenterMap from '../components/CenterMap.jsx'
-import { api } from '../lib/api.js'
+import { API_BASE, api } from '../lib/api.js'
 import { Modal, Spinner } from '../components/ui.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { LEARNING_DAYS } from '../../shared/learning-center-options.js'
@@ -290,6 +290,15 @@ export default function LearningCenterMap() {
                   </div>
                   <button type="button" aria-expanded={directionsOpen} onClick={() => setDirectionsOpen((open) => !open)} className="btn-primary shrink-0 px-3 py-2 text-[11px]"><LuNavigation className="h-3.5 w-3.5" />{t('Yo‘l olish')}</button>
                 </div>
+
+                {selectedCenter.photo && (
+                  <img
+                    src={`${API_BASE}/public/learning-center-photos/${encodeURIComponent(selectedCenter.photo)}`}
+                    alt={`${selectedCenter.name} — ${t('Markaz binosining tashqi ko‘rinishi')}`}
+                    loading="lazy"
+                    className="mt-3 max-h-52 w-full rounded-2xl border border-slate-200 object-cover"
+                  />
+                )}
 
                 {directionsOpen && (
                   <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">

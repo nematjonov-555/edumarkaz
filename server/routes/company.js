@@ -1,5 +1,5 @@
 import express from 'express'
-import { normalizeCenterProfile } from '../learning-centers.js'
+import { isLearningCenterPhotoFilename, normalizeCenterProfile } from '../learning-centers.js'
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import multer from 'multer'
@@ -221,6 +221,53 @@ router.get('/learning-center', bossOnly, (req, res) => {
   })
 })
 
+router.get('/learning-center/photo/:filename', bossOnly, (req, res, next) => {
+  const filename = String(req.params.filename || '')
+  if (!isLearningCenterPhotoFilename(filename) || req.company.learningCenterProfile?.photo !== filename) {
+    return res.status(404).json({ error: 'Markaz rasmi topilmadi.' })
+  }
+  res.sendFile(path.join(PROFILE_IMAGE_DIR, filename), (error) => {
+    if (error && !res.headersSent) next(error)
+  })
+})
+
+router.post('/learning-center/photo', bossOnly, receiveProfilePhoto, async (req, res, next) => {
+  let filename
+  try {
+    await fs.mkdir(PROFILE_IMAGE_DIR, { recursive: true })
+    filename = `${newId()}.${photoExtension(req.file.mimetype)}`
+    await fs.writeFile(path.join(PROFILE_IMAGE_DIR, filename), req.file.buffer, { mode: 0o600 })
+    const result = await mutateDatabase((db) => {
+      const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
+      if (!company) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      const profile = company.learningCenterProfile || {
+        address: company.address || '',
+        published: false,
+        latitude: null,
+        longitude: null,
+        courses: []
+      }
+      const previous = profile.photo || ''
+      company.learningCenterProfile = { ...profile, photo: filename }
+      logActivity(db, req.user.id, req.user.role, 'learning-center-photo', `${company.name} markazining tashqi ko‘rinish rasmi yangilandi`)
+      return previous
+    })
+    if (isLearningCenterPhotoFilename(result)) {
+      await fs.unlink(path.join(PROFILE_IMAGE_DIR, result)).catch((error) => {
+        if (error.code !== 'ENOENT') console.error('Markaz rasmini o‘chirishda xatolik:', error)
+      })
+    }
+    res.json({ message: 'Markaz rasmi yuklandi.', photo: filename })
+  } catch (error) {
+    if (filename) await fs.unlink(path.join(PROFILE_IMAGE_DIR, filename)).catch(() => {})
+    next(error)
+  }
+})
+
 router.put('/learning-center', bossOnly, async (req, res, next) => {
   try {
     const teachers = req.db.users.filter((user) =>
@@ -238,7 +285,10 @@ router.put('/learning-center', bossOnly, async (req, res, next) => {
         error.status = 404
         throw error
       }
-      company.learningCenterProfile = result.profile
+      company.learningCenterProfile = {
+        ...result.profile,
+        photo: company.learningCenterProfile?.photo || ''
+      }
       return company.learningCenterProfile
     })
     res.json({ message: 'Markaz xaritasi va yo‘nalishlari saqlandi.', profile })

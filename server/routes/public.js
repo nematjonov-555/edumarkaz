@@ -3,7 +3,7 @@ import path from 'node:path'
 import { readDatabase, mutateDatabase, newId, DEFAULT_SETTINGS, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR } from '../db.js'
 import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils.js'
 import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
-import { validateCenterInquiry } from '../learning-centers.js'
+import { isLearningCenterPhotoFilename, validateCenterInquiry } from '../learning-centers.js'
 import { moduleEnabled } from '../features.js'
 
 const router = express.Router()
@@ -166,10 +166,31 @@ router.get('/learning-centers', async (req, res, next) => {
         address: profile.address || company.address || '',
         latitude,
         longitude,
+        photo: isLearningCenterPhotoFilename(profile.photo) ? profile.photo : '',
         courses
       }]
     })
     res.json({ centers })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/learning-center-photos/:filename', async (req, res, next) => {
+  const filename = String(req.params.filename || '')
+  if (!isLearningCenterPhotoFilename(filename)) return res.status(404).json({ error: 'Markaz rasmi topilmadi.' })
+  try {
+    const db = await readDatabase()
+    const isPublicPhoto = (db.companies || []).some((company) =>
+      !company.deletedAt && company.status !== 'disabled' &&
+      moduleEnabled(company.subscription, 'learningCenterMap') &&
+      company.learningCenterProfile?.published &&
+      company.learningCenterProfile.photo === filename
+    )
+    if (!isPublicPhoto) return res.status(404).json({ error: 'Markaz rasmi topilmadi.' })
+    res.sendFile(path.join(PROFILE_IMAGE_DIR, filename), (error) => {
+      if (error && !res.headersSent) next(error)
+    })
   } catch (error) {
     next(error)
   }
