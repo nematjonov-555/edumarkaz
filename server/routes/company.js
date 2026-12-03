@@ -16,6 +16,7 @@ import { buildCompanyExportWorkbook } from '../company-export.js'
 import { studentAchievements } from '../student-achievements.js'
 import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts } from '../student-insights.js'
+import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import {
   createAssignment,
   createTestCategory,
@@ -867,6 +868,17 @@ router.post('/students', manageOnly, async (req, res, next) => {
         error.status = 400
         throw error
       }
+      if (status === 'faol') {
+        for (const groupId of groupIds) {
+          const problem = groupCapacityProblem(db, req.company.id, groupId)
+          if (problem) {
+            const error = new Error(problem)
+            error.status = 409
+            error.code = 'GROUP_CAPACITY'
+            throw error
+          }
+        }
+      }
       const entry = {
         id: newId(),
         companyId: req.company.id,
@@ -933,6 +945,21 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
         const error = new Error('Guruh topilmadi.')
         error.status = 400
         throw error
+      }
+      const nextStatus = fields.status || target.status
+      const currentGroupIds = new Set(studentGroupIds(target))
+      const requestedGroupIds = fields.groupIds || [...currentGroupIds]
+      if (nextStatus === 'faol') {
+        for (const groupId of requestedGroupIds) {
+          if (currentGroupIds.has(groupId) && target.status === 'faol') continue
+          const problem = groupCapacityProblem(db, req.company.id, groupId, target.id)
+          if (problem) {
+            const error = new Error(problem)
+            error.status = 409
+            error.code = 'GROUP_CAPACITY'
+            throw error
+          }
+        }
       }
       const { groupIds, ...otherFields } = fields
       Object.assign(target, otherFields, {
@@ -1081,6 +1108,13 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
       if (!target) {
         const error = new Error('Guruh topilmadi.')
         error.status = 404
+        throw error
+      }
+      const enrolled = groupStudentCount(db, req.company.id, target.id)
+      if (data.capacity < enrolled) {
+        const error = new Error(`Sig‘imni ${enrolled} dan kam qilib bo‘lmaydi: guruhda ${enrolled} nafar faol o‘quvchi bor.`)
+        error.status = 409
+        error.code = 'GROUP_CAPACITY'
         throw error
       }
       const conflict = findGroupScheduleConflict(

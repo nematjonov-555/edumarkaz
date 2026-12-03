@@ -20,6 +20,7 @@ const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
+const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -52,6 +53,27 @@ test('billing plans calculate monthly and yearly subscription amounts from setti
   assert.equal(plans[0].current, true)
   assert.equal(plans[0].monthlyPrice, 899000)
   assert.equal(plans[0].yearlyPrice, 9170000)
+})
+
+test('group capacity counts active students and allows excluding the student being moved', () => {
+  const db = {
+    groups: [
+      { id: 'group-1', companyId: 'company-1', name: 'IELTS-1', capacity: 2 },
+      { id: 'group-2', companyId: 'company-1', name: 'IELTS-2', capacity: 1 }
+    ],
+    students: [
+      { id: 'student-1', companyId: 'company-1', status: 'faol', groupIds: ['group-1'] },
+      { id: 'student-2', companyId: 'company-1', status: 'faol', groupId: 'group-1' },
+      { id: 'student-3', companyId: 'company-1', status: 'muzlatilgan', groupIds: ['group-1'] },
+      { id: 'student-4', companyId: 'company-2', status: 'faol', groupIds: ['group-1'] }
+    ]
+  }
+
+  assert.equal(groupStudentCount(db, 'company-1', 'group-1'), 2)
+  assert.equal(groupStudentCount(db, 'company-1', 'group-1', 'student-1'), 1)
+  assert.match(groupCapacityProblem(db, 'company-1', 'group-1'), /to‘lgan \(2\/2\)/)
+  assert.equal(groupCapacityProblem(db, 'company-1', 'group-1', 'student-1'), null)
+  assert.equal(groupCapacityProblem(db, 'company-1', 'group-2'), null)
 })
 
 test('company feature map protects matching routes and respects plan modules', () => {
