@@ -63,6 +63,7 @@
     ],
     "win": {
       "target": "nsis",
+      "icon": "assets/edunur.ico",
       "artifactName": "EduNur-Setup.${ext}"
     },
     "nsis": {
@@ -72,6 +73,7 @@
     },
     "linux": {
       "target": "AppImage",
+      "icon": "public/edunur-app-icon.png",
       "artifactName": "EduNur.${ext}",
       "category": "Education"
     }
