@@ -513,7 +513,14 @@ function StudentPortal() {
   }
 
   if (loading) {
-    return <div className="grid min-h-screen place-items-center bg-slate-50"><div className="flex items-center gap-3 text-sm font-bold text-slate-500"><LuLoaderCircle className="h-5 w-5 animate-spin text-blue-600" />{t('O‘quvchi paneli yuklanmoqda...')}</div></div>
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-50 px-4">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 shadow-sm">
+          <LuLoaderCircle className="h-8 w-8 animate-spin text-blue-600" />
+          <p className="text-sm font-bold text-slate-600">{t('O‘quvchi paneli yuklanmoqda...')}</p>
+        </div>
+      </div>
+    )
   }
 
   if (error || !dashboard) {
@@ -522,10 +529,11 @@ function StudentPortal() {
         <Card className="w-full max-w-md text-center">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-600"><LuGraduationCap className="h-7 w-7" /></div>
           <h1 className="mt-4 text-xl font-black text-slate-900">{t('O‘quvchi paneli')}</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500">{error}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-500">{error || t('Ma’lumot yuklanmadi. Qayta urinib ko‘ring.')}</p>
+          <button type="button" onClick={refresh} className="mt-4 btn-light mx-auto">{t('Qayta yuklash')}</button>
           {TELEGRAM_BOT_USERNAME
-            ? <a href={`https://t.me/${TELEGRAM_BOT_USERNAME}`} className="mt-5 inline-flex rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white">{t('Telegram botni ochish')}</a>
-            : <p className="mt-5 text-xs font-semibold text-slate-400">{t('Markazingiz yuborgan Telegram bot havolasidan kiring.')}</p>}
+            ? <a href={`https://t.me/${TELEGRAM_BOT_USERNAME}`} className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white">{t('Telegram botni ochish')}</a>
+            : <p className="mt-4 text-xs font-semibold text-slate-400">{t('Markazingiz yuborgan Telegram bot havolasidan kiring.')}</p>}
         </Card>
       </main>
     )

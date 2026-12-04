@@ -56,6 +56,18 @@ function BootScreen() {
   )
 }
 
+function PortalLoading() {
+  const { t } = useLanguage()
+  return (
+    <div className="min-h-screen grid place-items-center bg-[#f5f7fb]">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-8 shadow-sm">
+        <Spinner className="h-8 w-8 text-blue-600" />
+        <p className="text-sm font-bold text-slate-600">{t('Yuklanmoqda...')}</p>
+      </div>
+    </div>
+  )
+}
+
 function withoutLocale(pathname) {
   return pathname.replace(/^\/(uz|ru|en)(?=\/|$)/, '') || '/'
 }
@@ -136,8 +148,8 @@ export default function App() {
         <Route path="royxatdan-otish" element={<RegisterPage />} />
         <Route path="oferta" element={<LegalPage type="oferta" />} />
         <Route path="maxfiylik" element={<LegalPage type="maxfiylik" />} />
-        <Route path="oquvchi" element={<Suspense fallback={<BootScreen />}><StudentPortal /></Suspense>} />
-        <Route path="ota-ona" element={<Suspense fallback={<BootScreen />}><ParentPortal /></Suspense>} />
+        <Route path="oquvchi" element={<Suspense fallback={<PortalLoading />}><StudentPortal /></Suspense>} />
+        <Route path="ota-ona" element={<Suspense fallback={<PortalLoading />}><ParentPortal /></Suspense>} />
         <Route path="jonli/:code" element={<Suspense fallback={<BootScreen />}><LiveJoinPage /></Suspense>} />
 
         <Route element={<RequireRole kind="teacher" />}>
