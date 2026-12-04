@@ -168,10 +168,10 @@ function StudentPortal() {
     try {
       const auth = await api('/student/auth', { method: 'POST', body: { initData: data, studentId: id } })
       setStudentId(auth.studentId)
-      const [profile, photo] = await Promise.all([
-        api('/student/dashboard', { headers: requestHeaders }),
-        fetch(`${API_BASE}/student/photo`, { headers: requestHeaders })
-      ])
+      const profile = await api('/student/dashboard', { headers: requestHeaders })
+      const photo = profile.student?.profilePhotoAvailable
+        ? await fetch(`${API_BASE}/student/photo`, { headers: requestHeaders })
+        : null
       setDashboard({
         ...profile,
         student: { ...profile.student, qrCode: profile.student.qrCode || auth.student?.qrCode || '' }
@@ -183,7 +183,7 @@ function StudentPortal() {
         if (pendingTest) void startTest(pendingTest)
         else setMessage(t('Bu test sizga yuborilmagan yoki allaqachon tugagan.'))
       }
-      if (photo.ok) {
+      if (photo?.ok) {
         const nextPhotoUrl = URL.createObjectURL(await photo.blob())
         if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
         photoUrlRef.current = nextPhotoUrl
@@ -682,6 +682,9 @@ function StudentPortal() {
   const monthAttendance = history?.attendance || []
   const monthHomework = history?.homework || []
   const monthGrades = history?.grades || []
+  const allHomework = (dashboard.groups || []).flatMap((group) =>
+    (group.homework || []).map((item) => ({ ...item, groupName: group.name }))
+  )
   const navTo = (id) => {
     setTab(id)
     setMessage('')
@@ -846,7 +849,7 @@ function StudentPortal() {
             ) : <Card><p className="text-sm text-slate-500">{t('Sizga faol guruh biriktirilmagan.')}</p></Card>}
             <div className="grid gap-4 md:grid-cols-2">
               <Card><Title hint={t('Oxirgi qayd etilgan baholaringiz')}>{t('So‘nggi baholar')}</Title><div className="space-y-2">{dashboard.grades.slice(0, 4).map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><span><span className="block text-xs font-bold">{t(grade.note || grade.groupName || 'Dars bahosi')}</span><span className="text-[10px] text-slate-400">{formatDate(grade.date, locale)}</span></span><b className="text-lg text-blue-700">{grade.grade}</b></div>)}{!dashboard.grades.length && <p className="text-xs text-slate-400">{t('Hozircha baholar yo‘q.')}</p>}</div></Card>
-              <Card><Title hint={t('Bajarish holati bilan')}>{t('Yaqin vazifalar')}</Title><div className="space-y-2">{(dashboard.groups || []).flatMap(g => (g.homework || []).map(h => ({ ...h, groupName: g.name }))).slice(0, 4).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><span><span className="block text-xs font-bold">{t(item.title || 'Uyga vazifa')}</span><span className="text-[10px] text-slate-400">{item.groupName ? `${item.groupName} · ` : ''}{formatDate(item.date, locale)}</span></span><span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700">{t(item.status)}</span></div>)}{!(dashboard.groups || []).some(g => (g.homework || []).length) && <p className="text-xs text-slate-400">{t('Hozircha vazifalar yo‘q.')}</p>}</div></Card>
+              <Card><Title hint={t('Bajarish holati bilan')}>{t('Yaqin vazifalar')}</Title><div className="space-y-2">{allHomework.slice(0, 4).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><span><span className="block text-xs font-bold">{t(item.title || 'Uyga vazifa')}</span><span className="text-[10px] text-slate-400">{item.groupName ? `${item.groupName} · ` : ''}{formatDate(item.date, locale)}</span></span><span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700">{t(item.status)}</span></div>)}{!allHomework.length && <p className="text-xs text-slate-400">{t('Hozircha vazifalar yo‘q.')}</p>}</div></Card>
             </div>
           </div>
         )}

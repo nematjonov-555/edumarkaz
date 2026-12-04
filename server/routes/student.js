@@ -218,6 +218,7 @@ router.get('/dashboard', (req, res) => {
       id: req.student.id,
       fullName: req.student.fullName || [req.student.firstName, req.student.lastName].filter(Boolean).join(' '),
       photo: req.student.photo || req.student.photoUrl || '',
+      profilePhotoAvailable: Boolean(req.student.profilePhoto),
       phone: req.student.phone || '',
       companyName: req.company.name,
       coinBalance: coinEnabled ? coinTransactions.reduce((sum, entry) => sum + Number(entry.amount || 0), 0) : null,
