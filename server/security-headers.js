@@ -3,7 +3,9 @@ export function setSecurityHeaders(req, res, next) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
 
   const path = req.path.replace(/\/+$/, '')
-  if (/^\/(?:uz\/|ru\/|en\/)?oquvchi$/.test(path)) {
+  const isApiRoute = path === '/api' || path.startsWith('/api/')
+  const isFileAsset = /\/[^/]+\.[^/]+$/.test(path)
+  if (!isApiRoute && !isFileAsset) {
     res.removeHeader('X-Frame-Options')
     res.setHeader(
       'Content-Security-Policy',

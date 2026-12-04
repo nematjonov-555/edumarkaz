@@ -393,6 +393,8 @@ test('Telegram menu button uses the HTTPS Mini App URL', () => {
     text: 'O‘quvchi paneli',
     web_app: { url: 'https://edunur.duckdns.org/uz/oquvchi' }
   })
+  assert.equal(createMiniAppMenuButton('https://edunur.duckdns.org/uz/kirish').web_app.url, 'https://edunur.duckdns.org/uz/oquvchi')
+  assert.equal(createMiniAppMenuButton('https://edunur.duckdns.org').web_app.url, 'https://edunur.duckdns.org/oquvchi')
   assert.throws(() => createMiniAppMenuButton('http://edunur.duckdns.org/oquvchi'), /HTTPS/)
   assert.equal(
     studentMiniAppUrl('student-1', 'test-1'),
@@ -419,7 +421,10 @@ test('Telegram Mini App route allows Telegram Web framing only', () => {
     assert.match(headers.get('content-security-policy'), /frame-ancestors 'self' https:\/\/web\.telegram\.org/)
   }
 
-  setSecurityHeaders({ path: '/owner' }, response, () => {})
+  setSecurityHeaders({ path: '/uz/kirish' }, response, () => {})
+  assert.match(headers.get('content-security-policy'), /frame-ancestors 'self' https:\/\/web\.telegram\.org/)
+
+  setSecurityHeaders({ path: '/api/student/dashboard' }, response, () => {})
   assert.equal(headers.get('x-frame-options'), 'DENY')
 })
 

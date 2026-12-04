@@ -115,6 +115,13 @@ export default function App() {
     dispatch(bootstrapAuth())
   }, [dispatch])
 
+  const telegramInitData = window.Telegram?.WebApp?.initData
+  const studentPortalPath = withoutLocale(location.pathname)
+  if (telegramInitData && studentPortalPath !== '/oquvchi') {
+    const locale = location.pathname.match(/^\/(uz|ru|en)(?=\/|$)/)?.[1]
+    return <Navigate to={`${locale ? `/${locale}` : ''}/oquvchi${location.search}`} replace />
+  }
+
   if (!booted && withoutLocale(location.pathname) !== '/oquvchi') return <BootScreen />
 
   return (

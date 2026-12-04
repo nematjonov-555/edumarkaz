@@ -9,8 +9,8 @@ export function normalizeStudentMiniAppUrl(value) {
     if (/^\/(?:uz|ru|en)\/oquvchi$/i.test(path)) {
       url.pathname = path
     } else {
-      const locale = path.match(/^\/(uz|ru|en)$/i)
-      url.pathname = locale ? `${path}/oquvchi` : '/oquvchi'
+      const locale = path.match(/^\/(uz|ru|en)(?:\/|$)/i)
+      url.pathname = locale ? `/${locale[1]}/oquvchi` : '/oquvchi'
     }
 
     return url.toString()
