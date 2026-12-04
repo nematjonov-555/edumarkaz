@@ -4,7 +4,7 @@ import { mutateDatabase, readDatabase } from './db.js'
 import { normalizePhone } from './utils.js'
 import { readHomeworkImage } from './homework-image.js'
 import { prepareRetryFromCallback } from './test-service.js'
-import { MINI_APP_URL, parentMiniAppUrl, studentMiniAppUrl } from './urls.js'
+import { MINI_APP_URL, normalizeStudentMiniAppUrl, parentMiniAppUrl, studentMiniAppUrl } from './urls.js'
 
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
 const telegramDispatcher = new Agent({ connect: { family: 4 } })
@@ -25,10 +25,12 @@ export function createMiniAppMenuButton(value) {
     throw new Error('TELEGRAM_MINI_APP_URL noto‘g‘ri.')
   }
   if (url.protocol !== 'https:') throw new Error('TELEGRAM_MINI_APP_URL HTTPS bo‘lishi kerak.')
+  const studentUrl = normalizeStudentMiniAppUrl(url.toString())
+  if (!studentUrl) throw new Error('TELEGRAM_MINI_APP_URL noto‘g‘ri.')
   return {
     type: 'web_app',
     text: 'O‘quvchi paneli',
-    web_app: { url: url.toString() }
+    web_app: { url: studentUrl }
   }
 }
 

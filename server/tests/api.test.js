@@ -4,9 +4,10 @@ import test from 'node:test'
 
 const botToken = '123456:student-portal-test-token'
 process.env.TELEGRAM_BOT_TOKEN = botToken
-process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/oquvchi'
+process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/uz'
 
 const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await import('../telegram.js')
+const { studentMiniAppUrl } = await import('../urls.js')
 const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
 const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
@@ -390,9 +391,13 @@ test('Telegram menu button uses the HTTPS Mini App URL', () => {
   assert.deepEqual(createMiniAppMenuButton(process.env.TELEGRAM_MINI_APP_URL), {
     type: 'web_app',
     text: 'O‘quvchi paneli',
-    web_app: { url: 'https://edunur.duckdns.org/oquvchi' }
+    web_app: { url: 'https://edunur.duckdns.org/uz/oquvchi' }
   })
   assert.throws(() => createMiniAppMenuButton('http://edunur.duckdns.org/oquvchi'), /HTTPS/)
+  assert.equal(
+    studentMiniAppUrl('student-1', 'test-1'),
+    'https://edunur.duckdns.org/uz/oquvchi?student=student-1&test=test-1'
+  )
 })
 
 test('Telegram Mini App route allows Telegram Web framing only', () => {

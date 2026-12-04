@@ -1,5 +1,24 @@
 export const MINI_APP_URL = String(process.env.TELEGRAM_MINI_APP_URL || '').trim()
 
+export function normalizeStudentMiniAppUrl(value) {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:') return ''
+
+    const path = url.pathname.replace(/\/+$/, '') || '/'
+    if (/^\/(?:uz|ru|en)\/oquvchi$/i.test(path)) {
+      url.pathname = path
+    } else {
+      const locale = path.match(/^\/(uz|ru|en)$/i)
+      url.pathname = locale ? `${path}/oquvchi` : '/oquvchi'
+    }
+
+    return url.toString()
+  } catch {
+    return ''
+  }
+}
+
 export function parentMiniAppUrl(studentId) {
   try {
     const url = new URL(MINI_APP_URL)
@@ -17,8 +36,9 @@ export function parentMiniAppUrl(studentId) {
 
 export function studentMiniAppUrl(studentId, assignmentId = '') {
   try {
-    const url = new URL(MINI_APP_URL)
-    if (url.protocol !== 'https:') return ''
+    const normalizedUrl = normalizeStudentMiniAppUrl(MINI_APP_URL)
+    if (!normalizedUrl) return ''
+    const url = new URL(normalizedUrl)
     url.searchParams.set('student', String(studentId || ''))
     if (assignmentId) url.searchParams.set('test', String(assignmentId))
     return url.toString()
