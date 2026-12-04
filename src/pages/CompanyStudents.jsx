@@ -52,11 +52,13 @@ export default function CompanyStudents() {
   const { account } = useSelector((state) => state.auth)
   const [students, setStudents] = useState([])
   const [groups, setGroups] = useState([])
+  const [branches, setBranches] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [groupFilter, setGroupFilter] = useState('all')
+  const [branchFilter, setBranchFilter] = useState('all')
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -76,6 +78,7 @@ export default function CompanyStudents() {
       const data = await api('/company/students')
       setStudents(data.students)
       setGroups(data.groups)
+      setBranches(data.branches || [])
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -93,12 +96,13 @@ export default function CompanyStudents() {
       const matchStatus = status === 'all' || student.status === status
       const groupIds = student.groupIds || (student.groupId ? [student.groupId] : [])
       const matchGroup = groupFilter === 'all' || (groupFilter === 'none' ? groupIds.length === 0 : groupIds.includes(groupFilter))
-      const matchQuery = !term || [student.fullName, student.phone, student.parentName, student.parentPhone, student.groupName]
+      const matchBranch = branchFilter === 'all' || (branchFilter === 'none' ? !student.branchId : student.branchId === branchFilter)
+      const matchQuery = !term || [student.fullName, student.phone, student.parentName, student.parentPhone, student.groupName, student.branchName]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
-      return matchStatus && matchGroup && matchQuery
+      return matchStatus && matchGroup && matchBranch && matchQuery
     })
-  }, [students, query, status, groupFilter])
+  }, [students, query, status, groupFilter, branchFilter])
 
   const stats = useMemo(() => ({
     total: students.length,
@@ -135,12 +139,21 @@ export default function CompanyStudents() {
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
 
   const toggleGroup = (groupId) => {
-    setForm((current) => ({
-      ...current,
-      groupIds: current.groupIds.includes(groupId)
-        ? current.groupIds.filter((id) => id !== groupId)
-        : [...current.groupIds, groupId]
-    }))
+    const nextGroup = groups.find((group) => group.id === groupId)
+    setForm((current) => {
+      if (current.groupIds.includes(groupId)) {
+        return { ...current, groupIds: current.groupIds.filter((id) => id !== groupId) }
+      }
+      const currentBranch = current.groupIds
+        .map((id) => groups.find((group) => group.id === id))
+        .find((group) => group?.branchId)?.branchId
+      const nextBranch = nextGroup?.branchId || ''
+      if (currentBranch && nextBranch && currentBranch !== nextBranch) {
+        toast.info('Filial o‘zgardi: avvalgi filial guruhlari almashtirildi.')
+        return { ...current, groupIds: [groupId] }
+      }
+      return { ...current, groupIds: [...current.groupIds, groupId] }
+    })
   }
 
   const submit = async (event) => {
@@ -257,12 +270,17 @@ export default function CompanyStudents() {
       </div>
 
       <div className="card mt-4 p-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_160px_180px]">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_150px_150px_170px]">
           <div className="relative">
             <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className="input pl-10" placeholder={t('Ism, telefon, ota-ona yoki guruh...')} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <ButtonSelect value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'all', label: 'Barcha holatlar' }, ...STUDENT_STATUSES]} />
+          <ButtonSelect value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)} options={[
+            { value: 'all', label: 'Barcha filiallar' },
+            { value: 'none', label: 'Filialsiz' },
+            ...branches.map((branch) => ({ value: branch.id, label: branch.name }))
+          ]} />
           <ButtonSelect value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} options={[
             { value: 'all', label: 'Barcha guruhlar' },
             { value: 'none', label: 'Guruhsiz' },
@@ -315,6 +333,7 @@ export default function CompanyStudents() {
                     </td>
                     <td className="px-5 py-3.5">
                       <span className={`badge ${(student.groupIds || (student.groupId ? [student.groupId] : [])).length ? 'bg-blue-50 text-electric' : 'bg-slate-100 text-slate-500'}`}>{student.groupName}</span>
+                      {student.branchName && <p className="mt-1 text-[10px] font-bold text-violet-600">{student.branchName}</p>}
                       <p className="mt-1 text-[10px] text-slate-400">{money(student.monthlyFee)} / {t('oy')}</p>
                     </td>
                     <td className="px-5 py-3.5"><StatusBadge status={student.status} map={Object.fromEntries(STUDENT_STATUSES.map((s) => [s.value, s]))} /></td>
@@ -362,15 +381,16 @@ export default function CompanyStudents() {
           <div><span className="label">{t('Tug‘ilgan sana')}</span><DatePicker value={form.birthDate} onChange={(value) => setForm((current) => ({ ...current, birthDate: value }))} /></div>
           <Field label="Ota-ona ismi"><input className="input" value={form.parentName} onChange={set('parentName')} /></Field>
           <Field label="Ota-ona telefoni"><input className="input" value={form.parentPhone} onChange={set('parentPhone')} /></Field>
-          <Field label="Guruhlar" className="sm:col-span-2">
+          <Field label="Guruhlar / filiallararo ko‘chirish" className="sm:col-span-2" hint="Boshqa filial guruhini tanlasangiz, avvalgi filial guruhlari almashtiriladi. Ko‘chirish faqat shu markaz ichida amalga oshadi.">
             {groups.length === 0 ? <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">{t('Avval guruh yarating.')}</p> : (
               <div className="flex flex-wrap gap-2">
                 {groups.map((group) => {
                   const selected = form.groupIds.includes(group.id)
                   return (
                     <button type="button" key={group.id} aria-pressed={selected} onClick={() => toggleGroup(group.id)}
-                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${selected ? 'border-electric bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/40'}`}>
-                      {group.name}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${selected ? 'border-electric bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/40'}`}>
+                      <span className="block">{group.name}</span>
+                      {group.branchName && <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-wide text-violet-500">{group.branchName}</span>}
                     </button>
                   )
                 })}

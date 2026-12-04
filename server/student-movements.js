@@ -1,6 +1,6 @@
 import { newId } from './db.js'
 
-export const STUDENT_MOVEMENT_TYPES = ['created', 'groups', 'status', 'deleted']
+export const STUDENT_MOVEMENT_TYPES = ['created', 'groups', 'status', 'branch', 'deleted']
 
 export function addStudentMovement(db, movement) {
   const entry = {
@@ -10,6 +10,8 @@ export function addStudentMovement(db, movement) {
     type: movement.type,
     fromGroups: Array.isArray(movement.fromGroups) ? movement.fromGroups : [],
     toGroups: Array.isArray(movement.toGroups) ? movement.toGroups : [],
+    fromBranches: Array.isArray(movement.fromBranches) ? movement.fromBranches : [],
+    toBranches: Array.isArray(movement.toBranches) ? movement.toBranches : [],
     fromStatus: movement.fromStatus || '',
     toStatus: movement.toStatus || '',
     note: movement.note || '',

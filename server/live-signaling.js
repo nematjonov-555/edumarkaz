@@ -1,6 +1,7 @@
 import { WebSocketServer } from 'ws'
 
 const rooms = new Map()
+const waitingRooms = new Map()
 
 function cleanText(value, max = 80) {
   return String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max)
@@ -28,12 +29,43 @@ function publicClient(client) {
   }
 }
 
+function publicWaiting(client) {
+  return {
+    id: client.id,
+    name: client.name,
+    since: client.since
+  }
+}
+
+function waitingList(code) {
+  return [...(waitingRooms.get(code)?.values() || [])].map(publicWaiting)
+}
+
+function sendWaiting(room, code) {
+  const students = waitingList(code)
+  for (const peer of room.values()) {
+    if (peer.role === 'teacher') send(peer.ws, { type: 'waiting-list', students })
+  }
+}
+
 function randomId() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
 }
 
 export function attachLiveSignaling(server) {
-  const wss = new WebSocketServer({ server, path: '/ws/live' })
+  const wss = new WebSocketServer({ noServer: true })
+
+  server.on('upgrade', (request, socket, head) => {
+    let pathname
+    try {
+      pathname = new URL(request.url || '', 'http://localhost').pathname
+    } catch {
+      socket.destroy()
+      return
+    }
+    if (!['/ws/live', '/api/ws/live'].includes(pathname)) return
+    wss.handleUpgrade(request, socket, head, (ws) => wss.emit('connection', ws, request))
+  })
 
   wss.on('connection', (ws, request) => {
     let url
@@ -66,11 +98,23 @@ export function attachLiveSignaling(server) {
     rooms.set(code, room)
 
     const existing = [...room.values()]
-    send(ws, { type: 'welcome', id, peers: existing.map(publicClient) })
+    client.approved = client.role === 'teacher'
+    client.since = new Date().toISOString()
 
-    room.set(id, client)
-    for (const peer of existing) {
-      send(peer.ws, { type: 'peer-joined', peer: publicClient(client) })
+    if (client.approved) {
+      send(ws, { type: 'welcome', id, approved: true, peers: existing.map(publicClient), students: waitingList(code) })
+      room.set(id, client)
+      for (const peer of existing) {
+        send(peer.ws, { type: 'peer-joined', peer: publicClient(client) })
+      }
+      sendWaiting(room, code)
+    } else {
+      const waiting = waitingRooms.get(code) || new Map()
+      waitingRooms.set(code, waiting)
+      waiting.set(id, client)
+      send(ws, { type: 'welcome', id, approved: false, peers: [], students: [] })
+      send(ws, { type: 'waiting', message: 'Ustoz sizni darsga kiritguncha kuting.' })
+      sendWaiting(room, code)
     }
 
     ws.isAlive = true
@@ -84,6 +128,36 @@ export function attachLiveSignaling(server) {
         return
       }
       if (!message || typeof message !== 'object') return
+
+      if (message.type === 'approve' || message.type === 'reject') {
+        if (client.role !== 'teacher' || !client.approved) return
+        const targetId = cleanId(message.id)
+        const waiting = waitingRooms.get(code)
+        const target = waiting?.get(targetId)
+        if (!target) return
+        waiting.delete(targetId)
+        if (waiting.size === 0) waitingRooms.delete(code)
+        if (message.type === 'reject') {
+          send(target.ws, { type: 'rejected', message: 'Siz darsga kiritilmadingiz.' })
+          try { target.ws.close(1008, 'rejected') } catch { /* ignore */ }
+          sendWaiting(room, code)
+          return
+        }
+        target.approved = true
+        room.set(targetId, target)
+        send(target.ws, {
+          type: 'approved',
+          id: targetId,
+          peers: [...room.values()].filter((peer) => peer.id !== targetId).map(publicClient)
+        })
+        for (const peer of room.values()) {
+          if (peer.id !== targetId) send(peer.ws, { type: 'peer-joined', peer: publicClient(target) })
+        }
+        sendWaiting(room, code)
+        return
+      }
+
+      if (!client.approved) return
 
       if (message.type === 'offer' || message.type === 'answer') {
         const target = room.get(String(message.to || ''))
@@ -127,11 +201,19 @@ export function attachLiveSignaling(server) {
     })
 
     ws.on('close', () => {
-      room.delete(id)
-      if (room.size === 0) rooms.delete(code)
-      for (const peer of room.values()) {
-        send(peer.ws, { type: 'peer-left', id })
+      if (client.approved) {
+        room.delete(id)
+        for (const peer of room.values()) {
+          send(peer.ws, { type: 'peer-left', id })
+        }
+        if (room.size === 0 && !waitingRooms.get(code)?.size) rooms.delete(code)
+      } else {
+        const waiting = waitingRooms.get(code)
+        waiting?.delete(id)
+        if (waiting?.size === 0) waitingRooms.delete(code)
+        if (room.size === 0 && !waitingRooms.get(code)?.size) rooms.delete(code)
       }
+      sendWaiting(room, code)
     })
 
     ws.on('error', () => {

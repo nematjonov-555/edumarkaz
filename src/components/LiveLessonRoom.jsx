@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { initials } from '../lib/format.js'
+import { api } from '../lib/api.js'
 import { useLiveRoom } from '../lib/useLiveRoom.js'
+import { useActiveSpeaker } from '../lib/useActiveSpeaker.js'
 import {
   LuVideo, LuVideoOff, LuMic, LuMicOff, LuScreenShare, LuMonitorUp, LuPhoneOff,
   LuCopy, LuCheck, LuRefreshCcw, LuUsers, LuCircleAlert, LuChevronDown,
-  LuMaximize2, LuX, LuLoader, LuWifi, LuWifiOff, LuLink
+  LuMaximize2, LuX, LuLoader, LuWifi, LuWifiOff, LuLink, LuAudioLines, LuUserCheck, LuUserX
 } from 'react-icons/lu'
 
 function randomCode() {
@@ -105,13 +107,32 @@ function GroupPicker({ groups = [], value, onChange, t }) {
   )
 }
 
-function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onClick, t, badge }) {
+function WaitingList({ students, onApprove, onReject, t }) {
+  if (!students?.length) return null
+  return (
+    <div className="rounded-xl border border-amber-300/25 bg-amber-400/10 p-3">
+      <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-200"><LuUsers className="h-3.5 w-3.5" />{t('Kutish xonasi')} · {students.length}</p>
+      <div className="mt-2 space-y-1.5">
+        {students.map((student) => (
+          <div key={student.id} className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5">
+            <Avatar name={student.name} role="student" size="h-7 w-7 text-[10px]" />
+            <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-white">{student.name}</span>
+            <button type="button" onClick={() => onApprove(student.id)} title={t('Kiritish')} className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500 text-white transition hover:bg-emerald-600"><LuUserCheck className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => onReject(student.id)} title={t('Rad qilish')} className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 text-white/70 transition hover:bg-red-500 hover:text-white"><LuUserX className="h-3.5 w-3.5" /></button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onClick, t, badge, speaking }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`group relative overflow-hidden rounded-xl border border-white/10 bg-[#0d1a2e] text-left transition ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
+      className={`group relative overflow-hidden rounded-xl border bg-[#0d1a2e] text-left transition ${speaking ? 'border-emerald-400/80 shadow-[0_0_0_3px_rgba(52,211,153,0.18),0_0_24px_rgba(52,211,153,0.35)] animate-pulse' : 'border-white/10'} ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
       style={{ aspectRatio: '16 / 10' }}
     >
       {stream ? (
@@ -125,6 +146,7 @@ function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onCli
         <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-white">{isSelf ? `${name} (Siz)` : name}</span>
         {role === 'teacher' && <span className="rounded bg-amber-400/90 px-1 py-0.5 text-[8px] font-extrabold text-amber-950">{t('Ustoz')}</span>}
         {badge && <span className="rounded bg-sky-500 px-1 py-0.5 text-[8px] font-extrabold text-white">{badge}</span>}
+        {speaking && <span className="flex items-center gap-0.5 rounded bg-emerald-400 px-1 py-0.5 text-[8px] font-extrabold text-emerald-950"><LuAudioLines className="h-2.5 w-2.5" />{t('Gapirayapti')}</span>}
         {!cameraOn && <LuVideoOff className="h-3 w-3 shrink-0 text-white/60" />}
       </div>
       {screenOn && <span className="absolute left-1.5 top-1.5 rounded bg-sky-500 px-1.5 py-0.5 text-[8px] font-extrabold text-white">{t('Ekran')}</span>}
@@ -168,7 +190,7 @@ export default function LiveLessonRoom({
   }, [code, isHost, storageKey])
 
   const {
-    status, error, participants,
+    status, error, participants, selfId, approved, waitingStudents, approveParticipant, rejectParticipant,
     cameraOn, micOn, screenOn, localCamera, localScreen,
     startCamera, stopCamera, toggleMic, startScreen, stopScreen,
     leave, reconnect
@@ -179,30 +201,37 @@ export default function LiveLessonRoom({
     enabled: active && Boolean(code)
   })
 
+  const speakingId = useActiveSpeaker({
+    selfId,
+    selfStream: micOn ? localCamera : null,
+    participants,
+    enabled: active && approved
+  })
+
   const remoteScreens = participants.filter((peer) => peer.screenOn && peer.screenStream)
   const remoteCameras = participants.filter((peer) => peer.cameraOn && peer.cameraStream)
   const teacherPeer = remoteCameras.find((peer) => peer.role === 'teacher')
 
   const main = useMemo(() => {
-    if (localScreen) return { key: 'self-screen', stream: localScreen, name: selfName, self: true, screen: true, camera: false }
+    if (localScreen) return { key: 'self-screen', stream: localScreen, name: selfName, self: true, screen: true, camera: false, speaking: speakingId === (selfId || 'self') }
     if (remoteScreens[0]) {
       const peer = remoteScreens[0]
-      return { key: `${peer.id}:screen`, stream: peer.screenStream, name: peer.name, self: false, screen: true, camera: false }
+      return { key: `${peer.id}:screen`, stream: peer.screenStream, name: peer.name, self: false, screen: true, camera: false, speaking: speakingId === peer.id }
     }
     if (!isHost) {
-      if (teacherPeer) return { key: `${teacherPeer.id}:camera`, stream: teacherPeer.cameraStream, name: teacherPeer.name, self: false, screen: false, camera: true }
+      if (teacherPeer) return { key: `${teacherPeer.id}:camera`, stream: teacherPeer.cameraStream, name: teacherPeer.name, self: false, screen: false, camera: true, speaking: speakingId === teacherPeer.id }
       if (remoteCameras[0]) {
         const peer = remoteCameras[0]
-        return { key: `${peer.id}:camera`, stream: peer.cameraStream, name: peer.name, self: false, screen: false, camera: true }
+        return { key: `${peer.id}:camera`, stream: peer.cameraStream, name: peer.name, self: false, screen: false, camera: true, speaking: speakingId === peer.id }
       }
     }
-    if (localCamera) return { key: 'self-camera', stream: localCamera, name: selfName, self: true, screen: false, camera: true }
+    if (localCamera) return { key: 'self-camera', stream: localCamera, name: selfName, self: true, screen: false, camera: true, speaking: speakingId === (selfId || 'self') }
     if (remoteCameras[0]) {
       const peer = remoteCameras[0]
-      return { key: `${peer.id}:camera`, stream: peer.cameraStream, name: peer.name, self: false, screen: false, camera: true }
+      return { key: `${peer.id}:camera`, stream: peer.cameraStream, name: peer.name, self: false, screen: false, camera: true, speaking: speakingId === peer.id }
     }
     return null
-  }, [isHost, localCamera, localScreen, remoteCameras, remoteScreens, selfName, teacherPeer])
+  }, [isHost, localCamera, localScreen, remoteCameras, remoteScreens, selfId, selfName, speakingId, teacherPeer])
 
   const focusData = useMemo(() => {
     if (!focus) return null
@@ -235,6 +264,13 @@ export default function LiveLessonRoom({
   const handleStart = async () => {
     setActive(true)
     if (!cameraOn) void startCamera()
+    if (isHost && groupName) {
+      const group = groups.find((entry) => entry.name === groupName)
+      void api('/company/live-lesson/notify', {
+        method: 'POST',
+        body: { groupId: group?.id || '', groupName, roomCode: code, link: studentUrl(code) }
+      }).then((data) => toast.success(data.message)).catch(() => toast.error(t('O‘quvchilarga xabar yuborilmadi.')))
+    }
   }
 
   const handleLeave = () => {
@@ -257,6 +293,20 @@ export default function LiveLessonRoom({
     : status === 'closed' || status === 'error'
       ? t('Ulanish uzildi')
       : t('Jonli efirdasiz')
+
+  if (active && !isHost && !approved) {
+    return (
+      <div className="fixed inset-0 z-[120] grid place-items-center bg-[#070d17] p-5 text-center text-white">
+        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b1324] p-6 shadow-2xl">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-400/15 text-amber-300"><LuLoader className="h-7 w-7 animate-spin" /></span>
+          <h2 className="mt-4 text-lg font-extrabold">{t('Ustoz tasdiqlashini kuting')}</h2>
+          <p className="mt-2 text-[12px] leading-5 text-white/45">{t('Darsga faqat o‘qituvchi sizni kiritgandan keyin qo‘shilasiz.')}</p>
+          {error && <p className="mt-3 rounded-xl border border-amber-300/20 bg-amber-400/10 p-3 text-[11px] text-amber-200">{error}</p>}
+          <button type="button" onClick={handleLeave} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-[11px] font-bold text-white hover:bg-white/15"><LuPhoneOff className="h-4 w-4" />{t('Chiqish')}</button>
+        </div>
+      </div>
+    )
+  }
 
   if (!active) {
     return (
@@ -310,7 +360,10 @@ export default function LiveLessonRoom({
           </div>
           <div className="border-t border-white/10 p-4 sm:p-5 lg:border-l lg:border-t-0">
             <h3 className="text-sm font-extrabold text-white">{t('Dars sozlamalari')}</h3>
-            <p className="mt-1 text-[11px] leading-5 text-white/40">{t('O‘quvchilar havolani ochib, o‘z ekrani va kamerasi bilan darsga qo‘shiladi.')}</p>
+            <p className="mt-1 text-[11px] leading-5 text-white/40">{t('O‘quvchilar havolani ochib, ustoz tasdiqlagandan keyin darsga qo‘shiladi.')}</p>
+            <div className="mt-3">
+              <WaitingList students={waitingStudents} onApprove={approveParticipant} onReject={rejectParticipant} t={t} />
+            </div>
             {error && <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/20 bg-amber-400/10 p-3 text-[11px] leading-5 text-amber-200"><LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
             <div className="mt-4 rounded-xl border border-dashed border-white/15 p-3">
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-white/30"><LuLink className="h-3 w-3" />{t('O‘quvchi havolasi')}</p>
@@ -367,10 +420,11 @@ export default function LiveLessonRoom({
           {main ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-black">
               <VideoStream stream={main.stream} className="h-full w-full object-contain" mirror={main.self && main.camera} />
-              <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur">
+              <div className={`pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur ${main.speaking ? 'ring-2 ring-emerald-400/80 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''}`}>
                 {main.screen ? <LuScreenShare className="h-3.5 w-3.5 text-sky-300" /> : <LuVideo className="h-3.5 w-3.5 text-emerald-300" />}
                 <span className="text-[11px] font-bold text-white">{main.self ? `${main.name} (Siz)` : main.name}</span>
                 {main.screen && <span className="rounded bg-sky-500 px-1 py-0.5 text-[8px] font-extrabold">{t('Ekran')}</span>}
+                {main.speaking && <span className="flex items-center gap-0.5 rounded bg-emerald-400 px-1 py-0.5 text-[8px] font-extrabold text-emerald-950"><LuAudioLines className="h-2.5 w-2.5" />{t('Gapirayapti')}</span>}
               </div>
               <button type="button" onClick={() => setFocus(main.key)} className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-lg bg-black/50 text-white/80 transition hover:bg-black/70 hover:text-white"><LuMaximize2 className="h-3.5 w-3.5" /></button>
             </div>
@@ -401,6 +455,9 @@ export default function LiveLessonRoom({
         </section>
 
         <aside className="flex h-[34vh] min-h-[180px] shrink-0 flex-col border-t border-white/10 bg-[#0a1424] max-lg:landscape:h-[42vh] lg:h-auto lg:w-[25%] lg:min-w-[280px] lg:max-w-[380px] lg:border-l lg:border-t-0">
+          <div className="shrink-0 border-b border-white/10 p-2">
+            <WaitingList students={waitingStudents} onApprove={approveParticipant} onReject={rejectParticipant} t={t} />
+          </div>
           <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-white/70"><LuUsers className="h-3.5 w-3.5" />{t('Ishtirokchilar')}</span>
             <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">{participants.length + 1}</span>
@@ -416,6 +473,7 @@ export default function LiveLessonRoom({
               onClick={selfFocus ? () => setFocus(selfFocus) : undefined}
               t={t}
               badge={screenOn && cameraOn ? t('Ekran') : ''}
+              speaking={speakingId === (selfId || 'self')}
             />
             {participants.map((peer) => {
               const stream = peer.screenOn && peer.screenStream ? peer.screenStream : peer.cameraStream
@@ -430,6 +488,7 @@ export default function LiveLessonRoom({
                   screenOn={peer.screenOn}
                   onClick={target ? () => setFocus(target) : undefined}
                   t={t}
+                  speaking={speakingId === peer.id}
                 />
               )
             })}

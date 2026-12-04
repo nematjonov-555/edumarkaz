@@ -19,6 +19,7 @@ import { attendanceRiskAlerts } from '../student-insights.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
+import { branchName, branchTransferProblem, selectedStudentBranch } from '../branch-transfer.js'
 import {
   createAssignment,
   createTestCategory,
@@ -168,6 +169,27 @@ function activeStudents(db, companyId) {
 }
 function activeGroups(db, companyId) {
   return db.groups.filter((g) => g.companyId === companyId && !g.deletedAt)
+}
+function branchOptions(db, companyId) {
+  return (db.branches || [])
+    .filter((branch) => branch.companyId === companyId && !branch.deletedAt)
+    .map((branch) => ({ id: branch.id, name: branch.name }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+}
+function userBranchId(req) {
+  return req.user.branchId || ''
+}
+function groupVisibleToUser(req, group) {
+  const branchId = userBranchId(req)
+  return !branchId || group.branchId === branchId
+}
+function studentBranchIdFor(db, companyId, student) {
+  return student.branchId || selectedStudentBranch(db, companyId, studentGroupIds(student))
+}
+function studentVisibleToUser(req, student) {
+  const branchId = userBranchId(req)
+  if (!branchId) return true
+  return studentBranchIdFor(req.db, req.company.id, student) === branchId
 }
 function companyPayments(db, companyId) {
   return db.payments.filter((p) => p.companyId === companyId)
@@ -816,21 +838,39 @@ router.get('/overview', async (req, res) => {
 })
 
 router.get('/students', async (req, res) => {
-  const groups = activeGroups(req.db, req.company.id)
-  const groupMap = new Map(groups.map((g) => [g.id, g.name]))
+  const branches = branchOptions(req.db, req.company.id)
+  const branchMap = new Map(branches.map((branch) => [branch.id, branch.name]))
+  const allGroups = activeGroups(req.db, req.company.id)
+  const groups = allGroups.filter((group) => groupVisibleToUser(req, group))
+  const groupMap = new Map(allGroups.map((g) => [g.id, g.name]))
   const students = activeStudents(req.db, req.company.id)
-    .map((s) => ({
-      ...s,
-      groupIds: studentGroupIds(s),
-      groupName: studentGroupIds(s).map((id) => groupMap.get(id)).filter(Boolean).join(', ') || "Guruhsiz"
-    }))
+    .filter((student) => studentVisibleToUser(req, student))
+    .map((s) => {
+      const branchId = s.branchId || selectedStudentBranch(req.db, req.company.id, studentGroupIds(s))
+      return {
+        ...s,
+        branchId,
+        branchName: branchMap.get(branchId) || "Filial tanlanmagan",
+        groupIds: studentGroupIds(s),
+        groupName: studentGroupIds(s).map((id) => groupMap.get(id)).filter(Boolean).join(', ') || "Guruhsiz"
+      }
+    })
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-  res.json({ students, groups: groups.map((g) => ({ id: g.id, name: g.name, monthlyFee: g.monthlyFee })) })
+  res.json({
+    students,
+    branches,
+    groups: groups.map((g) => ({ id: g.id, name: g.name, monthlyFee: g.monthlyFee, branchId: g.branchId || '', branchName: g.branchId ? branchMap.get(g.branchId) || '' : '' }))
+  })
 })
 
 function validateGroupForCompany(db, companyId, groupId) {
   if (!groupId) return null
   return db.groups.find((g) => g.id === groupId && g.companyId === companyId && !g.deletedAt) || null
+}
+
+function validateBranchForCompany(db, companyId, branchId) {
+  if (!branchId) return null
+  return (db.branches || []).find((branch) => branch.id === branchId && branch.companyId === companyId && !branch.deletedAt) || null
 }
 
 function groupNamesFor(db, companyId, groupIds) {
@@ -876,6 +916,26 @@ router.post('/students', manageOnly, async (req, res, next) => {
         error.status = 400
         throw error
       }
+      const branchProblem = branchTransferProblem(db, req.company.id, groupIds)
+      if (branchProblem) {
+        const error = new Error(branchProblem)
+        error.status = 400
+        throw error
+      }
+      const branchId = selectedStudentBranch(db, req.company.id, groupIds) || userBranchId(req)
+      if (branchId && !validateBranchForCompany(db, req.company.id, branchId)) {
+        const error = new Error('Filial topilmadi.')
+        error.status = 400
+        throw error
+      }
+      if (userBranchId(req) && groupIds.some((groupId) => {
+        const group = db.groups.find((entry) => entry.id === groupId && entry.companyId === req.company.id && !entry.deletedAt)
+        return group?.branchId !== userBranchId(req)
+      })) {
+        const error = new Error('Faqat o‘z filialingiz guruhlarini tanlashingiz mumkin.')
+        error.status = 403
+        throw error
+      }
       if (status === 'faol') {
         for (const groupId of groupIds) {
           const problem = groupCapacityProblem(db, req.company.id, groupId)
@@ -896,6 +956,7 @@ router.post('/students', manageOnly, async (req, res, next) => {
         parentPhone,
         groupId: groupIds[0] || null,
         groupIds,
+        branchId,
         status,
         balance,
         monthlyFee,
@@ -911,6 +972,7 @@ router.post('/students', manageOnly, async (req, res, next) => {
         studentId: entry.id,
         type: 'created',
         toGroups: groupNamesFor(db, req.company.id, groupIds),
+        toBranches: branchId ? [branchName(db, req.company.id, branchId)].filter(Boolean) : [],
         toStatus: status,
         createdBy: req.user.id
       })
@@ -925,7 +987,7 @@ router.post('/students', manageOnly, async (req, res, next) => {
 
 router.get('/students/:id/movements', async (req, res) => {
   const student = req.db.students.find((entry) => entry.id === req.params.id && entry.companyId === req.company.id && !entry.deletedAt)
-  if (!student) return res.status(404).json({ error: 'O‘quvchi topilmadi.' })
+  if (!student || !studentVisibleToUser(req, student)) return res.status(404).json({ error: 'O‘quvchi topilmadi.' })
   res.json({ movements: studentMovementsFor(req.db, req.company.id, student.id) })
 })
 
@@ -963,6 +1025,11 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
         error.status = 404
         throw error
       }
+      if (userBranchId(req) && studentBranchIdFor(db, req.company.id, target) !== userBranchId(req)) {
+        const error = new Error("O'quvchi topilmadi.")
+        error.status = 404
+        throw error
+      }
       if (fields.groupIds?.some((groupId) => !validateGroupForCompany(db, req.company.id, groupId))) {
         const error = new Error('Guruh topilmadi.')
         error.status = 400
@@ -973,6 +1040,34 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
       const previousGroupIds = studentGroupIds(target)
       const currentGroupIds = new Set(previousGroupIds)
       const requestedGroupIds = fields.groupIds || [...currentGroupIds]
+      const branchProblem = branchTransferProblem(db, req.company.id, requestedGroupIds)
+      if (branchProblem) {
+        const error = new Error(branchProblem)
+        error.status = 400
+        throw error
+      }
+      if (userBranchId(req) && fields.groupIds?.some((groupId) => {
+        const group = db.groups.find((entry) => entry.id === groupId && entry.companyId === req.company.id && !entry.deletedAt)
+        return group?.branchId !== userBranchId(req)
+      })) {
+        const error = new Error('Faqat o‘z filialingiz guruhlarini tanlashingiz mumkin.')
+        error.status = 403
+        throw error
+      }
+      const previousBranchId = studentBranchIdFor(db, req.company.id, target)
+      const nextBranchId = fields.groupIds
+        ? selectedStudentBranch(db, req.company.id, requestedGroupIds) || userBranchId(req)
+        : previousBranchId
+      if (nextBranchId && !validateBranchForCompany(db, req.company.id, nextBranchId)) {
+        const error = new Error('Filial topilmadi.')
+        error.status = 400
+        throw error
+      }
+      if (userBranchId(req) && nextBranchId !== userBranchId(req)) {
+        const error = new Error('O‘quvchini boshqa filialga ko‘chirish uchun markaz rahbariga murojaat qiling.')
+        error.status = 403
+        throw error
+      }
       if (nextStatus === 'faol') {
         for (const groupId of requestedGroupIds) {
           if (currentGroupIds.has(groupId) && target.status === 'faol') continue
@@ -988,8 +1083,19 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
       const { groupIds, ...otherFields } = fields
       Object.assign(target, otherFields, {
         ...(groupIds ? { groupIds, groupId: groupIds[0] || null } : {}),
+        ...(fields.groupIds ? { branchId: nextBranchId || '' } : {}),
         updatedAt: new Date().toISOString()
       })
+      if (nextBranchId !== previousBranchId) {
+        addStudentMovement(db, {
+          companyId: req.company.id,
+          studentId: target.id,
+          type: 'branch',
+          fromBranches: previousBranchId ? [branchName(db, req.company.id, previousBranchId)].filter(Boolean) : [],
+          toBranches: nextBranchId ? [branchName(db, req.company.id, nextBranchId)].filter(Boolean) : [],
+          createdBy: req.user.id
+        })
+      }
       if (nextStatus !== previousStatus) {
         addStudentMovement(db, {
           companyId: req.company.id,
@@ -1023,17 +1129,19 @@ router.delete('/students/:id', manageOnly, async (req, res, next) => {
   try {
     await mutateDatabase((db) => {
       const target = db.students.find((s) => s.id === req.params.id && s.companyId === req.company.id && !s.deletedAt)
-      if (!target) {
+      if (!target || (userBranchId(req) && studentBranchIdFor(db, req.company.id, target) !== userBranchId(req))) {
         const error = new Error("O'quvchi topilmadi.")
         error.status = 404
         throw error
       }
+      const targetBranchId = studentBranchIdFor(db, req.company.id, target)
       target.deletedAt = new Date().toISOString()
       addStudentMovement(db, {
         companyId: req.company.id,
         studentId: target.id,
         type: 'deleted',
         fromGroups: groupNamesFor(db, req.company.id, studentGroupIds(target)),
+        fromBranches: targetBranchId ? [branchName(db, req.company.id, targetBranchId)].filter(Boolean) : [],
         createdBy: req.user.id
       })
       logActivity(db, req.user.id, req.user.role, 'student-deleted', `${target.fullName} o'quvchilar ro'yxatidan chiqarildi`)
@@ -1148,11 +1256,16 @@ router.get('/groups', async (req, res) => {
     .filter((plan) => plan.companyId === req.company.id)
     .map((plan) => [plan.id, plan]))
   const waitlistByGroup = waitlistCounts(req.db.waitlist, req.company.id)
+  const branches = branchOptions(req.db, req.company.id)
+  const branchMap = new Map(branches.map((branch) => [branch.id, branch.name]))
   const groups = activeGroups(req.db, req.company.id)
+    .filter((group) => groupVisibleToUser(req, group))
     .map((g) => {
       const currentPlan = planMap.get(g.currentPlanId) || null
       return {
         ...g,
+        branchId: g.branchId || '',
+        branchName: branchMap.get(g.branchId) || "Filial tanlanmagan",
         studentCount: students.filter((s) => studentInGroup(s, g.id)).length,
         waitlistCount: waitlistByGroup.get(g.id) || 0,
         teacherName: teacherMap.get(g.teacherId) || "Tayinlanmagan",
@@ -1163,6 +1276,7 @@ router.get('/groups', async (req, res) => {
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
   res.json({
     groups,
+    branches,
     teachers: teacherOptions.map((t) => ({ id: t.id, fullName: t.fullName, role: t.role }))
   })
 })
@@ -1180,6 +1294,7 @@ function groupPayload(req) {
     room: cleanString(req.body.room, 60),
     monthlyFee: safeNumber(req.body.monthlyFee, 0),
     telegramGroupLink: cleanString(req.body.telegramGroupLink, 200),
+    branchId: cleanString(req.body.branchId, 80),
     capacity: Math.max(1, safeNumber(req.body.capacity, 20)),
     startDate: cleanString(req.body.startDate, 10) || todayISO(),
     endDate: cleanString(req.body.endDate, 10),
@@ -1207,7 +1322,14 @@ router.post('/groups', manageOnly, async (req, res, next) => {
     if (!isValidISODate(data.startDate)) return res.status(400).json({ error: 'Boshlanish sanasi noto‘g‘ri.' })
     if (data.endDate && !isValidISODate(data.endDate)) return res.status(400).json({ error: 'Tugash sanasi noto‘g‘ri.' })
     if (!['faol', 'yakunlangan', 'kutilmoqda'].includes(data.status)) return res.status(400).json({ error: "Guruh holati noto'g'ri." })
+    if (userBranchId(req)) data.branchId = userBranchId(req)
+    if (data.branchId && !validateBranchForCompany(req.db, req.company.id, data.branchId)) return res.status(400).json({ error: 'Filial topilmadi.' })
     const group = await mutateDatabase((db) => {
+      if (data.branchId && !validateBranchForCompany(db, req.company.id, data.branchId)) {
+        const error = new Error('Filial topilmadi.')
+        error.status = 400
+        throw error
+      }
       const conflict = findGroupScheduleConflict(
         db.groups.filter((entry) => entry.companyId === req.company.id && !entry.deletedAt),
         data
@@ -1252,12 +1374,23 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
     if (!validTelegramGroupLink(data.telegramGroupLink)) return res.status(400).json({ error: 'Telegram guruh havolasi noto‘g‘ri.' })
     const group = await mutateDatabase((db) => {
       const target = db.groups.find((g) => g.id === req.params.id && g.companyId === req.company.id && !g.deletedAt)
-      if (!target) {
+      if (!target || !groupVisibleToUser(req, target)) {
         const error = new Error('Guruh topilmadi.')
         error.status = 404
         throw error
       }
+      if (userBranchId(req)) data.branchId = userBranchId(req)
+      if (data.branchId && !validateBranchForCompany(db, req.company.id, data.branchId)) {
+        const error = new Error('Filial topilmadi.')
+        error.status = 400
+        throw error
+      }
       const enrolled = groupStudentCount(db, req.company.id, target.id)
+      if (data.branchId !== (target.branchId || '') && enrolled > 0) {
+        const error = new Error(`Guruhda ${enrolled} nafar o‘quvchi bor. Filialni o‘zgartirish uchun avval ularni boshqa filial guruhiga ko‘chiring.`)
+        error.status = 409
+        throw error
+      }
       if (data.capacity < enrolled) {
         const error = new Error(`Sig‘imni ${enrolled} dan kam qilib bo‘lmaydi: guruhda ${enrolled} nafar faol o‘quvchi bor.`)
         error.status = 409
@@ -1298,7 +1431,7 @@ router.delete('/groups/:id', manageOnly, async (req, res, next) => {
   try {
     const result = await mutateDatabase((db) => {
       const target = db.groups.find((g) => g.id === req.params.id && g.companyId === req.company.id && !g.deletedAt)
-      if (!target) {
+      if (!target || !groupVisibleToUser(req, target)) {
         const error = new Error('Guruh topilmadi.')
         error.status = 404
         throw error
@@ -1314,6 +1447,57 @@ router.delete('/groups/:id', manageOnly, async (req, res, next) => {
       return true
     })
     res.json({ message: "Guruh o'chirildi.", deleted: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/live-lesson/notify', attendanceAccess, async (req, res, next) => {
+  try {
+    const groupId = cleanString(req.body.groupId, 80)
+    const groupName = cleanString(req.body.groupName, 120)
+    const roomCode = cleanString(req.body.roomCode, 80)
+    if (!roomCode) return res.status(400).json({ error: 'Xona kodi topilmadi.' })
+
+    const group = req.db.groups.find((entry) =>
+      entry.companyId === req.company.id && !entry.deletedAt &&
+      (!groupId || entry.id === groupId) && (!groupName || entry.name === groupName)
+    )
+    if (!group || !groupVisibleToUser(req, group)) return res.status(404).json({ error: 'Guruh topilmadi.' })
+
+    let link = cleanString(req.body.link, 600)
+    if (link) {
+      let parsed
+      try { parsed = new URL(link) } catch { return res.status(400).json({ error: 'Havola noto‘g‘ri.' }) }
+      if (!['http:', 'https:'].includes(parsed.protocol)) return res.status(400).json({ error: 'Havola noto‘g‘ri.' })
+      const path = decodeURIComponent(parsed.pathname)
+      if (!path.includes(`/jonli/${roomCode}`)) return res.status(400).json({ error: 'Havola jonli dars xonasiga tegishli emas.' })
+    } else {
+      const base = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '')
+      if (base) link = `${base}/jonli/${encodeURIComponent(roomCode)}`
+    }
+    if (!link) return res.status(400).json({ error: 'Jonli dars havolasi topilmadi.' })
+
+    const students = req.db.students.filter((student) =>
+      student.companyId === req.company.id && !student.deletedAt && studentInGroup(student, group.id)
+    )
+    let queued = 0
+    let unlinked = 0
+    await mutateDatabase((db) => {
+      for (const student of students) {
+        const notification = queueStudentNotification(db, student, {
+          type: 'live-lesson',
+          title: 'Onlayn dars boshlandi',
+          text: `${group.name} guruhi uchun onlayn dars boshlandi. Darsga qo‘shilish: ${link}`,
+          dedupeKey: `live-lesson:${group.id}:${roomCode}`
+        })
+        if (notification?.status === 'queued') queued += 1
+        else unlinked += 1
+      }
+      logActivity(db, req.user.id, req.user.role, 'live-lesson-notify', `${group.name} guruhi uchun onlayn dars xabari yuborildi`)
+    })
+    void deliverTelegramNotifications()
+    res.json({ message: `${queued} o‘quvchiga xabar yuborildi.`, notified: queued, unlinked, students: students.length, link })
   } catch (error) {
     next(error)
   }

@@ -5,6 +5,7 @@ export const NOTIFICATION_PREFERENCE_MAP = {
   test: 'tests',
   'test-result': 'tests',
   'lesson-reminder': 'reminders',
+  'live-lesson': 'reminders',
   'lesson-summary': 'lessonSummary',
   achievement: 'achievements',
   store: 'store'

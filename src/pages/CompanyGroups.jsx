@@ -22,6 +22,7 @@ const emptyForm = {
   room: '',
   monthlyFee: '',
   telegramGroupLink: '',
+  branchId: '',
   capacity: 20,
   startDate: todayInput(),
   endDate: '',
@@ -54,10 +55,12 @@ export default function CompanyGroups() {
   const { t } = useLanguage()
   const [groups, setGroups] = useState([])
   const [teachers, setTeachers] = useState([])
+  const [branches, setBranches] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
+  const [branchFilter, setBranchFilter] = useState('all')
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -87,6 +90,7 @@ export default function CompanyGroups() {
       const data = await api('/company/groups')
       setGroups(data.groups)
       setTeachers(data.teachers)
+      setBranches(data.branches || [])
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -102,12 +106,13 @@ export default function CompanyGroups() {
     const term = query.trim().toLowerCase()
     return groups.filter((group) => {
       const matchStatus = status === 'all' || group.status === status
-      const matchQuery = !term || [group.name, group.course, group.teacherName, group.room]
+      const matchBranch = branchFilter === 'all' || (branchFilter === 'none' ? !group.branchId : group.branchId === branchFilter)
+      const matchQuery = !term || [group.name, group.course, group.teacherName, group.room, group.branchName]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
-      return matchStatus && matchQuery
+      return matchStatus && matchBranch && matchQuery
     })
-  }, [groups, query, status])
+  }, [groups, query, status, branchFilter])
 
   const totals = useMemo(() => ({
     groups: groups.length,
@@ -133,6 +138,7 @@ export default function CompanyGroups() {
       room: group.room || '',
       monthlyFee: group.monthlyFee ?? '',
       telegramGroupLink: group.telegramGroupLink || '',
+      branchId: group.branchId || '',
       capacity: group.capacity ?? 20,
       startDate: group.startDate || todayInput(),
       endDate: group.endDate || '',
@@ -280,6 +286,11 @@ export default function CompanyGroups() {
           <input className="input pl-10" placeholder={t('Guruh, kurs, o‘qituvchi yoki xona...')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <ButtonSelect className="sm:max-w-[190px]" value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'all', label: 'Barcha holatlar' }, ...STATUSES]} />
+        <ButtonSelect className="sm:max-w-[190px]" value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)} options={[
+          { value: 'all', label: 'Barcha filiallar' },
+          { value: 'none', label: 'Filialsiz' },
+          ...branches.map((branch) => ({ value: branch.id, label: branch.name }))
+        ]} />
       </div>
 
       {loading ? (
@@ -303,6 +314,7 @@ export default function CompanyGroups() {
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900">{group.name}</h3>
                       <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{group.course}</p>
+                      {group.branchName && <p className="mt-0.5 text-[10px] font-bold text-violet-500">{group.branchName}</p>}
                     </div>
                   </div>
                   <span className={`badge ${statusMeta.color}`}>{t(statusMeta.label)}</span>
@@ -364,6 +376,9 @@ export default function CompanyGroups() {
           <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30" value={form.time} onChange={set('time')} /></Field>
           <Field label="Oylik to‘lov (so‘m)"><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
           <Field label="Telegram guruh havolasi" hint="Masalan: https://t.me/..."><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
+          <Field label="Filial">
+            <ButtonSelect value={form.branchId} onChange={set('branchId')} options={[{ value: '', label: 'Filialsiz' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
+          </Field>
           <Field label="Sig‘im"><input type="number" min="1" className="input" value={form.capacity} onChange={set('capacity')} /></Field>
           <Field label="Holat">
             <ButtonSelect value={form.status} onChange={set('status')} options={STATUSES} />
@@ -380,7 +395,7 @@ export default function CompanyGroups() {
           </div>
           {editing && editing.studentCount > 0 && (
             <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold text-amber-700 sm:col-span-2">
-              <LuTriangleAlert className="h-4 w-4 shrink-0" />{t('Bu guruhda')} {editing.studentCount} {t('o‘quvchi bor. O‘chirish bloklanadi.')}
+              <LuTriangleAlert className="h-4 w-4 shrink-0" />{t('Bu guruhda')} {editing.studentCount} {t('o‘quvchi bor. Filialni o‘zgartirish va o‘chirish bloklanadi.')}
             </p>
           )}
         </form>

@@ -23,6 +23,7 @@ const { billingPlanAmount, billingPlansForCompany } = await import('../billing-p
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
+const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -76,6 +77,28 @@ test('group capacity counts active students and allows excluding the student bei
   assert.match(groupCapacityProblem(db, 'company-1', 'group-1'), /to‘lgan \(2\/2\)/)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-1', 'student-1'), null)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-2'), null)
+})
+
+test('student group selection cannot span multiple branches of the same center', () => {
+  const db = {
+    branches: [
+      { id: 'b1', companyId: 'c1', name: 'Chilonzor' },
+      { id: 'b2', companyId: 'c1', name: 'Yunusobod' }
+    ],
+    groups: [
+      { id: 'g1', companyId: 'c1', branchId: 'b1' },
+      { id: 'g2', companyId: 'c1', branchId: 'b1' },
+      { id: 'g3', companyId: 'c1', branchId: 'b2' },
+      { id: 'g4', companyId: 'c2', branchId: 'b2' }
+    ]
+  }
+
+  assert.deepEqual(branchIdsForGroups(db, 'c1', ['g1', 'g2']), ['b1'])
+  assert.equal(selectedStudentBranch(db, 'c1', ['g1', 'g2']), 'b1')
+  assert.equal(selectedStudentBranch(db, 'c1', ['g1', 'g3']), '')
+  assert.match(branchTransferProblem(db, 'c1', ['g1', 'g3']), /bitta filial/)
+  assert.equal(branchTransferProblem(db, 'c1', ['g1', 'g2']), '')
+  assert.equal(branchName(db, 'c1', 'b2'), 'Yunusobod')
 })
 
 test('student movements keep an audit trail scoped to the company and student', () => {
@@ -423,6 +446,98 @@ test('student notification queue respects preferences and deduplicates events', 
     title: 'Eslatma',
     text: 'Dars boshlanadi',
     dedupeKey: 'lesson:1'
+  }), null)
+  assert.equal(db.studentNotifications.length, 1)
+})
+
+test('live room keeps students waiting until the teacher approves them', async () => {
+  const http = (await import('node:http')).default
+  const { WebSocket } = await import('ws')
+  const { attachLiveSignaling } = await import('../live-signaling.js')
+  const server = http.createServer()
+  const wss = attachLiveSignaling(server)
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address()
+  const room = 'WAITROOM1'
+
+  const nextMessage = (ws, type) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      ws.off('message', onMessage)
+      reject(new Error(`${type} xabari kelmadi.`))
+    }, 2000)
+    const onMessage = (raw) => {
+      let message
+      try { message = JSON.parse(raw.toString()) } catch { return }
+      if (message.type !== type) return
+      clearTimeout(timer)
+      ws.off('message', onMessage)
+      resolve(message)
+    }
+    ws.on('message', onMessage)
+  })
+
+  let teacher
+  let student
+  try {
+    teacher = new WebSocket(`ws://127.0.0.1:${port}/ws/live?room=${room}&name=Ustoz&role=teacher`)
+    const teacherWelcome = nextMessage(teacher, 'welcome')
+    await new Promise((resolve, reject) => {
+      teacher.once('open', resolve)
+      teacher.once('error', reject)
+    })
+    assert.equal((await teacherWelcome).approved, true)
+
+    student = new WebSocket(`ws://127.0.0.1:${port}/ws/live?room=${room}&name=Oquvchi&role=student`)
+    const studentWelcome = nextMessage(student, 'welcome')
+    const teacherWaiting = nextMessage(teacher, 'waiting-list')
+    await new Promise((resolve, reject) => {
+      student.once('open', resolve)
+      student.once('error', reject)
+    })
+    assert.equal((await studentWelcome).approved, false)
+    const waiting = await teacherWaiting
+    assert.equal(waiting.students.length, 1)
+
+    const studentApproved = nextMessage(student, 'approved')
+    teacher.send(JSON.stringify({ type: 'approve', id: waiting.students[0].id }))
+    const approved = await studentApproved
+    assert.equal(approved.id, waiting.students[0].id)
+  } finally {
+    try { student?.close() } catch { /* ignore */ }
+    try { teacher?.close() } catch { /* ignore */ }
+    await new Promise((resolve) => wss.close(resolve))
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('live lesson notifications use reminder preferences and deduplicate per room', () => {
+  const db = { studentNotifications: [] }
+  const student = {
+    id: 'student-1',
+    companyId: 'company-1',
+    telegramChatId: '98765',
+    notificationPreferences: { reminders: false }
+  }
+  assert.equal(queueStudentNotification(db, student, {
+    type: 'live-lesson',
+    title: 'Onlayn dars',
+    text: 'Dars boshlandi',
+    dedupeKey: 'live:1'
+  }), null)
+
+  student.notificationPreferences.reminders = true
+  const notification = queueStudentNotification(db, student, {
+    type: 'live-lesson',
+    title: 'Onlayn dars',
+    text: 'Dars boshlandi',
+    dedupeKey: 'live:1'
+  })
+  assert.equal(notification.status, 'queued')
+  assert.equal(queueStudentNotification(db, student, {
+    type: 'live-lesson',
+    title: 'Onlayn dars',
+    text: 'Dars boshlandi',
+    dedupeKey: 'live:1'
   }), null)
   assert.equal(db.studentNotifications.length, 1)
 })

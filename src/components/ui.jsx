@@ -418,7 +418,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
     xl: 'max-w-5xl'
   }
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-5">
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center p-0 sm:items-center sm:p-5">
       <button
         type="button"
         aria-label={t('Yopish')}

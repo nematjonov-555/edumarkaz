@@ -5,20 +5,27 @@ const ICE_SERVERS = [
   { urls: 'stun:global.stun.twilio.com:3478' }
 ]
 
-function socketUrl(code, name, role) {
+function socketUrls(code, name, role) {
   const explicit = import.meta.env.VITE_WS_URL
-  let base = explicit
-  if (!base) {
-    const api = import.meta.env.VITE_API_URL
-    if (api && /^https?:\/\//i.test(api)) {
-      const url = new URL(api)
-      base = `${url.protocol === 'https:' ? 'wss:' : 'ws:'}//${url.host}/ws/live`
-    } else {
-      base = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/live`
-    }
+  const api = import.meta.env.VITE_API_URL
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const host = window.location.host
+  const bases = []
+  if (explicit) {
+    bases.push(explicit)
+  } else if (api && /^https?:\/\//i.test(api)) {
+    const url = new URL(api)
+    const origin = `${url.protocol === 'https:' ? 'wss:' : 'ws:'}//${url.host}`
+    const prefix = url.pathname.replace(/\/+$/, '')
+    if (prefix && prefix !== '/') bases.push(`${origin}${prefix}/ws/live`)
+    bases.push(`${origin}/ws/live`)
+  } else {
+    const prefix = api && api !== '/' ? api.replace(/^\/+|\/+$/g, '') : ''
+    if (prefix) bases.push(`${protocol}//${host}/${prefix}/ws/live`)
+    bases.push(`${protocol}//${host}/ws/live`)
   }
   const params = new URLSearchParams({ room: code, name, role })
-  return `${base}?${params.toString()}`
+  return [...new Set(bases.map((base) => `${base}?${params.toString()}`))]
 }
 
 function emptyPeer(peer) {
@@ -38,6 +45,8 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [selfId, setSelfId] = useState('')
+  const [approved, setApproved] = useState(false)
+  const [waitingStudents, setWaitingStudents] = useState([])
   const [participants, setParticipants] = useState([])
   const [cameraOn, setCameraOn] = useState(false)
   const [micOn, setMicOn] = useState(false)
@@ -309,6 +318,8 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     selfIdRef.current = ''
     setParticipants([])
     setSelfId('')
+    setApproved(false)
+    setWaitingStudents([])
   }, [])
 
   const leave = useCallback(() => {
@@ -316,12 +327,23 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     stopCamera()
     closeSession()
     setStatus('idle')
+    setError('')
   }, [closeSession, stopCamera, stopScreen])
 
   const reconnect = useCallback(() => {
     closeSession()
     setAttempt((value) => value + 1)
   }, [closeSession])
+
+  const approveParticipant = useCallback((id) => {
+    if (!id) return false
+    return send({ type: 'approve', id })
+  }, [send])
+
+  const rejectParticipant = useCallback((id) => {
+    if (!id) return false
+    return send({ type: 'reject', id })
+  }, [send])
 
   useEffect(() => {
     if (!enabled || !roomCode || !displayName) {
@@ -335,136 +357,205 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
 
     let disposed = false
     let ws
-    try {
-      ws = new WebSocket(socketUrl(roomCode, displayName, role))
-    } catch {
-      setStatus('error')
-      setError('Serverga ulanishda xatolik yuz berdi.')
-      return undefined
-    }
-    wsRef.current = ws
+    let socketIndex = 0
+    let fallbackTimer = 0
+    const urls = socketUrls(roomCode, displayName, role)
 
-    ws.onopen = () => {
-      if (!disposed) setStatus('connected')
-    }
-
-    ws.onmessage = async (event) => {
-      let message
-      try {
-        message = JSON.parse(event.data)
-      } catch {
+    const openSocket = () => {
+      if (disposed) return
+      if (socketIndex >= urls.length) {
+        setStatus('error')
+        setError('Serverga ulanishda xatolik yuz berdi.')
         return
       }
-      if (!message || disposed) return
+      try {
+        ws = new WebSocket(urls[socketIndex])
+      } catch {
+        socketIndex += 1
+        fallbackTimer = window.setTimeout(openSocket, 120)
+        return
+      }
+      wsRef.current = ws
 
-      if (message.type === 'welcome') {
-        selfIdRef.current = message.id
-        setSelfId(message.id)
-        const peers = Array.isArray(message.peers) ? message.peers : []
-        for (const peer of peers) {
+      ws.onopen = () => {
+        if (!disposed) {
+          setStatus('connected')
+          setError('')
+        }
+      }
+
+      ws.onerror = () => {
+        if (!disposed) setStatus('connecting')
+      }
+
+      ws.onclose = (event) => {
+        if (disposed) return
+        if (socketIndex < urls.length - 1 && (event.code !== 1000 || event.wasClean === false)) {
+          socketIndex += 1
+          fallbackTimer = window.setTimeout(openSocket, 180)
+          return
+        }
+        setStatus('closed')
+        setApproved(false)
+        setWaitingStudents([])
+      }
+
+      ws.onmessage = async (event) => {
+        let message
+        try {
+          message = JSON.parse(event.data)
+        } catch {
+          return
+        }
+        if (!message || disposed) return
+
+        if (message.type === 'welcome') {
+          selfIdRef.current = message.id
+          setSelfId(message.id)
+          const isApproved = role === 'teacher' || message.approved !== false
+          setApproved(isApproved)
+          setStatus(isApproved ? 'connected' : 'waiting')
+          setWaitingStudents(Array.isArray(message.students) ? message.students : [])
+          if (!isApproved) return
+          const peers = Array.isArray(message.peers) ? message.peers : []
+          for (const peer of peers) {
+            metaRef.current.set(peer.id, {
+              cameraStreamId: peer.cameraStreamId || '',
+              screenStreamId: peer.screenStreamId || ''
+            })
+            setParticipant(peer.id, emptyPeer(peer))
+            ensurePc(peer)
+          }
+          broadcastMedia()
+          return
+        }
+
+        if (message.type === 'waiting') {
+          setApproved(false)
+          setStatus('waiting')
+          setError('')
+          return
+        }
+
+        if (message.type === 'rejected') {
+          setApproved(false)
+          setStatus('error')
+          setError(message.message || 'Siz darsga kiritilmadingiz.')
+          return
+        }
+
+        if (message.type === 'waiting-list') {
+          setWaitingStudents(Array.isArray(message.students) ? message.students : [])
+          return
+        }
+
+        if (message.type === 'approved') {
+          setApproved(true)
+          setStatus('connected')
+          setError('')
+          const peers = Array.isArray(message.peers) ? message.peers : []
+          for (const peer of peers) {
+            if (!peer?.id || participantsRef.current.has(peer.id)) continue
+            metaRef.current.set(peer.id, {
+              cameraStreamId: peer.cameraStreamId || '',
+              screenStreamId: peer.screenStreamId || ''
+            })
+            setParticipant(peer.id, emptyPeer(peer))
+            ensurePc(peer)
+          }
+          broadcastMedia()
+          return
+        }
+
+        if (message.type === 'peer-joined') {
+          const peer = message.peer
+          if (!peer?.id) return
           metaRef.current.set(peer.id, {
             cameraStreamId: peer.cameraStreamId || '',
             screenStreamId: peer.screenStreamId || ''
           })
           setParticipant(peer.id, emptyPeer(peer))
           ensurePc(peer)
+          broadcastMedia()
+          return
         }
-        broadcastMedia()
-        return
-      }
 
-      if (message.type === 'peer-joined') {
-        const peer = message.peer
-        if (!peer?.id) return
-        metaRef.current.set(peer.id, {
-          cameraStreamId: peer.cameraStreamId || '',
-          screenStreamId: peer.screenStreamId || ''
-        })
-        setParticipant(peer.id, emptyPeer(peer))
-        ensurePc(peer)
-        broadcastMedia()
-        return
-      }
-
-      if (message.type === 'peer-left') {
-        const entry = pcsRef.current.get(message.id)
-        if (entry) {
-          try { entry.pc.close() } catch { /* ignore */ }
-          pcsRef.current.delete(message.id)
-        }
-        metaRef.current.delete(message.id)
-        pendingRef.current.delete(message.id)
-        removeParticipant(message.id)
-        return
-      }
-
-      if (message.type === 'peer-media') {
-        const previous = metaRef.current.get(message.id) || {}
-        metaRef.current.set(message.id, {
-          cameraStreamId: message.cameraStreamId || previous.cameraStreamId || '',
-          screenStreamId: message.screenStreamId || ''
-        })
-        const patch = {
-          cameraOn: Boolean(message.cameraOn),
-          screenOn: Boolean(message.screenOn)
-        }
-        if (!message.screenOn) patch.screenStream = null
-        if (!message.cameraOn) patch.cameraStream = null
-        setParticipant(message.id, patch)
-        flushPending(message.id)
-        return
-      }
-
-      const from = message.from
-      if (!from) return
-
-      if (message.type === 'offer' || message.type === 'answer') {
-        let entry = pcsRef.current.get(from)
-        if (!entry) {
-          const peer = participantsRef.current.get(from) || { id: from }
-          entry = ensurePc(peer)
-        }
-        if (!entry || !message.description) return
-        const pc = entry.pc
-        const description = message.description
-        try {
-          if (description.type === 'offer') {
-            const collision = entry.makingOffer || pc.signalingState !== 'stable'
-            entry.ignoreOffer = !entry.polite && collision
-            if (entry.ignoreOffer) return
-            await pc.setRemoteDescription(description)
-            await pc.setLocalDescription()
-            send({ type: 'answer', to: from, description: pc.localDescription })
-          } else {
-            await pc.setRemoteDescription(description)
+        if (message.type === 'peer-left') {
+          const entry = pcsRef.current.get(message.id)
+          if (entry) {
+            try { entry.pc.close() } catch { /* ignore */ }
+            pcsRef.current.delete(message.id)
           }
-        } catch (err) {
-          console.error('[live] sdp', err)
+          metaRef.current.delete(message.id)
+          pendingRef.current.delete(message.id)
+          removeParticipant(message.id)
+          return
         }
-        return
-      }
 
-      if (message.type === 'ice') {
-        const entry = pcsRef.current.get(from)
-        if (!entry || !message.candidate) return
-        try {
-          await entry.pc.addIceCandidate(message.candidate)
-        } catch (err) {
-          if (!entry.ignoreOffer) console.warn('[live] ice', err)
+        if (message.type === 'peer-media') {
+          const previous = metaRef.current.get(message.id) || {}
+          metaRef.current.set(message.id, {
+            cameraStreamId: message.cameraStreamId || previous.cameraStreamId || '',
+            screenStreamId: message.screenStreamId || ''
+          })
+          const patch = {
+            cameraOn: Boolean(message.cameraOn),
+            screenOn: Boolean(message.screenOn)
+          }
+          if (!message.screenOn) patch.screenStream = null
+          if (!message.cameraOn) patch.cameraStream = null
+          setParticipant(message.id, patch)
+          flushPending(message.id)
+          return
+        }
+
+        const from = message.from
+        if (!from) return
+
+        if (message.type === 'offer' || message.type === 'answer') {
+          let entry = pcsRef.current.get(from)
+          if (!entry) {
+            const peer = participantsRef.current.get(from) || { id: from }
+            entry = ensurePc(peer)
+          }
+          if (!entry || !message.description) return
+          const pc = entry.pc
+          const description = message.description
+          try {
+            if (description.type === 'offer') {
+              const collision = entry.makingOffer || pc.signalingState !== 'stable'
+              entry.ignoreOffer = !entry.polite && collision
+              if (entry.ignoreOffer) return
+              await pc.setRemoteDescription(description)
+              await pc.setLocalDescription()
+              send({ type: 'answer', to: from, description: pc.localDescription })
+            } else {
+              await pc.setRemoteDescription(description)
+            }
+          } catch (err) {
+            console.error('[live] sdp', err)
+          }
+          return
+        }
+
+        if (message.type === 'ice') {
+          const entry = pcsRef.current.get(from)
+          if (!entry || !message.candidate) return
+          try {
+            await entry.pc.addIceCandidate(message.candidate)
+          } catch (err) {
+            if (!entry.ignoreOffer) console.warn('[live] ice', err)
+          }
         }
       }
     }
 
-    ws.onclose = () => {
-      if (!disposed) setStatus('closed')
-    }
-    ws.onerror = () => {
-      if (!disposed) setError('Serverga ulanishda xatolik yuz berdi.')
-    }
+    openSocket()
 
     return () => {
       disposed = true
-      try { ws.close() } catch { /* ignore */ }
+      window.clearTimeout(fallbackTimer)
+      try { ws?.close() } catch { /* ignore */ }
       if (wsRef.current === ws) wsRef.current = null
       for (const { pc } of pcsRef.current.values()) {
         try { pc.close() } catch { /* ignore */ }
@@ -486,6 +577,8 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     status,
     error,
     selfId,
+    approved,
+    waitingStudents,
     participants,
     cameraOn,
     micOn,
@@ -498,6 +591,8 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     startScreen,
     stopScreen,
     leave,
-    reconnect
+    reconnect,
+    approveParticipant,
+    rejectParticipant
   }
 }
