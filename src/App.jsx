@@ -134,7 +134,8 @@ export default function App() {
     return <Navigate to={`${locale ? `/${locale}` : ''}/oquvchi${location.search}`} replace />
   }
 
-  if (!booted && withoutLocale(location.pathname) !== '/oquvchi') return <BootScreen />
+  const skipBoot = ['/oquvchi', '/ota-ona'].includes(studentPortalPath)
+  if (!booted && !skipBoot) return <BootScreen />
 
   return (
     <Routes>
