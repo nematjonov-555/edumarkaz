@@ -408,6 +408,12 @@ test('Telegram Mini App route allows Telegram Web framing only', () => {
   assert.match(headers.get('content-security-policy'), /https:\/\/web\.telegram\.org/)
   assert.equal(nextCalled, true)
 
+  for (const path of ['/uz/oquvchi', '/ru/oquvchi/', '/en/oquvchi']) {
+    setSecurityHeaders({ path }, response, () => {})
+    assert.equal(headers.has('x-frame-options'), false, `${path} should allow Telegram Web framing`)
+    assert.match(headers.get('content-security-policy'), /frame-ancestors 'self' https:\/\/web\.telegram\.org/)
+  }
+
   setSecurityHeaders({ path: '/owner' }, response, () => {})
   assert.equal(headers.get('x-frame-options'), 'DENY')
 })

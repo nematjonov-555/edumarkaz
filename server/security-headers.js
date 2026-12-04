@@ -2,7 +2,8 @@ export function setSecurityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
 
-  if (req.path.replace(/\/+$/, '') === '/oquvchi') {
+  const path = req.path.replace(/\/+$/, '')
+  if (/^\/(?:uz\/|ru\/|en\/)?oquvchi$/.test(path)) {
     res.removeHeader('X-Frame-Options')
     res.setHeader(
       'Content-Security-Policy',
