@@ -43,6 +43,7 @@ export default function OwnerSettings() {
   const [form, setForm] = useState(empty)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [autoSaving, setAutoSaving] = useState(false)
   const [error, setError] = useState('')
 
   const load = async () => {
@@ -86,31 +87,44 @@ export default function OwnerSettings() {
         : plan)
     }))
   }
+  const autoSavePlans = async (plans, previousPlans) => {
+    setAutoSaving(true)
+    try {
+      const data = await api('/owner/settings', { method: 'PUT', body: { pricingPlans: plans } })
+      setForm((current) => ({ ...current, pricingPlans: data.settings.pricingPlans }))
+      toast.success(t('Tarif imkoniyatlari saqlandi.'))
+    } catch (err) {
+      setForm((current) => ({ ...current, pricingPlans: previousPlans }))
+      handleError(err, false)
+    } finally {
+      setAutoSaving(false)
+    }
+  }
   const setPlanModule = (index, key, value) => {
-    setForm((current) => ({
-      ...current,
-      pricingPlans: current.pricingPlans.map((plan, planIndex) => {
-        if (planIndex !== index) return plan
-        const modules = { ...(plan.modules || {}), [key]: value }
-        const next = { ...plan, modules }
-        if (key === 'studentPortal') {
-          next.studentPortal = value
-          if (!value) {
-            next.educoin = false
-            modules.educoin = false
-          }
+    const previousPlans = form.pricingPlans
+    const pricingPlans = previousPlans.map((plan, planIndex) => {
+      if (planIndex !== index) return plan
+      const modules = { ...(plan.modules || {}), [key]: value }
+      const next = { ...plan, modules }
+      if (key === 'studentPortal') {
+        next.studentPortal = value
+        if (!value) {
+          next.educoin = false
+          modules.educoin = false
         }
-        if (key === 'educoin') {
-          next.educoin = value
-          if (value) {
-            next.studentPortal = true
-            modules.studentPortal = true
-          }
+      }
+      if (key === 'educoin') {
+        next.educoin = value
+        if (value) {
+          next.studentPortal = true
+          modules.studentPortal = true
         }
-        if (key === 'faceAttendance') next.faceAttendance = value
-        return next
-      })
-    }))
+      }
+      if (key === 'faceAttendance') next.faceAttendance = value
+      return next
+    })
+    setForm((current) => ({ ...current, pricingPlans }))
+    autoSavePlans(pricingPlans, previousPlans)
   }
   const removePlan = (index) => {
     setForm((current) => ({ ...current, pricingPlans: current.pricingPlans.filter((_, planIndex) => planIndex !== index) }))
@@ -198,7 +212,10 @@ export default function OwnerSettings() {
                 <h2 className="text-sm font-extrabold text-slate-900">{t('Landing sahifa tariflari')}</h2>
                 <p className="mt-1 text-[10px] text-slate-400">{t('Narxlar, matnlar, imtiyozlar va yillik chegirma shu yerda boshqariladi.')}</p>
               </div>
-              <button type="button" onClick={addPlan} className="btn-light h-9 text-xs">{t('Tarif qo‘shish')}</button>
+              <div className="flex items-center gap-3">
+                {autoSaving && <span className="flex items-center gap-1.5 text-[10px] font-bold text-blue-600"><Spinner className="h-3.5 w-3.5" />{t('Saqlanmoqda...')}</span>}
+                <button type="button" onClick={addPlan} className="btn-light h-9 text-xs">{t('Tarif qo‘shish')}</button>
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('Bo‘lim sarlavhasi')}><input className="input" value={form.pricingTitle} onChange={set('pricingTitle')} /></Field>
@@ -233,7 +250,7 @@ export default function OwnerSettings() {
                               return (
                                 <div key={item.key} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
                                   <span className={`text-[11px] font-semibold ${disabled ? 'text-slate-400' : 'text-slate-600'}`}>{t(item.label)}</span>
-                                  <button type="button" role="switch" aria-checked={enabled} aria-label={item.label} disabled={disabled} onClick={() => setPlanModule(index, item.key, !enabled)} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 ${enabled ? 'bg-blue-600' : 'bg-slate-300'}`}>
+                                  <button type="button" role="switch" aria-checked={enabled} aria-label={item.label} disabled={disabled || autoSaving} onClick={() => setPlanModule(index, item.key, !enabled)} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 ${enabled ? 'bg-blue-600' : 'bg-slate-300'}`}>
                                     <span className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
                                   </button>
                                 </div>

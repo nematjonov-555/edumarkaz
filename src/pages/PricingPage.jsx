@@ -123,7 +123,7 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : plans.length === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
+          <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
             {plans.map((plan, index) => {
               const isPopular = index === popularPlanIndex
               const isFree = plan.id === 'free'
