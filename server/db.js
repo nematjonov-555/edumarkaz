@@ -114,15 +114,15 @@ export const DEFAULT_SETTINGS = {
     {
       id: 'free',
       name: 'Bepul',
-      description: 'Yangi markazlar uchun bepul boshlash imkoniyati.',
+      description: 'Yangi markazlar uchun muddatsiz bepul boshlash imkoniyati.',
       monthlyPrice: 0,
-      maxStudents: 20,
-      maxTeachers: 1,
-      maxBranches: 1,
+      maxStudents: 0,
+      maxTeachers: 0,
+      maxBranches: 0,
       studentPortal: false,
       educoin: false,
       modules: { ...FREE_MODULES },
-      features: ['20 tagacha o‘quvchi', '1 ta xodim hisobi', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
+      features: ['Cheksiz o‘quvchi', 'Cheksiz xodim', 'Cheksiz filial', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
       cta: 'Bepul boshlash',
       popular: false,
       badge: 'Bepul'
@@ -183,6 +183,7 @@ export function defaultDatabase() {
   return {
     meta: {
       version: 1,
+      freePlanUnlimited: true,
       createdAt: now(),
       updatedAt: now()
     },
@@ -306,6 +307,24 @@ export async function initDatabase() {
     const freePlan = DEFAULT_SETTINGS.pricingPlans.find((plan) => plan.id === 'free')
     if (freePlan && !db.settings.pricingPlans.some((plan) => plan.id === 'free')) {
       db.settings.pricingPlans.unshift({ ...freePlan, modules: { ...freePlan.modules } })
+      changed = true
+    }
+    if (!db.meta.freePlanUnlimited) {
+      const currentFree = db.settings.pricingPlans.find((plan) => plan.id === 'free')
+      if (currentFree && freePlan) {
+        currentFree.description = freePlan.description
+        currentFree.maxStudents = 0
+        currentFree.maxTeachers = 0
+        currentFree.maxBranches = 0
+        currentFree.features = [...freePlan.features]
+      }
+      for (const company of db.companies) {
+        if (company.subscription?.planId !== 'free') continue
+        company.subscription.maxStudents = 0
+        company.subscription.maxTeachers = 0
+        company.subscription.maxBranches = 0
+      }
+      db.meta.freePlanUnlimited = true
       changed = true
     }
   }
