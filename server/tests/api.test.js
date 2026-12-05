@@ -31,11 +31,12 @@ test('demo subscriptions receive a 14-day date and are tracked as trials', () =>
   assert.equal(subscriptionState({ subscription: { trial: true, paidThrough: '2026-12-16' } }).trial, true)
 })
 
-test('free plan subscriptions stay active without a payment date', () => {
+test('free plan subscriptions follow their paid-through window', () => {
   const state = subscriptionState({ subscription: { planId: 'free', free: true, monthlyFee: 0 } })
   assert.equal(state.free, true)
-  assert.equal(state.active, true)
-  assert.equal(subscriptionState({ subscription: { planId: 'free', free: true } }).active, true)
+  assert.equal(state.active, false)
+  const today = new Date().toISOString().slice(0, 10)
+  assert.equal(subscriptionState({ subscription: { planId: 'free', free: true, paidThrough: addDays(today, 90) } }).active, true)
 })
 
 test('billing plans calculate monthly and yearly subscription amounts from settings', () => {

@@ -3,6 +3,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { planModules, replaceLegacyCoinName, subscriptionModules } from './features.js'
+import { addMonths, todayISO } from './utils.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT_DIR = path.resolve(__dirname, '..')
@@ -114,15 +115,15 @@ export const DEFAULT_SETTINGS = {
     {
       id: 'free',
       name: 'Bepul',
-      description: 'Yangi markazlar uchun muddatsiz bepul boshlash imkoniyati.',
+      description: 'Yangi markazlar uchun 3 oylik bepul boshlash imkoniyati.',
       monthlyPrice: 0,
-      maxStudents: 0,
-      maxTeachers: 0,
-      maxBranches: 0,
+      maxStudents: 20,
+      maxTeachers: 1,
+      maxBranches: 1,
       studentPortal: false,
       educoin: false,
       modules: { ...FREE_MODULES },
-      features: ['Cheksiz o‘quvchi', 'Cheksiz xodim', 'Cheksiz filial', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
+      features: ['3 oy bepul foydalanish', '20 tagacha o‘quvchi', '1 ta xodim hisobi', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
       cta: 'Bepul boshlash',
       popular: false,
       badge: 'Bepul'
@@ -183,7 +184,7 @@ export function defaultDatabase() {
   return {
     meta: {
       version: 1,
-      freePlanUnlimited: true,
+      freePlanTrialMonths: true,
       createdAt: now(),
       updatedAt: now()
     },
@@ -309,22 +310,26 @@ export async function initDatabase() {
       db.settings.pricingPlans.unshift({ ...freePlan, modules: { ...freePlan.modules } })
       changed = true
     }
-    if (!db.meta.freePlanUnlimited) {
+    if (!db.meta.freePlanTrialMonths) {
       const currentFree = db.settings.pricingPlans.find((plan) => plan.id === 'free')
       if (currentFree && freePlan) {
         currentFree.description = freePlan.description
-        currentFree.maxStudents = 0
-        currentFree.maxTeachers = 0
-        currentFree.maxBranches = 0
+        currentFree.maxStudents = freePlan.maxStudents
+        currentFree.maxTeachers = freePlan.maxTeachers
+        currentFree.maxBranches = freePlan.maxBranches
         currentFree.features = [...freePlan.features]
       }
+      const trialEnd = addMonths(todayISO(), 3)
       for (const company of db.companies) {
         if (company.subscription?.planId !== 'free') continue
-        company.subscription.maxStudents = 0
-        company.subscription.maxTeachers = 0
-        company.subscription.maxBranches = 0
+        if (currentFree) {
+          company.subscription.maxStudents = currentFree.maxStudents
+          company.subscription.maxTeachers = currentFree.maxTeachers
+          company.subscription.maxBranches = currentFree.maxBranches
+        }
+        if (!company.subscription.paidThrough) company.subscription.paidThrough = trialEnd
       }
-      db.meta.freePlanUnlimited = true
+      db.meta.freePlanTrialMonths = true
       changed = true
     }
   }
@@ -413,7 +418,7 @@ export function companySummary(db, company) {
   const today = new Date().toISOString().slice(0, 10)
   const paidThrough = company.subscription?.paidThrough || null
   const free = Boolean(company.subscription?.free || company.subscription?.planId === 'free')
-  const active = Boolean(free || (paidThrough && paidThrough >= today))
+  const active = Boolean(paidThrough && paidThrough >= today)
   return {
     id: company.id,
     name: company.name,

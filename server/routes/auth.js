@@ -11,7 +11,9 @@ import {
   normalizePhone,
   hashToken,
   logActivity,
-  subscriptionState
+  subscriptionState,
+  addMonths,
+  todayISO
 } from '../utils.js'
 import { authRequired } from '../auth.js'
 import { applyPlanToSubscription } from '../features.js'
@@ -143,16 +145,17 @@ router.post('/register-free', async (req, res, next) => {
       const createdAt = new Date().toISOString()
       const companyId = newId()
       const bossId = newId()
+      const freeUntil = addMonths(todayISO(), 3)
       const subscription = {
         billingPeriod: 'monthly',
         trial: false,
-        paidThrough: null,
+        paidThrough: freeUntil,
         paymentDetails: {},
         lastPaymentAt: null,
         history: [{
           id: newId(),
           action: 'free-started',
-          paidThrough: null,
+          paidThrough: freeUntil,
           monthlyFee: 0,
           billingAmount: 0,
           billingPeriod: 'monthly',
