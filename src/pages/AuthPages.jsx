@@ -139,7 +139,6 @@ export function LoginPage() {
     setError('')
     try {
       const result = await dispatch(login(form)).unwrap()
-      toast.success(t('Tizimga muvaffaqiyatli kirdingiz.'))
       navigate(accountHome(result), { replace: true })
     } catch (err) {
       setError(t(err.message || 'Kirishda xatolik.'))

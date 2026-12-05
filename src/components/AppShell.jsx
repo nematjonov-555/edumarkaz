@@ -205,7 +205,6 @@ export default function AppShell({ kind = 'company' }) {
 
   const onLogout = async () => {
     await dispatch(logout())
-    toast.success(t('Tizimdan chiqdingiz.'))
     navigate(isStandaloneApp() ? localizedPath('/kirish', language) : '/')
   }
 

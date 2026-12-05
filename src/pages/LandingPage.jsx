@@ -1814,7 +1814,7 @@ function VerifySection() {
       const data = await api(`/public/certificates/${encodeURIComponent(number)}`)
       setResult(data.certificate)
     } catch (err) {
-      setError(err?.message || 'Sertifikat topilmadi.')
+      setError(t(err?.message || 'Sertifikat topilmadi.'))
     } finally {
       setChecking(false)
     }

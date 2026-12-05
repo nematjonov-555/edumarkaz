@@ -39,11 +39,11 @@ function statusLabel(value) {
   return STUDENT_STATUSES.find((item) => item.value === value)?.label || value || '—'
 }
 
-function movementDescription(entry) {
-  if (entry.type === 'groups') return `${entry.fromGroups?.join(', ') || 'Guruhsiz'} → ${entry.toGroups?.join(', ') || 'Guruhsiz'}`
-  if (entry.type === 'status') return `${statusLabel(entry.fromStatus)} → ${statusLabel(entry.toStatus)}`
-  if (entry.type === 'created') return entry.toGroups?.length ? `Guruh: ${entry.toGroups.join(', ')}` : 'Guruhsiz qo‘shildi'
-  if (entry.type === 'deleted') return entry.fromGroups?.length ? `Guruhlar: ${entry.fromGroups.join(', ')}` : 'Guruhsiz edi'
+function movementDescription(entry, t) {
+  if (entry.type === 'groups') return `${entry.fromGroups?.join(', ') || t('Guruhsiz')} → ${entry.toGroups?.join(', ') || t('Guruhsiz')}`
+  if (entry.type === 'status') return `${t(statusLabel(entry.fromStatus))} → ${t(statusLabel(entry.toStatus))}`
+  if (entry.type === 'created') return entry.toGroups?.length ? `${t('Guruh')}: ${entry.toGroups.join(', ')}` : t('Guruhsiz qo‘shildi')
+  if (entry.type === 'deleted') return entry.fromGroups?.length ? `${t('Guruhlar')}: ${entry.fromGroups.join(', ')}` : t('Guruhsiz edi')
   return ''
 }
 
@@ -149,7 +149,7 @@ export default function CompanyStudents() {
         .find((group) => group?.branchId)?.branchId
       const nextBranch = nextGroup?.branchId || ''
       if (currentBranch && nextBranch && currentBranch !== nextBranch) {
-        toast.info('Filial o‘zgardi: avvalgi filial guruhlari almashtirildi.')
+        toast.info(t('Filial o‘zgardi: avvalgi filial guruhlari almashtirildi.'))
         return { ...current, groupIds: [groupId] }
       }
       return { ...current, groupIds: [...current.groupIds, groupId] }
@@ -248,7 +248,7 @@ export default function CompanyStudents() {
 
       {account?.subscription && (
         <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs font-semibold text-blue-700">
-          {account.subscription.planName || t('Tarif')} · {t('O‘quvchilar')}: {stats.total}/{studentLimit || t('cheksiz')}
+          {t(account.subscription.planName) || t('Tarif')} · {t('O‘quvchilar')}: {stats.total}/{studentLimit || t('Cheksiz')}
           {studentLimitReached && <span className="ml-2 text-red-600">{t('Tarif limiti to‘ldi.')}</span>}
         </div>
       )}
@@ -411,7 +411,7 @@ export default function CompanyStudents() {
         open={Boolean(historyStudent)}
         onClose={() => setHistoryStudent(null)}
         title="O‘quvchi harakatlari"
-        description={historyStudent ? `${historyStudent.fullName} bo‘yicha guruh va holat o‘zgarishlari tarixi.` : ''}
+        description={historyStudent ? `${historyStudent.fullName} ${t('bo‘yicha guruh va holat o‘zgarishlari tarixi.')}` : ''}
         size="lg"
       >
         {historyLoading ? (
@@ -427,10 +427,10 @@ export default function CompanyStudents() {
                 </span>
                 <div className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-slate-800">{MOVEMENT_LABELS[entry.type] || entry.type}</p>
+                    <p className="text-xs font-extrabold text-slate-800">{t(MOVEMENT_LABELS[entry.type] || entry.type)}</p>
                     <p className="text-[10px] font-semibold text-slate-400">{dateTimeUz(entry.createdAt)}</p>
                   </div>
-                  <p className="mt-1 text-[11px] font-semibold text-slate-500">{movementDescription(entry)}</p>
+                  <p className="mt-1 text-[11px] font-semibold text-slate-500">{movementDescription(entry, t)}</p>
                 </div>
               </div>
             ))}
