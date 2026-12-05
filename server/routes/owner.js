@@ -152,6 +152,7 @@ router.post('/companies', async (req, res, next) => {
           billingAmount,
           billingPeriod,
           trial: subscriptionType === 'demo',
+          free: selectedPlan.id === 'free',
           trialStartedAt: subscriptionType === 'demo' ? createdAt : null,
           planId: selectedPlan.id,
           planName: selectedPlan.name,

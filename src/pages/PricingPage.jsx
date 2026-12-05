@@ -123,9 +123,10 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : 'xl:grid-cols-3'}`}>
+          <div className={`mt-12 grid gap-5 ${plans.length === 1 ? 'max-w-md mx-auto' : plans.length === 2 ? 'md:grid-cols-2' : plans.length === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
             {plans.map((plan, index) => {
               const isPopular = index === popularPlanIndex
+              const isFree = plan.id === 'free'
               const mapIncluded = planModuleEnabled(plan, 'learningCenterMap')
               return (
                 <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
@@ -190,7 +191,7 @@ export default function PricingPage() {
                     </div>
                   </div>
 
-                  <Link to="/boglanish" className={`mt-7 w-full text-center ${isPopular ? 'btn-primary' : 'btn-ghost'}`}>{t(plan.cta || 'Shu tarifni tanlash')}</Link>
+                  <Link to={isFree ? '/bepul' : '/boglanish'} className={`mt-7 w-full text-center ${isPopular || isFree ? 'btn-primary' : 'btn-ghost'}`}>{t(plan.cta || 'Shu tarifni tanlash')}</Link>
                 </article>
               )
             })}

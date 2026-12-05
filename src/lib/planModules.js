@@ -64,6 +64,7 @@ export function planModuleEnabled(plan, key) {
 const ALL_MODULE_KEYS = PLAN_MODULE_GROUPS.flatMap((group) => group.items.map((item) => item.key))
 const buildModules = (enabledKeys) => Object.fromEntries(ALL_MODULE_KEYS.map((key) => [key, enabledKeys.includes(key)]))
 
+const FREE_KEYS = ['students', 'attendance', 'grades', 'homework', 'finance', 'receipts', 'team', 'reminders']
 const STARTER_KEYS = [
   'students', 'attendance', 'grades', 'homework', 'lessonPlans', 'rooms',
   'finance', 'receipts', 'expenses', 'reports', 'team', 'payroll', 'leads', 'messages', 'reminders'
@@ -74,6 +75,22 @@ const STANDARD_KEYS = [
 ]
 
 export const DEFAULT_PRICING_PLANS = [
+  {
+    id: 'free',
+    name: 'Bepul',
+    description: 'Yangi markazlar uchun bepul boshlash imkoniyati.',
+    monthlyPrice: 0,
+    maxStudents: 20,
+    maxTeachers: 1,
+    maxBranches: 1,
+    studentPortal: false,
+    educoin: false,
+    modules: buildModules(FREE_KEYS),
+    features: ['20 tagacha o‘quvchi', '1 ta xodim hisobi', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
+    cta: 'Bepul boshlash',
+    popular: false,
+    badge: 'Bepul'
+  },
   {
     id: 'starter',
     name: 'Boshlang‘ich',

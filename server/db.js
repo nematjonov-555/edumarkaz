@@ -51,6 +51,18 @@ const STARTER_MODULES = {
   ubuntuDownloads: false
 }
 
+const FREE_MODULES = Object.fromEntries(Object.keys(STARTER_MODULES).map((key) => [key, false]))
+Object.assign(FREE_MODULES, {
+  students: true,
+  attendance: true,
+  grades: true,
+  homework: true,
+  finance: true,
+  receipts: true,
+  team: true,
+  reminders: true
+})
+
 const STANDARD_MODULES = {
   ...STARTER_MODULES,
   faceAttendance: true,
@@ -99,6 +111,22 @@ export const DEFAULT_SETTINGS = {
   pricingYearlyDiscount: 15,
   pricingFootnote: 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.',
   pricingPlans: [
+    {
+      id: 'free',
+      name: 'Bepul',
+      description: 'Yangi markazlar uchun bepul boshlash imkoniyati.',
+      monthlyPrice: 0,
+      maxStudents: 20,
+      maxTeachers: 1,
+      maxBranches: 1,
+      studentPortal: false,
+      educoin: false,
+      modules: { ...FREE_MODULES },
+      features: ['20 tagacha o‘quvchi', '1 ta xodim hisobi', 'O‘quvchi va davomat', 'Baholash va uyga vazifa', 'Asosiy moliya'],
+      cta: 'Bepul boshlash',
+      popular: false,
+      badge: 'Bepul'
+    },
     {
       id: 'starter',
       name: 'Boshlang‘ich',
@@ -275,11 +303,21 @@ export async function initDatabase() {
         return migrated
       })
     }
+    const freePlan = DEFAULT_SETTINGS.pricingPlans.find((plan) => plan.id === 'free')
+    if (freePlan && !db.settings.pricingPlans.some((plan) => plan.id === 'free')) {
+      db.settings.pricingPlans.unshift({ ...freePlan, modules: { ...freePlan.modules } })
+      changed = true
+    }
   }
   const activePlans = new Map((db.settings.pricingPlans || []).map((plan) => [plan.id, plan]))
   for (const company of db.companies) {
     if (!company.subscription) continue
     const plan = activePlans.get(company.subscription.planId)
+    const free = company.subscription.planId === 'free'
+    if (company.subscription.free !== free) {
+      company.subscription.free = free
+      changed = true
+    }
     if (company.subscription.maxStudents === undefined) {
       company.subscription.maxStudents = Number(plan?.maxStudents ?? 0)
       changed = true
@@ -355,7 +393,8 @@ export function companySummary(db, company) {
   const boss = users.find((u) => u.role === 'boshliq' && !u.deletedAt)
   const today = new Date().toISOString().slice(0, 10)
   const paidThrough = company.subscription?.paidThrough || null
-  const active = Boolean(paidThrough && paidThrough >= today)
+  const free = Boolean(company.subscription?.free || company.subscription?.planId === 'free')
+  const active = Boolean(free || (paidThrough && paidThrough >= today))
   return {
     id: company.id,
     name: company.name,
@@ -369,6 +408,7 @@ export function companySummary(db, company) {
       billingAmount: Number(company.subscription?.billingAmount ?? company.subscription?.monthlyFee ?? 0),
       billingPeriod: company.subscription?.billingPeriod || 'monthly',
       trial: Boolean(company.subscription?.trial),
+      free,
       planId: company.subscription?.planId || '',
       planName: company.subscription?.planName || '',
       maxStudents: Number(company.subscription?.maxStudents ?? 0),

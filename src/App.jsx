@@ -12,7 +12,7 @@ import PricingPage from './pages/PricingPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
 import ReviewsPage from './pages/ReviewsPage.jsx'
 import LegalPage from './pages/LegalPage.jsx'
-import { LoginPage, RegisterPage } from './pages/AuthPages.jsx'
+import { FreeSignupPage, LoginPage, RegisterPage } from './pages/AuthPages.jsx'
 import OwnerDashboard from './pages/OwnerDashboard.jsx'
 import OwnerCompanies from './pages/OwnerCompanies.jsx'
 import OwnerCompanyDetail from './pages/OwnerCompanyDetail.jsx'
@@ -147,6 +147,7 @@ export default function App() {
         <Route path="fikrlar" element={<ReviewsPage />} />
         <Route path="kirish" element={<LoginPage />} />
         <Route path="royxatdan-otish" element={<RegisterPage />} />
+        <Route path="bepul" element={<FreeSignupPage />} />
         <Route path="oferta" element={<LegalPage type="oferta" />} />
         <Route path="maxfiylik" element={<LegalPage type="maxfiylik" />} />
         <Route path="oquvchi" element={<Suspense fallback={<PortalLoading />}><StudentPortal /></Suspense>} />

@@ -14,8 +14,16 @@ import {
   subscriptionState
 } from '../utils.js'
 import { authRequired } from '../auth.js'
+import { applyPlanToSubscription } from '../features.js'
 
 const router = express.Router()
+
+function activeLoginTaken(db, login) {
+  return Boolean(
+    (db.owner && db.owner.login === login) ||
+    db.users.some((user) => user.login === login && !user.deletedAt)
+  )
+}
 
 function issueToken() {
   const token = crypto.randomBytes(32).toString('hex')
@@ -93,6 +101,104 @@ router.post('/register-owner', async (req, res, next) => {
       message: "Platforma egasi hisobi yaratildi.",
       token,
       account: result.payload
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/register-free', async (req, res, next) => {
+  try {
+    const companyName = cleanString(req.body.companyName, 140)
+    const fullName = cleanString(req.body.fullName, 100)
+    const login = normalizeLogin(req.body.login)
+    const password = String(req.body.password || '')
+    const phone = normalizePhone(req.body.phone)
+
+    if (companyName.length < 2) return res.status(400).json({ error: "Markaz nomini kiriting." })
+    if (fullName.length < 3) return res.status(400).json({ error: "Ism va familiyani to'liq kiriting." })
+    if (!isValidLogin(login)) {
+      return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
+    }
+    const passError = passwordProblem(password)
+    if (passError) return res.status(400).json({ error: passError })
+    const phoneError = phoneProblem(phone)
+    if (phoneError) return res.status(400).json({ error: phoneError })
+
+    const passwordHash = await bcrypt.hash(password, 12)
+    const { token, tokenHash } = issueToken()
+
+    const result = await mutateDatabase((db) => {
+      const plan = (db.settings?.pricingPlans || []).find((entry) => entry.id === 'free')
+      if (!plan) {
+        const error = new Error('Bepul tarif sozlamalarda topilmadi.')
+        error.status = 400
+        throw error
+      }
+      if (activeLoginTaken(db, login)) {
+        const error = new Error('Bu login band. Boshqa login tanlang.')
+        error.status = 409
+        throw error
+      }
+      const createdAt = new Date().toISOString()
+      const companyId = newId()
+      const bossId = newId()
+      const subscription = {
+        billingPeriod: 'monthly',
+        trial: false,
+        paidThrough: null,
+        paymentDetails: {},
+        lastPaymentAt: null,
+        history: [{
+          id: newId(),
+          action: 'free-started',
+          paidThrough: null,
+          monthlyFee: 0,
+          billingAmount: 0,
+          billingPeriod: 'monthly',
+          at: createdAt,
+          by: bossId
+        }]
+      }
+      applyPlanToSubscription(subscription, plan)
+      subscription.monthlyFee = 0
+      subscription.billingAmount = 0
+      const company = {
+        id: companyId,
+        name: companyName,
+        label: cleanString(db.settings?.companyLabel || 'markaz', 30),
+        phone,
+        address: '',
+        status: 'active',
+        createdAt,
+        createdBy: bossId,
+        subscription,
+        payments: []
+      }
+      const boss = {
+        id: bossId,
+        role: 'boshliq',
+        fullName,
+        login,
+        phone,
+        passwordHash,
+        companyId,
+        createdAt,
+        createdBy: bossId,
+        lastLoginAt: createdAt
+      }
+      db.companies.push(company)
+      db.users.push(boss)
+      db.sessions = db.sessions.filter((session) => new Date(session.expiresAt).getTime() > Date.now())
+      db.sessions.push(sessionRecord(tokenHash, boss.id))
+      logActivity(db, boss.id, 'boshliq', 'free-registered', `${companyName} markazi bepul tarifda ro'yxatdan o'tdi`)
+      return { account: accountPayload(db, boss) }
+    })
+
+    res.status(201).json({
+      message: "Bepul tarifda hisobingiz yaratildi.",
+      token,
+      account: result.account
     })
   } catch (error) {
     next(error)

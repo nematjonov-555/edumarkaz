@@ -103,6 +103,7 @@ export function applyPlanToSubscription(subscription, plan) {
   if (!subscription || !plan) return subscription
   subscription.planId = plan.id
   subscription.planName = plan.name
+  subscription.free = plan.id === 'free'
   subscription.monthlyFee = Number(plan.monthlyPrice || 0)
   subscription.maxStudents = Number(plan.maxStudents ?? 0)
   subscription.maxTeachers = Number(plan.maxTeachers ?? 0)

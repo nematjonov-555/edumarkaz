@@ -101,9 +101,11 @@ export function addDays(dateString, days) {
 export function subscriptionState(company) {
   const paidThrough = company?.subscription?.paidThrough || null
   const today = todayISO()
-  const active = Boolean(paidThrough && paidThrough >= today)
+  const free = Boolean(company?.subscription?.free || company?.subscription?.planId === 'free')
+  const active = Boolean(free || (paidThrough && paidThrough >= today))
   return {
     active,
+    free,
     paidThrough,
     monthlyFee: Number(company?.subscription?.monthlyFee || 0),
     billingAmount: Number(company?.subscription?.billingAmount ?? company?.subscription?.monthlyFee ?? 0),

@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import { login, registerOwner } from '../store/authSlice.js'
+import { login, registerFree, registerOwner } from '../store/authSlice.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuCheck, LuEye, LuEyeOff, LuKeyRound, LuLockKeyhole, LuShieldCheck,
-  LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuHouse, LuGraduationCap, LuArrowLeft
+  LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuHouse, LuGraduationCap, LuArrowLeft, LuBuilding2
 } from 'react-icons/lu'
 
 function accountHome(account) {
@@ -286,6 +286,104 @@ export function RegisterPage() {
         <LuShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky" />
         {t('Bir vaqtda bir nechta ro‘yxatdan o‘tish so‘rovi kelsa ham faqat bittasi egasi bo‘ladi — bu serverda atomik tekshiriladi.')}
       </div>
+      <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/35">
+        {t('Hisobingiz bormi?')} <Link to="/kirish" className="font-bold text-sky hover:text-white">{t('Kirish')}</Link>
+      </div>
+    </AuthLayout>
+  )
+}
+
+export function FreeSignupPage() {
+  const { t } = useLanguage()
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const { account } = useSelector((state) => state.auth)
+  const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', login: '', password: '', confirm: '' })
+  const [show, setShow] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (account) navigate(accountHome(account), { replace: true })
+  }, [account, navigate])
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (form.password !== form.confirm) {
+      setError(t('Parollar mos kelmadi.'))
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const result = await dispatch(registerFree({
+        companyName: form.companyName,
+        fullName: `${form.firstName} ${form.lastName}`.trim(),
+        phone: form.phone,
+        login: form.login,
+        password: form.password
+      })).unwrap()
+      toast.success(t('Bepul tarifda hisobingiz yaratildi.'))
+      navigate(accountHome(result), { replace: true })
+    } catch (err) {
+      setError(t(err.message || 'Ro‘yxatdan o‘tishda xatolik.'))
+      toast.error(t(err.message || 'Ro‘yxatdan o‘tishda xatolik.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AuthLayout title="Bepul tarifda ro‘yxatdan o‘tish" subtitle="Markazingiz uchun hisob yarating va bepul tarif imkoniyatlaridan foydalanishni boshlang.">
+      <form onSubmit={submit} className="space-y-3.5">
+        <label className="block">
+          <span className="label-dark">{t('Markaz nomi *')}</span>
+          <div className="relative">
+            <LuBuilding2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+            <input className="input-dark pl-10" placeholder={t('Masalan: Bilim nuri')} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required />
+          </div>
+        </label>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <label className="block">
+            <span className="label-dark">{t('Ism *')}</span>
+            <input className="input-dark" placeholder={t('Ism')} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+          </label>
+          <label className="block">
+            <span className="label-dark">{t('Familiya *')}</span>
+            <input className="input-dark" placeholder={t('Familiya')} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+          </label>
+        </div>
+        <label className="block">
+          <span className="label-dark">{t('Telefon *')}</span>
+          <div className="relative">
+            <LuPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+            <input className="input-dark pl-10" placeholder={t('+998 90 123 45 67')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+          </div>
+        </label>
+        <label className="block">
+          <span className="label-dark">{t('Login *')}</span>
+          <input className="input-dark" placeholder={t('masalan: markazim')} autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
+        </label>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <label className="block">
+            <span className="label-dark">{t('Parol *')}</span>
+            <div className="relative">
+              <input type={show ? 'text' : 'password'} className="input-dark pr-10" placeholder={t('Kamida 8 belgi')} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+              <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70">{show ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}</button>
+            </div>
+          </label>
+          <label className="block">
+            <span className="label-dark">{t('Tasdiqlash *')}</span>
+            <input type="password" className="input-dark" placeholder={t('Yana kiriting')} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
+          </label>
+        </div>
+        <p className="text-[10px] leading-5 text-white/30">{t('Parolda kamida bitta harf va bitta raqam bo‘lishi kerak. Bepul tarif imkoniyatlari platforma egasi tomonidan belgilanadi.')}</p>
+        {error && <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
+        <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
+          {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}
+          {loading ? t('Yaratilmoqda...') : t('Bepul hisob yaratish')}
+        </button>
+      </form>
       <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/35">
         {t('Hisobingiz bormi?')} <Link to="/kirish" className="font-bold text-sky hover:text-white">{t('Kirish')}</Link>
       </div>

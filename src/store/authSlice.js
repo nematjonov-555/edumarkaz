@@ -31,6 +31,12 @@ export const registerOwner = createAsyncThunk('auth/registerOwner', async (paylo
   return data.account
 })
 
+export const registerFree = createAsyncThunk('auth/registerFree', async (payload) => {
+  const data = await api('/auth/register-free', { method: 'POST', body: payload })
+  setToken(data.token)
+  return data.account
+})
+
 export const refreshMe = createAsyncThunk('auth/refreshMe', async () => {
   if (!getToken()) return null
   const data = await api('/auth/me')
@@ -105,6 +111,18 @@ const authSlice = createSlice({
         state.ownerExists = true
       })
       .addCase(registerOwner.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.error.message
+      })
+      .addCase(registerFree.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(registerFree.fulfilled, (state, action) => {
+        state.loading = false
+        state.account = action.payload
+      })
+      .addCase(registerFree.rejected, (state, action) => {
         state.loading = false
         state.error = action.error.message
       })
