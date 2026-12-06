@@ -132,7 +132,7 @@ function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onCli
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`group relative overflow-hidden rounded-xl border bg-[#0d1a2e] text-left transition ${speaking ? 'border-emerald-400/80 shadow-[0_0_0_3px_rgba(52,211,153,0.18),0_0_24px_rgba(52,211,153,0.35)] animate-pulse' : 'border-white/10'} ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
+      className={`group relative overflow-hidden rounded-xl border border-white/10 bg-[#0d1a2e] text-left transition ${speaking ? 'live-speaker-border' : ''} ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
       style={{ aspectRatio: '16 / 10' }}
     >
       {stream ? (
@@ -418,7 +418,7 @@ export default function LiveLessonRoom({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative flex min-h-0 flex-1 items-center justify-center bg-black/60 p-2 sm:p-3">
           {main ? (
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-black">
+            <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-black ${main.speaking ? 'live-speaker-border' : ''}`}>
               <VideoStream stream={main.stream} className="h-full w-full object-contain" mirror={main.self && main.camera} />
               <div className={`pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur ${main.speaking ? 'ring-2 ring-emerald-400/80 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''}`}>
                 {main.screen ? <LuScreenShare className="h-3.5 w-3.5 text-sky-300" /> : <LuVideo className="h-3.5 w-3.5 text-emerald-300" />}
