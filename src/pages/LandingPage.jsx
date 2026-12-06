@@ -2372,12 +2372,12 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <LanguageSelector dark />
+            <LanguageSelector dark flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
             <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">{t('Demo olish')} <LuArrowRight className="h-3.5 w-3.5" /></a>
           </div>
           <div className="flex items-center gap-2 sm:hidden">
-            <LanguageSelector dark />
+            <LanguageSelector dark flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
               {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}

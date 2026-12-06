@@ -31,7 +31,7 @@ export default function PublicHeader({ active = '' }) {
           })}
         </nav>
         <div className="hidden items-center gap-2 sm:flex">
-          <LanguageSelector dark />
+          <LanguageSelector dark flagOnlyAtSmallWidth />
           <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
           <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
@@ -49,7 +49,7 @@ export default function PublicHeader({ active = '' }) {
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <LanguageSelector dark />
+            <LanguageSelector dark flagOnlyAtSmallWidth />
             <Link to="/kirish" onClick={() => setMenuOpen(false)} className="btn-primary">{t('Kirish')}</Link>
           </div>
         </div>

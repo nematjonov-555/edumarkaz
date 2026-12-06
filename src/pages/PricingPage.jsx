@@ -81,7 +81,7 @@ export default function PricingPage() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <LanguageSelector dark />
+            <LanguageSelector dark flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
             <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
@@ -98,7 +98,7 @@ export default function PricingPage() {
                 <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
               ))}
             </div>
-            <div className="mt-3"><LanguageSelector dark /></div>
+            <div className="mt-3"><LanguageSelector dark flagOnlyAtSmallWidth /></div>
           </div>
         )}
       </header>
