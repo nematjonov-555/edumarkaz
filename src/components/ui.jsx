@@ -147,7 +147,7 @@ export function DatePicker({ value, onChange, min, max, disabled = false, requir
       </div>
       {open && calendarPosition && createPortal(
         <div ref={calendarRef} role="dialog" aria-label={t('Sana tanlash')} style={{ position: 'fixed', left: calendarPosition.left, top: calendarPosition.top, width: calendarPosition.width, maxHeight: calendarPosition.maxHeight }}
-          className="z-[120] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+          className="z-[2200] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <button type="button" onClick={() => canNavigate(-1) && setVisibleMonth(() => {
               const next = new Date(year, monthNumber - 2, 1)
@@ -367,7 +367,7 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
           ref={menuRef}
           role="listbox"
           style={{ position: 'fixed', left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}
-          className="z-[120] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+          className="z-[2200] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
         >
           {options.map((option) => {
             const active = String(option.value) === String(value)
