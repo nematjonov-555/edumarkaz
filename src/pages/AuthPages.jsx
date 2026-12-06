@@ -51,7 +51,7 @@ function AuthLayout({ children, title, subtitle }) {
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <LanguageSelector dark />
       </div>
-      <div className="pointer-events-none absolute inset-0 grid-lines opacity-30" />
+      <div className="pointer-events-none absolute inset-0 grid-lines opacity-30 max-[425px]:hidden" />
       <div className="pointer-events-none absolute -left-40 top-0 h-[500px] w-[500px] rounded-full bg-electric/20 blur-[130px]" />
       <div className="pointer-events-none absolute -right-40 bottom-0 h-[500px] w-[500px] rounded-full bg-sky/10 blur-[130px]" />
       <div className="section relative flex min-h-screen items-center py-10">

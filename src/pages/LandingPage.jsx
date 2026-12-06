@@ -283,7 +283,7 @@ function Hero({ settings }) {
   }
   return (
     <section id="bosh-sahifa" className="relative overflow-hidden pt-28 sm:pt-32 lg:pt-36">
-      <div className="pointer-events-none absolute inset-0 grid-lines opacity-50" />
+      <div className="pointer-events-none absolute inset-0 grid-lines opacity-50 max-[425px]:hidden" />
       <div className="pointer-events-none absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-electric/20 blur-[120px]" />
       <div className="pointer-events-none absolute -right-32 top-0 h-[420px] w-[420px] rounded-full bg-sky/10 blur-[120px]" />
       <div className="section relative">

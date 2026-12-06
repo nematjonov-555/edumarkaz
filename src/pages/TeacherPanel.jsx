@@ -369,6 +369,18 @@ export default function TeacherPanel() {
   const featureEnabled = (key) => enabledFeatures[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   const visibleTabs = TABS.filter((item) => featureEnabled(item.feature))
   const testsEnabled = featureEnabled('studentPortal')
+  const mobileTabs = [
+    { id: 'students', label: 'O‘quvchilar', icon: LuUsers, enabled: featureEnabled('students') },
+    { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck, enabled: featureEnabled('lessonPlans') },
+    { id: 'tests', label: 'Testlar', icon: LuClipboardList, enabled: testsEnabled },
+    { id: 'live', label: 'Jonli', icon: LuVideo, enabled: featureEnabled('liveLessons') },
+    { id: 'finance', label: 'Moliya', icon: LuWallet, enabled: featureEnabled('payroll') }
+  ].filter((item) => item.enabled)
+  const selectMobileTab = (id) => {
+    setGroupId('')
+    setTab(id)
+    setDrawer(false)
+  }
 
   const questionForm = draftQuestions[draftIndex] || emptyQuestionForm()
   const updateQuestionForm = (patch) => setDraftQuestions((current) => {
@@ -1282,7 +1294,7 @@ export default function TeacherPanel() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] p-4 pb-10 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
           <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -2153,6 +2165,14 @@ export default function TeacherPanel() {
         </Modal>
       </main>
       </div>
+      <nav className="fixed inset-x-3 bottom-3 z-50 hidden items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-2xl shadow-slate-900/15 backdrop-blur-2xl max-[767px]:flex">
+        {mobileTabs.map((item) => (
+          <button key={item.id} type="button" onClick={() => selectMobileTab(item.id)} className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold transition active:scale-95 ${tab === item.id ? 'bg-blue-50 text-electric' : 'text-slate-500 hover:bg-slate-50'}`}>
+            <item.icon className="h-[18px] w-[18px]" />
+            <span className="truncate">{t(item.label)}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

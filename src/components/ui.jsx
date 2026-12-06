@@ -240,13 +240,13 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 export function PageHeader({ eyebrow, title, description, action }) {
   const { t } = useLanguage()
   return (
-    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+    <div className="mb-7 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
         {eyebrow && <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-electric">{t(eyebrow)}</p>}
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t(title)}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{t(description)}</p>}
       </div>
-      {action}
+      {action && <div className="flex min-w-0 flex-wrap items-center gap-2 [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:gap-2">{action}</div>}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from './Brand.jsx'
+import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
@@ -319,10 +320,11 @@ export default function AppShell({ kind = 'company' }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1440px] p-4 pb-6 sm:p-6 md:pb-10 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
           <Outlet />
         </main>
       </div>
+      <AppMobileBar kind={kind} />
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal
         open={reviewOpen}

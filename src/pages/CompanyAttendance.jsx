@@ -458,7 +458,7 @@ export default function CompanyAttendance() {
 
       <div className="card p-4">
         <div className="grid gap-3 lg:grid-cols-[1.2fr_.8fr]">
-          <div>
+          <div className="min-w-0">
             <span className="label">{t('Guruh')}</span>
             <ButtonSelect
               value={groupId}
@@ -466,12 +466,12 @@ export default function CompanyAttendance() {
               options={groups.length ? groups.map((group) => ({ value: group.id, label: `${group.name} · ${group.course}` })) : [{ value: '', label: t('Guruh mavjud emas') }]}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="label">{t('Sana')}</span>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => shiftDate(-1)} className="btn-light px-3"><LuChevronLeft className="h-4 w-4" /></button>
-              <DatePicker value={date} onChange={setDate} className="min-w-0" />
-              <button type="button" onClick={() => shiftDate(1)} className="btn-light px-3"><LuChevronRight className="h-4 w-4" /></button>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => shiftDate(-1)} className="btn-light shrink-0 px-3"><LuChevronLeft className="h-4 w-4" /></button>
+              <div className="min-w-0 flex-1"><DatePicker value={date} onChange={setDate} className="min-w-0" /></div>
+              <button type="button" onClick={() => shiftDate(1)} className="btn-light shrink-0 px-3"><LuChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         </div>
