@@ -23,8 +23,10 @@ function publicClient(client) {
     name: client.name,
     role: client.role,
     cameraOn: client.cameraOn,
+    micOn: client.micOn,
     screenOn: client.screenOn,
     cameraStreamId: client.cameraStreamId,
+    micStreamId: client.micStreamId,
     screenStreamId: client.screenStreamId
   }
 }
@@ -89,8 +91,10 @@ export function attachLiveSignaling(server) {
       name: cleanText(url.searchParams.get('name')) || 'Mehmon',
       role: url.searchParams.get('role') === 'teacher' ? 'teacher' : 'student',
       cameraOn: false,
+      micOn: false,
       screenOn: false,
       cameraStreamId: '',
+      micStreamId: '',
       screenStreamId: ''
     }
 
@@ -183,15 +187,19 @@ export function attachLiveSignaling(server) {
 
       if (message.type === 'media') {
         client.cameraOn = Boolean(message.cameraOn)
+        client.micOn = Boolean(message.micOn)
         client.screenOn = Boolean(message.screenOn)
         client.cameraStreamId = cleanId(message.cameraStreamId)
+        client.micStreamId = cleanId(message.micStreamId)
         client.screenStreamId = cleanId(message.screenStreamId)
         const state = {
           type: 'peer-media',
           id: client.id,
           cameraOn: client.cameraOn,
+          micOn: client.micOn,
           screenOn: client.screenOn,
           cameraStreamId: client.cameraStreamId,
+          micStreamId: client.micStreamId,
           screenStreamId: client.screenStreamId
         }
         for (const peer of room.values()) {

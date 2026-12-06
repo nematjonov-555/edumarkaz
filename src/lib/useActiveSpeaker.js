@@ -43,7 +43,7 @@ export function useActiveSpeaker({ selfId = '', selfStream = null, participants 
   const [speakingId, setSpeakingId] = useState('')
   const levelsRef = useRef(new Map())
   const activeUntilRef = useRef(new Map())
-  const streamKey = participants.map((peer) => `${peer.id}:${peer.cameraStream?.id || ''}`).join('|')
+  const streamKey = participants.map((peer) => `${peer.id}:${peer.micStream?.id || peer.cameraStream?.id || ''}`).join('|')
 
   useEffect(() => {
     if (!enabled) {
@@ -62,7 +62,7 @@ export function useActiveSpeaker({ selfId = '', selfStream = null, participants 
     const cleanups = [analyseStream(selfStream, (level) => setLevel(selfKey, level))]
 
     for (const peer of participants) {
-      cleanups.push(analyseStream(peer.cameraStream, (level) => setLevel(peer.id, level)))
+      cleanups.push(analyseStream(peer.micStream || peer.cameraStream, (level) => setLevel(peer.id, level)))
     }
 
     const timer = window.setInterval(() => {

@@ -34,8 +34,10 @@ function emptyPeer(peer) {
     name: peer.name || 'Mehmon',
     role: peer.role === 'teacher' ? 'teacher' : 'student',
     cameraOn: Boolean(peer.cameraOn),
+    micOn: Boolean(peer.micOn),
     screenOn: Boolean(peer.screenOn),
     cameraStream: null,
+    micStream: null,
     screenStream: null
   }
 }
@@ -52,6 +54,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const [micOn, setMicOn] = useState(false)
   const [screenOn, setScreenOn] = useState(false)
   const [localCamera, setLocalCamera] = useState(null)
+  const [localMic, setLocalMic] = useState(null)
   const [localScreen, setLocalScreen] = useState(null)
 
   const wsRef = useRef(null)
@@ -61,6 +64,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const metaRef = useRef(new Map())
   const pendingRef = useRef(new Map())
   const localCameraRef = useRef(null)
+  const localMicRef = useRef(null)
   const localScreenRef = useRef(null)
 
   const setParticipant = useCallback((id, patch) => {
@@ -85,12 +89,15 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
 
   const broadcastMedia = useCallback((extra = {}) => {
     const camera = localCameraRef.current
+    const mic = localMicRef.current
     const screen = localScreenRef.current
     send({
       type: 'media',
       cameraOn: Boolean(camera),
+      micOn: Boolean(mic),
       screenOn: Boolean(screen),
       cameraStreamId: camera?.id || '',
+      micStreamId: mic?.id || '',
       screenStreamId: screen?.id || '',
       ...extra
     })
@@ -99,6 +106,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const resolveKind = useCallback((peerId, streamId) => {
     const meta = metaRef.current.get(peerId) || {}
     if (meta.screenStreamId && meta.screenStreamId === streamId) return 'screen'
+    if (meta.micStreamId && meta.micStreamId === streamId) return 'mic'
     if (meta.cameraStreamId && meta.cameraStreamId === streamId) return 'camera'
     return null
   }, [])
@@ -109,7 +117,11 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     for (const [streamId, stream] of [...pending.entries()]) {
       const kind = resolveKind(peerId, streamId)
       if (!kind) continue
-      const patch = kind === 'screen' ? { screenStream: stream } : { cameraStream: stream }
+      const patch = kind === 'screen'
+        ? { screenStream: stream }
+        : kind === 'mic'
+          ? { micStream: stream }
+          : { cameraStream: stream }
       const peer = participantsRef.current.get(peerId)
       if (peer) {
         if (kind === 'screen' && peer.cameraStream?.id === streamId) patch.cameraStream = null
@@ -123,7 +135,12 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const applyStream = useCallback((peerId, stream) => {
     const kind = resolveKind(peerId, stream.id)
     if (kind) {
-      setParticipant(peerId, kind === 'screen' ? { screenStream: stream } : { cameraStream: stream })
+      const patch = kind === 'screen'
+        ? { screenStream: stream }
+        : kind === 'mic'
+          ? { micStream: stream }
+          : { cameraStream: stream }
+      setParticipant(peerId, patch)
       flushPending(peerId)
       return
     }
@@ -134,7 +151,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
       const meta = metaRef.current.get(peerId) || {}
       const stillPending = pendingRef.current.get(peerId)
       if (!stillPending?.has(stream.id)) return
-      if (meta.cameraStreamId || meta.screenStreamId) return
+      if (meta.cameraStreamId || meta.micStreamId || meta.screenStreamId) return
       const peer = participantsRef.current.get(peerId)
       if (peer && !peer.cameraStream) setParticipant(peerId, { cameraStream: stream })
       stillPending.delete(stream.id)
@@ -186,6 +203,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     }
 
     addStream(localCameraRef.current)
+    addStream(localMicRef.current)
     addStream(localScreenRef.current)
     return entry
   }, [applyStream, send])
@@ -213,29 +231,27 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const startCamera = useCallback(async () => {
     setError('')
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Brauzeringiz kamera va mikrofonni qo‘llab-quvvatlamaydi.')
+      setError('Brauzeringiz kamerani qo‘llab-quvvatlamaydi.')
       return
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-        audio: { echoCancellation: true, noiseSuppression: true }
+        audio: false
       })
       const previous = localCameraRef.current
       if (previous) {
         detachStream(previous)
         previous.getTracks().forEach((track) => track.stop())
       }
-      stream.getAudioTracks().forEach((track) => { track.enabled = true })
       localCameraRef.current = stream
       setLocalCamera(stream)
       setCameraOn(true)
-      setMicOn(stream.getAudioTracks().length > 0)
       attachStream(stream)
       broadcastMedia()
     } catch (err) {
       setError(err?.name === 'NotAllowedError'
-        ? 'Kamera yoki mikrofonga ruxsat berilmadi. Brauzer sozlamalarini tekshiring.'
+        ? 'Kameraga ruxsat berilmadi. Brauzer sozlamalarini tekshiring.'
         : 'Kamerani yoqib bo‘lmadi. Qayta urinib ko‘ring.')
     }
   }, [attachStream, broadcastMedia, detachStream])
@@ -248,20 +264,52 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     localCameraRef.current = null
     setLocalCamera(null)
     setCameraOn(false)
+    broadcastMedia()
+  }, [broadcastMedia, detachStream])
+
+  const startMic = useCallback(async () => {
+    setError('')
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Brauzeringiz mikrofonni qo‘llab-quvvatlamaydi.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: false
+      })
+      const previous = localMicRef.current
+      if (previous) {
+        detachStream(previous)
+        previous.getTracks().forEach((track) => track.stop())
+      }
+      localMicRef.current = stream
+      setLocalMic(stream)
+      setMicOn(true)
+      attachStream(stream)
+      broadcastMedia()
+    } catch (err) {
+      setError(err?.name === 'NotAllowedError'
+        ? 'Mikrofonga ruxsat berilmadi. Brauzer sozlamalarini tekshiring.'
+        : 'Mikrofonni yoqib bo‘lmadi. Qayta urinib ko‘ring.')
+    }
+  }, [attachStream, broadcastMedia, detachStream])
+
+  const stopMic = useCallback(() => {
+    const stream = localMicRef.current
+    if (!stream) return
+    detachStream(stream)
+    stream.getTracks().forEach((track) => track.stop())
+    localMicRef.current = null
+    setLocalMic(null)
     setMicOn(false)
     broadcastMedia()
   }, [broadcastMedia, detachStream])
 
   const toggleMic = useCallback(() => {
-    const tracks = localCameraRef.current?.getAudioTracks() || []
-    if (tracks.length === 0) {
-      void startCamera()
-      return
-    }
-    const next = !tracks.every((track) => track.enabled)
-    tracks.forEach((track) => { track.enabled = next })
-    setMicOn(next)
-  }, [startCamera])
+    if (localMicRef.current) stopMic()
+    else void startMic()
+  }, [startMic, stopMic])
 
   const stopScreen = useCallback(() => {
     const stream = localScreenRef.current
@@ -325,10 +373,11 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
   const leave = useCallback(() => {
     stopScreen()
     stopCamera()
+    stopMic()
     closeSession()
     setStatus('idle')
     setError('')
-  }, [closeSession, stopCamera, stopScreen])
+  }, [closeSession, stopCamera, stopMic, stopScreen])
 
   const reconnect = useCallback(() => {
     closeSession()
@@ -421,6 +470,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
           for (const peer of peers) {
             metaRef.current.set(peer.id, {
               cameraStreamId: peer.cameraStreamId || '',
+              micStreamId: peer.micStreamId || '',
               screenStreamId: peer.screenStreamId || ''
             })
             setParticipant(peer.id, emptyPeer(peer))
@@ -458,6 +508,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
             if (!peer?.id || participantsRef.current.has(peer.id)) continue
             metaRef.current.set(peer.id, {
               cameraStreamId: peer.cameraStreamId || '',
+              micStreamId: peer.micStreamId || '',
               screenStreamId: peer.screenStreamId || ''
             })
             setParticipant(peer.id, emptyPeer(peer))
@@ -472,6 +523,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
           if (!peer?.id) return
           metaRef.current.set(peer.id, {
             cameraStreamId: peer.cameraStreamId || '',
+            micStreamId: peer.micStreamId || '',
             screenStreamId: peer.screenStreamId || ''
           })
           setParticipant(peer.id, emptyPeer(peer))
@@ -496,14 +548,17 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
           const previous = metaRef.current.get(message.id) || {}
           metaRef.current.set(message.id, {
             cameraStreamId: message.cameraStreamId || previous.cameraStreamId || '',
+            micStreamId: message.micStreamId || '',
             screenStreamId: message.screenStreamId || ''
           })
           const patch = {
             cameraOn: Boolean(message.cameraOn),
+            micOn: Boolean(message.micOn),
             screenOn: Boolean(message.screenOn)
           }
           if (!message.screenOn) patch.screenStream = null
           if (!message.cameraOn) patch.cameraStream = null
+          if (!message.micOn) patch.micStream = null
           setParticipant(message.id, patch)
           flushPending(message.id)
           return
@@ -570,6 +625,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
 
   useEffect(() => () => {
     localCameraRef.current?.getTracks().forEach((track) => track.stop())
+    localMicRef.current?.getTracks().forEach((track) => track.stop())
     localScreenRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
@@ -584,9 +640,12 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     micOn,
     screenOn,
     localCamera,
+    localMic,
     localScreen,
     startCamera,
     stopCamera,
+    startMic,
+    stopMic,
     toggleMic,
     startScreen,
     stopScreen,

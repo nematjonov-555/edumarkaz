@@ -191,7 +191,7 @@ export default function LiveLessonRoom({
 
   const {
     status, error, participants, selfId, approved, waitingStudents, approveParticipant, rejectParticipant,
-    cameraOn, micOn, screenOn, localCamera, localScreen,
+    cameraOn, micOn, screenOn, localCamera, localMic, localScreen,
     startCamera, stopCamera, toggleMic, startScreen, stopScreen,
     leave, reconnect
   } = useLiveRoom({
@@ -203,7 +203,7 @@ export default function LiveLessonRoom({
 
   const speakingId = useActiveSpeaker({
     selfId,
-    selfStream: micOn ? localCamera : null,
+    selfStream: micOn ? localMic : null,
     participants,
     enabled: active && approved
   })
@@ -413,7 +413,10 @@ export default function LiveLessonRoom({
         </div>
       )}
 
-      {participants.map((peer) => peer.cameraStream ? <RemoteAudio key={peer.id} stream={peer.cameraStream} /> : null)}
+      {participants.map((peer) => {
+        const stream = peer.micStream || peer.cameraStream
+        return stream ? <RemoteAudio key={peer.id} stream={stream} /> : null
+      })}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative flex min-h-0 flex-1 items-center justify-center bg-black/60 p-2 sm:p-3">

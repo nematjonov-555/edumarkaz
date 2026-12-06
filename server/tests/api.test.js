@@ -526,6 +526,21 @@ test('live room keeps students waiting until the teacher approves them', async (
     teacher.send(JSON.stringify({ type: 'approve', id: waiting.students[0].id }))
     const approved = await studentApproved
     assert.equal(approved.id, waiting.students[0].id)
+
+    const mediaUpdate = nextMessage(teacher, 'peer-media')
+    student.send(JSON.stringify({
+      type: 'media',
+      cameraOn: false,
+      micOn: true,
+      screenOn: false,
+      cameraStreamId: '',
+      micStreamId: 'mic-audio-id',
+      screenStreamId: ''
+    }))
+    const media = await mediaUpdate
+    assert.equal(media.cameraOn, false)
+    assert.equal(media.micOn, true)
+    assert.equal(media.micStreamId, 'mic-audio-id')
   } finally {
     try { student?.close() } catch { /* ignore */ }
     try { teacher?.close() } catch { /* ignore */ }
