@@ -464,9 +464,3 @@ input[type='date']::-webkit-calendar-picker-indicator {
   outline: 2px solid rgba(37, 99, 235, 0.35);
   outline-offset: 2px;
 }
-
-@media (max-width: 425px) {
-  body {
-    padding-bottom: 68px;
-  }
-}

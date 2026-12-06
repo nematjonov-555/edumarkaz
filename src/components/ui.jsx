@@ -261,11 +261,11 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
     slate: 'bg-slate-100 text-slate-600'
   }
   return (
-    <div className="card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+    <div className="card min-w-0 p-4 sm:p-5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t(label)}</p>
-          <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">{value}</p>
+          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
           {hint && <p className="mt-1 text-xs font-medium text-slate-500">{t(hint)}</p>}
         </div>
         {Icon && (

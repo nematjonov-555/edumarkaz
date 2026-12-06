@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
-import { LandingMobileBar } from '../components/MobileTabBar.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
@@ -1396,7 +1395,7 @@ function EcosystemSection() {
         </div>
 
         <div className="relative mt-10 flex flex-col gap-3 md:hidden">
-          <div className="absolute bottom-6 left-[36px] top-6 w-0.5 bg-sky/25" aria-hidden="true" />
+          <div className="absolute bottom-6 left-[36px] top-6 w-0.5 bg-sky/25 max-[425px]:hidden" aria-hidden="true" />
           {nodes.map((node) => (
             <div key={node.key} className="relative flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.035] p-4">
               <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky/15 text-sky">
@@ -2294,7 +2293,7 @@ function BackToTop() {
         type="button"
         onClick={up}
         aria-label={t('Yuqoriga qaytish')}
-        className={`fixed bottom-6 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#081226]/90 text-white shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky/40 hover:text-sky max-[425px]:bottom-24 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+        className={`fixed bottom-6 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#081226]/90 text-white shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky/40 hover:text-sky ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
       >
         <svg className="absolute inset-0 h-full w-full -rotate-90 p-1 text-sky" viewBox="0 0 36 36" aria-hidden="true">
           <circle cx="18" cy="18" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2.5" />
@@ -2435,7 +2434,6 @@ export default function LandingPage() {
       <ContactSection settings={settings} />
       <Footer settings={settings} />
       <BackToTop />
-      <LandingMobileBar />
     </div>
   )
 }

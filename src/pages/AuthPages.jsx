@@ -8,7 +8,7 @@ import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowRight, LuCheck, LuEye, LuEyeOff, LuKeyRound, LuLockKeyhole, LuShieldCheck,
-  LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuHouse, LuGraduationCap, LuArrowLeft, LuBuilding2
+  LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuGraduationCap, LuArrowLeft, LuBuilding2
 } from 'react-icons/lu'
 
 function accountHome(account) {
@@ -41,17 +41,6 @@ function ResetHelp({ open, onClose }) {
         <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">{t('Tushundim')}</button>
       </div>
     </div>
-  )
-}
-
-function AuthBottomBar() {
-  const { t } = useLanguage()
-  return (
-    <nav className="fixed inset-x-3 bottom-3 z-50 hidden max-[425px]:flex items-center justify-between rounded-2xl border border-white/15 bg-[#081226]/95 px-2 py-2 shadow-2xl backdrop-blur-2xl">
-      <Link to="/" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuHouse className="h-[18px] w-[18px]" />{t('Sayt')}</Link>
-      <Link to="/kirish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white"><LuLockKeyhole className="h-[18px] w-[18px] text-sky" />{t('Kirish')}</Link>
-      <Link to="/royxatdan-otish" className="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-bold text-white/55"><LuUserRound className="h-[18px] w-[18px]" />{t('Ro‘yxat')}</Link>
-    </nav>
   )
 }
 
@@ -112,7 +101,6 @@ function AuthLayout({ children, title, subtitle }) {
           </div>
         </div>
       </div>
-      <AuthBottomBar />
     </div>
   )
 }

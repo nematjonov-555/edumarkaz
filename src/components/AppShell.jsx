@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from './Brand.jsx'
-import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
@@ -278,7 +277,7 @@ export default function AppShell({ kind = 'company' }) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <LanguageSelector />
+              <LanguageSelector flagOnlyAtSmallWidth />
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                   {account.subscription.active ? <LuShieldCheck className="h-3.5 w-3.5" /> : <LuCircleAlert className="h-3.5 w-3.5" />}
@@ -320,11 +319,10 @@ export default function AppShell({ kind = 'company' }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
+        <main className="mx-auto w-full max-w-[1440px] p-4 pb-6 sm:p-6 md:pb-10 lg:p-8">
           <Outlet />
         </main>
       </div>
-      <AppMobileBar kind={kind} />
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal
         open={reviewOpen}
