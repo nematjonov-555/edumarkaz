@@ -8,8 +8,8 @@ function analyseStream(stream, onLevel) {
   const source = context.createMediaStreamSource(stream)
   const analyser = context.createAnalyser()
   const sink = context.createGain()
-  const samples = new Uint8Array(analyser.fftSize)
   analyser.fftSize = 512
+  const samples = new Uint8Array(analyser.fftSize)
   analyser.smoothingTimeConstant = 0.7
   sink.gain.value = 0
   source.connect(analyser)
