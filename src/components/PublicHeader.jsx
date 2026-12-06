@@ -17,7 +17,7 @@ export default function PublicHeader({ active = '' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const { t } = useLanguage()
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#050914]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b1324]/90 backdrop-blur-xl">
       <div className="section flex h-[68px] items-center justify-between gap-4">
         <Brand light />
         <nav className="hidden items-center gap-7 lg:flex">
@@ -40,7 +40,7 @@ export default function PublicHeader({ active = '' }) {
         </button>
       </div>
       {menuOpen && (
-        <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 sm:hidden">
+        <div className="border-t border-white/10 bg-[#0b1324]/95 px-5 py-4 sm:hidden">
           <div className="space-y-1">
             {NAV.map((item) => item.to ? (
               <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className={`block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-white/5 hover:text-white ${active === item.label ? 'text-white' : 'text-white/60'}`}>{t(item.label)}</Link>
