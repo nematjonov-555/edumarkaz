@@ -136,10 +136,10 @@ export default function PricingPage() {
                     <div>
                       {billingPeriod === 'yearly' && yearlyDiscount > 0 && <p className="mb-1 text-sm font-extrabold text-emerald-300">{yearlyDiscount}% {t('chegirma')}</p>}
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice), false)}</span>
+                        <span className="text-4xl font-extrabold text-white">{money(displayPrice(plan.monthlyPrice), false, false)}</span>
                         <span className="text-sm text-white/45">{t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
                         {billingPeriod === 'yearly' && yearlyDiscount > 0 && (
-                          <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12, false)} {t('so‘m')}</span>
+                          <span className="text-sm font-semibold text-white/35 line-through">{money(Number(plan.monthlyPrice || 0) * 12, false, false)} {t('so‘m')}</span>
                         )}
                       </div>
                     </div>
@@ -225,7 +225,7 @@ export default function PricingPage() {
                   {plans.map((plan) => (
                     <th key={plan.id || plan.name} className="border-l border-white/10 px-5 py-5 text-center text-sm font-extrabold text-white">
                       <span className="block">{t(plan.name)}</span>
-                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(displayPrice(plan.monthlyPrice), false)} {t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
+                      <span className="mt-1 block text-xs font-semibold text-white/40">{money(displayPrice(plan.monthlyPrice), false, false)} {t('so‘m')}/{billingPeriod === 'yearly' ? t('yil') : t('oy')}</span>
                     </th>
                   ))}
                 </tr>

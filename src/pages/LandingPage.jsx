@@ -1723,7 +1723,7 @@ function RoiSection() {
                 <input type="range" min="20" max="500" step="10" value={students} onChange={(e) => setStudents(Number(e.target.value))} className="mt-3 w-full accent-electric" />
               </div>
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>{t("O‘rtacha oylik to‘lov")}</span><span className="text-sky">{money(fee)}</span></div>
+                <div className="flex items-center justify-between text-xs font-bold text-white/60"><span>{t("O‘rtacha oylik to‘lov")}</span><span className="text-sky">{money(fee, true, false)}</span></div>
                 <input type="range" min="200000" max="2000000" step="50000" value={fee} onChange={(e) => setFee(Number(e.target.value))} className="mt-3 w-full accent-electric" />
               </div>
             </div>
@@ -1732,7 +1732,7 @@ function RoiSection() {
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t("Taxminiy natija")}</p>
             <div className="mt-5 space-y-3">
               {[
-                ['Oylik potensial tushum', money(monthly)],
+                ['Oylik potensial tushum', money(monthly, true, false)],
                 ['Bir oyda tejaladigan vaqt', `${Math.round(students * 0.18)} soat`],
                 ['Lid konversiyasi o‘sishi', '+22%'],
                 ['Qog‘oz ishlarining kamayishi', '-32%']
