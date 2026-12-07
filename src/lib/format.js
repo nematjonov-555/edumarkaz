@@ -1,8 +1,11 @@
+import { isAmountsHidden } from './amountVisibility.js'
+
 export function money(value, withCurrency = true) {
   const language = typeof document === 'undefined' ? 'uz' : document.documentElement.lang
   const formatted = new Intl.NumberFormat(activeLocale()).format(Number(value || 0))
   const currency = language === 'uz' ? 'so‘m' : 'UZS'
-  return withCurrency ? `${formatted} ${currency}` : formatted
+  const result = withCurrency ? `${formatted} ${currency}` : formatted
+  return isAmountsHidden() ? (withCurrency ? `**** ${currency}` : '****') : result
 }
 
 export function compact(value) {

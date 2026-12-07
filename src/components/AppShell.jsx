@@ -14,11 +14,12 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import { isStandaloneApp } from '../lib/appEnvironment.js'
+import { toggleAmountsHidden, useAmountsHidden } from '../lib/amountVisibility.js'
 
 const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
@@ -139,6 +140,7 @@ export default function AppShell({ kind = 'company' }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const location = useLocation()
+  const amountsHidden = useAmountsHidden()
   const [drawer, setDrawer] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [reviewInfo, setReviewInfo] = useState(null)
@@ -267,7 +269,7 @@ export default function AppShell({ kind = 'company' }) {
 
       <div className="lg:pl-[258px]">
         <header className="sticky top-0 z-30 border-b border-white/70 bg-white/70 backdrop-blur-2xl">
-          <div className="flex h-[68px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-[76px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden">
                 <LuMenu className="h-5 w-5" />
@@ -278,6 +280,16 @@ export default function AppShell({ kind = 'company' }) {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleAmountsHidden}
+                title={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
+                aria-label={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
+                aria-pressed={amountsHidden}
+                className={`grid h-10 w-10 place-items-center rounded-xl border transition ${amountsHidden ? 'border-electric/30 bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric'}`}
+              >
+                {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
+              </button>
               <LanguageSelector flagOnlyAtSmallWidth />
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>

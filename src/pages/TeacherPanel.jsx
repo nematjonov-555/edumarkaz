@@ -22,8 +22,9 @@ import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus,
-  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings, LuVideo
+  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings, LuVideo, LuEye, LuEyeOff
 } from 'react-icons/lu'
+import { toggleAmountsHidden, useAmountsHidden } from '../lib/amountVisibility.js'
 
 const TABS = [
   { id: 'students', label: 'O‘quvchilar', icon: LuUsers, feature: 'students' },
@@ -316,6 +317,7 @@ export default function TeacherPanel() {
   const navigate = useNavigate()
   const photoInput = useRef(null)
   const homeworkPreviewRef = useRef('')
+  const amountsHidden = useAmountsHidden()
   const [groups, setGroups] = useState([])
   const [groupId, setGroupId] = useState('')
   const [groupTelegramLink, setGroupTelegramLink] = useState('')
@@ -1269,7 +1271,7 @@ export default function TeacherPanel() {
 
       <div className="lg:pl-[258px]">
         <header className="sticky top-0 z-30 border-b border-white/70 bg-white/70 backdrop-blur-2xl">
-          <div className="flex h-[68px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-[76px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden" aria-label={t('Menyuni ochish')}>
                 <LuMenu className="h-5 w-5" />
@@ -1280,6 +1282,16 @@ export default function TeacherPanel() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleAmountsHidden}
+                title={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
+                aria-label={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
+                aria-pressed={amountsHidden}
+                className={`grid h-10 w-10 place-items-center rounded-xl border transition ${amountsHidden ? 'border-electric/30 bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric'}`}
+              >
+                {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
+              </button>
               <LanguageSelector />
               <span className="hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />

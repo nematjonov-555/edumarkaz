@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useAmountsHidden } from '../lib/amountVisibility.js'
 
 function formatAmount(value) {
   const digits = String(value ?? '').replace(/\D/g, '')
@@ -17,6 +18,7 @@ function caretAfterDigits(value, digitCount) {
 
 export default function MoneyInput({ value, onValueChange, className, ...props }) {
   const inputRef = useRef(null)
+  const hidden = useAmountsHidden()
 
   const onChange = (event) => {
     const rawInput = event.currentTarget.value
@@ -36,10 +38,11 @@ export default function MoneyInput({ value, onValueChange, className, ...props }
       {...props}
       ref={inputRef}
       type="text"
-      inputMode="numeric"
+      inputMode={hidden ? undefined : 'numeric'}
       className={className}
-      value={formatAmount(value)}
-      onChange={onChange}
+      value={hidden ? '****' : formatAmount(value)}
+      onChange={hidden ? undefined : onChange}
+      readOnly={hidden || props.readOnly}
     />
   )
 }

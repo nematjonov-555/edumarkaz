@@ -5,6 +5,7 @@ import { bootstrapAuth } from './store/authSlice.js'
 import { Spinner } from './components/ui.jsx'
 import { useLanguage } from './lib/language.jsx'
 import { isStandaloneApp } from './lib/appEnvironment.js'
+import { useAmountsHidden } from './lib/amountVisibility.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import LandingPage from './pages/LandingPage.jsx'
@@ -122,6 +123,7 @@ export default function App() {
   const dispatch = useDispatch()
   const location = useLocation()
   const standaloneApp = isStandaloneApp()
+  useAmountsHidden()
 
   useEffect(() => {
     dispatch(bootstrapAuth())
