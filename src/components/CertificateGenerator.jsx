@@ -5,7 +5,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ConfirmDialog } from './ui.jsx'
-import { LuDownload, LuImage, LuLoaderCircle, LuQrCode, LuSave, LuTrash2 } from 'react-icons/lu'
+import { LuDownload, LuImage, LuLoaderCircle, LuPrinter, LuQrCode, LuSave, LuTrash2 } from 'react-icons/lu'
 
 const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader()
@@ -14,40 +14,76 @@ const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
   reader.readAsDataURL(file)
 })
 
-const composeCertificate = (templateDataUrl, certificate, qrCanvas) => new Promise((resolve, reject) => {
+const loadImage = (src) => new Promise((resolve, reject) => {
   const image = new Image()
-  image.onload = () => {
-    const canvas = document.createElement('canvas')
-    canvas.width = image.naturalWidth || 1600
-    canvas.height = image.naturalHeight || 1100
-    const ctx = canvas.getContext('2d')
-    const width = canvas.width
-    const height = canvas.height
-    ctx.drawImage(image, 0, 0, width, height)
-
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = '#111827'
-    ctx.font = `700 ${Math.round(width * 0.045)}px "Space Grotesk", sans-serif`
-    ctx.fillText(certificate.studentName, width / 2, height * 0.55, width * 0.78)
-    ctx.fillStyle = '#475569'
-    ctx.font = `500 ${Math.round(width * 0.028)}px "Space Grotesk", sans-serif`
-    ctx.fillText(certificate.direction, width / 2, height * 0.64, width * 0.74)
-
-    ctx.textAlign = 'left'
-    ctx.fillStyle = '#334155'
-    ctx.font = `600 ${Math.round(width * 0.016)}px "Space Grotesk", sans-serif`
-    ctx.fillText(certificate.number, width * 0.07, height * 0.92)
-
-    if (qrCanvas) {
-      const qrSize = Math.round(width * 0.105)
-      ctx.drawImage(qrCanvas, width - qrSize - width * 0.06, height - qrSize - height * 0.06, qrSize, qrSize)
-    }
-    resolve(canvas.toDataURL('image/png'))
-  }
-  image.onerror = () => reject(new Error('Shablon rasmi ochilmadi.'))
-  image.src = templateDataUrl
+  image.onload = () => resolve(image)
+  image.onerror = () => reject(new Error('Shablon ochilmadi.'))
+  image.src = src
 })
+
+const renderPdfToDataUrl = async (file) => {
+  if (!window.pdfjsLib) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+      script.async = true
+      script.onload = resolve
+      script.onerror = () => reject(new Error('PDF o‘qish kutubxonasi yuklanmadi.'))
+      document.head.appendChild(script)
+    })
+  }
+  const pdfjs = window.pdfjsLib
+  if (pdfjs?.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const doc = await pdfjs.getDocument({ data: bytes }).promise
+  const page = await doc.getPage(1)
+  const viewport = page.getViewport({ scale: 2 })
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(viewport.width)
+  canvas.height = Math.ceil(viewport.height)
+  const ctx = canvas.getContext('2d')
+  await page.render({ canvasContext: ctx, viewport }).promise
+  return canvas.toDataURL('image/png')
+}
+
+const templateToDataUrl = async (file) => {
+  const name = String(file?.name || '').toLowerCase()
+  const isPdf = file?.type === 'application/pdf' || name.endsWith('.pdf')
+  return isPdf ? renderPdfToDataUrl(file) : readFileAsDataUrl(file)
+}
+
+const composeCertificate = async (templateDataUrl, certificate, qrCanvas) => {
+  const image = await loadImage(templateDataUrl)
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth || 1600
+  canvas.height = image.naturalHeight || 1100
+  const ctx = canvas.getContext('2d')
+  const width = canvas.width
+  const height = canvas.height
+  ctx.drawImage(image, 0, 0, width, height)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#111827'
+  ctx.font = `700 ${Math.round(width * 0.045)}px "Space Grotesk", sans-serif`
+  ctx.fillText(certificate.studentName, width / 2, height * 0.55, width * 0.78)
+  ctx.fillStyle = '#475569'
+  ctx.font = `500 ${Math.round(width * 0.028)}px "Space Grotesk", sans-serif`
+  ctx.fillText(certificate.direction, width / 2, height * 0.64, width * 0.74)
+
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#334155'
+  ctx.font = `600 ${Math.round(width * 0.016)}px "Space Grotesk", sans-serif`
+  ctx.fillText(certificate.number, width * 0.07, height * 0.92)
+
+  if (qrCanvas) {
+    const qrSize = Math.round(width * 0.105)
+    ctx.drawImage(qrCanvas, width - qrSize - width * 0.06, height - qrSize - height * 0.06, qrSize, qrSize)
+  }
+  return canvas.toDataURL('image/png')
+}
 
 const withApiBase = (path) => (path.startsWith('/api/') ? `${API_BASE}${path.slice(4)}` : path)
 
@@ -110,7 +146,7 @@ export default function CertificateGenerator() {
     if (!file) return
     setSaving('template')
     try {
-      const dataUrl = await readFileAsDataUrl(file)
+      const dataUrl = await templateToDataUrl(file)
       const result = await api('/company/certificates/template', {
         method: 'POST',
         body: { dataUrl, name: file.name }
@@ -123,6 +159,15 @@ export default function CertificateGenerator() {
     } finally {
       setSaving('')
     }
+  }
+
+  const printCertificate = () => {
+    if (!preview) return
+    const win = window.open('', '_blank')
+    if (!win) return toast.error(t('Brauzer chop etish oynasini blokladi.'))
+    const safeTitle = (generated?.certificate?.number || 'sertifikat').replace(/[^\w-]/g, '_')
+    win.document.write(`<!doctype html><html><head><title>${safeTitle}</title><style>html,body{margin:0;height:100%;background:#fff}body{display:grid;place-items:center}img{max-width:100%;max-height:100vh;object-fit:contain}@page{size:auto;margin:10mm}</style></head><body><img id="cert" src="${preview}" alt="Certificate"/><script>const img=document.getElementById('cert');img.onload=()=>{window.focus();window.print();};</script></body></html>`)
+    win.document.close()
   }
 
   const create = async (event) => {
@@ -174,7 +219,7 @@ export default function CertificateGenerator() {
             {saving === 'template' ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuImage className="h-4 w-4" />}
             {t(template ? 'Shablonni yangilash' : 'Shablon yuklash')}
           </button>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadTemplate} className="hidden" />
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" onChange={uploadTemplate} className="hidden" />
         </div>
         {template?.dataUrl ? (
           <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
@@ -186,7 +231,7 @@ export default function CertificateGenerator() {
             <div>
               <LuImage className="mx-auto h-8 w-8 text-slate-300" />
               <p className="mt-2 text-sm font-bold text-slate-500">{t('Hali shablon yuklanmadi')}</p>
-              <p className="mt-1 text-xs text-slate-400">{t('PNG, JPG yoki WEBP · maksimum 6 MB')}</p>
+              <p className="mt-1 text-xs text-slate-400">{t('PDF, PNG, JPG yoki WEBP · maksimum 6 MB')}</p>
             </div>
           </div>
         )}
@@ -205,6 +250,11 @@ export default function CertificateGenerator() {
               {saving === 'certificate' ? <LuLoaderCircle className="h-4 w-4 animate-spin" /> : <LuSave className="h-4 w-4" />}
               {t('Sertifikat yaratish')}
             </button>
+            {preview && (
+              <button type="button" className="btn-light" onClick={printCertificate}>
+                <LuPrinter className="h-4 w-4" />{t('Chop etish')}
+              </button>
+            )}
             {preview && (
               <a className="btn-light" href={preview} download={`${generated?.certificate?.number || 'sertifikat'}.png`}>
                 <LuDownload className="h-4 w-4" />{t('Yuklab olish')}
