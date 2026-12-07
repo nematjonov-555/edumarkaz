@@ -59,6 +59,7 @@ export default function CompanyAttendance() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [faceOpen, setFaceOpen] = useState(false)
+  const [facePanelHidden, setFacePanelHidden] = useState(false)
   const [faceStatus, setFaceStatus] = useState('Kamera o‘chirilgan')
   const [faceReady, setFaceReady] = useState(false)
   const [faceBusy, setFaceBusy] = useState(false)
@@ -581,25 +582,50 @@ export default function CompanyAttendance() {
             </div>
           </div>
 
-          {faceAttendanceEnabled ? <div className="fixed bottom-4 right-4 z-40 w-[280px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-electric" />{t('Face ID davomat')}</p>
-              <button type="button" onClick={faceOpen ? stopFaceCamera : startFaceCamera} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${faceOpen ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-electric'}`}>{t(faceOpen ? 'Yopish' : 'Kamerani yoqish')}</button>
-            </div>
-            <div className="p-3">
-              <div className="relative overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: '4 / 3' }}>
-                <video ref={videoRef} muted playsInline className={`h-full w-full object-cover ${faceOpen ? 'opacity-100' : 'opacity-0'}`} />
-                {!faceOpen && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300"><LuCamera className="h-8 w-8" /><span className="text-[10px] font-semibold">{t('Kamera o‘chirilgan')}</span></div>}
+          {faceAttendanceEnabled ? (
+            <div className="fixed bottom-4 right-0 z-40 flex items-end">
+              {facePanelHidden && (
+                <button type="button" onClick={() => setFacePanelHidden(false)} className="flex items-center gap-1.5 rounded-l-2xl border border-r-0 border-slate-200 bg-white px-2.5 py-3 text-[10px] font-bold text-slate-600 shadow-xl" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                  <LuChevronLeft className="h-4 w-4 text-electric" />
+                  <LuCamera className="h-4 w-4 text-electric" />
+                </button>
+              )}
+              <div style={{ display: facePanelHidden ? 'none' : 'block' }} className="mr-4 w-[280px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-electric" />{t('Face ID davomat')}</p>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={faceOpen ? stopFaceCamera : startFaceCamera} className={`rounded-lg px-2 py-1.5 text-[10px] font-bold ${faceOpen ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-electric'}`}>{t(faceOpen ? 'Yopish' : 'Kamerani yoqish')}</button>
+                    <button type="button" onClick={() => setFacePanelHidden(true)} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50" title={t('Yashirish')} aria-label={t('Yashirish')}><LuChevronRight className="h-4 w-4" /></button>
+                  </div>
+                </div>
+                <div className="p-3">
+                  <div className="relative overflow-hidden rounded-xl bg-slate-900" style={{ aspectRatio: '4 / 3' }}>
+                    <video ref={videoRef} muted playsInline className={`h-full w-full object-cover ${faceOpen ? 'opacity-100' : 'opacity-0'}`} />
+                    {!faceOpen && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300"><LuCamera className="h-8 w-8" /><span className="text-[10px] font-semibold">{t('Kamera o‘chirilgan')}</span></div>}
+                  </div>
+                  <p className="mt-2 text-[10px] font-semibold text-slate-600">{faceStatus}</p>
+                  {lastMatch && <p className="mt-1 text-[10px] font-bold text-emerald-600">{lastMatch}</p>}
+                  <p className="mt-2 flex items-start gap-1 text-[10px] text-slate-400"><LuCircleAlert className="mt-0.5 h-3 w-3 shrink-0" />{t('O‘qituvchi profilga yuklagan rasm bilan yuz mos kelsa, davomat avtomatik belgilanadi.')}</p>
+                </div>
               </div>
-              <p className="mt-2 text-[10px] font-semibold text-slate-600">{faceStatus}</p>
-              {lastMatch && <p className="mt-1 text-[10px] font-bold text-emerald-600">{lastMatch}</p>}
-              <p className="mt-2 flex items-start gap-1 text-[10px] text-slate-400"><LuCircleAlert className="mt-0.5 h-3 w-3 shrink-0" />{t('O‘qituvchi profilga yuklagan rasm bilan yuz mos kelsa, davomat avtomatik belgilanadi.')}</p>
             </div>
-          </div> : (
-            <div className="fixed bottom-4 right-4 z-40 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-slate-400" />{t('Face ID davomat')}</p>
-              <p className="mt-2 text-[10px] leading-5 text-slate-500">{t('Bu imkoniyat joriy tarifga kiritilmagan.')}</p>
-              <Link to="/tolov" className="mt-3 inline-flex text-[10px] font-bold text-electric hover:underline">{t('Tarifni ko‘rish')}</Link>
+          ) : (
+            <div className="fixed bottom-4 right-0 z-40 flex items-end">
+              {facePanelHidden ? (
+                <button type="button" onClick={() => setFacePanelHidden(false)} className="flex items-center gap-1.5 rounded-l-2xl border border-r-0 border-slate-200 bg-white px-2.5 py-3 text-[10px] font-bold text-slate-600 shadow-xl" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                  <LuChevronLeft className="h-4 w-4 text-electric" />
+                  <LuScanFace className="h-4 w-4 text-electric" />
+                </button>
+              ) : (
+                <div className="mr-4 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><LuScanFace className="h-4 w-4 text-slate-400" />{t('Face ID davomat')}</p>
+                    <button type="button" onClick={() => setFacePanelHidden(true)} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50" title={t('Yashirish')} aria-label={t('Yashirish')}><LuChevronRight className="h-4 w-4" /></button>
+                  </div>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-500">{t('Bu imkoniyat joriy tarifga kiritilmagan.')}</p>
+                  <Link to="/tolov" className="mt-3 inline-flex text-[10px] font-bold text-electric hover:underline">{t('Tarifni ko‘rish')}</Link>
+                </div>
+              )}
             </div>
           )}
         </>
