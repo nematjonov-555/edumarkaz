@@ -16,6 +16,7 @@ const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
+const { findPasswordResetAccount, maskResetPhone, passwordResetCodeHash, passwordResetCodeMatches, resetPhoneDigits } = await import('../password-reset.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
@@ -25,6 +26,7 @@ const { groupCapacityProblem, groupStudentCount } = await import('../group-capac
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
+const { queueParentSmsNotification } = await import('../notification-queue.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -393,6 +395,41 @@ function signedInitData(authDate, user) {
 test('Telegram contact matching treats Uzbekistan phone numbers with or without +998 as equal', () => {
   assert.equal(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 09'))
   assert.notEqual(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 10'))
+})
+
+test('password recovery matches normalized logins and masks Uzbek phone numbers', () => {
+  const owner = { login: 'Admin', id: 'owner-1', phone: '+998 90 123 45 67' }
+  const db = { owner, users: [{ login: 'manager', id: 'user-1' }] }
+
+  assert.equal(findPasswordResetAccount(db, 'ADMIN'), owner)
+  assert.equal(findPasswordResetAccount(db, 'missing'), null)
+  assert.equal(resetPhoneDigits('+998 90 123 45 67'), resetPhoneDigits('90 123 45 67'))
+  assert.equal(maskResetPhone('+998 90 123 45 67'), '+998 ** *** ** 67')
+})
+
+test('password recovery code hashes are bound to their challenge and secret', () => {
+  const secret = 'test-password-reset-secret-123456'
+  const challenge = { id: 'challenge-1' }
+  challenge.codeHash = passwordResetCodeHash(challenge.id, '123456', secret)
+
+  assert.equal(passwordResetCodeMatches(challenge, '123456', secret), true)
+  assert.equal(passwordResetCodeMatches(challenge, '123457', secret), false)
+  assert.equal(passwordResetCodeMatches(challenge, '123456', 'another-secret-123456789'), false)
+  assert.equal(passwordResetCodeMatches(challenge, '12', secret), false)
+})
+
+test('parent payment SMS reminders require a parent phone and deduplicate by month', () => {
+  const db = { parentSmsNotifications: [] }
+  const student = { id: 'student-1', companyId: 'company-1', parentPhone: '+998 90 123 45 67' }
+  const reminder = {
+    text: 'To‘lov muddati o‘tdi.',
+    dedupeKey: 'parent-payment-sms:company-1:student-1:2026-12'
+  }
+
+  assert.equal(queueParentSmsNotification(db, student, reminder).status, 'queued')
+  assert.equal(queueParentSmsNotification(db, student, reminder), null)
+  assert.equal(queueParentSmsNotification(db, { ...student, parentPhone: '' }, reminder), null)
+  assert.equal(db.parentSmsNotifications.length, 1)
 })
 
 test('Telegram menu button uses the HTTPS Mini App URL', () => {

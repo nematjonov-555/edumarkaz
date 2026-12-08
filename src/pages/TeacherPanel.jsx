@@ -5,7 +5,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
-import RouteSkeleton from '../components/RouteSkeleton.jsx'
 import { api, apiBlob } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../lib/format.js'
@@ -1310,7 +1309,6 @@ export default function TeacherPanel() {
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
-          <RouteSkeleton guardKey={`${tab}:${groupId}`} kind="teacher">
           <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -2179,7 +2177,6 @@ export default function TeacherPanel() {
           footer={<><button type="button" onClick={() => setConfirmDeleteSelected(false)} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={removeSelectedQuestions} disabled={saving === 'questions'} className="btn-primary">{saving === 'questions' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}{t("o‘chirish")}</button></>}>
           <p className="text-sm text-slate-500">{selectedQuestionIds.length}{' '}{t("ta tanlangan savol o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
         </Modal>
-          </RouteSkeleton>
       </main>
       </div>
       <nav className="fixed inset-x-3 bottom-3 z-50 hidden items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-2xl shadow-slate-900/15 backdrop-blur-2xl max-[767px]:flex">

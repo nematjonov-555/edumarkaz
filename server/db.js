@@ -210,6 +210,7 @@ export function defaultDatabase() {
     studentCoinTransactions: [],
     studentPurchases: [],
     studentNotifications: [],
+    parentSmsNotifications: [],
     studentCoinAwards: [],
     studentAchievementAwards: [],
     studentMovements: [],
@@ -217,6 +218,7 @@ export function defaultDatabase() {
     testAssignments: [],
     testAttempts: [],
     testCategories: [],
+    passwordResetChallenges: [],
     certificateTemplates: [],
     certificates: []
   }

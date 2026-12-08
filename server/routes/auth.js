@@ -17,8 +17,56 @@ import {
 } from '../utils.js'
 import { authRequired } from '../auth.js'
 import { applyPlanToSubscription } from '../features.js'
+import { sendSms } from '../sms.js'
+import {
+  findPasswordResetAccount,
+  maskResetPhone,
+  passwordResetCodeHash,
+  passwordResetCodeMatches,
+  resetPhoneDigits
+} from '../password-reset.js'
 
 const router = express.Router()
+const resetRateLimits = new Map()
+const RESET_WINDOW_MS = 15 * 60 * 1000
+const RESET_MAX_REQUESTS = 5
+
+function resetSecret() {
+  const secret = String(process.env.PASSWORD_RESET_SECRET || '')
+  if (secret.length < 32) {
+    const error = new Error('Parol tiklash xizmati sozlanmagan.')
+    error.status = 503
+    throw error
+  }
+  return secret
+}
+
+function checkResetRateLimit(login) {
+  const key = normalizeLogin(login)
+  const now = Date.now()
+  if (resetRateLimits.size > 5000) {
+    for (const [storedKey, timestamps] of resetRateLimits) {
+      const recent = timestamps.filter((time) => now - time < RESET_WINDOW_MS)
+      if (recent.length) resetRateLimits.set(storedKey, recent)
+      else resetRateLimits.delete(storedKey)
+    }
+    if (resetRateLimits.size > 5000) resetRateLimits.delete(resetRateLimits.keys().next().value)
+  }
+  const requests = (resetRateLimits.get(key) || []).filter((time) => now - time < RESET_WINDOW_MS)
+  if (requests.length >= RESET_MAX_REQUESTS) {
+    const error = new Error('Juda ko‘p urinish. 15 daqiqadan keyin qayta urinib ko‘ring.')
+    error.status = 429
+    throw error
+  }
+  requests.push(now)
+  resetRateLimits.set(key, requests)
+}
+
+function passwordResetError() {
+  const error = new Error('Kod noto‘g‘ri yoki amal qilish muddati tugagan.')
+  error.status = 400
+  return error
+}
 
 function activeLoginTaken(db, login) {
   return Boolean(
@@ -254,7 +302,117 @@ router.post('/login', async (req, res, next) => {
       logActivity(db2, liveUser.id, liveUser.role, 'login', `${liveUser.fullName} tizimga kirdi`)
       return accountPayload(db2, liveUser)
     })
+
     res.json({ message: 'Tizimga muvaffaqiyatli kirdingiz.', token, account: payload })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/password-reset/request', async (req, res, next) => {
+  try {
+    const login = normalizeLogin(req.body?.login)
+    const phone = String(req.body?.phone || '')
+    const digits = resetPhoneDigits(phone)
+    if (!login || login.length > 32 || (digits.length !== 9 && !(digits.length === 12 && digits.startsWith('998')))) {
+      return res.status(400).json({ error: 'Login va hisobga ulangan telefon raqamini kiriting.' })
+    }
+
+    checkResetRateLimit(login)
+    const secret = resetSecret()
+    const db = await readDatabase()
+    const account = findPasswordResetAccount(db, login)
+    const phoneMatches = account?.phone && resetPhoneDigits(account.phone) === digits
+    const challengeId = crypto.randomBytes(24).toString('base64url')
+    const code = String(crypto.randomInt(100000, 1000000))
+    const challenge = {
+      id: challengeId,
+      userId: phoneMatches ? account.id : null,
+      codeHash: passwordResetCodeHash(challengeId, code, secret),
+      attempts: 0,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+    }
+
+    if (phoneMatches) {
+      await sendSms(account.phone, `EduNur parolni tiklash kodi: ${code}. Kod 10 daqiqa amal qiladi. Uni hech kimga bermang.`)
+    }
+
+    await mutateDatabase((currentDb) => {
+      currentDb.passwordResetChallenges = (currentDb.passwordResetChallenges || [])
+        .filter((entry) => new Date(entry.expiresAt).getTime() > Date.now())
+        .slice(-99)
+      currentDb.passwordResetChallenges.push(challenge)
+    })
+
+    res.json({
+      challengeId,
+      maskedPhone: maskResetPhone(phone),
+      message: 'Agar login va telefon mos bo‘lsa, tiklash kodi SMS orqali yuborildi.'
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/password-reset/confirm', async (req, res, next) => {
+  try {
+    const challengeId = String(req.body?.challengeId || '')
+    const code = String(req.body?.code || '')
+    const newPassword = String(req.body?.newPassword || '')
+    const passwordError = passwordProblem(newPassword)
+    if (!challengeId || !/^[A-Za-z0-9_-]{32}$/.test(challengeId)) {
+      return res.status(400).json({ error: 'Tiklash so‘rovi yaroqsiz.' })
+    }
+    if (passwordError) return res.status(400).json({ error: passwordError })
+    const secret = resetSecret()
+
+    const initialDb = await readDatabase()
+    const initialChallenge = (initialDb.passwordResetChallenges || []).find((entry) => entry.id === challengeId)
+    if (!initialChallenge) throw passwordResetError()
+    if (
+      !initialChallenge.userId ||
+      new Date(initialChallenge.expiresAt).getTime() <= Date.now() ||
+      initialChallenge.attempts >= 5 ||
+      !passwordResetCodeMatches(initialChallenge, code, secret)
+    ) {
+      if (initialChallenge.attempts < 5) {
+        await mutateDatabase((db) => {
+          const challenge = (db.passwordResetChallenges || []).find((entry) => entry.id === challengeId)
+          if (challenge && challenge.attempts < 5) challenge.attempts += 1
+        })
+      }
+      throw passwordResetError()
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12)
+    const updated = await mutateDatabase((db) => {
+      const challenge = (db.passwordResetChallenges || []).find((entry) => entry.id === challengeId)
+      if (
+        !challenge ||
+        !challenge.userId ||
+        new Date(challenge.expiresAt).getTime() <= Date.now() ||
+        challenge.attempts >= 5 ||
+        !passwordResetCodeMatches(challenge, code, secret)
+      ) {
+        if (challenge && challenge.attempts < 5) challenge.attempts += 1
+        return false
+      }
+
+      const account = challenge.userId === db.owner?.id
+        ? db.owner
+        : db.users.find((user) => user.id === challenge.userId && !user.deletedAt)
+      if (!account) return false
+
+      account.passwordHash = passwordHash
+      account.passwordChangedAt = new Date().toISOString()
+      db.sessions = db.sessions.filter((session) => session.userId !== account.id)
+      db.passwordResetChallenges = (db.passwordResetChallenges || []).filter((entry) => entry.userId !== account.id)
+      logActivity(db, account.id, account.role, 'password-reset-by-sms', 'Parol SMS kodi orqali tiklandi')
+      return true
+    })
+    if (!updated) throw passwordResetError()
+    res.json({ message: 'Parol yangilandi. Endi yangi parol bilan tizimga kiring.' })
   } catch (error) {
     next(error)
   }

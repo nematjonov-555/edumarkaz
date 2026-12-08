@@ -3,8 +3,11 @@ import { deliverTelegramNotifications } from './telegram.js'
 import { calculateMonthReward, previousMonthKey, studentGroupIds, tashkentMonthKey, tashkentParts } from './student-coins.js'
 import { studentAchievements } from './student-achievements.js'
 import { companyEducoinRules } from './educoin-rules.js'
-import { notificationPreferences, queueParentNotification, queueStudentNotification } from './notification-queue.js'
+import { moduleEnabled } from './features.js'
+import { notificationPreferences, queueParentNotification, queueParentSmsNotification, queueStudentNotification } from './notification-queue.js'
 import { monthlyPaymentInfo } from './student-payment.js'
+import { smsReady } from './sms.js'
+import { deliverSmsNotifications } from './sms-notifications.js'
 
 export { defaultNotificationPreferences, notificationPreferences, queueStudentNotification } from './notification-queue.js'
 
@@ -161,7 +164,10 @@ async function scheduleLessonMessages() {
   if (!scanAchievements && !dueGroups.length) return
   await mutateDatabase((db) => {
     for (const company of db.companies) {
-      if (company.deletedAt || company.status !== 'active' || !company.subscription?.studentPortal) continue
+      const studentPortalEnabled = Boolean(company.subscription?.studentPortal)
+      const paymentSmsEnabled = process.env.SMS_PAYMENT_REMINDERS_ENABLED === 'true' &&
+        moduleEnabled(company.subscription, 'sms') && smsReady()
+      if (company.deletedAt || company.status !== 'active' || (!studentPortalEnabled && !paymentSmsEnabled)) continue
       const groups = dueGroups.filter((group) => group.companyId === company.id)
       const students = db.students.filter((student) =>
         student.companyId === company.id && !student.deletedAt && student.status === 'faol'
@@ -177,24 +183,35 @@ async function scheduleLessonMessages() {
         )
         for (const student of groupStudents) {
           if (minute === start - 60) {
-            queueStudentNotification(db, student, {
-              type: 'lesson-reminder',
-              title: 'Dars eslatmasi',
-              text: `Bir soatdan keyin ${group.name} darsi boshlanadi (${group.time}).`,
-              dedupeKey: `lesson-reminder:${company.id}:${group.id}:${student.id}:${date}`
-            })
+            if (studentPortalEnabled) {
+              queueStudentNotification(db, student, {
+                type: 'lesson-reminder',
+                title: 'Dars eslatmasi',
+                text: `Bir soatdan keyin ${group.name} darsi boshlanadi (${group.time}).`,
+                dedupeKey: `lesson-reminder:${company.id}:${group.id}:${student.id}:${date}`
+              })
+            }
             const payment = monthlyPaymentInfo(db, company.id, student, group, tashkentMonthKey())
             if (payment.remaining > 0) {
               const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Farzandingiz'
-              queueParentNotification(db, student, {
-                type: 'parent-payment-reminder',
-                title: 'To‘lov eslatmasi',
-                text: `Hurmatli ota-ona, ${name} uchun ${payment.month} oyi to‘lovidan ${payment.remaining.toLocaleString('uz-UZ')} so‘m qarz qoldi. ${group.name} darsi bir soatdan keyin boshlanadi (${group.time}).`,
-                dedupeKey: `parent-payment:${company.id}:${group.id}:${student.id}:${date}`
-              })
+              const reminder = `Hurmatli ota-ona, ${name} uchun ${payment.month} oyi to‘lovidan ${payment.remaining.toLocaleString('uz-UZ')} so‘m qarz qoldi.`
+              if (studentPortalEnabled) {
+                queueParentNotification(db, student, {
+                  type: 'parent-payment-reminder',
+                  title: 'To‘lov eslatmasi',
+                  text: `${reminder} ${group.name} darsi bir soatdan keyin boshlanadi (${group.time}).`,
+                  dedupeKey: `parent-payment:${company.id}:${group.id}:${student.id}:${date}`
+                })
+              }
+              if (paymentSmsEnabled && payment.status === 'overdue') {
+                queueParentSmsNotification(db, student, {
+                  text: reminder,
+                  dedupeKey: `parent-payment-sms:${company.id}:${student.id}:${payment.month}`
+                })
+              }
             }
           }
-          if (minute === end) {
+          if (studentPortalEnabled && minute === end) {
             queueStudentNotification(db, student, {
               type: 'lesson-summary',
               title: 'Dars yakunlandi',
@@ -215,6 +232,7 @@ async function runScheduler() {
     await awardMonthlyAchievements()
     await scheduleLessonMessages()
     await deliverTelegramNotifications()
+    await deliverSmsNotifications()
   } catch (error) {
     console.error('[Student scheduler] Xatolik:', error)
   }

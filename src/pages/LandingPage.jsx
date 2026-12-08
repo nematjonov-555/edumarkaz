@@ -10,6 +10,7 @@ import { ButtonSelect } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import { AchievementIcon, ACHIEVEMENT_LIST, LANDING_ACHIEVEMENT_IDS } from '../lib/achievements.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import { useTheme } from '../lib/theme.jsx'
 import {
   LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
   LuCalendarCheck, LuChartNoAxesCombined, LuTarget, LuMessageCircle, LuSmartphone, LuLayers,
@@ -1248,6 +1249,8 @@ function AutomationSection() {
 
 function EcosystemSection() {
   const { t } = useLanguage()
+  const { theme } = useTheme()
+  const light = theme === 'light'
   const [activeNode, setActiveNode] = useState(null)
   const [reduceMotion, setReduceMotion] = useState(false)
   const nodes = [
@@ -1354,19 +1357,19 @@ function EcosystemSection() {
                       </circle>
                     )}
                     <g transform={`translate(${flow.labelX}, ${flow.labelY})`}>
-                      <rect x={-flow.labelWidth / 2} y="-12" width={flow.labelWidth} height="24" rx="12" fill="#08152b" stroke={active ? '#69b7ff' : '#264066'} className="transition-all duration-200" />
-                      <text x="0" y="4" textAnchor="middle" fontSize="11" fontWeight="600" fill="#bfdcff">{t(flow.label)}</text>
+                      <rect x={-flow.labelWidth / 2} y="-12" width={flow.labelWidth} height="24" rx="12" fill={light ? '#ffffff' : '#08152b'} stroke={active ? '#69b7ff' : light ? '#cbd5e1' : '#264066'} className="transition-all duration-200" />
+                      <text x="0" y="4" textAnchor="middle" fontSize="11" fontWeight="600" fill={light ? '#334155' : '#bfdcff'}>{t(flow.label)}</text>
                     </g>
                   </g>
                 )
               })}
             </svg>
             <div
-              className="absolute flex flex-col items-center justify-center gap-0.5 rounded-full border border-white/10 bg-[#071026] text-white shadow-2xl shadow-black/30"
+              className={`absolute flex flex-col items-center justify-center gap-0.5 rounded-full border shadow-2xl ${light ? 'border-slate-200 bg-white text-slate-950 shadow-slate-900/15' : 'border-white/10 bg-[#071026] text-white shadow-black/30'}`}
               style={{ width: CORE_RADIUS * 2, height: CORE_RADIUS * 2, left: `${(CX / VIEW_W) * 100}%`, top: `${(CY / VIEW_H) * 100}%`, transform: 'translate(-50%, -50%)' }}
             >
               <span className="font-space text-2xl font-bold tracking-tight">{t("EduNur")}</span>
-              <span className="text-[11px] text-white/40">{t("Yagona markaz")}</span>
+              <span className={`text-[11px] ${light ? 'text-slate-500' : 'text-white/40'}`}>{t("Yagona markaz")}</span>
             </div>
             {nodes.map((node) => {
               const point = positions[node.key]
@@ -1379,15 +1382,15 @@ function EcosystemSection() {
                   onMouseLeave={() => setActiveNode(null)}
                   onFocus={() => setActiveNode(node.key)}
                   onBlur={() => setActiveNode(null)}
-                  className={`absolute flex w-44 -translate-x-1/2 -translate-y-1/2 items-start gap-2.5 rounded-2xl border p-3 text-left transition-all duration-200 ${active ? 'z-10 scale-[1.04] border-sky/60 bg-[#0d1a33] shadow-2xl shadow-sky/10' : 'border-white/10 bg-[#071122]/90 shadow-xl shadow-black/20'}`}
+                  className={`absolute flex w-44 -translate-x-1/2 -translate-y-1/2 items-start gap-2.5 rounded-2xl border p-3 text-left transition-all duration-200 ${active ? (light ? 'z-10 scale-[1.04] border-electric/40 bg-white shadow-2xl shadow-electric/10' : 'z-10 scale-[1.04] border-sky/60 bg-[#0d1a33] shadow-2xl shadow-sky/10') : (light ? 'border-slate-200 bg-white shadow-xl shadow-slate-900/10' : 'border-white/10 bg-[#071122]/90 shadow-xl shadow-black/20')}`}
                   style={{ left: `${(point.x / VIEW_W) * 100}%`, top: `${(point.y / VIEW_H) * 100}%` }}
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 ${active ? 'bg-sky text-[#041022]' : 'bg-sky/15 text-sky'}`}>
                     <node.Icon className="text-[18px]" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold leading-tight text-white">{t(node.title)}</span>
-                    <span className="mt-0.5 block text-[11.5px] leading-snug text-white/40">{t(node.desc)}</span>
+                    <span className={`block text-[13px] font-semibold leading-tight ${light ? 'text-slate-900' : 'text-white'}`}>{t(node.title)}</span>
+                    <span className={`mt-0.5 block text-[11.5px] leading-snug ${light ? 'text-slate-600' : 'text-white/40'}`}>{t(node.desc)}</span>
                   </span>
                 </button>
               )
@@ -1398,13 +1401,13 @@ function EcosystemSection() {
         <div className="relative mt-10 flex flex-col gap-3 md:hidden">
           <div className="absolute bottom-6 left-[36px] top-6 w-0.5 bg-sky/25 max-[425px]:hidden" aria-hidden="true" />
           {nodes.map((node) => (
-            <div key={node.key} className="relative flex items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+            <div key={node.key} className={`relative flex items-start gap-3.5 rounded-2xl border p-4 ${light ? 'border-slate-200 bg-white shadow-sm shadow-slate-900/5' : 'border-white/10 bg-white/[0.035]'}`}>
               <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky/15 text-sky">
                 <node.Icon className="text-[20px]" />
               </span>
               <div className="min-w-0">
-                <p className="font-semibold text-white">{t(node.title)}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-white/40">{t(node.desc)}</p>
+                <p className={`font-semibold ${light ? 'text-slate-900' : 'text-white'}`}>{t(node.title)}</p>
+                <p className={`mt-0.5 text-sm leading-relaxed ${light ? 'text-slate-600' : 'text-white/40'}`}>{t(node.desc)}</p>
               </div>
             </div>
           ))}
@@ -2308,6 +2311,8 @@ function BackToTop() {
 
 export default function LandingPage() {
   const { t } = useLanguage()
+  const { theme } = useTheme()
+  const lightNav = theme === 'light'
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
   const [navScrolled, setNavScrolled] = useState(0)
@@ -2356,10 +2361,10 @@ export default function LandingPage() {
       <header
         className="fixed inset-x-0 top-0 z-50"
         style={{
-          backgroundColor: `rgba(5, 9, 20, ${0.78 * navP})`,
+          backgroundColor: lightNav ? `rgba(255, 255, 255, ${0.92 * navP})` : `rgba(5, 9, 20, ${0.78 * navP})`,
           backdropFilter: `blur(${24 * navP}px)`,
           WebkitBackdropFilter: `blur(${24 * navP}px)`,
-          borderBottom: `1px solid rgba(255, 255, 255, ${0.07 * navP})`
+          borderBottom: `1px solid ${lightNav ? `rgba(15, 23, 42, ${0.08 * navP})` : `rgba(255, 255, 255, ${0.07 * navP})`}`
         }}
       >
         <div className="section flex h-[68px] items-center justify-between gap-4">
@@ -2372,14 +2377,14 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <ThemeToggle tone="dark" />
-            <LanguageSelector dark flagOnlyAtSmallWidth />
+            <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
+            <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
             <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">{t('Demo olish')} <LuArrowRight className="h-3.5 w-3.5" /></a>
           </div>
           <div className="flex items-center gap-2 sm:hidden">
-            <ThemeToggle tone="dark" />
-            <LanguageSelector dark flagOnlyAtSmallWidth />
+            <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
+            <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
               {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
@@ -2387,7 +2392,7 @@ export default function LandingPage() {
           </div>
         </div>
         {menuOpen && (
-          <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 backdrop-blur-2xl sm:hidden">
+          <div className={`border-t px-5 py-4 backdrop-blur-2xl sm:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
             <div className="space-y-1">
               {NAV.map((item) => item.to ? (
                 <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>

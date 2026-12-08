@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LuArrowRight, LuCheck, LuMenu, LuX, LuSend, LuInstagram, LuMail, LuPhone, LuMapPin, LuClock } from 'react-icons/lu'
+import { LuArrowRight, LuCheck, LuX, LuSend, LuInstagram, LuMail, LuPhone, LuMapPin, LuClock } from 'react-icons/lu'
 import Brand from '../components/Brand.jsx'
+import PublicHeader from '../components/PublicHeader.jsx'
 import { api } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { DEFAULT_PRICING_PLANS, PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
-import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import { useLanguage } from '../lib/language.jsx'
 
 const NAV = [
   { label: 'Imkoniyatlar', href: '/#imkoniyatlar' },
@@ -54,7 +55,6 @@ function CheckCell({ value, t }) {
 export default function PricingPage() {
   const { t } = useLanguage()
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [billingPeriod, setBillingPeriod] = useState('monthly')
 
   useEffect(() => {
@@ -70,38 +70,7 @@ export default function PricingPage() {
 
   return (
     <div className="landing-bg min-h-screen text-white">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#050914]/85 backdrop-blur-xl">
-        <div className="section flex h-[68px] items-center justify-between gap-4">
-          <Brand light />
-          <nav className="hidden items-center gap-7 lg:flex">
-            {NAV.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className={`text-xs font-bold transition ${item.label === 'Narxlar' ? 'text-white' : 'text-white/50 hover:text-white'}`}>{t(item.label)}</Link>
-            ) : (
-              <a key={item.label} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white">{t(item.label)}</a>
-            ))}
-          </nav>
-          <div className="hidden items-center gap-2 sm:flex">
-            <LanguageSelector dark flagOnlyAtSmallWidth />
-            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
-            <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
-          </div>
-          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
-            {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
-          </button>
-        </div>
-        {menuOpen && (
-          <div className="border-t border-white/10 bg-[#050914]/95 px-5 py-4 sm:hidden">
-            <div className="space-y-1">
-              {NAV.map((item) => item.to ? (
-                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>
-              ) : (
-                <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
-              ))}
-            </div>
-            <div className="mt-3"><LanguageSelector dark flagOnlyAtSmallWidth /></div>
-          </div>
-        )}
-      </header>
+      <PublicHeader active="Narxlar" />
 
       <main>
         <section className="section py-16 sm:py-20">
@@ -129,7 +98,7 @@ export default function PricingPage() {
               const isFree = plan.id === 'free'
               const mapIncluded = planModuleEnabled(plan, 'learningCenterMap')
               return (
-                <article key={plan.id || plan.name} className={`relative rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
+                <article key={plan.id || plan.name} className={`relative flex h-full flex-col rounded-[28px] border p-6 sm:p-7 ${isPopular ? 'border-electric/40 bg-gradient-to-b from-electric/15 to-white/[0.04] shadow-2xl shadow-electric/15' : 'border-white/10 bg-white/[0.035]'}`}>
                   {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-electric px-3 py-1 text-[10px] font-extrabold text-white">{t('Eng ommabop')}</span>}
                   <h2 className="text-2xl font-extrabold text-white">{t(plan.name)}</h2>
                   <div className="mt-3 flex items-end gap-1.5">
@@ -191,7 +160,11 @@ export default function PricingPage() {
                     </div>
                   </div>
 
-                  <Link to={isFree ? '/bepul' : '/boglanish'} className={`mt-7 w-full text-center ${isPopular || isFree ? 'btn-primary' : 'btn-ghost'}`}>{t(plan.cta || 'Shu tarifni tanlash')}</Link>
+                  <div className="mt-auto pt-7">
+                    <Link to={isFree ? '/bepul' : '/boglanish'} className={`flex min-h-12 w-full items-center justify-center text-center ${isPopular || isFree ? 'btn-primary' : 'btn-ghost'}`}>
+                      {t(plan.cta || 'Shu tarifni tanlash')}
+                    </Link>
+                  </div>
                 </article>
               )
             })}

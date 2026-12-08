@@ -46,6 +46,26 @@ export function queueParentNotification(db, student, { type, title, text, dedupe
   return notification
 }
 
+export function queueParentSmsNotification(db, student, { text, dedupeKey }) {
+  const phone = String(student.parentPhone || '').trim()
+  if (!phone) return null
+  db.parentSmsNotifications = db.parentSmsNotifications || []
+  if (dedupeKey && db.parentSmsNotifications.some((entry) => entry.dedupeKey === dedupeKey)) return null
+  const notification = {
+    id: newId(),
+    companyId: student.companyId,
+    studentId: student.id,
+    phone,
+    text: String(text || '').slice(0, 900),
+    dedupeKey: dedupeKey || '',
+    status: 'queued',
+    attempts: 0,
+    createdAt: new Date().toISOString()
+  }
+  db.parentSmsNotifications.push(notification)
+  return notification
+}
+
 export function queueStudentNotification(db, student, { type, title, text, dedupeKey, replyMarkup, photoFile }) {
   const allowKey = NOTIFICATION_PREFERENCE_MAP[type]
   if (allowKey && !notificationPreferences(student)[allowKey]) return null

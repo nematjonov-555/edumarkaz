@@ -31,7 +31,7 @@ body {
 
 @layer components {
   .glass {
-    @apply border border-white/10 bg-white/[0.055] backdrop-blur-xl;
+    @apply border border-white/15 bg-white/[0.055] backdrop-blur-xl;
   }
 
   .glass-strong {
@@ -71,7 +71,7 @@ body {
   }
 
   .input-dark {
-    @apply w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-sm font-medium text-white outline-none transition placeholder:text-white/35 focus:border-sky/60 focus:bg-white/[0.09] focus:ring-4 focus:ring-sky/10;
+    @apply w-full rounded-xl border border-white/25 bg-white/[0.06] px-3.5 py-2.5 text-sm font-medium text-white outline-none transition placeholder:text-white/35 focus:border-sky/60 focus:bg-white/[0.09] focus:ring-4 focus:ring-sky/10;
   }
 
   .label {

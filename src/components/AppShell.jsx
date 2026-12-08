@@ -6,7 +6,6 @@ import Brand from './Brand.jsx'
 import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
-import RouteSkeleton from './RouteSkeleton.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
@@ -336,9 +335,7 @@ export default function AppShell({ kind = 'company' }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
-          <RouteSkeleton guardKey={location.pathname} kind={kind}>
-            <Outlet />
-          </RouteSkeleton>
+          <Outlet />
         </main>
       </div>
       <AppMobileBar kind={kind} />

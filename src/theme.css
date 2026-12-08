@@ -253,6 +253,27 @@ html[data-surface='public'][data-theme='light'] .label-dark {
   color: #64748b;
 }
 
+html[data-surface='public'][data-theme='light'] .input-dark {
+  color: #0f172a;
+  border-color: #cbd5e1;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+html[data-surface='public'][data-theme='light'] .input-dark::placeholder {
+  color: #94a3b8;
+}
+
+html[data-surface='public'][data-theme='light'] .input-dark:focus {
+  border-color: rgba(29, 107, 255, 0.65);
+  background-color: #fff;
+}
+
+html[data-surface='public'][data-theme='light'] .glass {
+  border-color: rgba(15, 23, 42, 0.16);
+  background-color: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
 html[data-surface='public'][data-theme='light'] :is([class*='bg-[#0'], [class*='bg-[#1'], [class*='bg-[#2'], [class~='bg-[#344737]']) .btn-ghost {
   color: rgba(255, 255, 255, 0.8);
   border-color: rgba(255, 255, 255, 0.15);

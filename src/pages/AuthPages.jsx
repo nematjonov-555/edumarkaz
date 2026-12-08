@@ -6,7 +6,9 @@ import Brand from '../components/Brand.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { login, registerFree, registerOwner } from '../store/authSlice.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
+import { isStandaloneApp } from '../lib/appEnvironment.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import { api } from '../lib/api.js'
 import {
   LuArrowRight, LuCheck, LuEye, LuEyeOff, LuKeyRound, LuLockKeyhole, LuShieldCheck,
   LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuGraduationCap, LuArrowLeft, LuBuilding2
@@ -22,24 +24,112 @@ function accountHome(account) {
 
 function ResetHelp({ open, onClose }) {
   const { t } = useLanguage()
+  const [form, setForm] = useState({ login: '', phone: '', code: '', password: '', confirm: '' })
+  const [challenge, setChallenge] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [complete, setComplete] = useState(false)
   if (!open) return null
+
+  const requestCode = async (event) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const result = await api('/auth/password-reset/request', {
+        method: 'POST',
+        body: { login: form.login, phone: form.phone }
+      })
+      setChallenge(result)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const confirmReset = async (event) => {
+    event.preventDefault()
+    if (form.password !== form.confirm) {
+      setError(t('Parollar mos kelmadi.'))
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      await api('/auth/password-reset/confirm', {
+        method: 'POST',
+        body: { challengeId: challenge.challengeId, code: form.code, newPassword: form.password }
+      })
+      setComplete(true)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const close = () => {
+    setForm({ login: '', phone: '', code: '', password: '', confirm: '' })
+    setChallenge(null)
+    setError('')
+    setComplete(false)
+    onClose()
+  }
+
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-      <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={onClose} />
+      <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={close} />
       <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0a1730] p-6 shadow-2xl">
-        <button type="button" onClick={onClose} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-white/50 hover:text-white"><LuX className="h-4 w-4" /></button>
+        <button type="button" onClick={close} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-white/50 hover:text-white"><LuX className="h-4 w-4" /></button>
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-electric/15 text-sky"><LuKeyRound className="h-5 w-5" /></span>
         <h3 className="mt-4 text-lg font-extrabold text-white">{t('Parolni xavfsiz tiklash')}</h3>
-        <p className="mt-2 text-sm leading-6 text-white/45">
-          {t('Xavfsizlik uchun parolni o‘zingiz tiklay olmaysiz. Markaz rahbari yoki platforma egasi siz uchun bir martalik vaqtinchalik parol yaratadi.')}
-        </p>
-        <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs leading-6 text-white/50">
-          <p className="flex gap-2"><span className="font-bold text-sky">1.</span> {t('Rahbar yoki platforma egasiga murojaat qiling.')}</p>
-          <p className="flex gap-2"><span className="font-bold text-sky">2.</span> {t('Ular panel orqali vaqtinchalik parol yaratadi.')}</p>
-          <p className="flex gap-2"><span className="font-bold text-sky">3.</span> {t('Tizimga kirib, profilingizda parolni almashtiring.')}</p>
-        </div>
-        <p className="mt-4 text-[11px] leading-5 text-white/30">{t('Vaqtinchalik parol faqat yaratilgan paytda ko‘rsatiladi va bazada asl holatda saqlanmaydi.')}</p>
-        <button type="button" onClick={onClose} className="btn-primary mt-5 w-full">{t('Tushundim')}</button>
+        {complete ? (
+          <>
+            <p className="mt-3 text-sm leading-6 text-emerald-300">{t('Parol yangilandi. Endi yangi parol bilan tizimga kiring.')}</p>
+            <button type="button" onClick={close} className="btn-primary mt-5 w-full">{t('Tizimga kirish')}</button>
+          </>
+        ) : !challenge ? (
+          <form onSubmit={requestCode} className="mt-4 space-y-3">
+            <p className="text-sm leading-6 text-white/50">{t('Login va hisobingizga ulangan telefon raqamini kiriting. Mos kelsa, SMS kod yuboramiz.')}</p>
+            <label className="block">
+              <span className="label-dark">{t('Login')}</span>
+              <input className="input-dark" autoComplete="username" value={form.login} onChange={(event) => setForm({ ...form, login: event.target.value })} required />
+            </label>
+            <label className="block">
+              <span className="label-dark">{t('Hisobga ulangan telefon')}</span>
+              <input className="input-dark" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} required />
+            </label>
+            {error && <p role="alert" className="rounded-xl border border-red-400/25 bg-red-400/10 px-3 py-2 text-xs text-red-200">{t(error)}</p>}
+            <button type="submit" disabled={loading} className="btn-primary mt-2 w-full">
+              {loading ? t('Yuborilmoqda...') : t('SMS kod yuborish')}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={confirmReset} className="mt-4 space-y-3">
+            <p className="text-sm leading-6 text-white/50">
+              {t('Agar ma’lumotlar mos bo‘lsa, kod yuborildi:')} <span className="font-bold text-sky">{challenge.maskedPhone}</span>
+            </p>
+            <label className="block">
+              <span className="label-dark">{t('SMS kod')}</span>
+              <input className="input-dark text-center tracking-[0.35em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value.replace(/\D/g, '').slice(0, 6) })} required />
+            </label>
+            <label className="block">
+              <span className="label-dark">{t('Yangi parol')}</span>
+              <input className="input-dark" type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
+            </label>
+            <label className="block">
+              <span className="label-dark">{t('Yangi parolni takrorlang')}</span>
+              <input className="input-dark" type="password" autoComplete="new-password" value={form.confirm} onChange={(event) => setForm({ ...form, confirm: event.target.value })} required />
+            </label>
+            <p className="text-[11px] leading-5 text-white/35">{t('Parol kamida 8 belgi, harf va raqamdan iborat bo‘lishi kerak. Kod 10 daqiqa amal qiladi.')}</p>
+            {error && <p role="alert" className="rounded-xl border border-red-400/25 bg-red-400/10 px-3 py-2 text-xs text-red-200">{t(error)}</p>}
+            <button type="submit" disabled={loading} className="btn-primary mt-2 w-full">
+              {loading ? t('Tekshirilmoqda...') : t('Parolni yangilash')}
+            </button>
+            <button type="button" onClick={() => { setChallenge(null); setError('') }} className="w-full py-2 text-xs font-bold text-white/45 hover:text-white">{t('Boshqa telefon kiritish')}</button>
+          </form>
+        )}
       </div>
     </div>
   )
@@ -47,6 +137,7 @@ function ResetHelp({ open, onClose }) {
 
 function AuthLayout({ children, title, subtitle }) {
   const { t } = useLanguage()
+  const standaloneApp = isStandaloneApp()
   return (
     <div className="landing-bg relative min-h-screen overflow-hidden text-white">
       <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6">
@@ -86,14 +177,16 @@ function AuthLayout({ children, title, subtitle }) {
           <div className="mx-auto w-full max-w-md">
             <div className="mb-7 flex items-center justify-between lg:hidden">
               <Brand light />
-              <Link to="/" className="text-xs font-bold text-white/40 hover:text-white">{t('Saytga qaytish')}</Link>
+              {!standaloneApp && <Link to="/" className="text-xs font-bold text-white/40 hover:text-white">{t('Saytga qaytish')}</Link>}
             </div>
             <div className="rounded-[26px] border border-white/15 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-2xl sm:p-8">
-              <div className="mb-4 flex justify-end">
-                <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/45 transition hover:text-white">
-                  <LuArrowLeft className="h-3.5 w-3.5" />{t('Qaytish')}
-                </Link>
-              </div>
+              {!standaloneApp && (
+                <div className="mb-4 flex justify-end">
+                  <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/45 transition hover:text-white">
+                    <LuArrowLeft className="h-3.5 w-3.5" />{t('Qaytish')}
+                  </Link>
+                </div>
+              )}
               <div className="mb-6">
                 <h2 className="text-2xl font-extrabold tracking-tight text-white">{t(title)}</h2>
               </div>
