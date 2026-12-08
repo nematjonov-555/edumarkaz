@@ -5,8 +5,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import App from './App.jsx'
 import { LanguageProvider } from './lib/language.jsx'
+import { ThemeProvider } from './lib/theme.jsx'
 import { store } from './store/index.js'
 import './index.css'
+import './theme.css'
 
 window.Telegram?.WebApp?.ready()
 window.Telegram?.WebApp?.expand()
@@ -16,7 +18,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <Provider store={store}>
       <BrowserRouter>
         <LanguageProvider>
-          <App />
+          <ThemeProvider>
+            <App />
+          </ThemeProvider>
         </LanguageProvider>
         <Toaster
           position="top-center"

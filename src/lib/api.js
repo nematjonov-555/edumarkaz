@@ -1,3 +1,5 @@
+import { beginRequest, endRequest, noteNetworkError } from './networkStatus.js'
+
 export const TOKEN_KEY = 'edumarkaz_token'
 
 export class ApiError extends Error {
@@ -40,35 +42,51 @@ export async function api(path, options = {}) {
     finalHeaders['Content-Type'] = 'application/json'
     finalBody = JSON.stringify(body)
   }
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: finalHeaders,
-    body: finalBody,
-    signal
-  })
-  const data = await parseResponse(res)
-  if (!res.ok) {
-    throw new ApiError(data?.error || 'So‘rov bajarilmadi.', res.status, data)
+  beginRequest()
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: finalHeaders,
+      body: finalBody,
+      signal
+    })
+    const data = await parseResponse(res)
+    if (!res.ok) {
+      throw new ApiError(data?.error || 'So‘rov bajarilmadi.', res.status, data)
+    }
+    return data
+  } catch (error) {
+    if (!(error instanceof ApiError) && error?.name !== 'AbortError') noteNetworkError()
+    throw error
+  } finally {
+    endRequest()
   }
-  return data
 }
 
 export async function apiBlob(path) {
   const token = getToken()
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  if (!res.ok) {
-    let message = 'Faylni yuklab bo‘lmadi.'
-    try {
-      const data = await res.json()
-      message = data.error || message
-    } catch {
-      /* ignore */
+  beginRequest()
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+    if (!res.ok) {
+      let message = 'Faylni yuklab bo‘lmadi.'
+      try {
+        const data = await res.json()
+        message = data.error || message
+      } catch {
+        /* ignore */
+      }
+      throw new ApiError(message, res.status)
     }
-    throw new ApiError(message, res.status)
+    return await res.blob()
+  } catch (error) {
+    if (!(error instanceof ApiError) && error?.name !== 'AbortError') noteNetworkError()
+    throw error
+  } finally {
+    endRequest()
   }
-  return res.blob()
 }
 
 export async function previewReceipt(path) {

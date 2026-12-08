@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import { daysLabel } from '../lib/format.js'
 import { AchievementIcon } from '../lib/achievements.jsx'
 import {
@@ -107,7 +108,10 @@ export default function ParentPortal() {
               <h1 className="text-lg font-black text-slate-900">{t('Ota-ona paneli')}</h1>
             </div>
           </div>
-          <LanguageSelector />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageSelector />
+          </div>
         </header>
 
         {!dashboard && (

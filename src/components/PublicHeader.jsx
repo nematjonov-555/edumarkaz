@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight, LuMenu, LuX } from 'react-icons/lu'
 import Brand from './Brand.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 
 const NAV = [
@@ -31,13 +32,17 @@ export default function PublicHeader({ active = '' }) {
           })}
         </nav>
         <div className="hidden items-center gap-2 sm:flex">
+          <ThemeToggle tone="dark" />
           <LanguageSelector dark flagOnlyAtSmallWidth />
           <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
           <Link to="/boglanish" className="btn-primary h-9 px-4 text-xs">{t('Bepul demo')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
-        <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label={t('Menyu')} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 sm:hidden">
-          {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 sm:hidden">
+          <ThemeToggle tone="dark" />
+          <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label={t('Menyu')} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
+            {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
       {menuOpen && (
         <div className="border-t border-white/10 bg-[#0b1324]/95 px-5 py-4 sm:hidden">

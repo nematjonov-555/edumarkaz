@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import Brand from './Brand.jsx'
 import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
+import RouteSkeleton from './RouteSkeleton.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
@@ -290,6 +292,7 @@ export default function AppShell({ kind = 'company' }) {
               >
                 {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
               </button>
+              <ThemeToggle />
               <LanguageSelector flagOnlyAtSmallWidth />
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
@@ -333,7 +336,9 @@ export default function AppShell({ kind = 'company' }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1440px] p-4 pb-24 sm:p-6 sm:pb-24 md:pb-10 lg:p-8">
-          <Outlet />
+          <RouteSkeleton guardKey={location.pathname} kind={kind}>
+            <Outlet />
+          </RouteSkeleton>
         </main>
       </div>
       <AppMobileBar kind={kind} />

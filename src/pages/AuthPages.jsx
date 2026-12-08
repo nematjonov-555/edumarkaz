@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import { login, registerFree, registerOwner } from '../store/authSlice.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
@@ -48,7 +49,8 @@ function AuthLayout({ children, title, subtitle }) {
   const { t } = useLanguage()
   return (
     <div className="landing-bg relative min-h-screen overflow-hidden text-white">
-      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+      <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 sm:top-6">
+        <ThemeToggle tone="dark" />
         <LanguageSelector dark />
       </div>
       <div className="pointer-events-none absolute inset-0 grid-lines opacity-30 max-[425px]:hidden" />

@@ -5,6 +5,7 @@ import { Modal, MonthSelector } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
@@ -705,6 +706,7 @@ function StudentPortal() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LanguageSelector />
             <button type="button" onClick={refresh} aria-label={t('Yangilash')} title={t('Yangilash')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600"><LuRefreshCw className="h-4 w-4" /></button>
           </div>

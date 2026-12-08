@@ -11,6 +11,25 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <title>EduNur — O'quv markazlari uchun CRM/ERP</title>
+    <script>
+      (function () {
+        try {
+          var parts = window.location.pathname.split('/')
+          if (['uz', 'ru', 'en'].indexOf(parts[1]) >= 0) parts.shift()
+          var first = parts[1] || ''
+          var isApp = ['panel', 'owner', 'oqituvchi', 'oquvchi', 'ota-ona', 'tolov'].indexOf(first) >= 0
+          var stored = window.localStorage.getItem('edunur-theme')
+          var theme = stored === 'light' || stored === 'dark' ? stored : isApp ? 'light' : 'dark'
+          var root = document.documentElement
+          root.dataset.theme = theme
+          root.dataset.surface = isApp ? 'app' : 'public'
+          root.style.colorScheme = theme
+          if (theme === 'dark') root.classList.add('dark')
+        } catch (error) {
+          /* keep the default theme if storage or path parsing is unavailable */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
