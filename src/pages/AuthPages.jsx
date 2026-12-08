@@ -385,6 +385,9 @@ export function FreeSignupPage() {
   const navigate = useNavigate()
   const { account } = useSelector((state) => state.auth)
   const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', email: '', login: '', password: '', confirm: '' })
+  const [code, setCode] = useState('')
+  const [challenge, setChallenge] = useState(null)
+  const [emailVerified, setEmailVerified] = useState(false)
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -393,8 +396,56 @@ export function FreeSignupPage() {
     if (account) navigate(accountHome(account), { replace: true })
   }, [account, navigate])
 
+  const requestEmailCode = async (event) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const result = await api('/auth/register-free/email-code/request', {
+        method: 'POST',
+        body: { email: form.email }
+      })
+      setChallenge(result)
+      toast.success(t('Tasdiqlash kodi emailga yuborildi.'))
+    } catch (err) {
+      setError(t(err.message || 'Tasdiqlash kodini yuborishda xatolik.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const verifyEmail = async (event) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      await api('/auth/register-free/email-code/verify', {
+        method: 'POST',
+        body: { challengeId: challenge.challengeId, code }
+      })
+      setEmailVerified(true)
+      setCode('')
+      toast.success(t('Email manzili tasdiqlandi.'))
+    } catch (err) {
+      setError(t(err.message || 'Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const changeEmail = () => {
+    setChallenge(null)
+    setEmailVerified(false)
+    setCode('')
+    setError('')
+  }
+
   const submit = async (event) => {
     event.preventDefault()
+    if (!emailVerified || !challenge) {
+      setError(t('Avval email manzilingizni tasdiqlang.'))
+      return
+    }
     if (form.password !== form.confirm) {
       setError(t('Parollar mos kelmadi.'))
       return
@@ -407,6 +458,7 @@ export function FreeSignupPage() {
         fullName: `${form.firstName} ${form.lastName}`.trim(),
         phone: form.phone,
         email: form.email,
+        emailChallengeId: challenge.challengeId,
         login: form.login,
         password: form.password
       })).unwrap()
@@ -422,59 +474,82 @@ export function FreeSignupPage() {
 
   return (
     <AuthLayout title="Bepul tarifda ro‘yxatdan o‘tish" subtitle="Markazingiz uchun hisob yarating va bepul tarif imkoniyatlaridan foydalanishni boshlang.">
-      <form onSubmit={submit} className="space-y-3.5">
-        <label className="block">
-          <span className="label-dark">{t('Markaz nomi *')}</span>
-          <div className="relative">
-            <LuBuilding2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
-            <input className="input-dark pl-10" placeholder={t('Masalan: Bilim nuri')} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required />
-          </div>
-        </label>
-        <div className="grid gap-3.5 sm:grid-cols-2">
+      {!emailVerified ? (
+        <form onSubmit={challenge ? verifyEmail : requestEmailCode} className="space-y-3.5">
+          <p className="text-xs leading-5 text-white/45">{t('Avval email manzilingizni tasdiqlang. Kod yuboramiz, tasdiqlangach markaz ma’lumotlari ochiladi.')}</p>
           <label className="block">
-            <span className="label-dark">{t('Ism *')}</span>
-            <input className="input-dark" placeholder={t('Ism')} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+            <span className="label-dark">{t('Email')} *</span>
+            <input className="input-dark" type="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={Boolean(challenge)} required />
           </label>
-          <label className="block">
-            <span className="label-dark">{t('Familiya *')}</span>
-            <input className="input-dark" placeholder={t('Familiya')} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
-          </label>
-        </div>
-        <label className="block">
-          <span className="label-dark">{t('Telefon *')}</span>
-          <div className="relative">
-            <LuPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
-            <input className="input-dark pl-10" placeholder={t('+998 90 123 45 67')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+          {challenge && (
+            <label className="block">
+              <span className="label-dark">{t('Email kodi')}</span>
+              <p className="mb-2 text-[11px] text-white/40">{t('6 xonali kod yuborildi:')} <span className="font-bold text-sky">{challenge.maskedEmail}</span></p>
+              <input className="input-dark text-center tracking-[0.35em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required />
+            </label>
+          )}
+          {error && <div role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
+          <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
+            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}
+            {loading ? t('Tekshirilmoqda...') : challenge ? t('Emailni tasdiqlash') : t('Tasdiqlash kodini yuborish')}
+          </button>
+          {challenge && <button type="button" onClick={changeEmail} className="w-full py-2 text-xs font-bold text-white/45 hover:text-white">{t('Emailni o‘zgartirish')}</button>}
+        </form>
+      ) : (
+        <form onSubmit={submit} className="space-y-3.5">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2.5 text-xs text-emerald-200">
+            <span>{t('Email tasdiqlandi:')} <strong>{form.email}</strong></span>
+            <button type="button" onClick={changeEmail} className="shrink-0 font-bold text-white/60 hover:text-white">{t('Emailni o‘zgartirish')}</button>
           </div>
-        </label>
-        <label className="block">
-          <span className="label-dark">{t('Email')} *</span>
-          <input className="input-dark" type="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-        </label>
-        <label className="block">
-          <span className="label-dark">{t('Login *')}</span>
-          <input className="input-dark" placeholder={t('masalan: markazim')} autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
-        </label>
-        <div className="grid gap-3.5 sm:grid-cols-2">
           <label className="block">
-            <span className="label-dark">{t('Parol *')}</span>
+            <span className="label-dark">{t('Markaz nomi *')}</span>
             <div className="relative">
-              <input type={show ? 'text' : 'password'} className="input-dark pr-10" placeholder={t('Kamida 8 belgi')} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
-              <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70">{show ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}</button>
+              <LuBuilding2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+              <input className="input-dark pl-10" placeholder={t('Masalan: Bilim nuri')} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} required />
+            </div>
+          </label>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <label className="block">
+              <span className="label-dark">{t('Ism *')}</span>
+              <input className="input-dark" placeholder={t('Ism')} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+            </label>
+            <label className="block">
+              <span className="label-dark">{t('Familiya *')}</span>
+              <input className="input-dark" placeholder={t('Familiya')} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+            </label>
+          </div>
+          <label className="block">
+            <span className="label-dark">{t('Telefon *')}</span>
+            <div className="relative">
+              <LuPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+              <input className="input-dark pl-10" placeholder={t('+998 90 123 45 67')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
             </div>
           </label>
           <label className="block">
-            <span className="label-dark">{t('Tasdiqlash *')}</span>
-            <input type="password" className="input-dark" placeholder={t('Yana kiriting')} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
+            <span className="label-dark">{t('Login *')}</span>
+            <input className="input-dark" placeholder={t('masalan: markazim')} autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
           </label>
-        </div>
-        <p className="text-[10px] leading-5 text-white/30">{t('Parolda kamida bitta harf va bitta raqam bo‘lishi kerak. Bepul tarif imkoniyatlari platforma egasi tomonidan belgilanadi.')}</p>
-        {error && <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
-        <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
-          {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}
-          {loading ? t('Yaratilmoqda...') : t('Bepul hisob yaratish')}
-        </button>
-      </form>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <label className="block">
+              <span className="label-dark">{t('Parol *')}</span>
+              <div className="relative">
+                <input type={show ? 'text' : 'password'} className="input-dark pr-10" placeholder={t('Kamida 8 belgi')} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+                <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70">{show ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}</button>
+              </div>
+            </label>
+            <label className="block">
+              <span className="label-dark">{t('Tasdiqlash *')}</span>
+              <input type="password" className="input-dark" placeholder={t('Yana kiriting')} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
+            </label>
+          </div>
+          <p className="text-[10px] leading-5 text-white/30">{t('Parolda kamida bitta harf va bitta raqam bo‘lishi kerak. Bepul tarif imkoniyatlari platforma egasi tomonidan belgilanadi.')}</p>
+          {error && <div role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
+          <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
+            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}
+            {loading ? t('Yaratilmoqda...') : t('Bepul hisob yaratish')}
+          </button>
+        </form>
+      )}
       <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/35">
         {t('Hisobingiz bormi?')} <Link to="/kirish" className="font-bold text-sky hover:text-white">{t('Kirish')}</Link>
       </div>

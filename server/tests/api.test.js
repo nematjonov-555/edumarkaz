@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import test from 'node:test'
 import nodemailer from 'nodemailer'
+import express from 'express'
 
 const botToken = '123456:student-portal-test-token'
 process.env.TELEGRAM_BOT_TOKEN = botToken
@@ -29,6 +30,7 @@ const { addStudentMovement, studentMovementsFor } = await import('../student-mov
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { sendEmail } = await import('../email.js')
+const authRoutes = (await import('../routes/auth.js')).default
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -455,6 +457,33 @@ test('email delivery uses configured SMTP credentials and sender details', async
       if (value === undefined) delete process.env[key]
       else process.env[key] = value
     }
+  }
+})
+
+test('free signup cannot create a center before email verification', async () => {
+  const app = express()
+  app.use(express.json())
+  app.use('/auth', authRoutes)
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/auth/register-free`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Test Center',
+        fullName: 'Test Owner',
+        login: 'test-owner',
+        password: 'Password123',
+        phone: '+998 90 123 45 67',
+        email: 'owner@example.test'
+      })
+    })
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error, /email manzilingizni tasdiqlang/i)
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   }
 })
 

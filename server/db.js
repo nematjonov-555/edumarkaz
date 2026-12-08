@@ -218,6 +218,7 @@ export function defaultDatabase() {
     testAssignments: [],
     testAttempts: [],
     testCategories: [],
+    emailVerificationChallenges: [],
     passwordResetChallenges: [],
     certificateTemplates: [],
     certificates: []

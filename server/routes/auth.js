@@ -69,6 +69,12 @@ function passwordResetError() {
   return error
 }
 
+function emailVerificationError() {
+  const error = new Error('Tasdiqlash kodi noto‘g‘ri yoki amal qilish muddati tugagan.')
+  error.status = 400
+  return error
+}
+
 function activeLoginTaken(db, login) {
   return Boolean(
     (db.owner && db.owner.login === login) ||
@@ -169,10 +175,14 @@ router.post('/register-free', async (req, res, next) => {
     const password = String(req.body.password || '')
     const phone = normalizePhone(req.body.phone)
     const email = normalizeEmail(req.body.email)
+    const emailChallengeId = String(req.body.emailChallengeId || '')
 
     if (companyName.length < 2) return res.status(400).json({ error: "Markaz nomini kiriting." })
     if (fullName.length < 3) return res.status(400).json({ error: "Ism va familiyani to'liq kiriting." })
     if (!isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
+    if (!/^[A-Za-z0-9_-]{32}$/.test(emailChallengeId)) {
+      return res.status(400).json({ error: 'Avval email manzilingizni tasdiqlang.' })
+    }
     if (!isValidLogin(login)) {
       return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
     }
@@ -185,6 +195,20 @@ router.post('/register-free', async (req, res, next) => {
     const { token, tokenHash } = issueToken()
 
     const result = await mutateDatabase((db) => {
+      const emailChallenge = (db.emailVerificationChallenges || []).find((entry) =>
+        entry.id === emailChallengeId && entry.purpose === 'free-signup'
+      )
+      if (
+        !emailChallenge ||
+        normalizeEmail(emailChallenge.email) !== email ||
+        !emailChallenge.verifiedAt ||
+        emailChallenge.usedAt ||
+        new Date(emailChallenge.expiresAt).getTime() <= Date.now()
+      ) {
+        const error = new Error('Avval email manzilingizni tasdiqlang.')
+        error.status = 400
+        throw error
+      }
       const plan = (db.settings?.pricingPlans || []).find((entry) => entry.id === 'free')
       if (!plan) {
         const error = new Error('Bepul tarif sozlamalarda topilmadi.')
@@ -248,6 +272,7 @@ router.post('/register-free', async (req, res, next) => {
       }
       db.companies.push(company)
       db.users.push(boss)
+      emailChallenge.usedAt = createdAt
       db.sessions = db.sessions.filter((session) => new Date(session.expiresAt).getTime() > Date.now())
       db.sessions.push(sessionRecord(tokenHash, boss.id))
       logActivity(db, boss.id, 'boshliq', 'free-registered', `${companyName} markazi bepul tarifda ro'yxatdan o'tdi`)
@@ -259,6 +284,78 @@ router.post('/register-free', async (req, res, next) => {
       token,
       account: result.account
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/register-free/email-code/request', async (req, res, next) => {
+  try {
+    const email = normalizeEmail(req.body?.email)
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
+
+    checkResetRateLimit(`free-signup:${email}`)
+    const secret = resetSecret()
+    const challengeId = crypto.randomBytes(24).toString('base64url')
+    const code = String(crypto.randomInt(100000, 1000000))
+    await sendEmail(
+      email,
+      'EduNur — email tasdiqlash kodi',
+      `EduNur bepul tarifda ro‘yxatdan o‘tish kodi: ${code}.\nKod 10 daqiqa amal qiladi. Uni hech kimga bermang.`
+    )
+    await mutateDatabase((db) => {
+      db.emailVerificationChallenges = (db.emailVerificationChallenges || [])
+        .filter((entry) => new Date(entry.expiresAt).getTime() > Date.now() && !entry.usedAt)
+        .slice(-99)
+      db.emailVerificationChallenges.push({
+        id: challengeId,
+        purpose: 'free-signup',
+        email,
+        codeHash: passwordResetCodeHash(challengeId, code, secret),
+        attempts: 0,
+        verifiedAt: null,
+        usedAt: null,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+      })
+    })
+    res.json({
+      challengeId,
+      maskedEmail: maskResetEmail(email),
+      message: 'Tasdiqlash kodi email manziliga yuborildi.'
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/register-free/email-code/verify', async (req, res, next) => {
+  try {
+    const challengeId = String(req.body?.challengeId || '')
+    const code = String(req.body?.code || '')
+    if (!/^[A-Za-z0-9_-]{32}$/.test(challengeId) || !/^\d{6}$/.test(code)) {
+      throw emailVerificationError()
+    }
+    const secret = resetSecret()
+    const verified = await mutateDatabase((db) => {
+      const challenge = (db.emailVerificationChallenges || []).find((entry) =>
+        entry.id === challengeId && entry.purpose === 'free-signup'
+      )
+      if (
+        !challenge ||
+        challenge.usedAt ||
+        new Date(challenge.expiresAt).getTime() <= Date.now() ||
+        challenge.attempts >= 5
+      ) return false
+      if (!passwordResetCodeMatches(challenge, code, secret)) {
+        challenge.attempts += 1
+        return false
+      }
+      challenge.verifiedAt = challenge.verifiedAt || new Date().toISOString()
+      return true
+    })
+    if (!verified) throw emailVerificationError()
+    res.json({ verified: true, message: 'Email manzili tasdiqlandi.' })
   } catch (error) {
     next(error)
   }
