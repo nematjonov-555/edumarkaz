@@ -17,6 +17,7 @@ export async function sendEmail(to, subject, text) {
 
   const user = String(process.env.SMTP_USER).trim()
   const port = Number(process.env.SMTP_PORT || 465)
+  const sender = String(process.env.SMTP_FROM || user).trim()
   const transporter = nodemailer.createTransport({
     host: String(process.env.SMTP_HOST).trim(),
     port,
@@ -28,10 +29,9 @@ export async function sendEmail(to, subject, text) {
   })
 
   await transporter.sendMail({
-    from: {
-      name: String(process.env.SMTP_FROM_NAME || 'EduNur').trim(),
-      address: String(process.env.SMTP_FROM || user).trim()
-    },
+    from: sender.includes('<')
+      ? sender
+      : { name: String(process.env.SMTP_FROM_NAME || 'EduNur').trim(), address: sender },
     to,
     subject,
     text

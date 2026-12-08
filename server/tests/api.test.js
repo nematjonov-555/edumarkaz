@@ -446,6 +446,9 @@ test('email delivery uses configured SMTP credentials and sender details', async
     assert.deepEqual(deliveries[0].message.from, { name: 'EduNur', address: 'verified@example.test' })
     assert.equal(deliveries[0].message.to, 'user@example.test')
     assert.equal(deliveries[0].message.text, 'Your code is 123456.')
+    process.env.SMTP_FROM = 'Storage <verified@example.test>'
+    await sendEmail('user@example.test', 'Recovery code', 'Your code is 123456.')
+    assert.equal(deliveries[1].message.from, 'Storage <verified@example.test>')
   } finally {
     nodemailer.createTransport = originalCreateTransport
     for (const [key, value] of Object.entries(previousEnv)) {
