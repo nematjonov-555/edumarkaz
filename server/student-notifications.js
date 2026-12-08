@@ -16,6 +16,7 @@ let schedulerStarted = false
 let lastAchievementScanDate = ''
 let lastAwardMonth = ''
 let lastAchievementAwardMonth = ''
+let lastPaymentSmsScanDate = ''
 
 function groupDatesMatch(group, dayCode) {
   return Array.isArray(group.days) && group.days.includes(dayCode)
@@ -226,11 +227,45 @@ async function scheduleLessonMessages() {
   if (scanAchievements) lastAchievementScanDate = date
 }
 
+async function scheduleOverduePaymentSms() {
+  const parts = tashkentParts()
+  const date = `${parts.year}-${parts.month}-${parts.day}`
+  if (Number(parts.day) <= 15 || lastPaymentSmsScanDate === date ||
+      process.env.SMS_PAYMENT_REMINDERS_ENABLED !== 'true' || !smsReady()) return
+
+  const month = tashkentMonthKey()
+  await mutateDatabase((db) => {
+    for (const company of db.companies) {
+      if (company.deletedAt || company.status !== 'active' || !moduleEnabled(company.subscription, 'sms')) continue
+      const groups = db.groups.filter((group) =>
+        group.companyId === company.id && !group.deletedAt && group.status === 'faol'
+      )
+      const students = db.students.filter((student) =>
+        student.companyId === company.id && !student.deletedAt && student.status === 'faol'
+      )
+      for (const student of students) {
+        for (const group of groups) {
+          if (!studentGroupIds(student).includes(group.id)) continue
+          const payment = monthlyPaymentInfo(db, company.id, student, group, month)
+          if (payment.status !== 'overdue' || payment.remaining <= 0) continue
+          const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Farzandingiz'
+          queueParentSmsNotification(db, student, {
+            text: `Hurmatli ota-ona, ${name} uchun ${payment.month} oyi to‘lovidan ${payment.remaining.toLocaleString('uz-UZ')} so‘m qarz qoldi.`,
+            dedupeKey: `parent-payment-sms:${company.id}:${student.id}:${payment.month}`
+          })
+        }
+      }
+    }
+  })
+  lastPaymentSmsScanDate = date
+}
+
 async function runScheduler() {
   try {
     await awardPreviousMonth()
     await awardMonthlyAchievements()
     await scheduleLessonMessages()
+    await scheduleOverduePaymentSms()
     await deliverTelegramNotifications()
     await deliverSmsNotifications()
   } catch (error) {
