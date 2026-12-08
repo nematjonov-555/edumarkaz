@@ -1,17 +1,19 @@
 import crypto from 'node:crypto'
 import { normalizeLogin } from './utils.js'
 
-export function resetPhoneDigits(value) {
-  const digits = String(value || '').replace(/\D/g, '')
-  if (digits.length === 12 && digits.startsWith('998')) return digits.slice(3)
-  return digits
+export function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase()
 }
 
-export function maskResetPhone(value) {
-  const digits = String(value || '').replace(/\D/g, '')
-  const localDigits = digits.length === 12 && digits.startsWith('998') ? digits.slice(3) : digits
-  if (localDigits.length < 3) return ''
-  return `+998 ** *** ** ${localDigits.slice(-2)}`
+export function isValidEmail(value) {
+  const email = normalizeEmail(value)
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+export function maskResetEmail(value) {
+  const [name, domain] = normalizeEmail(value).split('@')
+  if (!name || !domain) return ''
+  return `${name.slice(0, 1)}***@${domain}`
 }
 
 export function passwordResetCodeHash(challengeId, code, secret) {

@@ -29,6 +29,7 @@ const emptyForm = {
   address: '',
   bossFullName: '',
   bossPhone: '',
+  bossEmail: '',
   login: '',
   password: '',
   monthlyFee: 899000,
@@ -260,6 +261,7 @@ export default function OwnerCompanies() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Rahbar F.I.Sh. *"><input className="input" placeholder={t('Dilnoza Karimova')} value={form.bossFullName} onChange={(e) => setForm({ ...form, bossFullName: e.target.value })} required /></Field>
               <Field label="Telefon *"><input className="input" placeholder={t('+998 90 123 45 67')} value={form.bossPhone} onChange={(e) => setForm({ ...form, bossPhone: e.target.value })} required /></Field>
+              <Field label="Email *"><input className="input" type="email" placeholder="name@example.com" autoComplete="email" value={form.bossEmail} onChange={(e) => setForm({ ...form, bossEmail: e.target.value })} required /></Field>
               <Field label="Login *" hint="Faqat lotin harflari, raqamlar va . _ -"><input className="input" placeholder="bilimziyo" autoComplete="off" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required /></Field>
               <Field label="Parol *" hint="Kamida 8 belgi, harf va raqam"><input className="input" placeholder={t('Kuchli parol')} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></Field>
             </div>

@@ -24,7 +24,7 @@ function accountHome(account) {
 
 function ResetHelp({ open, onClose }) {
   const { t } = useLanguage()
-  const [form, setForm] = useState({ login: '', phone: '', code: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ login: '', email: '', code: '', password: '', confirm: '' })
   const [challenge, setChallenge] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -38,7 +38,7 @@ function ResetHelp({ open, onClose }) {
     try {
       const result = await api('/auth/password-reset/request', {
         method: 'POST',
-        body: { login: form.login, phone: form.phone }
+        body: { login: form.login, email: form.email }
       })
       setChallenge(result)
     } catch (requestError) {
@@ -70,7 +70,7 @@ function ResetHelp({ open, onClose }) {
   }
 
   const close = () => {
-    setForm({ login: '', phone: '', code: '', password: '', confirm: '' })
+    setForm({ login: '', email: '', code: '', password: '', confirm: '' })
     setChallenge(null)
     setError('')
     setComplete(false)
@@ -91,27 +91,27 @@ function ResetHelp({ open, onClose }) {
           </>
         ) : !challenge ? (
           <form onSubmit={requestCode} className="mt-4 space-y-3">
-            <p className="text-sm leading-6 text-white/50">{t('Login va hisobingizga ulangan telefon raqamini kiriting. Mos kelsa, SMS kod yuboramiz.')}</p>
+            <p className="text-sm leading-6 text-white/50">{t('Login va hisobingizga ulangan email manzilini kiriting. Mos kelsa, kod emailga yuboriladi.')}</p>
             <label className="block">
               <span className="label-dark">{t('Login')}</span>
               <input className="input-dark" autoComplete="username" value={form.login} onChange={(event) => setForm({ ...form, login: event.target.value })} required />
             </label>
             <label className="block">
-              <span className="label-dark">{t('Hisobga ulangan telefon')}</span>
-              <input className="input-dark" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} required />
+              <span className="label-dark">{t('Hisobga ulangan email')}</span>
+              <input className="input-dark" type="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
             </label>
             {error && <p role="alert" className="rounded-xl border border-red-400/25 bg-red-400/10 px-3 py-2 text-xs text-red-200">{t(error)}</p>}
             <button type="submit" disabled={loading} className="btn-primary mt-2 w-full">
-              {loading ? t('Yuborilmoqda...') : t('SMS kod yuborish')}
+              {loading ? t('Yuborilmoqda...') : t('Emailga kod yuborish')}
             </button>
           </form>
         ) : (
           <form onSubmit={confirmReset} className="mt-4 space-y-3">
             <p className="text-sm leading-6 text-white/50">
-              {t('Agar ma’lumotlar mos bo‘lsa, kod yuborildi:')} <span className="font-bold text-sky">{challenge.maskedPhone}</span>
+              {t('Agar ma’lumotlar mos bo‘lsa, kod yuborildi:')} <span className="font-bold text-sky">{challenge.maskedEmail}</span>
             </p>
             <label className="block">
-              <span className="label-dark">{t('SMS kod')}</span>
+              <span className="label-dark">{t('Email kodi')}</span>
               <input className="input-dark text-center tracking-[0.35em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value.replace(/\D/g, '').slice(0, 6) })} required />
             </label>
             <label className="block">
@@ -127,7 +127,7 @@ function ResetHelp({ open, onClose }) {
             <button type="submit" disabled={loading} className="btn-primary mt-2 w-full">
               {loading ? t('Tekshirilmoqda...') : t('Parolni yangilash')}
             </button>
-            <button type="button" onClick={() => { setChallenge(null); setError('') }} className="w-full py-2 text-xs font-bold text-white/45 hover:text-white">{t('Boshqa telefon kiritish')}</button>
+            <button type="button" onClick={() => { setChallenge(null); setError('') }} className="w-full py-2 text-xs font-bold text-white/45 hover:text-white">{t('Boshqa email kiritish')}</button>
           </form>
         )}
       </div>
@@ -284,7 +284,7 @@ export function RegisterPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account, ownerExists } = useSelector((state) => state.auth)
-  const [form, setForm] = useState({ fullName: '', phone: '', login: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ fullName: '', phone: '', email: '', login: '', password: '', confirm: '' })
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -341,6 +341,10 @@ export function RegisterPage() {
           </div>
         </label>
         <label className="block">
+          <span className="label-dark">{t('Email')} *</span>
+          <input className="input-dark" type="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+        </label>
+        <label className="block">
           <span className="label-dark">{t('Login *')}</span>
           <input className="input-dark" placeholder={t('masalan: egasi')} autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
         </label>
@@ -380,7 +384,7 @@ export function FreeSignupPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account } = useSelector((state) => state.auth)
-  const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', login: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', email: '', login: '', password: '', confirm: '' })
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -402,6 +406,7 @@ export function FreeSignupPage() {
         companyName: form.companyName,
         fullName: `${form.firstName} ${form.lastName}`.trim(),
         phone: form.phone,
+        email: form.email,
         login: form.login,
         password: form.password
       })).unwrap()
@@ -441,6 +446,10 @@ export function FreeSignupPage() {
             <LuPhone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
             <input className="input-dark pl-10" placeholder={t('+998 90 123 45 67')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
           </div>
+        </label>
+        <label className="block">
+          <span className="label-dark">{t('Email')} *</span>
+          <input className="input-dark" type="email" autoComplete="email" placeholder="name@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
         </label>
         <label className="block">
           <span className="label-dark">{t('Login *')}</span>

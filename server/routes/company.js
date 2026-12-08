@@ -20,6 +20,7 @@ import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
 import { branchName, branchTransferProblem, selectedStudentBranch } from '../branch-transfer.js'
+import { isValidEmail, normalizeEmail } from '../password-reset.js'
 import {
   createAssignment,
   createTestCategory,
@@ -2187,18 +2188,30 @@ router.patch('/settings', bossOnly, async (req, res, next) => {
     const name = cleanString(req.body.name, 140)
     const address = cleanString(req.body.address, 220)
     const phone = normalizePhone(req.body.phone)
+    const email = normalizeEmail(req.body.email)
     if (name && name.length < 2) return res.status(400).json({ error: "Markaz nomi juda qisqa." })
     if (phone && phoneProblem(phone)) return res.status(400).json({ error: phoneProblem(phone) })
+    if (req.body.email !== undefined && !isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
     const company = await mutateDatabase((db) => {
       const target = db.companies.find((c) => c.id === req.company.id && !c.deletedAt)
+      const boss = db.users.find((user) => user.id === req.user.id && user.companyId === req.company.id && !user.deletedAt)
       if (!target) {
         const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (!boss) {
+        const error = new Error('Rahbar hisobi topilmadi.')
         error.status = 404
         throw error
       }
       if (name) target.name = name
       if (req.body.address !== undefined) target.address = address
       if (req.body.phone !== undefined) target.phone = phone
+      if (req.body.email !== undefined) {
+        target.email = email
+        boss.email = email
+      }
       logActivity(db, req.user.id, req.user.role, 'company-settings', "Markaz profili yangilandi")
       return companySummary(db, target)
     })

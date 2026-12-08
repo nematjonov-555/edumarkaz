@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import test from 'node:test'
+import nodemailer from 'nodemailer'
 
 const botToken = '123456:student-portal-test-token'
 process.env.TELEGRAM_BOT_TOKEN = botToken
@@ -16,7 +17,7 @@ const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
-const { findPasswordResetAccount, maskResetPhone, passwordResetCodeHash, passwordResetCodeMatches, resetPhoneDigits } = await import('../password-reset.js')
+const { findPasswordResetAccount, isValidEmail, maskResetEmail, normalizeEmail, passwordResetCodeHash, passwordResetCodeMatches } = await import('../password-reset.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
@@ -27,6 +28,7 @@ const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../w
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
+const { sendEmail } = await import('../email.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -397,14 +399,16 @@ test('Telegram contact matching treats Uzbekistan phone numbers with or without 
   assert.notEqual(phoneDigits('+998 77 786 20 09'), phoneDigits('77 786 20 10'))
 })
 
-test('password recovery matches normalized logins and masks Uzbek phone numbers', () => {
-  const owner = { login: 'Admin', id: 'owner-1', phone: '+998 90 123 45 67' }
+test('password recovery matches normalized logins and masks normalized email addresses', () => {
+  const owner = { login: 'Admin', id: 'owner-1', email: 'Admin@Example.com' }
   const db = { owner, users: [{ login: 'manager', id: 'user-1' }] }
 
   assert.equal(findPasswordResetAccount(db, 'ADMIN'), owner)
   assert.equal(findPasswordResetAccount(db, 'missing'), null)
-  assert.equal(resetPhoneDigits('+998 90 123 45 67'), resetPhoneDigits('90 123 45 67'))
-  assert.equal(maskResetPhone('+998 90 123 45 67'), '+998 ** *** ** 67')
+  assert.equal(normalizeEmail(' Admin@Example.com '), 'admin@example.com')
+  assert.equal(isValidEmail('admin@example.com'), true)
+  assert.equal(isValidEmail('not-an-email'), false)
+  assert.equal(maskResetEmail('admin@example.com'), 'a***@example.com')
 })
 
 test('password recovery code hashes are bound to their challenge and secret', () => {
@@ -416,6 +420,39 @@ test('password recovery code hashes are bound to their challenge and secret', ()
   assert.equal(passwordResetCodeMatches(challenge, '123457', secret), false)
   assert.equal(passwordResetCodeMatches(challenge, '123456', 'another-secret-123456789'), false)
   assert.equal(passwordResetCodeMatches(challenge, '12', secret), false)
+})
+
+test('email delivery uses configured SMTP credentials and sender details', async () => {
+  const originalCreateTransport = nodemailer.createTransport
+  const previousEnv = Object.fromEntries(['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'SMTP_FROM_NAME']
+    .map((key) => [key, process.env[key]]))
+  const deliveries = []
+  process.env.SMTP_HOST = 'smtp.example.test'
+  process.env.SMTP_PORT = '465'
+  process.env.SMTP_USER = 'account@example.test'
+  process.env.SMTP_PASS = 'test-app-password'
+  process.env.SMTP_FROM = 'verified@example.test'
+  process.env.SMTP_FROM_NAME = 'EduNur'
+  nodemailer.createTransport = (config) => ({
+    sendMail: async (message) => deliveries.push({ config, message })
+  })
+
+  try {
+    await sendEmail('user@example.test', 'Recovery code', 'Your code is 123456.')
+    assert.equal(deliveries.length, 1)
+    assert.equal(deliveries[0].config.host, 'smtp.example.test')
+    assert.equal(deliveries[0].config.secure, true)
+    assert.deepEqual(deliveries[0].config.auth, { user: 'account@example.test', pass: 'test-app-password' })
+    assert.deepEqual(deliveries[0].message.from, { name: 'EduNur', address: 'verified@example.test' })
+    assert.equal(deliveries[0].message.to, 'user@example.test')
+    assert.equal(deliveries[0].message.text, 'Your code is 123456.')
+  } finally {
+    nodemailer.createTransport = originalCreateTransport
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
 })
 
 test('parent payment SMS reminders require a parent phone and deduplicate by month', () => {

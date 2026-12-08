@@ -17,13 +17,14 @@ import {
 } from '../utils.js'
 import { authRequired } from '../auth.js'
 import { applyPlanToSubscription } from '../features.js'
-import { sendSms } from '../sms.js'
+import { sendEmail } from '../email.js'
 import {
   findPasswordResetAccount,
-  maskResetPhone,
+  isValidEmail,
+  maskResetEmail,
+  normalizeEmail,
   passwordResetCodeHash,
-  passwordResetCodeMatches,
-  resetPhoneDigits
+  passwordResetCodeMatches
 } from '../password-reset.js'
 
 const router = express.Router()
@@ -112,8 +113,10 @@ router.post('/register-owner', async (req, res, next) => {
     const login = normalizeLogin(req.body.login)
     const password = String(req.body.password || '')
     const phone = normalizePhone(req.body.phone)
+    const email = normalizeEmail(req.body.email)
 
     if (fullName.length < 3) return res.status(400).json({ error: "To'liq ismingizni kiriting." })
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
     if (!isValidLogin(login)) {
       return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
     }
@@ -137,6 +140,7 @@ router.post('/register-owner', async (req, res, next) => {
         fullName,
         login,
         phone,
+        email,
         passwordHash,
         createdAt: new Date().toISOString(),
         lastLoginAt: new Date().toISOString()
@@ -164,9 +168,11 @@ router.post('/register-free', async (req, res, next) => {
     const login = normalizeLogin(req.body.login)
     const password = String(req.body.password || '')
     const phone = normalizePhone(req.body.phone)
+    const email = normalizeEmail(req.body.email)
 
     if (companyName.length < 2) return res.status(400).json({ error: "Markaz nomini kiriting." })
     if (fullName.length < 3) return res.status(400).json({ error: "Ism va familiyani to'liq kiriting." })
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
     if (!isValidLogin(login)) {
       return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
     }
@@ -219,6 +225,7 @@ router.post('/register-free', async (req, res, next) => {
         name: companyName,
         label: cleanString(db.settings?.companyLabel || 'markaz', 30),
         phone,
+        email,
         address: '',
         status: 'active',
         createdAt,
@@ -232,6 +239,7 @@ router.post('/register-free', async (req, res, next) => {
         fullName,
         login,
         phone,
+        email,
         passwordHash,
         companyId,
         createdAt,
@@ -312,30 +320,33 @@ router.post('/login', async (req, res, next) => {
 router.post('/password-reset/request', async (req, res, next) => {
   try {
     const login = normalizeLogin(req.body?.login)
-    const phone = String(req.body?.phone || '')
-    const digits = resetPhoneDigits(phone)
-    if (!login || login.length > 32 || (digits.length !== 9 && !(digits.length === 12 && digits.startsWith('998')))) {
-      return res.status(400).json({ error: 'Login va hisobga ulangan telefon raqamini kiriting.' })
+    const email = normalizeEmail(req.body?.email)
+    if (!login || login.length > 32 || !isValidEmail(email)) {
+      return res.status(400).json({ error: 'Login va hisobga ulangan email manzilini kiriting.' })
     }
 
     checkResetRateLimit(login)
     const secret = resetSecret()
     const db = await readDatabase()
     const account = findPasswordResetAccount(db, login)
-    const phoneMatches = account?.phone && resetPhoneDigits(account.phone) === digits
+    const emailMatches = account?.email && normalizeEmail(account.email) === email
     const challengeId = crypto.randomBytes(24).toString('base64url')
     const code = String(crypto.randomInt(100000, 1000000))
     const challenge = {
       id: challengeId,
-      userId: phoneMatches ? account.id : null,
+      userId: emailMatches ? account.id : null,
       codeHash: passwordResetCodeHash(challengeId, code, secret),
       attempts: 0,
       createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
     }
 
-    if (phoneMatches) {
-      await sendSms(account.phone, `EduNur parolni tiklash kodi: ${code}. Kod 10 daqiqa amal qiladi. Uni hech kimga bermang.`)
+    if (emailMatches) {
+      await sendEmail(
+        account.email,
+        'EduNur — parolni tiklash kodi',
+        `EduNur parolni tiklash kodi: ${code}.\nKod 10 daqiqa amal qiladi. Uni hech kimga bermang.`
+      )
     }
 
     await mutateDatabase((currentDb) => {
@@ -347,8 +358,8 @@ router.post('/password-reset/request', async (req, res, next) => {
 
     res.json({
       challengeId,
-      maskedPhone: maskResetPhone(phone),
-      message: 'Agar login va telefon mos bo‘lsa, tiklash kodi SMS orqali yuborildi.'
+      maskedEmail: emailMatches ? maskResetEmail(account.email) : maskResetEmail(email),
+      message: 'Agar login va email mos bo‘lsa, tiklash kodi email orqali yuborildi.'
     })
   } catch (error) {
     next(error)
@@ -408,7 +419,7 @@ router.post('/password-reset/confirm', async (req, res, next) => {
       account.passwordChangedAt = new Date().toISOString()
       db.sessions = db.sessions.filter((session) => session.userId !== account.id)
       db.passwordResetChallenges = (db.passwordResetChallenges || []).filter((entry) => entry.userId !== account.id)
-      logActivity(db, account.id, account.role, 'password-reset-by-sms', 'Parol SMS kodi orqali tiklandi')
+      logActivity(db, account.id, account.role, 'password-reset-by-email', 'Parol email kodi orqali tiklandi')
       return true
     })
     if (!updated) throw passwordResetError()

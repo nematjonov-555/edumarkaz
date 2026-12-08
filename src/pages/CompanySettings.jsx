@@ -22,7 +22,7 @@ export default function CompanySettings() {
 
   const [company, setCompany] = useState(null)
   const [settings, setSettings] = useState({})
-  const [form, setForm] = useState({ name: '', address: '', phone: '' })
+  const [form, setForm] = useState({ name: '', address: '', phone: '', email: '' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -34,7 +34,7 @@ export default function CompanySettings() {
       const data = await api('/company/settings')
       setCompany(data.company)
       setSettings(data.settings || {})
-      setForm({ name: data.company.name || '', address: data.company.address || '', phone: data.company.phone || '' })
+      setForm({ name: data.company.name || '', address: data.company.address || '', phone: data.company.phone || '', email: data.company.email || '' })
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -99,6 +99,7 @@ export default function CompanySettings() {
               <Field label="Markaz nomi *"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!isBoss} required /></Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Telefon"><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} disabled={!isBoss} /></Field>
+                <Field label="Email *"><input className="input" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} disabled={!isBoss} required /></Field>
                 <Field label="Manzil"><input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} disabled={!isBoss} /></Field>
               </div>
             </div>

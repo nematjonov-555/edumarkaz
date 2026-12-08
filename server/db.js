@@ -426,6 +426,7 @@ export function companySummary(db, company) {
     name: company.name,
     label: company.label || 'markaz',
     phone: company.phone || '',
+    email: company.email || '',
     address: company.address || '',
     status: company.status || 'active',
     createdAt: company.createdAt,

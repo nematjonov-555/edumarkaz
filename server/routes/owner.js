@@ -31,6 +31,7 @@ import {
 } from '../utils.js'
 import { isValidSupportTelegramLink } from '../support-link.js'
 import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
+import { isValidEmail, normalizeEmail } from '../password-reset.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
@@ -92,6 +93,7 @@ router.post('/companies', async (req, res, next) => {
     const companyName = cleanString(req.body.companyName, 140)
     const bossFullName = cleanString(req.body.bossFullName, 100)
     const bossPhone = normalizePhone(req.body.bossPhone)
+    const bossEmail = normalizeEmail(req.body.bossEmail)
     const login = normalizeLogin(req.body.login)
     const password = String(req.body.password || '')
     const label = cleanString(req.body.label || 'markaz', 30)
@@ -118,6 +120,7 @@ router.post('/companies', async (req, res, next) => {
     if (bossFullName.length < 3) return res.status(400).json({ error: "Rahbar ismini to'liq kiriting." })
     const phoneErr = phoneProblem(bossPhone)
     if (phoneErr) return res.status(400).json({ error: phoneErr.replace('Telefon', 'Rahbar telefoni') })
+    if (!isValidEmail(bossEmail)) return res.status(400).json({ error: 'Rahbar email manzilini to‘g‘ri kiriting.' })
     if (!isValidLogin(login)) {
       return res.status(400).json({ error: "Login 3–32 belgidan iborat bo'lib, faqat harf, raqam, nuqta, chiziqcha va pastki chiziqdan tashkil topsin." })
     }
@@ -143,6 +146,7 @@ router.post('/companies', async (req, res, next) => {
         name: companyName,
         label: label || 'markaz',
         phone: bossPhone,
+        email: bossEmail,
         address,
         status: 'active',
         createdAt,
@@ -191,6 +195,7 @@ router.post('/companies', async (req, res, next) => {
         fullName: bossFullName,
         login,
         phone: bossPhone,
+        email: bossEmail,
         passwordHash,
         companyId: company.id,
         createdAt,

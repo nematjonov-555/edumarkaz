@@ -26,6 +26,7 @@
     "express": "^4.21.1",
     "leaflet": "^1.9.4",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^10.6.4",
     "postcss": "^8.5.34",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
