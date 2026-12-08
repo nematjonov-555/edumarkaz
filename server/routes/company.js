@@ -9,7 +9,7 @@ import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, P
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
-import { deliverTelegramNotifications } from '../telegram.js'
+import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import { buildCompanyExportWorkbook } from '../company-export.js'
@@ -21,6 +21,7 @@ import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } 
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
 import { branchName, branchTransferProblem, selectedStudentBranch } from '../branch-transfer.js'
 import { isValidEmail, normalizeEmail } from '../password-reset.js'
+import { notificationPreferences } from '../notification-queue.js'
 import {
   createAssignment,
   createTestCategory,
@@ -3066,17 +3067,34 @@ router.post('/teacher/tests/assign', teacherOnly, async (req, res, next) => {
       error.status = 404
       throw error
     }
+    if (!telegramBotReady()) {
+      return res.status(503).json({ error: 'Test yuborish uchun Telegram bot sozlanmagan. Administrator TELEGRAM_BOT_TOKEN ni sozlashi kerak.' })
+    }
+    const activeStudents = req.db.students.filter((student) =>
+      !student.deletedAt && student.status === 'faol' && student.companyId === req.company.id &&
+      studentGroupIds(student).some((id) => groups.some((group) => group.id === id))
+    )
+    if (!activeStudents.length) {
+      return res.status(400).json({ error: 'Tanlangan guruhlarda faol o‘quvchilar yo‘q.' })
+    }
+    const linkedStudents = activeStudents.filter((student) => student.telegramChatId)
+    if (!linkedStudents.length) {
+      return res.status(400).json({ error: 'Tanlangan guruhdagi o‘quvchilar Telegram botga ulanmagan. O‘quvchilar avval EduNur botda telefon raqami bilan /start orqali bog‘lansin.' })
+    }
+    const enabledLinkedStudents = linkedStudents.filter((student) => notificationPreferences(student).tests)
+    if (!enabledLinkedStudents.length) {
+      return res.status(400).json({ error: 'Ulangan o‘quvchilar test xabarnomalarini o‘chirib qo‘ygan. Ular profil sozlamalaridan test xabarlarini yoqishlari kerak.' })
+    }
     validateOptionCount(req.body.optionCount)
-    const { assignment, studentCount } = await createAssignment({
+    const { assignment, studentCount, queuedStudentCount, unlinkedStudentCount, skippedPreferenceCount } = await createAssignment({
       companyId: req.company.id,
       teacherId: req.user.id,
       groups,
       payload: req.body
     })
-    void deliverTelegramNotifications().catch((error) => {
-      console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
-    })
-    res.status(201).json({ message: `Test ${studentCount} o‘quvchiga yuborildi.`, assignment, studentCount })
+    await deliverTelegramNotifications()
+    const message = `Test ${studentCount} faol o‘quvchiga tayyorlandi; ${queuedStudentCount} Telegram xabari navbatga qo‘yildi.${unlinkedStudentCount ? ` ${unlinkedStudentCount} o‘quvchi botga ulanmagan.` : ''}${skippedPreferenceCount ? ` ${skippedPreferenceCount} o‘quvchi test xabarlarini o‘chirgan.` : ''}`
+    res.status(201).json({ message, assignment, studentCount, queuedStudentCount, unlinkedStudentCount, skippedPreferenceCount })
   } catch (error) {
     next(error)
   }

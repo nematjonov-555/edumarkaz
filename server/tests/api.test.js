@@ -12,7 +12,7 @@ const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await im
 const { studentMiniAppUrl } = await import('../urls.js')
 const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
-const { answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
+const { adaptQuestionOptions, answerIsCorrect, canRetryAttempt } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
@@ -700,6 +700,20 @@ test('only a failed first exam attempt can be retried', () => {
   assert.equal(canRetryAttempt(exam, failed), true)
   assert.equal(canRetryAttempt(exam, { ...failed, passed: true }), false)
   assert.equal(canRetryAttempt({ type: 'raminka' }, failed), false)
+})
+
+test('test assignments can use fewer answer options than saved questions without losing the correct answer', () => {
+  const question = {
+    text: 'Which tag defines a link?',
+    options: ['<a>', '<div>', '<p>', '<h1>'],
+    correctIndex: 0,
+    optionCount: 4
+  }
+  const adapted = adaptQuestionOptions(question, 3, () => 0)
+  assert.equal(adapted.options.length, 3)
+  assert.equal(adapted.options[adapted.correctIndex], '<a>')
+  assert.equal(adapted.optionCount, 3)
+  assert.equal(question.options.length, 4)
 })
 
 test('Excel import reads student, group and employee templates', () => {

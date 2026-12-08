@@ -303,6 +303,21 @@ function assignmentQuestionCount(topics) {
   return topics.reduce((sum, topic) => sum + topic.count, 0)
 }
 
+export function adaptQuestionOptions(question, optionCount, random = Math.random) {
+  const correct = question.options[question.correctIndex]
+  const distractors = shuffled(
+    question.options.filter((_, index) => index !== question.correctIndex),
+    random
+  ).slice(0, optionCount - 1)
+  const options = shuffled([correct, ...distractors], random)
+  return {
+    ...question,
+    options,
+    correctIndex: options.indexOf(correct),
+    optionCount
+  }
+}
+
 export function calculateGrade(correctCount, total) {
   const scaled = total ? Math.round((correctCount / total) * 30) : 0
   return Math.max(0, Math.min(10, Math.floor((scaled - 9) / 2)))
@@ -348,13 +363,17 @@ function pickAssignmentQuestions(db, companyId, teacherId, topics, source, optio
       entry.companyId === companyId &&
       entry.topic === topic &&
       entry.source === source &&
-      entry.optionCount === optionCount &&
+      Array.isArray(entry.options) &&
+      entry.options.length >= optionCount &&
+      entry.correctIndex >= 0 &&
+      entry.correctIndex < entry.options.length &&
       (!entry.teacherId || entry.teacherId === teacherId)
     )
     if (topicQuestions.length < count) {
       fail(`${topicLabel(topic, db, companyId)} bo‘yicha saqlangan savollar yetarli emas (${topicQuestions.length}/${count}).`)
     }
-    pool.push(...topicQuestions)
+    const selected = shuffled(topicQuestions, random).slice(0, count)
+    pool.push(...selected.map((question) => adaptQuestionOptions(question, optionCount, random)))
   }
   return shuffled(pool, random).map((question) => ({
     id: question.id,
@@ -412,9 +431,12 @@ export async function createAssignment({ companyId, teacherId, groups, payload }
       !student.deletedAt && student.status === 'faol' && student.companyId === companyId &&
       studentGroupIds(student).some((id) => assignment.groupIds.includes(id))
     )
+    let queuedStudentCount = 0
+    let unlinkedStudentCount = 0
+    let skippedPreferenceCount = 0
     for (const student of students) {
       const button = testInlineButton(student.id, assignment.id)
-      queueStudentNotification(db, student, {
+      const notification = queueStudentNotification(db, student, {
         type: 'test',
         title: type === 'imtihon' ? 'Yangi imtihon testi' : 'Yangi raminka testi',
         text: [
@@ -428,8 +450,17 @@ export async function createAssignment({ companyId, teacherId, groups, payload }
         replyMarkup: button ? { inline_keyboard: [[button]] } : null,
         dedupeKey: `test-assignment:${assignment.id}:${student.id}`
       })
+      if (notification?.status === 'queued') queuedStudentCount += 1
+      else if (notification?.status === 'unlinked') unlinkedStudentCount += 1
+      else skippedPreferenceCount += 1
     }
-    return { assignment: publicAssignment(assignment), studentCount: students.length }
+    return {
+      assignment: publicAssignment(assignment),
+      studentCount: students.length,
+      queuedStudentCount,
+      unlinkedStudentCount,
+      skippedPreferenceCount
+    }
   })
 }
 
