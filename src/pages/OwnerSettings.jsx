@@ -227,6 +227,11 @@ export default function OwnerSettings() {
                 <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${!form.pricingEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
               </button>
             </div>
+            {!form.pricingEnabled ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
+                {t('Bepul rejim yoqilgan. Yangi markazlar /bepul orqali ro‘yxatdan o‘tadi va cheksiz foydalanadi.')}
+              </div>
+            ) : (<>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('Bo‘lim sarlavhasi')}><input className="input" value={form.pricingTitle} onChange={set('pricingTitle')} /></Field>
               <Field label={t('Yillik chegirma (%)')}><input type="number" min="0" max="100" className="input" value={form.pricingYearlyDiscount} onChange={set('pricingYearlyDiscount')} /></Field>
@@ -284,6 +289,7 @@ export default function OwnerSettings() {
                 </div>
               ))}
             </div>
+            </>)}
           </div>
 
           <div className="card p-5">
