@@ -48,6 +48,7 @@ router.get('/settings', async (req, res, next) => {
         instagram: settings.instagram,
         companyLabel: settings.companyLabel,
         ...publicStats(db),
+        pricingEnabled: settings.pricingEnabled !== false,
         pricingTitle: settings.pricingTitle,
         pricingDescription: settings.pricingDescription,
         pricingMonthlyLabel: settings.pricingMonthlyLabel,

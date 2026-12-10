@@ -60,6 +60,18 @@ export default function PricingPage() {
   useEffect(() => {
     api('/public/settings').then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data.settings })).catch(() => {})
   }, [])
+  if (settings.pricingEnabled === false) {
+    return (
+      <div className="landing-bg min-h-screen text-white">
+        <PublicHeader active="" />
+        <main className="section py-24 text-center">
+          <h1 className="text-4xl font-extrabold">{t('Hozircha barcha imkoniyatlar bepul')}</h1>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55">{t('EduNur hozir bepul rejimda. Markazingizni oching va cheksiz foydalaning.')}</p>
+          <Link to="/bepul" className="btn-primary mt-8 inline-flex">{t('Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-4 w-4" /></Link>
+        </main>
+      </div>
+    )
+  }
 
   const plans = settings.pricingPlans?.length ? settings.pricingPlans : DEFAULT_PRICING_PLANS
   const markedPopularIndex = plans.findIndex((plan) => plan.popular)

@@ -111,6 +111,7 @@ export const DEFAULT_SETTINGS = {
   pricingYearlyLabel: 'Yillik',
   pricingYearlyDiscount: 15,
   pricingFootnote: 'Barcha tariflar 14 kunlik bepul sinovni o‘z ichiga oladi. Karta talab qilinmaydi.',
+  pricingEnabled: true,
   pricingPlans: [
     {
       id: 'free',

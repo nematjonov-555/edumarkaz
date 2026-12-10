@@ -267,6 +267,7 @@ function DashboardPreview() {
 
 function Hero({ settings }) {
   const { t } = useLanguage()
+  const pricingEnabled = settings.pricingEnabled !== false
   const trackPreviewPointer = (event) => {
     if (event.pointerType === 'touch') return
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -304,9 +305,9 @@ function Hero({ settings }) {
               {t('Lidlardan to‘lovgacha, davomatdan hisobotgacha — o‘quv markazingizning barcha jarayonlari bir tizimda. Excel, daftar va tarqoq chatlardan voz keching.')}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#boglanish" className="btn-primary h-12 px-6 text-[15px]">
-                {t('Bepul demo olish')} <LuArrowRight className="h-4 w-4" />
-              </a>
+              <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-12 px-6 text-[15px]">
+                {t(pricingEnabled ? 'Bepul demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-4 w-4" />
+              </Link>
               <Link to="/kirish" className="btn-ghost h-12 px-6 text-[15px]">
                 {t('Tizimga kirish')} <LuArrowUpRight className="h-4 w-4" />
               </Link>
@@ -2208,6 +2209,7 @@ function CtaSection() {
 
 function Footer({ settings }) {
   const { t } = useLanguage()
+  const pricingEnabled = settings.pricingEnabled !== false
   return (
     <footer className="border-t border-white/10 bg-[#040811] pb-10 pt-14">
       <div className="section">
@@ -2225,7 +2227,7 @@ function Footer({ settings }) {
           <div>
             <p className="text-xs font-extrabold uppercase tracking-wide text-white/60">{t("Platforma")}</p>
             <div className="mt-4 space-y-2.5">
-              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ['Narxlar', '/narxlar'], ['Fikrlar', '/fikrlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '/boglanish']].map(([label, href]) => (href.startsWith('/') ? (
+              {[['Bosh sahifa', '#bosh-sahifa'], ['Imkoniyatlar', '#imkoniyatlar'], ...(pricingEnabled ? [['Narxlar', '/narxlar']] : []), ['Fikrlar', '/fikrlar'], ['Biz haqimizda', '#biz-haqimizda'], ['Bog‘lanish', '/boglanish']].map(([label, href]) => (href.startsWith('/') ? (
                 <Link key={label} to={href} className="block text-xs text-white/35 transition hover:text-white">{t(label)}</Link>
               ) : (
                 <a key={label} href={href} className="block text-xs text-white/35 transition hover:text-white">{t(label)}</a>
@@ -2356,6 +2358,8 @@ export default function LandingPage() {
     return () => observer.disconnect()
   }, [])
   const navP = menuOpen ? 1 : navScrolled
+  const pricingEnabled = settings.pricingEnabled !== false
+  const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
@@ -2370,7 +2374,7 @@ export default function LandingPage() {
         <div className="section flex h-[68px] items-center justify-between gap-4">
           <Brand light />
           <nav className="hidden items-center gap-7 lg:flex">
-            {NAV.map((item) => item.to ? (
+            {navItems.map((item) => item.to ? (
               <Link key={item.label} to={item.to} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</Link>
             ) : (
               <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</a>
@@ -2380,7 +2384,7 @@ export default function LandingPage() {
             <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
-            <a href="#boglanish" className="btn-primary h-9 px-4 text-xs">{t('Demo olish')} <LuArrowRight className="h-3.5 w-3.5" /></a>
+            <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="flex items-center gap-2 sm:hidden">
             <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
@@ -2394,7 +2398,7 @@ export default function LandingPage() {
         {menuOpen && (
           <div className={`border-t px-5 py-4 backdrop-blur-2xl sm:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
             <div className="space-y-1">
-              {NAV.map((item) => item.to ? (
+              {navItems.map((item) => item.to ? (
                 <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>
               ) : (
                 <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
@@ -2402,7 +2406,7 @@ export default function LandingPage() {
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link to="/kirish" className="btn-ghost">{t('Kirish')}</Link>
-              <a href="#boglanish" onClick={() => setMenuOpen(false)} className="btn-primary">{t('Demo olish')}</a>
+              <Link to={pricingEnabled ? '/boglanish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
             </div>
           </div>
         )}
@@ -2428,9 +2432,9 @@ export default function LandingPage() {
       <CaseStudySection />
       <TestimonialsSection />
       <OnboardingSection />
-      <SubscriptionSection />
-      <AddonsSection />
-      <RoiSection />
+      {pricingEnabled && <SubscriptionSection />}
+      {pricingEnabled && <AddonsSection />}
+      {pricingEnabled && <RoiSection />}
       <VerifySection />
       <AboutSection />
       <ValuesSection />

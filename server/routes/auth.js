@@ -209,7 +209,8 @@ router.post('/register-free', async (req, res, next) => {
         error.status = 400
         throw error
       }
-      const plan = (db.settings?.pricingPlans || []).find((entry) => entry.id === 'free')
+      const pricingEnabled = db.settings?.pricingEnabled !== false
+      const plan = (db.settings?.pricingPlans || []).find((entry) => entry.id === 'free') || (db.settings?.pricingPlans || [])[0]
       if (!plan) {
         const error = new Error('Bepul tarif sozlamalarda topilmadi.')
         error.status = 400
@@ -223,7 +224,7 @@ router.post('/register-free', async (req, res, next) => {
       const createdAt = new Date().toISOString()
       const companyId = newId()
       const bossId = newId()
-      const freeUntil = addMonths(todayISO(), 3)
+      const freeUntil = pricingEnabled ? addMonths(todayISO(), 3) : addMonths(todayISO(), 1200)
       const subscription = {
         billingPeriod: 'monthly',
         trial: false,
@@ -232,7 +233,7 @@ router.post('/register-free', async (req, res, next) => {
         lastPaymentAt: null,
         history: [{
           id: newId(),
-          action: 'free-started',
+          action: pricingEnabled ? 'free-started' : 'free-unlimited-started',
           paidThrough: freeUntil,
           monthlyFee: 0,
           billingAmount: 0,
@@ -244,6 +245,13 @@ router.post('/register-free', async (req, res, next) => {
       applyPlanToSubscription(subscription, plan)
       subscription.monthlyFee = 0
       subscription.billingAmount = 0
+      subscription.free = true
+      subscription.planId = pricingEnabled ? (plan.id || 'free') : 'free-unlimited'
+      subscription.planName = pricingEnabled ? (plan.name || 'Bepul') : 'Cheksiz bepul'
+      subscription.maxStudents = 0
+      subscription.maxTeachers = 0
+      subscription.maxBranches = 0
+      subscription.modules = Object.fromEntries(Object.keys(plan.modules || {}).map((key) => [key, true]))
       const company = {
         id: companyId,
         name: companyName,

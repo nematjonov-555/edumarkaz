@@ -589,6 +589,10 @@ router.put('/settings', async (req, res, next) => {
       }
       nextSettings.pricingYearlyDiscount = discount
     }
+
+    if (req.body.pricingEnabled !== undefined) {
+      nextSettings.pricingEnabled = Boolean(req.body.pricingEnabled)
+    }
     if (req.body.pricingPlans !== undefined) {
       if (!Array.isArray(req.body.pricingPlans) || req.body.pricingPlans.length < 1 || req.body.pricingPlans.length > 8) {
         return res.status(400).json({ error: "Kamida bitta va ko'pi bilan 8 ta tarif bo'lishi kerak." })

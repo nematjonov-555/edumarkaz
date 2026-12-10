@@ -35,6 +35,7 @@ const empty = {
   pricingYearlyLabel: '',
   pricingYearlyDiscount: 15,
   pricingFootnote: '',
+  pricingEnabled: true,
   pricingPlans: []
 }
 
@@ -216,6 +217,15 @@ export default function OwnerSettings() {
                 {autoSaving && <span className="flex items-center gap-1.5 text-[10px] font-bold text-blue-600"><Spinner className="h-3.5 w-3.5" />{t('Saqlanmoqda...')}</span>}
                 <button type="button" onClick={addPlan} className="btn-light h-9 text-xs">{t('Tarif qo‘shish')}</button>
               </div>
+            </div>
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+              <div>
+                <p className="text-xs font-extrabold text-slate-800">{t('Barcha tariflarni butunlay tekin qilish')}</p>
+                <p className="mt-1 text-[10px] leading-5 text-slate-500">{t('Yoqilsa: landing’da narxlar/obuna bo‘limlari yashiriladi va “Bepul ro‘yxatdan o‘tish” orqali cheksiz markaz ochiladi.')}</p>
+              </div>
+              <button type="button" role="switch" aria-checked={!form.pricingEnabled} aria-label={t('Barcha tariflarni butunlay tekin qilish')} onClick={() => setForm((current) => ({ ...current, pricingEnabled: !current.pricingEnabled }))} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${!form.pricingEnabled ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${!form.pricingEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              </button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t('Bo‘lim sarlavhasi')}><input className="input" value={form.pricingTitle} onChange={set('pricingTitle')} /></Field>
