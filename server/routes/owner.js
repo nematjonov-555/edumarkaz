@@ -4,7 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { readDatabase, mutateDatabase, newId, publicUser, companySummary, RECEIPT_DIR } from '../db.js'
 import { authRequired, ownerOnly } from '../auth.js'
-import { expressAiHandler } from '../ai-assistant.js'
+import { buildAssistantContext, expressAiHandler } from '../ai-assistant.js'
 import {
   MODULE_KEYS,
   applyPlanModules,
@@ -39,7 +39,8 @@ router.use(authRequired, ownerOnly)
 router.post('/ai/chat', expressAiHandler((req) => ({
   role: 'owner',
   actorRole: 'owner',
-  identityKey: `owner:${req.user?.id || ''}`
+  identityKey: `owner:${req.user?.id || ''}`,
+  context: buildAssistantContext('owner', 'owner', req.db)
 })))
 
 function activeLoginTaken(db, login) {

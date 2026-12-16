@@ -152,6 +152,7 @@ const ASSISTANT_ACTION_FORMAT = `
 Javobni har doim faqat quyidagi JSON formatida ber: {"reply":"foydalanuvchiga javob","action":null}.
 Agar ruxsat berilgan paneldagi o'zgarish so'ralsa, bajariladigan faqat BITTA amalni action ichida taklif qil:
 {"reply":"Qisqa izoh va tasdiqlash so'rovi","action":{"summary":"Odam tushunadigan amal tavsifi","method":"PATCH","path":"/company/students/ID","body":{"...":"..."}}}
+Bir nechta mustaqil amal so'ralsa, actions massividan foydalan: {"reply":"...","actions":[{"summary":"...","method":"POST","path":"...","body":{}}]}.
 Hech qachon amalni bajarilgan deb aytma. Bajarish uchun UI tasdig'i shart. Yetarli ma'lumot, aniq yozuv IDsi yoki maydon qiymati bo'lmasa, action=null qilib aniqlashtiruvchi savol ber.
 Amal yo'li va JSON tanasi faqat foydalanuvchi so'ragan o'zgarishni bajarsin; yashirin qo'shimcha o'zgarish kiritma.
 `
@@ -264,17 +265,95 @@ export function parseAssistantOutput(rawOutput, role, actorRole) {
   try {
     const parsed = JSON.parse(candidate)
     if (!parsed || typeof parsed.reply !== 'string') return { reply: raw, action: null }
-    const action = validateAssistantAction(role, actorRole, parsed.action)
-    if (parsed.action && !action) {
+    const actionList = Array.isArray(parsed.actions) ? parsed.actions : (parsed.action ? [parsed.action] : [])
+    const actions = actionList
+      .map((action) => validateAssistantAction(role, actorRole, action))
+      .filter(Boolean)
+      .slice(0, 5)
+    if (actionList.length && !actions.length) {
       return {
         reply: 'Bu amal ushbu panelda ruxsat etilmagan yoki kerakli ma’lumot yetishmaydi. Iltimos, so‘rovni aniqlashtiring.',
         action: null
       }
     }
-    return { reply: parsed.reply.trim(), action }
+    return {
+      reply: parsed.reply.trim(),
+      action: actions.length === 1 ? actions[0] : null,
+      actions: actions.length > 1 ? actions : undefined
+    }
   } catch {
     return { reply: raw, action: null }
   }
+}
+
+export function buildAssistantContext(role, actorRole = '', db = null, company = null) {
+  if (!db) return ''
+  const normalized = normalizeRole(role)
+  if (normalized === 'company' || normalized === 'teacher') {
+    if (!company) return ''
+    const companyId = company.id
+    const students = (db.students || []).filter((entry) => entry.companyId === companyId && !entry.deletedAt)
+    const activeStudents = students.filter((entry) => entry.status === 'faol')
+    const groups = (db.groups || []).filter((entry) => entry.companyId === companyId && !entry.deletedAt)
+    const leads = (db.leads || []).filter((entry) => entry.companyId === companyId && !entry.deletedAt)
+    const payments = (db.payments || []).filter((entry) => entry.companyId === companyId)
+    const monthPrefix = new Date().toISOString().slice(0, 7)
+    const monthPayments = payments
+      .filter((entry) => String(entry.paidAt || '').startsWith(monthPrefix))
+      .reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+    return JSON.stringify({
+      company: { id: company.id, name: company.name, label: company.label || 'markaz' },
+      summary: {
+        activeStudents: activeStudents.length,
+        groups: groups.length,
+        openLeads: leads.filter((entry) => entry.status !== 'aylantirildi').length,
+        monthPaymentTotal: monthPayments
+      },
+      searchableStudents: activeStudents.slice(0, 40).map((entry) => ({
+        id: entry.id,
+        name: entry.fullName,
+        phone: entry.phone,
+        status: entry.status,
+        balance: Number(entry.balance || 0)
+      })),
+      searchableGroups: groups.slice(0, 20).map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        status: entry.status,
+        teacherId: entry.teacherId || null
+      })),
+      searchableLeads: leads.slice(0, 12).map((entry) => ({
+        id: entry.id,
+        name: entry.fullName,
+        phone: entry.phone,
+        status: entry.status
+      }))
+    })
+  }
+  if (normalized === 'owner') {
+    const companies = (db.companies || []).filter((entry) => !entry.deletedAt)
+    const pendingPayments = companies.flatMap((companyEntry) =>
+      (companyEntry.payments || []).filter((payment) => payment.status === 'pending').map((payment) => ({
+        id: payment.id,
+        companyId: companyEntry.id,
+        companyName: companyEntry.name,
+        amount: Number(payment.amount || 0),
+        submittedAt: payment.submittedAt
+      }))
+    )
+    return JSON.stringify({
+      summary: { companies: companies.length, pendingPayments: pendingPayments.length },
+      searchableCompanies: companies.slice(0, 40).map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        status: entry.status,
+        plan: entry.subscription?.planName || '',
+        paidThrough: entry.subscription?.paidThrough || null
+      })),
+      pendingPayments
+    })
+  }
+  return ''
 }
 
 export function buildSystemPrompt(role, actorRole = '') {
@@ -347,7 +426,7 @@ function rateLimited(identityKey) {
   return bucket.count > RATE_LIMIT_MAX
 }
 
-export async function askAssistant({ role, actorRole = '', messages, identityKey }) {
+export async function askAssistant({ role, actorRole = '', messages, identityKey, context = '', language = 'uz' }) {
   const normalized = normalizeRole(role)
   const history = cleanMessages(messages)
   if (!history.length) {
@@ -383,7 +462,7 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(normalized, actorRole) }] },
+      systemInstruction: { parts: [{ text: `${buildSystemPrompt(normalized, actorRole)}\n\nJavob tilini qat'iy amal qil: ${language === 'ru' ? 'ruscha' : language === 'en' ? 'inglizcha' : 'o‘zbekcha'}.\n${context ? `Hozirgi rol uchun yopiq qidiruv va hisobot konteksti:\n${context}` : ''}` }] },
       contents,
       generationConfig: { maxOutputTokens: 1200, responseMimeType: 'application/json' },
       safetySettings: [
@@ -418,12 +497,14 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
 export function expressAiHandler(roleResolver) {
   return async (req, res, next) => {
     try {
-      const { role, actorRole = '', identityKey } = roleResolver(req)
+      const { role, actorRole = '', identityKey, context = '' } = roleResolver(req)
       const result = await askAssistant({
         role,
         actorRole,
         messages: req.body?.messages,
-        identityKey
+        identityKey,
+        context,
+        language: ['uz', 'ru', 'en'].includes(String(req.body?.language)) ? String(req.body.language) : 'uz'
       })
       res.json(result)
     } catch (error) {

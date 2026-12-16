@@ -7,7 +7,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
-import { expressAiHandler } from '../ai-assistant.js'
+import { buildAssistantContext, expressAiHandler } from '../ai-assistant.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
@@ -494,7 +494,8 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
 router.post('/ai/chat', expressAiHandler((req) => ({
   role: req.user?.role === 'xodim' ? 'teacher' : 'company',
   actorRole: req.user?.role,
-  identityKey: `company:${req.user?.id || ''}`
+  identityKey: `company:${req.user?.id || ''}`,
+  context: buildAssistantContext(req.user?.role === 'xodim' ? 'teacher' : 'company', req.user?.role, req.db, req.company)
 })))
 
 router.use((req, res, next) => {

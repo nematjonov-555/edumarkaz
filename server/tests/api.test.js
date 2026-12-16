@@ -617,6 +617,16 @@ test('AI mutation proposals are role-scoped and require explicit confirmation', 
   const rejected = parseAssistantOutput(JSON.stringify({ reply: 'Bajarildi', action: studentEdit }), 'student', 'student')
   assert.equal(rejected.action, null)
   assert.match(rejected.reply, /ruxsat etilmagan/i)
+  const multiple = parseAssistantOutput(JSON.stringify({
+    reply: 'Ikkala amalni tasdiqlaysizmi?',
+    actions: [studentEdit, {
+      method: 'PATCH',
+      path: '/company/groups/group-123',
+      body: { status: 'yakunlangan' },
+      summary: 'Guruh holatini yakunlash'
+    }]
+  }), 'company', 'boshliq')
+  assert.equal(multiple.actions.length, 2)
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {
