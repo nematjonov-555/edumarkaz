@@ -4,7 +4,7 @@ import { mutateDatabase, readDatabase } from './db.js'
 import { normalizePhone } from './utils.js'
 import { readHomeworkImage } from './homework-image.js'
 import { prepareRetryFromCallback } from './test-service.js'
-import { MINI_APP_URL, normalizeStudentMiniAppUrl, parentMiniAppUrl, studentMiniAppUrl } from './urls.js'
+import { appInlineButton, MINI_APP_URL, normalizeStudentMiniAppUrl, parentMiniAppUrl, studentMiniAppUrl } from './urls.js'
 
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim()
 const telegramDispatcher = new Agent({ connect: { family: 4 } })
@@ -61,11 +61,30 @@ async function configureMiniAppMenuButton() {
 
 export async function sendTelegramMessage(chatId, text, replyMarkup) {
   const payload = { chat_id: chatId, text, disable_web_page_preview: true }
-  if (replyMarkup) payload.reply_markup = replyMarkup
+  const markup = withAppButton(replyMarkup)
+  if (markup) payload.reply_markup = markup
   return telegramRequest('sendMessage', payload)
 }
 
-export async function sendTelegramPhoto(chatId, imageDataUrl, caption) {
+function withAppButton(replyMarkup) {
+  const button = appInlineButton()
+  if (!button) return replyMarkup
+  if (!replyMarkup) return { inline_keyboard: [[button]] }
+  if (Array.isArray(replyMarkup.inline_keyboard)) {
+    const hasAppButton = replyMarkup.inline_keyboard.some((row) =>
+      Array.isArray(row) && row.some((entry) => entry && entry.text === button.text)
+    )
+    return hasAppButton ? replyMarkup : { ...replyMarkup, inline_keyboard: [...replyMarkup.inline_keyboard, [button]] }
+  }
+  return replyMarkup
+}
+
+async function sendAppButtonMessage(chatId) {
+  if (!appInlineButton()) return
+  await sendTelegramMessage(chatId, 'Ilovaga o‘tish uchun quyidagi tugmani bosing.')
+}
+
+export async function sendTelegramPhoto(chatId, imageDataUrl, caption, replyMarkup) {
   const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(imageDataUrl || ''))
   if (!match) throw new Error('QR karta PNG formatida yuborilishi kerak.')
   const image = Buffer.from(match[1], 'base64')
@@ -75,6 +94,8 @@ export async function sendTelegramPhoto(chatId, imageDataUrl, caption) {
   const form = new FormData()
   form.append('chat_id', String(chatId))
   form.append('caption', String(caption || '').slice(0, 900))
+  const markup = withAppButton(replyMarkup)
+  if (markup) form.append('reply_markup', JSON.stringify(markup))
   form.append('photo', new Blob([image], { type: 'image/png' }), 'edu-qr-card.png')
   const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
     method: 'POST',
@@ -92,7 +113,8 @@ export async function sendTelegramPhotoBuffer(chatId, buffer, caption, replyMark
   form.append('chat_id', String(chatId))
   form.append('caption', String(caption || '').slice(0, 1000))
   form.append('disable_web_page_preview', 'true')
-  if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup))
+  const markup = withAppButton(replyMarkup)
+  if (markup) form.append('reply_markup', JSON.stringify(markup))
   const mime = buffer.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
     ? 'image/png'
     : buffer.toString('ascii', 0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'
@@ -148,6 +170,7 @@ async function showPhoneRequest(chatId, telegramId) {
       one_time_keyboard: true
     }
   )
+  await sendAppButtonMessage(chatId)
 }
 
 async function showParentPhoneRequest(chatId) {
@@ -161,6 +184,7 @@ async function showParentPhoneRequest(chatId) {
       one_time_keyboard: true
     }
   )
+  await sendAppButtonMessage(chatId)
 }
 
 async function linkParentByPhone(message) {
@@ -297,13 +321,20 @@ async function handleRetryCallback(callback) {
   }
 }
 
+async function showAppButton(chatId, telegramId) {
+  if (!appInlineButton()) return showPhoneRequest(chatId, telegramId)
+  await sendAppButtonMessage(chatId)
+}
+
 async function handleUpdate(update) {
   if (update.callback_query) return handleRetryCallback(update.callback_query)
   const message = update.message
   if (!message?.chat?.id) return
   if (message.contact) return linkByPhone(message)
-  if (String(message.text || '').startsWith('/start')) return showPhoneRequest(message.chat.id, message.from?.id)
-  if (/^\/(?:parent|ota-?ona)\b/i.test(String(message.text || ''))) return showParentPhoneRequest(message.chat.id)
+  const text = String(message.text || '')
+  if (text.startsWith('/start')) return showPhoneRequest(message.chat.id, message.from?.id)
+  if (/^\/(?:parent|ota-?ona)\b/i.test(text)) return showParentPhoneRequest(message.chat.id)
+  return showAppButton(message.chat.id, message.from?.id)
 }
 
 async function poll() {

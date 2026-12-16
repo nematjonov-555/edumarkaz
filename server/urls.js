@@ -52,3 +52,9 @@ export function testInlineButton(studentId, assignmentId) {
   if (!url) return null
   return { text: 'Testni boshlash', web_app: { url } }
 }
+
+export function appInlineButton() {
+  const url = normalizeStudentMiniAppUrl(MINI_APP_URL)
+  if (!url) return null
+  return { text: 'Dasturga', web_app: { url } }
+}
