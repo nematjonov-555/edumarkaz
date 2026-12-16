@@ -89,7 +89,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       )}
 
       {open && (
-        <section className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex max-h-[76dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-4 sm:w-[390px] md:bottom-6 md:max-h-[600px]">
+        <section className="fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl sm:w-[25vw] sm:min-w-[340px]">
           <header className="flex items-center justify-between gap-3 bg-[#0f172a] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-600"><LuSparkles className="h-5 w-5" /></span>
