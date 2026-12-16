@@ -13,7 +13,6 @@ import RankMedal from '../components/RankMedal.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 import LiveLessonRoom from '../components/LiveLessonRoom.jsx'
-import AiAssistant from '../components/AiAssistant.jsx'
 import { Modal, Field, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -2186,7 +2185,6 @@ export default function TeacherPanel() {
           </button>
         ))}
       </nav>
-      <AiAssistant endpoint="/company/ai/chat" />
     </div>
   )
 }

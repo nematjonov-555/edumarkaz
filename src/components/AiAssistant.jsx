@@ -48,9 +48,9 @@ function MessageBubble({ message, onConfirm, onCancel, actionBusy }) {
 
 const BUTTON_POS_KEY = 'edumarkaz-ai-button-pos'
 
-function readButtonPos(key) {
+function readButtonPos() {
   try {
-    const raw = window.localStorage.getItem(key)
+    const raw = window.localStorage.getItem(BUTTON_POS_KEY)
     if (!raw) return null
     const value = JSON.parse(raw)
     if (value && Number.isFinite(value.x) && Number.isFinite(value.y)) return { x: value.x, y: value.y }
@@ -60,10 +60,10 @@ function readButtonPos(key) {
   return null
 }
 
-function saveButtonPos(position, key) {
+function saveButtonPos(position) {
   try {
-    if (position) window.localStorage.setItem(key, JSON.stringify(position))
-    else window.localStorage.removeItem(key)
+    if (position) window.localStorage.setItem(BUTTON_POS_KEY, JSON.stringify(position))
+    else window.localStorage.removeItem(BUTTON_POS_KEY)
   } catch {
     // Storage may be unavailable inside some embedded webviews.
   }
@@ -84,12 +84,11 @@ function snapToNearestSide(position, width, height) {
 
 export default function AiAssistant({ endpoint, headers, extraBody, ready = true }) {
   const { t } = useLanguage()
-  const buttonPositionKey = endpoint === '/public/ai/chat' ? `${BUTTON_POS_KEY}-public` : BUTTON_POS_KEY
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  const [buttonPos, setButtonPos] = useState(() => readButtonPos(buttonPositionKey))
+  const [buttonPos, setButtonPos] = useState(() => readButtonPos())
   const listRef = useRef(null)
   const inputRef = useRef(null)
   const buttonRef = useRef(null)
@@ -127,7 +126,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
         const next = snapToNearestSide(posRef.current, rect?.width || 76, rect?.height || 44)
         posRef.current = next
         setButtonPos(next)
-        saveButtonPos(next, buttonPositionKey)
+        saveButtonPos(next)
       }
     }
     window.addEventListener('pointermove', move)
@@ -138,7 +137,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       window.removeEventListener('pointerup', finish)
       window.removeEventListener('pointercancel', finish)
     }
-  }, [buttonPositionKey])
+  }, [])
 
   useEffect(() => {
     if (!buttonPos) return undefined
@@ -150,13 +149,13 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       if (!posRef.current || next.x !== posRef.current.x || next.y !== posRef.current.y) {
         posRef.current = next
         setButtonPos(next)
-        saveButtonPos(next, buttonPositionKey)
+        saveButtonPos(next)
       }
     }
     const positionOr = (value) => value || { x: 0, y: 0 }
     window.addEventListener('resize', clampToViewport)
     return () => window.removeEventListener('resize', clampToViewport)
-  }, [buttonPos, buttonPositionKey])
+  }, [buttonPos])
 
   useEffect(() => {
     if (!open) return

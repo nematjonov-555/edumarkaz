@@ -8,6 +8,7 @@ import { isStandaloneApp } from './lib/appEnvironment.js'
 import { useAmountsHidden } from './lib/amountVisibility.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
+import AiAssistant from './components/AiAssistant.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import PricingPage from './pages/PricingPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
@@ -119,7 +120,7 @@ function NotFound() {
 }
 
 export default function App() {
-  const { booted } = useSelector((state) => state.auth)
+  const { booted, account } = useSelector((state) => state.auth)
   const dispatch = useDispatch()
   const location = useLocation()
   const standaloneApp = isStandaloneApp()
@@ -139,9 +140,17 @@ export default function App() {
   const skipBoot = ['/oquvchi', '/ota-ona'].includes(studentPortalPath)
   if (!booted && !skipBoot) return <BootScreen />
 
+  const dedicatedPortalAssistant = ['/oquvchi', '/ota-ona'].includes(studentPortalPath)
+  const assistantEndpoint = account?.user?.role === 'owner'
+    ? '/owner/ai/chat'
+    : account?.user && account.subscription?.active && account.company?.status !== 'disabled'
+      ? '/company/ai/chat'
+      : '/public/ai/chat'
+
   return (
-    <Routes>
-      <Route path="/:locale?" element={<Outlet />}>
+    <>
+      <Routes>
+        <Route path="/:locale?" element={<Outlet />}>
         <Route index element={standaloneApp ? <Navigate to="/kirish" replace /> : <LandingPage />} />
         <Route path="narxlar" element={<PricingPage />} />
         <Route path="boglanish" element={<ContactPage />} />
@@ -203,7 +212,14 @@ export default function App() {
         </Route>
 
         <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+        </Route>
+      </Routes>
+      {!dedicatedPortalAssistant && (
+        <AiAssistant
+          key={`${assistantEndpoint}:${account?.user?.id || 'visitor'}`}
+          endpoint={assistantEndpoint}
+        />
+      )}
+    </>
   )
 }
