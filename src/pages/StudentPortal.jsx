@@ -6,19 +6,18 @@ import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
-  LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
+  LuArrowLeft, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
-  LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet, LuClipboardList,
-  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame
+  LuRefreshCw, LuShoppingBag, LuStar, LuWallet, LuClipboardList,
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuSettings
 } from 'react-icons/lu'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 
 const BOTTOM_TABS = [
-  { id: 'home', title: 'Bosh sahifa', icon: LuHouse },
-  { id: 'achievements', title: 'Yutuqlar', icon: LuAward },
+  { id: 'home', title: 'Asosiy', icon: LuHouse },
   { id: 'store', title: 'EduCoin', icon: LuShoppingBag },
   { id: 'messages', title: 'Xabarlar', icon: LuMessageCircle },
-  { id: 'settings', title: 'Sozlamalar', icon: LuUserRound }
+  { id: 'settings', title: 'Sozlama', icon: LuSettings }
 ]
 
 const GROUP_SECTION_TABS = [
@@ -142,7 +141,6 @@ function StudentPortal() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('home')
-  const [homeTestFilter, setHomeTestFilter] = useState('all')
   const [selectedGroup, setSelectedGroup] = useState('')
   const [historyMonth, setHistoryMonth] = useState(() => dateKey(new Date()).slice(0, 7))
   const [history, setHistory] = useState(null)
@@ -662,20 +660,32 @@ function StudentPortal() {
   const achievements = dashboard.achievements || []
   const unlockedAchievements = achievements.filter((entry) => entry.unlocked).length
   const awardedAchievements = achievements.filter((entry) => entry.awarded).length
-  const presentDates = new Set(dashboard.attendance.filter((entry) => entry.status === 'present').map((entry) => String(entry.date).slice(0, 10)))
-  let streakDays = 0
-  const streakCursor = new Date()
-  streakCursor.setHours(0, 0, 0, 0)
-  if (!presentDates.has(dateKey(streakCursor))) streakCursor.setDate(streakCursor.getDate() - 1)
-  while (presentDates.has(dateKey(streakCursor))) {
-    streakDays += 1
-    streakCursor.setDate(streakCursor.getDate() - 1)
-  }
-  const homeTests = (dashboard.tests || []).filter((test) => {
-    if (homeTestFilter === 'active') return test.attempts?.some((attempt) => attempt.status === 'active')
-    if (homeTestFilter === 'done') return test.attempts?.some((attempt) => attempt.status === 'submitted' || attempt.status === 'disqualified')
-    return true
+  const today = new Date()
+  const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][today.getDay()]
+  const todayGroups = (dashboard.groups || []).filter((group) => (group.days || []).includes(todayCode))
+  const todayPresent = (dashboard.attendance || []).some((entry) => String(entry.date).slice(0, 10) === dateKey(today) && entry.status === 'present')
+  const greeting = today.getHours() < 12 ? 'Xayrli tong' : today.getHours() < 18 ? 'Xayrli kun' : 'Xayrli kech'
+  const submittedAttempts = (dashboard.tests || []).flatMap((test) => (test.attempts || [])
+    .filter((attempt) => attempt.status === 'submitted')
+    .map((attempt) => ({ ...attempt, testTitle: test.title, testType: test.type, groupNames: test.groupNames || [] })))
+    .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')))
+  const recentAttempts = submittedAttempts.slice(0, 3)
+  const availableTests = (dashboard.tests || []).filter((test) => {
+    const active = (test.attempts || []).some((attempt) => attempt.status === 'active')
+    const completed = (test.attempts || []).some((attempt) => attempt.status === 'submitted' || attempt.status === 'disqualified')
+    return active || test.canRetry || (!completed && Date.now() <= new Date(test.endsAt).getTime())
   })
+  const experience = (dashboard.attendance || []).filter((entry) => entry.status === 'present').length * 10 +
+    (dashboard.grades || []).length * 5 +
+    (dashboard.homework || []).filter((entry) => entry.status === 'topshirildi').length * 3 +
+    submittedAttempts.length * 20
+  const level = Math.floor(experience / 100) + 1
+  const levelProgress = experience % 100
+  const levelTitle = level >= 10 ? 'Yetakchi' : level >= 7 ? 'Bilimdon' : level >= 4 ? 'Izlanuvchi' : 'Boshlovchi'
+  const finishedHomework = (dashboard.homework || [])
+    .filter((entry) => entry.status === 'topshirildi')
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 3)
   const tabTitle = t(TAB_TITLES[tab] || 'Bosh sahifa')
   const inGroupSection = GROUP_SECTION_TABS.some((item) => item.id === tab)
   const monthDate = new Date(`${historyMonth}-01T00:00:00`)
@@ -687,9 +697,6 @@ function StudentPortal() {
   const monthAttendance = history?.attendance || []
   const monthHomework = history?.homework || []
   const monthGrades = history?.grades || []
-  const allHomework = (dashboard.groups || []).flatMap((group) =>
-    (group.homework || []).map((item) => ({ ...item, groupName: group.name }))
-  )
   const navTo = (id) => {
     setTab(id)
     setMessage('')
@@ -697,30 +704,28 @@ function StudentPortal() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f5f7fb] pb-24 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {photoUrl
-              ? <img src={photoUrl} alt="" className="h-10 w-10 rounded-2xl object-cover" />
-              : <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-600 text-sm font-black text-white">{student.fullName?.slice(0, 1)}</span>}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-black">{student.fullName}</p>
-              <p className="truncate text-[11px] font-semibold text-slate-500">{student.companyName}</p>
-            </div>
+    <main className="min-h-screen bg-[#f2f4f7] pb-[calc(84px+env(safe-area-inset-bottom))] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-[#f2f4f7]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-12 max-w-lg items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <img src="/edunur-logo.png" alt="EduNur" className="h-7 w-7 shrink-0 object-contain" />
+            <span className="truncate text-[17px] font-semibold tracking-tight text-slate-900">EduNur</span>
           </div>
-          <div className="flex items-center gap-2">
-            <LanguageSelector />
-            <button type="button" onClick={refresh} aria-label={t('Yangilash')} title={t('Yangilash')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600"><LuRefreshCw className="h-4 w-4" /></button>
+          <div className="flex items-center gap-1.5">
+            <LanguageSelector flagOnlyAtSmallWidth />
+            <button type="button" onClick={() => setQrModalOpen(true)} aria-label={t('QR davomat kartasi')} title={t('QR davomat kartasi')} className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500"><LuQrCode className="h-4 w-4" /></button>
+            <button type="button" onClick={refresh} aria-label={t('Yangilash')} title={t('Yangilash')} className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500"><LuRefreshCw className="h-4 w-4" /></button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
-        <div className="mb-5 flex items-center justify-between">
-          {tab !== 'home' ? <button type="button" onClick={() => navTo(inGroupSection && tab !== 'group' ? 'group' : 'home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />{t('Orqaga')}</button> : <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600">{t('O‘quvchi kabineti')}</p>}
-          <span className="text-xs font-bold text-slate-400">{tabTitle}</span>
-        </div>
+      <div className="mx-auto max-w-lg px-4 pt-3">
+        {tab !== 'home' && (
+          <div className="mb-4 flex items-center justify-between">
+            <button type="button" onClick={() => navTo(inGroupSection && tab !== 'group' ? 'group' : 'home')} className="flex items-center gap-1 text-xs font-extrabold text-slate-500"><LuArrowLeft className="h-4 w-4" />{t('Orqaga')}</button>
+            <span className="text-xs font-bold text-slate-400">{tabTitle}</span>
+          </div>
+        )}
 
         {message && <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">{message}</div>}
 
@@ -735,127 +740,172 @@ function StudentPortal() {
         )}
 
         {tab === 'home' && (
-          <div className="space-y-4">
-            <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0d2b63] via-blue-700 to-cyan-500 p-5 text-white shadow-xl shadow-blue-900/10 sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold text-white/65">{t('Xush kelibsiz!')}</p>
-                  <h1 className="mt-2 max-w-xl text-2xl font-black leading-tight sm:text-3xl">{student.fullName}</h1>
-                  <p className="mt-2 text-sm text-white/70">{student.companyName}</p>
-                </div>
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15"><LuGraduationCap className="h-6 w-6" /></div>
+          <div className="flex flex-col gap-3">
+            <header className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{t(greeting)}</div>
+                <h1 className="break-words text-[20px] font-extrabold leading-tight tracking-tight min-[380px]:text-[22px]">{student.fullName}</h1>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[
-                  [t('Guruhlar'), dashboard.groups.length],
-                  [t('Baholar'), dashboard.grades.length],
-                  [t('Davomat'), `${dashboard.attendance.filter((entry) => entry.status === 'present').length} ${t('dars')}`],
-                  ['EduCoin', dashboard.subscription.educoin ? student.coinBalance : '—']
-                ].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 p-3"><p className="text-[10px] font-bold text-white/60">{label === t('EduCoin') && <EduCoinIcon className="mr-1 inline-grid h-3 w-3 align-[-2px] text-[8px]" />}{label}</p><p className="mt-1 text-lg font-black">{value}</p></div>)}
+              <span className="inline-grid shrink-0 rounded-full bg-[conic-gradient(#34d399,#065f46,#a7f3d0,#059669,#34d399)] p-[3px]">
+                <span className="rounded-full border-2 border-[#f2f4f7] bg-white">
+                  {photoUrl
+                    ? <img src={photoUrl} alt={student.fullName} loading="lazy" className="h-11 w-11 rounded-full object-cover" />
+                    : <span className="grid h-11 w-11 place-items-center rounded-full bg-blue-600 text-[15px] font-black text-white">{student.fullName?.slice(0, 1)}</span>}
+                </span>
+              </span>
+            </header>
+
+            <button type="button" onClick={() => navTo(todayGroups.length ? 'group' : 'calendar')} className="rounded-2xl border border-transparent bg-[#0f172a] p-3.5 text-left text-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] active:scale-[0.99]">
+              <div className="flex items-center gap-2">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/10"><LuCalendarDays className="h-4 w-4" /></span>
+                <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-white/65">{t('Bugun')}</div>
               </div>
-            </div>
-            <Card className="border-orange-100 bg-gradient-to-br from-orange-50 to-white">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[.15em] text-orange-600">{t('O‘qish zanjiri')}</p>
-                  <h2 className="mt-1 flex items-center gap-2 text-lg font-black text-slate-900"><LuFlame className="h-5 w-5 text-orange-500" />{streakDays} {t('kun ketma-ket davomat')}</h2>
-                  <p className="mt-1 text-xs font-semibold text-slate-500">{t('Kichik qadamlar har kuni natija beradi. Bugungi maqsad — davomat va bitta vazifa.')}</p>
+              {todayGroups.length ? (
+                <div className="mt-2.5">
+                  <div className="break-words text-[15px] font-bold">{todayGroups.map((group) => group.name).join(', ')}</div>
+                  <div className="mt-1 text-xs text-white/70">{todayGroups.map((group) => group.time).filter(Boolean).join(' · ') || t('Dars vaqti belgilanmagan')}</div>
                 </div>
-                <div className="flex gap-1.5">
-                  {Array.from({ length: 5 }, (_, index) => {
-                    const day = new Date()
-                    day.setHours(0, 0, 0, 0)
-                    day.setDate(day.getDate() - (4 - index))
-                    const done = presentDates.has(dateKey(day))
-                    return <span key={dateKey(day)} className={`grid h-9 w-9 place-items-center rounded-xl text-[11px] font-black ${done ? 'bg-orange-500 text-white shadow-sm' : 'bg-white text-slate-400'}`}>{done ? <LuCheck className="h-4 w-4" /> : day.getDate()}</span>
+              ) : <div className="mt-2.5 text-[15px] font-bold">{t('Bugun dars yo‘q')}</div>}
+            </button>
+
+            <section className="relative isolate overflow-hidden rounded-2xl bg-[radial-gradient(120%_140%_at_0_0,#3b4a8c,#1e2757_42%,#0b1030)] p-4 text-white">
+              <button type="button" onClick={() => navTo('achievements')} className="w-full text-left active:opacity-80">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[18px] font-bold leading-tight">{t(levelTitle)}</span>
+                  <LuFlame className="h-6 w-6 shrink-0 text-orange-400" />
+                  <span className="text-[20px] font-extrabold leading-none">{level}</span>
+                  <LuChevronRight className="h-5 w-5 shrink-0 text-white/70" />
+                </span>
+                <span className="mt-3 block h-2 overflow-hidden rounded-full bg-white/15">
+                  <span className="block h-full rounded-full bg-indigo-300" style={{ width: `${levelProgress}%` }} />
+                </span>
+                <span className="mt-1.5 flex justify-between gap-2 text-[12px] text-white/75">
+                  <span>{level}-{t('daraja')}</span>
+                  <span>{t('Keyingi darajaga')} {100 - levelProgress} XP</span>
+                </span>
+              </button>
+              <button type="button" onClick={() => { if (!todayPresent) setQrModalOpen(true) }} disabled={todayPresent} className="mt-1 flex w-full items-center gap-3 border-t border-white/10 bg-black/20 px-1 py-3 text-left active:opacity-80 disabled:opacity-100">
+                <span className="flex-1 text-[14px] font-semibold leading-snug">{todayPresent ? t('Bugungi davomat belgilandi') : t('Bugungi davomatni QR orqali belgilash')}</span>
+                {todayPresent ? <LuCircleCheck className="h-5 w-5 shrink-0 text-indigo-300" /> : <LuQrCode className="h-5 w-5 shrink-0 text-indigo-300" />}
+              </button>
+            </section>
+            {availableTests.length > 0 && (
+              <section className="rounded-2xl border border-blue-100 bg-white p-3.5 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{t('Faol testlar')}</div>
+                  <button type="button" onClick={() => navTo('tests')} className="text-[11px] font-bold text-blue-700">{t('Barchasi')}</button>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {availableTests.slice(0, 2).map((test) => {
+                    const active = test.attempts?.find((attempt) => attempt.status === 'active')
+                    return <div key={test.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold">{test.title}</p>
+                        <p className="mt-0.5 text-[10px] font-semibold text-slate-400">{t(test.type === 'imtihon' ? 'Imtihon' : 'Raminka')} · {test.durationMinutes} {t('daqiqa')}</p>
+                      </div>
+                      <button type="button" disabled={testBusy} onClick={() => (active ? startTest(test) : test.canRetry ? retryTest(test) : startTest(test))} className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{active ? t('Davom etish') : test.canRetry ? t('Qayta sinov') : t('Boshlash')}</button>
+                    </div>
                   })}
                 </div>
-              </div>
-            </Card>
-            {(dashboard.tests || []).length > 0 && (
-              <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-white">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Title hint={t('O‘qituvchi yuborgan testlar shu yerda ko‘rinadi')}>{t('Siz uchun testlar')}</Title>
-                  <div className="flex gap-1.5">
-                    {[['all', 'Barcha'], ['active', 'Faol'], ['done', 'Tugagan']].map(([value, label]) => (
-                      <button key={value} type="button" onClick={() => setHomeTestFilter(value)} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold transition ${homeTestFilter === value ? 'bg-blue-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'}`}>{t(label)}</button>
-                    ))}
-                  </div>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {homeTests.length > 0 ? homeTests.map((test) => {
-                    const active = test.attempts?.find((attempt) => attempt.status === 'active')
-                    const submitted = (test.attempts || []).filter((attempt) => attempt.status === 'submitted')
-                    const disqualified = (test.attempts || []).some((attempt) => attempt.status === 'disqualified')
-                    return <div key={test.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-sm">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-slate-900">{test.title}</p>
-                        <p className="mt-1 text-[11px] font-bold text-slate-500">{test.groupNames?.join(', ')} · {test.questionCount} {t('savol')} · {test.optionCount} {t('variant')} · {test.durationMinutes} {t('daqiqa')}</p>
-                        <p className="mt-1 text-[10px] font-bold text-slate-400">{t('Boshlanishi')}: {new Date(test.startsAt).toLocaleString(locale)}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${test.type === 'imtihon' ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-blue-700'}`}>{t(test.type === 'imtihon' ? 'Imtihon' : 'Raminka')}</span>
-                        {active
-                          ? <button type="button" disabled={testBusy} onClick={() => startTest(test)} className="rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-extrabold text-white"><LuPlay className="mr-1 inline h-3.5 w-3.5" />{t('Davom etish')}</button>
-                          : disqualified
-                            ? <span className="rounded-lg bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-700">{t('Chetlashtirildi')}</span>
-                            : test.canRetry
-                              ? <button type="button" disabled={testBusy} onClick={() => retryTest(test)} className="rounded-xl bg-amber-500 px-3 py-2 text-[11px] font-extrabold text-white"><LuRefreshCw className="mr-1 inline h-3.5 w-3.5" />{t('Qayta sinov')}</button>
-                              : submitted.length
-                                ? <span className="text-[11px] font-extrabold text-slate-500">{submitted[submitted.length - 1].correctCount}/{submitted[submitted.length - 1].total} · {submitted[submitted.length - 1].grade}/10</span>
-                                : <button type="button" disabled={testBusy || Date.now() > new Date(test.endsAt).getTime()} onClick={() => startTest(test)} className="rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-extrabold text-white disabled:opacity-40"><LuPlay className="mr-1 inline h-3.5 w-3.5" />{t('Testni boshlash')}</button>}
-                      </div>
-                    </div>
-                  })
-                    : <p className="rounded-2xl bg-white p-4 text-center text-xs font-bold text-slate-400">{t('Bu turdagi test hozircha yo‘q.')}</p>}
-                </div>
-              </Card>
+              </section>
             )}
-            <button type="button" onClick={() => setQrModalOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-sm"><LuQrCode className="h-5 w-5" />{t('QR kartani ko‘rsatish')}</button>
-            {dashboard.groups.map((group) => (
-              <button key={`shortcut-${group.id}`} type="button" onClick={() => { setSelectedGroup(group.id); navTo('group') }} className="flex w-full items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-3 text-left text-sm font-black text-blue-700 shadow-sm"><span className="flex min-w-0 items-center gap-2"><LuGraduationCap className="h-5 w-5 shrink-0" /><span className="truncate">{group.name}</span></span><LuChevronRight className="h-5 w-5 shrink-0" /></button>
-            ))}
-            {dashboard.subscription.educoin && dashboard.coinForecast && <Card className="border-amber-200 bg-gradient-to-br from-amber-50 to-white">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-amber-700">{t('Shu oy uchun oldindan')}</p>
-                  <h2 className="mt-1 text-base font-black text-slate-900">{t('Kutilayotgan EduCoin')}</h2>
-                  <p className="mt-1 max-w-md text-xs leading-5 text-slate-500">{t('Joriy oy natijalaringiz bo‘yicha hisoblanadi va keyingi oyning 1-kunida balansingizga qo‘shiladi.')}</p>
-                </div>
-                <div className="rounded-2xl bg-amber-100 px-4 py-3 text-center text-amber-800"><p className="text-2xl font-black">+{dashboard.coinForecast.amount}</p><EduCoinIcon className="mx-auto mt-1 h-5 w-5 text-[11px]" /></div>
+            <section>
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{t('O‘tgan testlar')}</div>
+                <button type="button" onClick={() => navTo('tests')} className="text-[11px] font-bold text-blue-700">{t('Barchasi')}</button>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[
-                  ['Baholar', dashboard.coinForecast.grades],
-                  ['Vazifalar', dashboard.coinForecast.homework],
-                  ['Davomat', dashboard.coinForecast.attendance],
-                  ['Reyting', dashboard.coinForecast.ranking]
-                ].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-3"><p className="text-[10px] font-bold text-slate-400">{t(label)}</p><p className="mt-1 text-sm font-black text-slate-700">{value}</p></div>)}
-              </div>
-              <button type="button" onClick={() => navTo('store')} className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-amber-700">{t('Do‘konga o‘tish')} <LuChevronRight className="h-4 w-4" /></button>
-            </Card>}
-            {dashboard.groups.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {dashboard.groups.map((group) => (
-                  <button key={group.id} type="button" onClick={() => { setSelectedGroup(group.id); navTo('group') }} className="text-left">
-                    <Card className="h-full transition hover:-translate-y-0.5 hover:shadow-md">
-                      <div className="flex items-center justify-between gap-2">
-                        <div><p className="text-sm font-black">{group.name}</p><p className="mt-1 text-xs text-slate-500">{group.course}</p></div>
-                        <LuChevronRight className="h-5 w-5 text-slate-400" />
-                      </div>
-                      <div className="mt-4 flex flex-wrap gap-3 text-[11px] font-bold text-slate-500">
-                        <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || t('Vaqt belgilanmagan')}</span>
-                        <span className="flex items-center gap-1">{group.rank ? <><RankMedal rank={group.rank} className="h-4 w-4 text-[8px]" />{t('Guruhda')} {group.rank}-{t('o‘rin')}</> : <><LuAward className="h-3.5 w-3.5" />{t('Reyting hali yo‘q')}</>}</span>
-                      </div>
-                    </Card>
+              <div className="mt-2 space-y-2.5">
+                {recentAttempts.map((attempt) => (
+                  <button key={attempt.id} type="button" onClick={() => navTo('tests')} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] active:scale-[0.985]">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-400"><LuClipboardList className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-[15px] font-bold leading-tight">{attempt.testTitle}</span>
+                      <span className="mt-1 block break-words text-xs leading-snug text-slate-400">{(attempt.groupNames || []).join(', ')}{attempt.submittedAt ? ` · ${formatDate(attempt.submittedAt, locale)}` : ''}</span>
+                    </span>
+                    <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${attempt.grade >= 8 ? 'bg-emerald-50 text-emerald-700' : attempt.grade >= 6 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-600'}`}>{t('Baho')}: {attempt.grade}</span>
                   </button>
                 ))}
+                {!recentAttempts.length && <div className="rounded-2xl border border-slate-200/70 bg-white p-3.5 text-xs font-semibold text-slate-400">{t('Hozircha test topshirilmagan.')}</div>}
               </div>
-            ) : <Card><p className="text-sm text-slate-500">{t('Sizga faol guruh biriktirilmagan.')}</p></Card>}
-            <div className="grid gap-4 md:grid-cols-2">
-              <Card><Title hint={t('Oxirgi qayd etilgan baholaringiz')}>{t('So‘nggi baholar')}</Title><div className="space-y-2">{dashboard.grades.slice(0, 4).map((grade) => <div key={grade.id} className="flex items-center justify-between rounded-xl bg-slate-50 p-3"><span><span className="block text-xs font-bold">{t(grade.note || grade.groupName || 'Dars bahosi')}</span><span className="text-[10px] text-slate-400">{formatDate(grade.date, locale)}</span></span><b className="text-lg text-blue-700">{grade.grade}</b></div>)}{!dashboard.grades.length && <p className="text-xs text-slate-400">{t('Hozircha baholar yo‘q.')}</p>}</div></Card>
-              <Card><Title hint={t('Bajarish holati bilan')}>{t('Yaqin vazifalar')}</Title><div className="space-y-2">{allHomework.slice(0, 4).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><span><span className="block text-xs font-bold">{t(item.title || 'Uyga vazifa')}</span><span className="text-[10px] text-slate-400">{item.groupName ? `${item.groupName} · ` : ''}{formatDate(item.date, locale)}</span></span><span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700">{t(item.status)}</span></div>)}{!allHomework.length && <p className="text-xs text-slate-400">{t('Hozircha vazifalar yo‘q.')}</p>}</div></Card>
-            </div>
+            </section>
+            {dashboard.subscription.educoin && (
+              <button type="button" onClick={() => navTo('store')} className="flex w-full items-center gap-3 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-orange-500/10 p-3.5 text-left active:scale-[0.985]">
+                <EduCoinIcon className="h-10 w-10 text-[18px]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-amber-700">{t('EduCoin')}</span>
+                  <span className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-[22px] font-extrabold leading-tight tabular-nums">{student.coinBalance ?? 0}</span>
+                    {dashboard.coinForecast ? <span className="text-[12px] font-bold text-emerald-700">{t('Bu oy')} +{dashboard.coinForecast.amount}</span> : null}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[12px] font-bold text-amber-700">{t('Do‘kon')}</span>
+                <LuChevronRight className="h-4 w-4 shrink-0 text-amber-600/70" />
+              </button>
+            )}
+            <section>
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{t('Guruhlarim')}</div>
+                <button type="button" onClick={() => navTo('group')} className="text-[11px] font-bold text-blue-700">{t('Barchasi')}</button>
+              </div>
+              <div className="mt-2 space-y-2.5">
+                {dashboard.groups.length ? dashboard.groups.map((group) => {
+                  const me = (group.leaderboard || []).find((entry) => entry.isMe)
+                  const attended = (group.attendance || []).filter((entry) => entry.status === 'present' || entry.status === 'late').length
+                  const attendancePct = (group.attendance || []).length ? Math.round((attended / group.attendance.length) * 100) : 0
+                  const latestHomework = [...(group.homework || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]
+                  return (
+                    <button key={group.id} type="button" onClick={() => { setSelectedGroup(group.id); navTo('group') }} className="block w-full rounded-2xl border border-slate-200/70 bg-white p-3.5 text-left text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] active:scale-[0.985]">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600"><LuGraduationCap className="h-5 w-5" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-[15px] font-bold leading-tight">{group.name}</span>
+                          <span className="mt-1 block break-words text-xs leading-snug text-slate-400">{student.companyName} · {(group.days || []).join(' ')}{group.time ? ` · ${group.time}` : ''}</span>
+                        </span>
+                        <LuChevronRight className="h-5 w-5 shrink-0 text-slate-300" />
+                      </div>
+                      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                        <div className="rounded-xl bg-amber-400/10 px-1.5 py-2 text-center">
+                          <div className="flex items-center justify-center gap-1 text-[14px] font-extrabold tabular-nums">{group.rank ? <><RankMedal rank={group.rank} className="h-3.5 w-3.5 text-[7px]" />{group.rank}/{group.groupSize || '—'}</> : '—'}</div>
+                          <div className="mt-0.5 text-[10px] text-slate-400">{t('o‘rin')}</div>
+                        </div>
+                        <div className="rounded-xl bg-slate-100/70 px-1.5 py-2 text-center">
+                          <div className="text-[14px] font-extrabold tabular-nums">{me?.average ?? '—'}</div>
+                          <div className="mt-0.5 text-[10px] text-slate-400">{t('O‘rtacha')}</div>
+                        </div>
+                        <div className="rounded-xl bg-slate-100/70 px-1.5 py-2 text-center">
+                          <div className="text-[14px] font-extrabold tabular-nums">{attendancePct}%</div>
+                          <div className="mt-0.5 text-[10px] text-slate-400">{t('Davomat')}</div>
+                        </div>
+                      </div>
+                      {latestHomework && (
+                        <div className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400"><LuBookOpen className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{formatDate(latestHomework.date, locale)} {t('vazifasi')}</span></div>
+                          <div className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm">{latestHomework.note || latestHomework.title || t('Uyga vazifa')}</div>
+                        </div>
+                      )}
+                    </button>
+                  )
+                }) : <div className="rounded-2xl border border-slate-200/70 bg-white p-3.5 text-xs font-semibold text-slate-400">{t('Sizga faol guruh biriktirilmagan.')}</div>}
+              </div>
+            </section>
+            {finishedHomework.length > 0 && (
+              <section>
+                <div className="px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{t('Tugagan')}</div>
+                <div className="mt-2 space-y-2.5">
+                  {finishedHomework.map((item) => {
+                    const group = dashboard.groups.find((entry) => entry.id === item.groupId)
+                    return <button key={item.id} type="button" onClick={() => navTo('homework')} className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 text-left opacity-70 active:scale-[0.985]">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-400"><LuCircleCheck className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-[15px] font-bold leading-tight">{group?.name || t('Uyga vazifa')}</span>
+                        <span className="mt-1 block break-words text-xs leading-snug text-slate-400">{formatDate(item.date, locale)} · {item.title || t('Uyga vazifa')}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-400">{t(item.status)}</span>
+                    </button>
+                  })}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -958,12 +1008,14 @@ function StudentPortal() {
         </div>
       </Modal>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl gap-1">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/85 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur-md">
+        <div className="mx-auto flex max-w-lg">
           {BOTTOM_TABS.map((item) => (
-            <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-extrabold ${tab === item.id ? 'bg-blue-50 text-blue-700' : 'text-slate-400'}`}>
-              {item.id === 'store' ? <EduCoinIcon className="h-5 w-5 text-[10px]" /> : <item.icon className="h-5 w-5" />}
-              {t(item.title)}
+            <button key={item.id} type="button" onClick={() => navTo(item.id)} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-[11px] font-bold ${tab === item.id ? 'text-blue-700' : 'text-slate-400'}`}>
+              <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${tab === item.id ? 'bg-blue-50' : ''}`}>
+                {item.id === 'store' ? <EduCoinIcon className="h-[22px] w-[22px] text-[10px]" /> : <item.icon className="h-[22px] w-[22px]" />}
+              </span>
+              <span className="max-w-full truncate">{t(item.title)}</span>
             </button>
           ))}
         </div>
