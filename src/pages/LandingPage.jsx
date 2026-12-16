@@ -26,6 +26,7 @@ const NAV = [
   { label: 'Bosh sahifa', href: '#bosh-sahifa' },
   { label: 'Xarita', href: '/xarita' },
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
+  { label: 'AI yordamchi', href: '#ai-yordamchi' },
   { label: 'Narxlar', to: '/narxlar' },
   { label: 'Fikrlar', to: '/fikrlar' },
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
@@ -1434,6 +1435,88 @@ function EcosystemSection() {
   )
 }
 
+function AiAssistantSection() {
+  const { t } = useLanguage()
+  const capabilities = [
+    {
+      icon: LuGraduationCap,
+      title: 'O‘quvchi uchun tushunarli izoh',
+      text: 'Mavzuni sodda qilib tushuntiradi va masalani yechish yo‘lini ko‘rsatadi.'
+    },
+    {
+      icon: LuUsers,
+      title: 'Jamoa uchun amaliy ko‘mak',
+      text: 'O‘qituvchi va markaz xodimlariga o‘z panelidagi ishlarni bajarishda yordam beradi.'
+    },
+    {
+      icon: LuShieldCheck,
+      title: 'Tasdiq sizning qo‘lingizda',
+      text: 'Ma’lumotni o‘zgartirishdan oldin AI amalni ko‘rsatadi. Faqat tasdiqlasangiz bajariladi.'
+    }
+  ]
+
+  return (
+    <Section id="ai-yordamchi" className="overflow-hidden border-y border-white/[0.07] bg-[#071122]">
+      <div className="pointer-events-none absolute -right-36 top-8 h-80 w-80 rounded-full bg-electric/15 blur-[100px]" />
+      <div className="section relative grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr] lg:gap-20">
+        <div>
+          <SectionHead
+            eyebrow="EduNur AI"
+            title="Savolga javob. Kerakli ishga yordam."
+            text="EduNur AI saytdan foydalanish va o‘qish bo‘yicha savollarga javob beradi. Markaz jamoasi va platforma egasiga esa kundalik ishlarni bajarishda ko‘maklashadi."
+          />
+          <div className="mt-9 divide-y divide-white/10">
+            {capabilities.map((item) => (
+              <div key={item.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sky/15 bg-sky/10 text-sky">
+                  <item.icon className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">{t(item.title)}</h3>
+                  <p className="mt-1 max-w-lg text-xs leading-5 text-white/50">{t(item.text)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-[500px]">
+          <div className="absolute -inset-5 rounded-[32px] border border-sky/10" aria-hidden="true" />
+          <div className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[#0b1830] shadow-2xl shadow-black/30">
+            <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-600 text-white"><LuSparkles className="h-4 w-4" /></span>
+              <div>
+                <p className="text-xs font-extrabold text-white">{t('EduNur AI yordamchi')}</p>
+                <p className="mt-0.5 text-[10px] font-medium text-white/40">{t('Siz nazorat qilasiz')}</p>
+              </div>
+              <span className="ml-auto flex items-center gap-1.5 text-[10px] font-bold text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />{t('Javob berishga tayyor')}
+              </span>
+            </div>
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-blue-600 px-4 py-3 text-xs leading-5 text-white">
+                {t('Yangi o‘quvchi qo‘shish uchun nimalar kerak?')}
+              </div>
+              <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.045] px-4 py-3.5 text-xs leading-5 text-white/75">
+                {t('Ism-familiya va telefon raqami kerak. Guruh va to‘lov ma’lumotlarini ham qo‘shishingiz mumkin. Xohlasangiz, o‘quvchini hozir qo‘shishga tayyorlayman.')}
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-sky/20 bg-sky/[0.08] px-3 py-2 text-[10px] font-bold text-sky">
+                  <LuCheck className="h-3.5 w-3.5" />{t('Saqlashdan oldin sizdan tasdiq so‘raladi')}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#071122] px-3 py-2.5">
+                <span className="h-2 w-2 rounded-full bg-sky/80" />
+                <span className="text-[10px] font-medium text-white/35">{t('Savolingizni yozing...')}</span>
+                <LuArrowRight className="ml-auto h-3.5 w-3.5 text-white/30" />
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-center text-[10px] leading-5 text-white/35">{t('AI imkoniyatlari foydalanuvchining roli va ruxsatlariga mos ishlaydi.')}</p>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 function LivePanelSection() {
   const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState(0)
@@ -1972,7 +2055,7 @@ function RoadmapSection() {
           <div className="grid gap-3 sm:grid-cols-2">
             {[
               ['2026 Q4', 'Mobil ilova', 'iOS va Android uchun to‘liq native tajriba.'],
-              ['2027 Q1', 'AI yordamchi', 'Davomat va to‘lov bo‘yicha aqlli tavsiyalar.'],
+              ['2027 Q1', 'AI tahlil', 'Markaz ko‘rsatkichlari asosida shaxsiy tavsiyalar.'],
               ['2027 Q2', 'Onlayn to‘lov', 'Payme va Click bilan avtomatik integratsiya.'],
               ['2027 Q3', 'Filiallar tarmog‘i', 'Ko‘p filialli markazlar uchun konsolidatsiya.']
             ].map(([quarter, title, text]) => (
@@ -2413,6 +2496,7 @@ export default function LandingPage() {
       <EcosystemSection />
       <OverviewSection />
       <LivePanelSection />
+      <AiAssistantSection />
       <StudentsSection />
       <CRMSection />
       <FinanceSection />
