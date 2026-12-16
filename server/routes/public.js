@@ -5,8 +5,14 @@ import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils
 import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
 import { isLearningCenterPhotoFilename, validateCenterInquiry } from '../learning-centers.js'
 import { moduleEnabled } from '../features.js'
+import { expressAiHandler } from '../ai-assistant.js'
 
 const router = express.Router()
+
+router.post('/ai/chat', expressAiHandler((req) => ({
+  role: 'visitor',
+  identityKey: `visitor:${req.ip || 'unknown'}`
+})))
 
 function publicStats(db) {
   const companies = db.companies.filter((company) => !company.deletedAt && company.status !== 'disabled')

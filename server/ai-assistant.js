@@ -120,7 +120,8 @@ const ROLE_LABELS = {
   parent: "ota-ona",
   teacher: "o'qituvchi",
   company: "o'quv markazi xodimi (boshliq yoki menejer)",
-  owner: 'platforma egasi'
+  owner: 'platforma egasi',
+  visitor: 'sayt mehmoni'
 }
 
 const DO_MY_WORK = /(ishlab|bajarib|tayyorlab|yechib|hal\s*qilib|to[‘'’]?g[‘'’]?rilab)\s+ber|javobini\s+(yoz|aytib\s+ber)|vazifani\s+(qil|bajar)/i
@@ -131,7 +132,7 @@ export function aiConfigured() {
 }
 
 export function normalizeRole(role, userRole = '') {
-  if (role === 'student' || role === 'parent' || role === 'teacher' || role === 'company' || role === 'owner') return role
+  if (role === 'student' || role === 'parent' || role === 'teacher' || role === 'company' || role === 'owner' || role === 'visitor') return role
   if (userRole === 'owner') return 'owner'
   if (userRole === 'xodim') return 'teacher'
   if (role === 'company') return 'company'
@@ -147,10 +148,140 @@ export function studentHomeworkRefusal(text) {
   return "Kechirasiz, ishni siz uchun bajarib bera olmayman. Lekin tushuntirib, qadam-baqadam yordam beraman. Qaysi qadamni tushunmayapsiz?"
 }
 
-export function buildSystemPrompt(role) {
+const ASSISTANT_ACTION_FORMAT = `
+Javobni har doim faqat quyidagi JSON formatida ber: {"reply":"foydalanuvchiga javob","action":null}.
+Agar ruxsat berilgan paneldagi o'zgarish so'ralsa, bajariladigan faqat BITTA amalni action ichida taklif qil:
+{"reply":"Qisqa izoh va tasdiqlash so'rovi","action":{"summary":"Odam tushunadigan amal tavsifi","method":"PATCH","path":"/company/students/ID","body":{"...":"..."}}}
+Hech qachon amalni bajarilgan deb aytma. Bajarish uchun UI tasdig'i shart. Yetarli ma'lumot, aniq yozuv IDsi yoki maydon qiymati bo'lmasa, action=null qilib aniqlashtiruvchi savol ber.
+Amal yo'li va JSON tanasi faqat foydalanuvchi so'ragan o'zgarishni bajarsin; yashirin qo'shimcha o'zgarish kiritma.
+`
+
+const COMPANY_ACTION_GUIDE = `
+Ruxsat etilgan o'quv markazi amallari (faqat o'z markazida, ID aniq bo'lsa):
+- O'quvchi: POST /company/students; PATCH yoki DELETE /company/students/{id}
+- Guruh: POST /company/groups; PATCH yoki DELETE /company/groups/{id}
+- Lid: POST /company/leads; PATCH yoki DELETE /company/leads/{id}; POST /company/leads/{id}/convert
+- To'lov qaydi: POST /company/payments
+- Filial: POST /company/branches; PATCH yoki DELETE /company/branches/{id}
+- Rahbar: PUT /company/learning-center yoki PATCH /company/settings (faqat boshliq)
+- O'qituvchi amallari: POST /company/teacher/plans, /company/teacher/groups/{id}/progress,
+  /company/teacher/groups/{id}/attendance, /company/teacher/groups/{id}/homework,
+  /company/teacher/groups/{id}/grades, /company/teacher/tests/questions,
+  /company/test-categories, /company/teacher/tests/assign, /company/certificates.
+API tanasiga faqat kerakli maydonlarni qo'sh. O'quvchi, guruh, lid yoki filialni tahrirlash/o'chirishda ID so'ralmagan bo'lsa, avval foydalanuvchidan aniq ID so'ra.
+`
+
+const OWNER_ACTION_GUIDE = `
+Ruxsat etilgan platforma egasi amallari:
+- Markaz ma'lumotlari: PATCH /owner/companies/{id}
+- Markaz obunasi: PATCH /owner/companies/{id}/subscription
+- Markazni o'chirish: DELETE /owner/companies/{id}
+- To'lovni ko'rib chiqish: POST /owner/payments/{id}/review (body: {"decision":"approved"} yoki {"decision":"rejected","reason":"..."})
+- Sayt sozlamalari: PUT /owner/settings
+- Xabar holati: PATCH /owner/messages/{id}
+- Xarita arizasi: PATCH /owner/learning-center-inquiries/{id}
+Markaz yoki yozuv IDsi aniq bo'lmasa, uni so'ra. Hech qachon parol, login, maxfiy kalit yoki credential bilan ishlaydigan amal taklif qilma.
+`
+
+function isSafeActionPath(role, actorRole, action) {
+  const method = String(action?.method || '').toUpperCase()
+  const route = String(action?.path || '')
+  if (!route.startsWith('/') || route.includes('..') || route.includes('?') || route.includes('#')) return false
+
+  const companyEntityId = '(?:[A-Za-z0-9_-]+)'
+  const companyActions = [
+    ['POST', /^\/company\/students$/],
+    ['PATCH', new RegExp(`^/company/students/${companyEntityId}$`)],
+    ['DELETE', new RegExp(`^/company/students/${companyEntityId}$`)],
+    ['POST', /^\/company\/groups$/],
+    ['PATCH', new RegExp(`^/company/groups/${companyEntityId}$`)],
+    ['DELETE', new RegExp(`^/company/groups/${companyEntityId}$`)],
+    ['POST', /^\/company\/leads$/],
+    ['PATCH', new RegExp(`^/company/leads/${companyEntityId}$`)],
+    ['DELETE', new RegExp(`^/company/leads/${companyEntityId}$`)],
+    ['POST', new RegExp(`^/company/leads/${companyEntityId}/convert$`)],
+    ['POST', /^\/company\/payments$/],
+    ['POST', /^\/company\/branches$/],
+    ['PATCH', new RegExp(`^/company/branches/${companyEntityId}$`)],
+    ['DELETE', new RegExp(`^/company/branches/${companyEntityId}$`)],
+    ['POST', /^\/company\/teacher\/plans$/],
+    ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/progress$`)],
+    ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/attendance$`)],
+    ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/homework$`)],
+    ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/grades$`)],
+    ['POST', /^\/company\/teacher\/tests\/questions$/],
+    ['POST', /^\/company\/test-categories$/],
+    ['POST', /^\/company\/teacher\/tests\/assign$/],
+    ['POST', /^\/company\/certificates$/]
+  ]
+  if ((role === 'company' || role === 'teacher') && ['boshliq', 'menejer', 'xodim'].includes(actorRole)) {
+    if (actorRole === 'xodim') {
+      return companyActions.some(([allowedMethod, pattern]) => allowedMethod === method && pattern.test(route)) &&
+        !/^\/company\/(?:students|groups|leads|payments|branches)(?:\/|$)/.test(route)
+    }
+    if (companyActions.some(([allowedMethod, pattern]) => allowedMethod === method && pattern.test(route))) return true
+    return actorRole === 'boshliq' && (
+      (method === 'PUT' && route === '/company/learning-center') ||
+      (method === 'PATCH' && route === '/company/settings')
+    )
+  }
+  if (role !== 'owner' || actorRole !== 'owner') return false
+  return (
+    (method === 'PATCH' && new RegExp(`^/owner/companies/${companyEntityId}$`).test(route)) ||
+    (method === 'PATCH' && new RegExp(`^/owner/companies/${companyEntityId}/subscription$`).test(route)) ||
+    (method === 'DELETE' && new RegExp(`^/owner/companies/${companyEntityId}$`).test(route)) ||
+    (method === 'POST' && new RegExp(`^/owner/payments/${companyEntityId}/review$`).test(route)) ||
+    (method === 'PUT' && route === '/owner/settings') ||
+    (method === 'PATCH' && new RegExp(`^/owner/messages/${companyEntityId}$`).test(route)) ||
+    (method === 'PATCH' && new RegExp(`^/owner/learning-center-inquiries/${companyEntityId}$`).test(route))
+  )
+}
+
+export function validateAssistantAction(role, actorRole, action) {
+  if (!action || typeof action !== 'object' || Array.isArray(action)) return null
+  const method = String(action.method || '').toUpperCase()
+  const route = String(action.path || '')
+  if (!isSafeActionPath(role, actorRole, { ...action, method, path: route })) return null
+  if (!action.body || typeof action.body !== 'object' || Array.isArray(action.body)) return null
+  let bodySize = 0
+  try {
+    bodySize = Buffer.byteLength(JSON.stringify(action.body))
+  } catch {
+    return null
+  }
+  if (bodySize > 12_000) return null
+  return {
+    method,
+    path: route,
+    body: action.body,
+    summary: String(action.summary || '').trim().slice(0, 300) || 'So‘ralgan o‘zgarish'
+  }
+}
+
+export function parseAssistantOutput(rawOutput, role, actorRole) {
+  const raw = String(rawOutput || '').trim()
+  const candidate = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  try {
+    const parsed = JSON.parse(candidate)
+    if (!parsed || typeof parsed.reply !== 'string') return { reply: raw, action: null }
+    const action = validateAssistantAction(role, actorRole, parsed.action)
+    if (parsed.action && !action) {
+      return {
+        reply: 'Bu amal ushbu panelda ruxsat etilmagan yoki kerakli ma’lumot yetishmaydi. Iltimos, so‘rovni aniqlashtiring.',
+        action: null
+      }
+    }
+    return { reply: parsed.reply.trim(), action }
+  } catch {
+    return { reply: raw, action: null }
+  }
+}
+
+export function buildSystemPrompt(role, actorRole = '') {
   const normalized = normalizeRole(role)
   const rules = [
     `Sen EduNur platformasining aqlli yordamchisisan. Foydalanuvchi roli: ${ROLE_LABELS[normalized] || normalized}.`,
+    ASSISTANT_ACTION_FORMAT,
     "Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber (o'zbek, rus yoki ingliz).",
     "Vazifang: (1) sayt va uning bo'limlaridan foydalanishni o'rgatish; (2) o'quv savollarida yordam berish; (3) odobli va qisqa gaplashish.",
     "Sayt bo'yicha faqat foydalanuvchiga ko'rinadigan menyu, tugma va qadamlarni tushuntir. Quyidagi yo'riqnomaga tayan va unda yo'q narsani o'ylab topma.",
@@ -170,10 +301,22 @@ export function buildSystemPrompt(role) {
       "O'qituvchi savol bersa, to'g'ridan-to'g'ri aniq javob ber. Uzun qadamlar va formulalarni yozma; faqat natija va qisqa izoh yetarli.",
       "Agar o'qituvchi o'zi tushuntirish yoki formula so'rasa, shunda batafsil yozishing mumkin."
     )
+    if (actorRole === 'xodim') {
+      rules.push("O'qituvchi panelida ruxsatli dars amallarini taklif qilishing mumkin, ammo har safar tegishli guruh/o'quvchi IDsi aniq bo'lishi shart.")
+      rules.push(COMPANY_ACTION_GUIDE)
+    }
   } else if (normalized === 'parent') {
     rules.push("Ota-onaga farzandining natijalari va saytdan foydalanishni sodda tilda tushuntir.")
   } else if (normalized === 'owner') {
     rules.push("Platforma egasiga markazlar, tariflar, to'lovlar va sayt sozlamalari bo'yicha yordam ber.")
+    rules.push(OWNER_ACTION_GUIDE)
+  } else if (normalized === 'company') {
+    rules.push(COMPANY_ACTION_GUIDE)
+    if (actorRole === 'menejer') {
+      rules.push("Faqat rahbar yoki menejer uchun ruxsat etilgan amallarni taklif qil; markaz sozlamalarini faqat boshliq o'zgartira oladi.")
+    }
+  } else if (normalized === 'visitor') {
+    rules.push("Sayt mehmoniga EduNur imkoniyatlari, tariflar va ro'yxatdan o'tish haqida yordam ber. Hech qanday akkaunt yoki markaz ma'lumotini taxmin qilma.")
   }
   return `${rules.join('\n')}\n\n${SITE_GUIDE}`
 }
@@ -204,7 +347,7 @@ function rateLimited(identityKey) {
   return bucket.count > RATE_LIMIT_MAX
 }
 
-export async function askAssistant({ role, messages, identityKey }) {
+export async function askAssistant({ role, actorRole = '', messages, identityKey }) {
   const normalized = normalizeRole(role)
   const history = cleanMessages(messages)
   if (!history.length) {
@@ -240,9 +383,9 @@ export async function askAssistant({ role, messages, identityKey }) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(normalized) }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(normalized, actorRole) }] },
       contents,
-      generationConfig: { maxOutputTokens: 900 },
+      generationConfig: { maxOutputTokens: 1200, responseMimeType: 'application/json' },
       safetySettings: [
         { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
         { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -260,24 +403,25 @@ export async function askAssistant({ role, messages, identityKey }) {
     throw error
   }
 
-  const reply = (result.candidates?.[0]?.content?.parts || [])
+  const rawReply = (result.candidates?.[0]?.content?.parts || [])
     .map((part) => part.text || '')
     .join('')
     .trim()
-  if (!reply) {
+  if (!rawReply) {
     const error = new Error('AI bo‘sh javob qaytardi. Savolni boshqacha yozib ko‘ring.')
     error.status = 502
     throw error
   }
-  return { reply, refused: false }
+  return { ...parseAssistantOutput(rawReply, normalized, actorRole), refused: false }
 }
 
 export function expressAiHandler(roleResolver) {
   return async (req, res, next) => {
     try {
-      const { role, identityKey } = roleResolver(req)
+      const { role, actorRole = '', identityKey } = roleResolver(req)
       const result = await askAssistant({
         role,
+        actorRole,
         messages: req.body?.messages,
         identityKey
       })

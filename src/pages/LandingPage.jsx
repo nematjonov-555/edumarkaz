@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import AiAssistant from '../components/AiAssistant.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
@@ -2443,6 +2444,7 @@ export default function LandingPage() {
       <ContactSection settings={settings} />
       <Footer settings={settings} />
       <BackToTop />
+      <AiAssistant endpoint="/public/ai/chat" />
     </div>
   )
 }

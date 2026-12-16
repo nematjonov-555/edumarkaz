@@ -30,7 +30,13 @@ const { addStudentMovement, studentMovementsFor } = await import('../student-mov
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { sendEmail } = await import('../email.js')
-const { buildSystemPrompt, normalizeRole, studentHomeworkRefusal } = await import('../ai-assistant.js')
+const {
+  buildSystemPrompt,
+  normalizeRole,
+  parseAssistantOutput,
+  studentHomeworkRefusal,
+  validateAssistantAction
+} = await import('../ai-assistant.js')
 const authRoutes = (await import('../routes/auth.js')).default
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
@@ -562,8 +568,55 @@ test('AI roles map to teacher and company modes with role-specific rules', () =>
   assert.equal(normalizeRole('teacher', 'xodim'), 'teacher')
   assert.equal(normalizeRole('company', 'boshliq'), 'company')
   assert.equal(normalizeRole('owner', 'owner'), 'owner')
+  assert.equal(normalizeRole('visitor'), 'visitor')
   assert.match(buildSystemPrompt('student'), /tayyor uy vazifasi/i)
   assert.match(buildSystemPrompt('teacher'), /formula/i)
+  assert.match(buildSystemPrompt('visitor'), /sayt mehmoniga/i)
+})
+
+test('AI mutation proposals are role-scoped and require explicit confirmation', () => {
+  const studentEdit = {
+    method: 'PATCH',
+    path: '/company/students/student-123',
+    body: { status: 'muzlatilgan' },
+    summary: 'O‘quvchi holatini o‘zgartirish'
+  }
+  assert.equal(validateAssistantAction('student', 'student', studentEdit), null)
+  assert.equal(validateAssistantAction('visitor', '', studentEdit), null)
+  assert.equal(validateAssistantAction('company', 'menejer', {
+    method: 'PATCH',
+    path: '/company/settings',
+    body: { name: 'Yangi nom' }
+  }), null)
+  assert.equal(validateAssistantAction('company', 'boshliq', studentEdit)?.path, studentEdit.path)
+  assert.equal(validateAssistantAction('teacher', 'xodim', {
+    method: 'POST',
+    path: '/company/teacher/groups/group-1/homework',
+    body: { title: 'Bugungi vazifa' }
+  })?.method, 'POST')
+  assert.equal(validateAssistantAction('teacher', 'xodim', studentEdit), null)
+  assert.equal(validateAssistantAction('company', 'boshliq', {
+    method: 'PUT',
+    path: '/company/learning-center',
+    body: { name: 'Yangi markaz nomi' }
+  })?.method, 'PUT')
+  assert.equal(validateAssistantAction('owner', 'owner', {
+    method: 'DELETE',
+    path: '/owner/companies/company-1',
+    body: {}
+  })?.method, 'DELETE')
+  assert.equal(validateAssistantAction('owner', 'owner', {
+    method: 'POST',
+    path: 'https://attacker.example/owner/companies/company-1',
+    body: {}
+  }), null)
+
+  const parsed = parseAssistantOutput(JSON.stringify({ reply: 'Tasdiqlaysizmi?', action: studentEdit }), 'company', 'boshliq')
+  assert.equal(parsed.reply, 'Tasdiqlaysizmi?')
+  assert.equal(parsed.action.path, studentEdit.path)
+  const rejected = parseAssistantOutput(JSON.stringify({ reply: 'Bajarildi', action: studentEdit }), 'student', 'student')
+  assert.equal(rejected.action, null)
+  assert.match(rejected.reply, /ruxsat etilmagan/i)
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {

@@ -493,6 +493,7 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
 
 router.post('/ai/chat', expressAiHandler((req) => ({
   role: req.user?.role === 'xodim' ? 'teacher' : 'company',
+  actorRole: req.user?.role,
   identityKey: `company:${req.user?.id || ''}`
 })))
 

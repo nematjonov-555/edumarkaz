@@ -38,6 +38,7 @@ const router = express.Router()
 router.use(authRequired, ownerOnly)
 router.post('/ai/chat', expressAiHandler((req) => ({
   role: 'owner',
+  actorRole: 'owner',
   identityKey: `owner:${req.user?.id || ''}`
 })))
 
