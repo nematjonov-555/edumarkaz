@@ -4,6 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { readDatabase, mutateDatabase, newId, publicUser, companySummary, RECEIPT_DIR } from '../db.js'
 import { authRequired, ownerOnly } from '../auth.js'
+import { expressAiHandler } from '../ai-assistant.js'
 import {
   MODULE_KEYS,
   applyPlanModules,
@@ -35,6 +36,10 @@ import { isValidEmail, normalizeEmail } from '../password-reset.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
+router.post('/ai/chat', expressAiHandler((req) => ({
+  role: 'owner',
+  identityKey: `owner:${req.user?.id || ''}`
+})))
 
 function activeLoginTaken(db, login) {
   return Boolean(

@@ -30,6 +30,7 @@ const { addStudentMovement, studentMovementsFor } = await import('../student-mov
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { sendEmail } = await import('../email.js')
+const { buildSystemPrompt, normalizeRole, studentHomeworkRefusal } = await import('../ai-assistant.js')
 const authRoutes = (await import('../routes/auth.js')).default
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
@@ -548,6 +549,21 @@ test('Telegram Mini App initData accepts valid signatures and rejects tampering 
   assert.equal(telegramInitDataValid(initData)?.user.id, 98765)
   assert.equal(telegramInitDataValid(initData.replace('Student', 'Attacker')), null)
   assert.equal(telegramInitDataValid(signedInitData(authDate - 86401, { id: 98765 })), null)
+})
+
+test('student AI refuses to do homework but allows guided explanations', () => {
+  assert.match(studentHomeworkRefusal('Menga shu vazifani ishlab ber'), /ishlab bera olmayman/i)
+  assert.match(studentHomeworkRefusal('Uy vazifasini tayyorlab ber'), /ishlab bera olmayman/i)
+  assert.equal(studentHomeworkRefusal('3*5*7 javobi necha?'), '')
+  assert.equal(studentHomeworkRefusal('Bu mavzuni tushuntirib ber'), '')
+})
+
+test('AI roles map to teacher and company modes with role-specific rules', () => {
+  assert.equal(normalizeRole('teacher', 'xodim'), 'teacher')
+  assert.equal(normalizeRole('company', 'boshliq'), 'company')
+  assert.equal(normalizeRole('owner', 'owner'), 'owner')
+  assert.match(buildSystemPrompt('student'), /tayyor uy vazifasi/i)
+  assert.match(buildSystemPrompt('teacher'), /formula/i)
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {

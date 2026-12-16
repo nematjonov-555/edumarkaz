@@ -11,6 +11,7 @@ import { isHomeworkImageFilename } from '../homework-image.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
 import { studentHistoryForMonth } from '../student-history.js'
 import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
+import { expressAiHandler } from '../ai-assistant.js'
 
 const router = express.Router()
 
@@ -157,6 +158,11 @@ router.post('/auth', async (req, res, next) => {
 })
 
 router.use(studentAuth)
+
+router.post('/ai/chat', expressAiHandler((req) => ({
+  role: 'student',
+  identityKey: `student:${req.student?.id || ''}`
+})))
 
 router.get('/photo', (req, res) => {
   const filename = String(req.student.profilePhoto || '')

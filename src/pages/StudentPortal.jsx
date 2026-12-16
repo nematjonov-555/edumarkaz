@@ -4,6 +4,7 @@ import { api, API_BASE } from '../lib/api.js'
 import { Modal, MonthSelector } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
+import AiAssistant from '../components/AiAssistant.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
@@ -968,6 +969,12 @@ function StudentPortal() {
           ))}
         </div>
       </nav>
+
+      <AiAssistant
+        endpoint="/student/ai/chat"
+        headers={{ 'x-telegram-init-data': initData, 'x-student-id': studentId }}
+        ready={Boolean(initData && studentId)}
+      />
     </main>
   )
 }

@@ -7,6 +7,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
+import { expressAiHandler } from '../ai-assistant.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
@@ -489,6 +490,11 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
     next(error)
   }
 })
+
+router.post('/ai/chat', expressAiHandler((req) => ({
+  role: req.user?.role === 'xodim' ? 'teacher' : 'company',
+  identityKey: `company:${req.user?.id || ''}`
+})))
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')

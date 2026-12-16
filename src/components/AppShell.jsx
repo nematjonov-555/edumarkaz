@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import Brand from './Brand.jsx'
 import { AppMobileBar } from './MobileTabBar.jsx'
 import PasswordChangeModal from './PasswordChangeModal.jsx'
+import AiAssistant from './AiAssistant.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
@@ -337,6 +338,7 @@ export default function AppShell({ kind = 'company' }) {
         </main>
       </div>
       <AppMobileBar kind={kind} />
+      <AiAssistant endpoint={kind === 'owner' ? '/owner/ai/chat' : '/company/ai/chat'} />
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal
         open={reviewOpen}

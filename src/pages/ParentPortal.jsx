@@ -4,6 +4,7 @@ import { api } from '../lib/api.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { daysLabel } from '../lib/format.js'
 import { AchievementIcon } from '../lib/achievements.jsx'
+import AiAssistant from '../components/AiAssistant.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarCheck, LuChevronRight, LuClipboardList,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuPhone, LuRefreshCw, LuStar, LuUsers
@@ -294,6 +295,12 @@ export default function ParentPortal() {
           </div>
         )}
       </div>
+
+      <AiAssistant
+        endpoint="/parent/ai/chat"
+        extraBody={{ initData, phone, studentId: dashboard?.student?.id || '' }}
+        ready={Boolean(initData && dashboard && phone)}
+      />
     </main>
   )
 }
