@@ -26,7 +26,6 @@ const NAV = [
   { label: 'Bosh sahifa', href: '#bosh-sahifa' },
   { label: 'Xarita', href: '/xarita' },
   { label: 'Imkoniyatlar', href: '#imkoniyatlar' },
-  { label: 'AI yordamchi', href: '#ai-yordamchi' },
   { label: 'Narxlar', to: '/narxlar' },
   { label: 'Fikrlar', to: '/fikrlar' },
   { label: 'Biz haqimizda', href: '#biz-haqimizda' },
