@@ -1,5 +1,9 @@
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim()
-const GEMINI_MODEL = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim()
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+const configuredModel = String(process.env.GEMINI_MODEL || '').trim()
+const GEMINI_MODEL = !configuredModel || /^(?:models\/)?gemini-2\.5-flash$/i.test(configuredModel)
+  ? DEFAULT_GEMINI_MODEL
+  : configuredModel.replace(/^models\//i, '')
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
 const MAX_MESSAGES = 12
@@ -176,7 +180,7 @@ export function buildSystemPrompt(role) {
 
 function cleanMessages(messages) {
   if (!Array.isArray(messages)) return []
-  return messages
+  const cleaned = messages
     .filter((message) => message && (message.role === 'user' || message.role === 'assistant'))
     .map((message) => ({
       role: message.role,
@@ -184,6 +188,8 @@ function cleanMessages(messages) {
     }))
     .filter((message) => message.content.trim())
     .slice(-MAX_MESSAGES)
+  while (cleaned.length && cleaned[cleaned.length - 1].role === 'assistant') cleaned.pop()
+  return cleaned
 }
 
 function rateLimited(identityKey) {
@@ -236,7 +242,7 @@ export async function askAssistant({ role, messages, identityKey }) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: buildSystemPrompt(normalized) }] },
       contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 900 },
+      generationConfig: { maxOutputTokens: 900 },
       safetySettings: [
         { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
         { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -248,8 +254,9 @@ export async function askAssistant({ role, messages, identityKey }) {
 
   const result = await response.json().catch(() => null)
   if (!response.ok || !result) {
-    const error = new Error(result?.error?.message || 'AI javob bera olmadi. Keyinroq qayta urinib ko‘ring.')
-    error.status = response.status >= 400 && response.status < 500 ? response.status : 502
+    console.error('[AI assistant] Gemini xatosi:', result?.error?.message || response.status)
+    const error = new Error('AI hozir javob bera olmadi. Keyinroq qayta urinib ko‘ring.')
+    error.status = 502
     throw error
   }
 

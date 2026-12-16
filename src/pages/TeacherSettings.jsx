@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { LuArrowLeft, LuKeyRound, LuSettings2 } from 'react-icons/lu'
 import AppDownloadPanel from '../components/AppDownloadPanel.jsx'
+import AiAssistant from '../components/AiAssistant.jsx'
 import PasswordChangeModal from '../components/PasswordChangeModal.jsx'
 import { PageHeader } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
@@ -39,6 +40,7 @@ export default function TeacherSettings() {
         </div>
       </div>
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+      <AiAssistant endpoint="/company/ai/chat" />
     </div>
   )
 }
