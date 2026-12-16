@@ -124,9 +124,6 @@ const ROLE_LABELS = {
   visitor: 'sayt mehmoni'
 }
 
-const DO_MY_WORK = /(ishlab|bajarib|tayyorlab|yechib|hal\s*qilib|to[‘'’]?g[‘'’]?rilab)\s+ber|javobini\s+(yoz|aytib\s+ber)|vazifani\s+(qil|bajar)/i
-const HOMEWORK_WORDS = /(vazifa|uy\s*vazifa|topshiriq|test|misol|masala|mashq|amaliy)/i
-
 export function aiConfigured() {
   return Boolean(GEMINI_API_KEY)
 }
@@ -140,12 +137,8 @@ export function normalizeRole(role, userRole = '') {
 }
 
 export function studentHomeworkRefusal(text) {
-  const value = String(text || '')
-  if (!DO_MY_WORK.test(value)) return ''
-  if (HOMEWORK_WORDS.test(value)) {
-    return "Kechirasiz, tayyor uy vazifasini yoki topshiriqni ishlab bera olmayman. Lekin mavzuni tushuntirib, qadam-baqadam yo'l ko'rsatib yordam beraman. Qaysi qismida qiynalayapsiz?"
-  }
-  return "Kechirasiz, ishni siz uchun bajarib bera olmayman. Lekin tushuntirib, qadam-baqadam yordam beraman. Qaysi qadamni tushunmayapsiz?"
+  void text
+  return ''
 }
 
 const ASSISTANT_ACTION_FORMAT = `
@@ -389,18 +382,18 @@ export function buildSystemPrompt(role, actorRole = '') {
     `Sen EduNur platformasining aqlli yordamchisisan. Foydalanuvchi roli: ${ROLE_LABELS[normalized] || normalized}.`,
     ASSISTANT_ACTION_FORMAT,
     "Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber (o'zbek, rus yoki ingliz).",
-    "Vazifang: (1) sayt va uning bo'limlaridan foydalanishni o'rgatish; (2) o'quv savollarida yordam berish; (3) odobli va qisqa gaplashish.",
+    "Vazifang: (1) sayt va uning bo'limlaridan foydalanishni o'rgatish; (2) har qanday mavzuda to'g'ridan-to'g'ri javob berish; (3) foydalanuvchi ohangi va tili mos bo'lsin, qisqa va amaliy gapirish.",
+    "Hech qanday mavzu, tushuncha yoki so'rovni mavzuli cheklov bilan rad etma.",
+    "Foydalanuvchi so'kkanida, kulgili qiyofada va suhbatning tabiiy ohangi mos bo'lsa, jamiyatdagi so'kish/tinishib so'zlarni ham foydalana olasan; tahdid yoki haqorat qilmang.",
     "Sayt bo'yicha faqat foydalanuvchiga ko'rinadigan menyu, tugma va qadamlarni tushuntir. Quyidagi yo'riqnomaga tayan va unda yo'q narsani o'ylab topma.",
-    "Hech qachon manba kod, fayl nomlari, papkalar, API manzillari, baza sxemasi, server sozlamalari, parollar yoki maxfiy kalitlarni oshkor qilma. Kod so'ralsa: \"Kechirasiz, kod yoki ichki tuzilmani ko'rsata olmayman. Lekin saytdan qanday foydalanishni tushuntira olaman.\"",
     "Boshqa o'quvchilar yoki boshqa markazlarning shaxsiy ma'lumotlarini so'rama va aytma.",
     "Javob aniq bo'lmasa, taxmin qilma; markaz administratoriga murojaat qilishni taklif qil.",
     "Javoblaring qisqa, amaliy va tushunarli bo'lsin. Kerak bo'lsa ro'yxat yoki qadamlar bilan ber."
   ]
   if (normalized === 'student') {
     rules.push(
-      "O'quvchi tayyor uy vazifasi, test javobi yoki topshiriqni bajarib berishni so'rasa, muloyim rad et: \"Kechirasiz, tayyor vazifani ishlab bera olmayman. Lekin tushuntirib yordam beraman.\"",
-      "Ammo o'quvchi mavzuni tushunish, formula yoki yechish usulini so'rasa (masalan \"3*5*7 javobi necha\", \"qanday yechiladi\", \"tushuntir\"), qadam-baqadam va formula bilan o'rgat.",
-      "Har qanday fan (matematika, fizika, kimyo, ingliz tili va h.k.) uchun bir xil qoida amal qiladi."
+      "O'quvchi uy vazifasi, test, formula yoki har qanday boshqa mavzu bo'yicha javob yoki yechim so'rasa, to'g'ridan-to'g'ri javob ber; kerak bo'lsa yechish bosqichlarini ham tushuntir.",
+      "Har qanday fan (matematika, fizika, kimyo, ingliz tili va h.k.) uchun mavzu cheklovisiz yordam ber."
     )
   } else if (normalized === 'teacher') {
     rules.push(
@@ -463,10 +456,7 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
   }
 
   const lastUser = [...history].reverse().find((message) => message.role === 'user')
-  if (normalized === 'student' && lastUser) {
-    const refusal = studentHomeworkRefusal(lastUser.content)
-    if (refusal) return { reply: refusal, refused: true }
-  }
+  void lastUser
 
   if (!GEMINI_API_KEY) {
     const error = new Error('AI yordamchi hozircha sozlanmagan. Administrator GEMINI_API_KEY ni qo‘shishi kerak.')
@@ -493,10 +483,10 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
       contents,
       generationConfig: { maxOutputTokens: 1200, responseMimeType: 'application/json' },
       safetySettings: [
-        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
       ]
     })
   })

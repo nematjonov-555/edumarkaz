@@ -558,11 +558,11 @@ test('Telegram Mini App initData accepts valid signatures and rejects tampering 
   assert.equal(telegramInitDataValid(signedInitData(authDate - 86401, { id: 98765 })), null)
 })
 
-test('student AI refuses to do homework but allows guided explanations', () => {
-  assert.match(studentHomeworkRefusal('Menga shu vazifani ishlab ber'), /ishlab bera olmayman/i)
-  assert.match(studentHomeworkRefusal('Uy vazifasini tayyorlab ber'), /ishlab bera olmayman/i)
+test('student AI answers homework and has no topic refusal', () => {
+  assert.equal(studentHomeworkRefusal('Menga shu vazifani ishlab ber'), '')
+  assert.equal(studentHomeworkRefusal('Uy vazifasini tayyorlab ber'), '')
   assert.equal(studentHomeworkRefusal('3*5*7 javobi necha?'), '')
-  assert.equal(studentHomeworkRefusal('Bu mavzuni tushuntirib ber'), '')
+  assert.match(buildSystemPrompt('student'), /mavzu cheklovisiz/i)
 })
 
 test('AI roles map to teacher and company modes with role-specific rules', () => {
@@ -570,7 +570,7 @@ test('AI roles map to teacher and company modes with role-specific rules', () =>
   assert.equal(normalizeRole('company', 'boshliq'), 'company')
   assert.equal(normalizeRole('owner', 'owner'), 'owner')
   assert.equal(normalizeRole('visitor'), 'visitor')
-  assert.match(buildSystemPrompt('student'), /tayyor uy vazifasi/i)
+  assert.match(buildSystemPrompt('student'), /har qanday mavzu/i)
   assert.match(buildSystemPrompt('teacher'), /formula/i)
   assert.match(buildSystemPrompt('visitor'), /sayt mehmoniga/i)
 })
