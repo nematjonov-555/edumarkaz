@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
 import { ButtonSelect } from '../components/ui.jsx'
@@ -2381,13 +2380,11 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
-            <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
             <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="flex items-center gap-2 sm:hidden">
-            <ThemeToggle tone={lightNav ? 'light' : 'dark'} />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
