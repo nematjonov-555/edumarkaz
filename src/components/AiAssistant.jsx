@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuCheck, LuSend, LuSparkles, LuX } from 'react-icons/lu'
+import { LuCheck, LuSend, LuSparkles, LuTrash2, LuX } from 'react-icons/lu'
 import { api } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -245,6 +245,12 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     ? [t('Tariflar haqida aytib ber'), t('Bepul sinovni qanday boshlayman?'), t('EduNur nimalarga yordam beradi?')]
     : [t('Sayt bo‘limlarini tushuntir'), t('Testni qanday boshlayman?'), t('Mavzuni tushuntirib ber')]
 
+  const clearChat = () => {
+    if (busy) return
+    setMessages([])
+    setInput('')
+  }
+
   return (
     <>
       {!open && (
@@ -290,9 +296,23 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                 <p className="text-[10px] font-semibold text-white/55">{t('Sayt va o‘quv savollari bo‘yicha')}</p>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label={t('Yopish')} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white">
-              <LuX className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearChat}
+                  disabled={busy}
+                  aria-label={t('Chatni tozalash')}
+                  title={t('Chatni tozalash')}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-red-300 disabled:opacity-40"
+                >
+                  <LuTrash2 className="h-4 w-4" />
+                </button>
+              )}
+              <button type="button" onClick={() => setOpen(false)} aria-label={t('Yopish')} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white">
+                <LuX className="h-4 w-4" />
+              </button>
+            </div>
           </header>
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
