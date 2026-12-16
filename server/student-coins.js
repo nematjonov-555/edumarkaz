@@ -69,8 +69,9 @@ export function calculateMonthReward(db, company, student, monthKey) {
     const position = ranked.findIndex((entry) => entry.id === student.id)
     if (position >= 0) ranking += position === 0 ? rules.rankFirst : position === 1 ? rules.rankSecond : position === 2 ? rules.rankThird : 0
   }
+  const topGrades = grades.filter((entry) => Number(entry.grade) >= 9)
   const breakdown = {
-    grades: grades.length * rules.grade,
+    grades: topGrades.length * rules.grade,
     homework: homework.length * rules.homework,
     attendance: attendance.length * rules.attendance,
     ranking

@@ -107,7 +107,38 @@ export async function sendTelegramPhotoBuffer(chatId, buffer, caption, replyMark
   return result.result
 }
 
-async function showPhoneRequest(chatId) {
+async function showPhoneRequest(chatId, telegramId) {
+  if (telegramId) {
+    const db = await readDatabase()
+    const linked = db.students.filter((student) => {
+      if (student.deletedAt || student.status !== 'faol') return false
+      const company = db.companies.find((entry) => entry.id === student.companyId && !entry.deletedAt)
+      if (!company || company.status !== 'active') return false
+      const linkedStudent = String(student.telegramUserId || '')
+      const linkedParent = String(student.parentTelegramUserId || '')
+      return linkedStudent === String(telegramId) || linkedParent === String(telegramId)
+    })
+    const rows = linked.map((student) => {
+      const company = db.companies.find((entry) => entry.id === student.companyId)
+      const groupId = student.groupId || (Array.isArray(student.groupIds) ? student.groupIds[0] : '')
+      const group = db.groups.find((entry) => entry.id === groupId && !entry.deletedAt)
+      const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'O‘quvchi'
+      const context = [company?.name, group?.name].filter(Boolean).join(' · ')
+      const isStudent = String(student.telegramUserId || '') === String(telegramId)
+      const url = isStudent ? studentMiniAppUrl(student.id) : parentMiniAppUrl(student.id)
+      return url ? { text: `${name}${context ? ` — ${context}` : ''}`, web_app: { url } } : null
+    }).filter(Boolean)
+    if (rows.length) {
+      await sendTelegramMessage(
+        chatId,
+        rows.length === 1
+          ? 'Profilingiz allaqachon ulangan. Panelni ochish uchun tugmani bosing.'
+          : 'Bir nechta profil bog‘langan. Kerakli profilni tanlang.',
+        { inline_keyboard: rows.map((button) => [button]) }
+      )
+      return
+    }
+  }
   await sendTelegramMessage(
     chatId,
     'O‘quvchi paneliga ulanish uchun o‘zingizning telefon raqamingizni ulashing. Ota-ona bo‘lsangiz /ota-ona buyrug‘ini yuboring.',
@@ -271,7 +302,7 @@ async function handleUpdate(update) {
   const message = update.message
   if (!message?.chat?.id) return
   if (message.contact) return linkByPhone(message)
-  if (String(message.text || '').startsWith('/start')) return showPhoneRequest(message.chat.id)
+  if (String(message.text || '').startsWith('/start')) return showPhoneRequest(message.chat.id, message.from?.id)
   if (/^\/(?:parent|ota-?ona)\b/i.test(String(message.text || ''))) return showParentPhoneRequest(message.chat.id)
 }
 

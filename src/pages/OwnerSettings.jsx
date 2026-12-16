@@ -134,6 +134,7 @@ export default function OwnerSettings() {
     const id = globalThis.crypto?.randomUUID?.() || `plan-${Date.now()}`
     setForm((current) => ({
       ...current,
+      pricingEnabled: true,
       pricingPlans: [...current.pricingPlans, {
         id,
         name: 'Yangi tarif',

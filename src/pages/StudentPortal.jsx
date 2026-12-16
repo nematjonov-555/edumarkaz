@@ -51,6 +51,23 @@ const PREFERENCE_LABELS = {
   store: 'Do‘kon va EduCoin xabarlari'
 }
 const TELEGRAM_BOT_USERNAME = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || ''
+const STUDENT_ID_KEY = 'edunur-student-id'
+
+function lastStudentId() {
+  try {
+    return window.localStorage.getItem(STUDENT_ID_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function rememberStudentId(value) {
+  try {
+    if (value) window.localStorage.setItem(STUDENT_ID_KEY, value)
+  } catch {
+    /* storage mavjud bo‘lmasa ham panel ishlashda davom etadi. */
+  }
+}
 
 function formatDate(value) {
   if (!value) return '—'
@@ -164,10 +181,17 @@ function StudentPortal() {
     }
     setLoading(true)
     setError('')
-    const requestHeaders = { 'x-telegram-init-data': data, 'x-student-id': id }
     try {
-      const auth = await api('/student/auth', { method: 'POST', body: { initData: data, studentId: id } })
+      let auth
+      try {
+        auth = await api('/student/auth', { method: 'POST', body: { initData: data, studentId: id } })
+      } catch (authError) {
+        if (!id) throw authError
+        auth = await api('/student/auth', { method: 'POST', body: { initData: data, studentId: '' } })
+      }
+      const requestHeaders = { 'x-telegram-init-data': data, 'x-student-id': auth.studentId }
       setStudentId(auth.studentId)
+      rememberStudentId(auth.studentId)
       const profile = await api('/student/dashboard', { headers: requestHeaders })
       const photo = profile.student?.profilePhotoAvailable
         ? await fetch(`${API_BASE}/student/photo`, { headers: requestHeaders })
@@ -221,7 +245,7 @@ function StudentPortal() {
       webApp?.expand()
       const params = new URLSearchParams(window.location.search)
       const rawInitData = webApp?.initData || ''
-      const id = params.get('student') || ''
+      const id = params.get('student') || lastStudentId() || ''
       setInitData(rawInitData)
       setStudentId(id)
       void loadData(rawInitData, id)
@@ -393,33 +417,14 @@ function StudentPortal() {
       if (document.hidden) reportLeave('Sahifa yashirildi yoki boshqa ilovaga o‘tildi')
       else awayRef.current = false
     }
-    const onBlur = () => reportLeave('Test oynasidan chiqishga urunildi')
-    const onFocus = () => { awayRef.current = false }
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape' || event.key === '-' || (event.altKey && event.key === 'Tab')) {
-        event.preventDefault()
-        reportLeave('Chiqish tugmasi bosildi')
-      }
-    }
-    const onFullscreenChange = () => {
-      if (immersiveRef.current && !document.fullscreenElement) reportLeave('To‘liq ekran rejimidan chiqildi')
-    }
     const onBeforeUnload = (event) => {
       event.preventDefault()
       event.returnValue = ''
     }
     document.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('blur', onBlur)
-    window.addEventListener('focus', onFocus)
-    window.addEventListener('keydown', onKeyDown)
-    document.addEventListener('fullscreenchange', onFullscreenChange)
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('blur', onBlur)
-      window.removeEventListener('focus', onFocus)
-      window.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('fullscreenchange', onFullscreenChange)
       window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [activeTest, testResult, warningOpen, headers])

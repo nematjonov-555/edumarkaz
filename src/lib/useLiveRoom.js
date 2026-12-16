@@ -1,9 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:global.stun.twilio.com:3478' }
-]
+const FALLBACK_TURN = {
+  urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'],
+  username: 'openrelayproject',
+  credential: 'openrelayproject'
+}
+
+function iceServers() {
+  const servers = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' }
+  ]
+  const turnUrl = String(import.meta.env.VITE_TURN_URL || '').trim()
+  if (turnUrl) {
+    servers.push({
+      urls: turnUrl.split(',').map((entry) => entry.trim()).filter(Boolean),
+      username: import.meta.env.VITE_TURN_USERNAME || '',
+      credential: import.meta.env.VITE_TURN_CREDENTIAL || ''
+    })
+  } else {
+    servers.push(FALLBACK_TURN)
+  }
+  return servers
+}
 
 function socketUrls(code, name, role) {
   const explicit = import.meta.env.VITE_WS_URL
@@ -132,14 +151,21 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     }
   }, [resolveKind, setParticipant])
 
-  const applyStream = useCallback((peerId, stream) => {
-    const kind = resolveKind(peerId, stream.id)
+  const applyStream = useCallback((peerId, stream, kindHint = '') => {
+    const hasAudio = Boolean(stream.getAudioTracks?.().length)
+    const hasVideo = Boolean(stream.getVideoTracks?.().length)
+    let kind = resolveKind(peerId, stream.id)
+    if (!kind && kindHint === 'audio') kind = 'mic'
+    else if (!kind && kindHint === 'video') kind = 'camera'
+    if (kind === 'mic' && !hasAudio && hasVideo) kind = 'camera'
+    if (kind === 'camera' && !hasVideo && hasAudio) kind = 'mic'
     if (kind) {
       const patch = kind === 'screen'
         ? { screenStream: stream }
         : kind === 'mic'
           ? { micStream: stream }
           : { cameraStream: stream }
+      if (hasAudio && kind !== 'mic') patch.micStream = stream
       setParticipant(peerId, patch)
       flushPending(peerId)
       return
@@ -153,7 +179,10 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
       if (!stillPending?.has(stream.id)) return
       if (meta.cameraStreamId || meta.micStreamId || meta.screenStreamId) return
       const peer = participantsRef.current.get(peerId)
-      if (peer && !peer.cameraStream) setParticipant(peerId, { cameraStream: stream })
+      if (peer) {
+        if (hasAudio && !peer.micStream) setParticipant(peerId, { micStream: stream })
+        if (hasVideo && !peer.cameraStream) setParticipant(peerId, { cameraStream: stream })
+      }
       stillPending.delete(stream.id)
     }, 1500)
   }, [flushPending, resolveKind, setParticipant])
@@ -163,7 +192,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
     const existing = pcsRef.current.get(peer.id)
     if (existing) return existing
 
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+    const pc = new RTCPeerConnection({ iceServers: iceServers(), bundlePolicy: 'max-bundle', iceTransportPolicy: 'all' })
     const entry = {
       pc,
       polite: selfIdRef.current < peer.id,
@@ -199,7 +228,7 @@ export function useLiveRoom({ roomCode, displayName, role = 'student', enabled =
 
     pc.ontrack = (event) => {
       const stream = event.streams[0] || new MediaStream([event.track])
-      applyStream(peer.id, stream)
+      applyStream(peer.id, stream, event.track?.kind)
     }
 
     addStream(localCameraRef.current)

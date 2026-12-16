@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
@@ -22,6 +22,25 @@ function formatDate(value, locale) {
   return new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+const PARENT_SESSION_KEY = 'edunur-parent-session'
+
+function readParentSession() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(PARENT_SESSION_KEY) || '{}')
+    return value && typeof value === 'object' ? value : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveParentSession(session) {
+  try {
+    window.localStorage.setItem(PARENT_SESSION_KEY, JSON.stringify(session))
+  } catch {
+    /* refresh davomida telefon qayta so‘ralishi mumkin. */
+  }
+}
+
 function StatCard({ label, value, hint, tone = 'bg-blue-50 text-blue-700' }) {
   return (
     <div className="rounded-2xl border border-slate-100 bg-white p-3">
@@ -36,13 +55,14 @@ export default function ParentPortal() {
   const { t, language } = useLanguage()
   const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
   const [initData, setInitData] = useState('')
-  const [phone, setPhone] = useState('')
-  const [studentId, setStudentId] = useState(new URLSearchParams(window.location.search).get('student') || '')
+  const [phone, setPhone] = useState(() => readParentSession().phone || '')
   const [dashboard, setDashboard] = useState(null)
   const [matches, setMatches] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('home')
+  const autoLoginRef = useRef(false)
+  const urlStudentIdRef = useRef(new URLSearchParams(window.location.search).get('student') || '')
 
   useEffect(() => {
     let timer
@@ -61,13 +81,12 @@ export default function ParentPortal() {
     return () => window.clearTimeout(timer)
   }, [])
 
-  const login = async (event, chosenId = '') => {
-    event?.preventDefault?.()
-    if (!initData) {
+  const authenticate = async (data, phoneValue, chosenId = '') => {
+    if (!data) {
       setError(t('Ota-ona panelini Telegram botdagi “Ota-ona paneli” tugmasi orqali oching.'))
       return
     }
-    if (String(phone).replace(/\D/g, '').length < 7) {
+    if (String(phoneValue).replace(/\D/g, '').length < 7) {
       setError(t('Telefon raqamni to‘liq kiriting.'))
       return
     }
@@ -76,15 +95,16 @@ export default function ParentPortal() {
     try {
       const result = await api('/parent/auth', {
         method: 'POST',
-        body: { initData, phone, studentId: chosenId || studentId }
+        body: { initData: data, phone: phoneValue, studentId: chosenId || '' }
       })
       if (result.requiresSelection) {
         setMatches(result.matches || [])
         setDashboard(null)
       } else {
+        const nextId = result.dashboard?.student?.id || chosenId || ''
         setDashboard(result.dashboard)
         setMatches([])
-        setStudentId(result.dashboard?.student?.id || chosenId || '')
+        saveParentSession({ phone: phoneValue, studentId: nextId })
       }
     } catch (requestError) {
       setError(t(requestError.message || 'Ma’lumotlarni yuklab bo‘lmadi.'))
@@ -92,6 +112,19 @@ export default function ParentPortal() {
       setLoading(false)
     }
   }
+
+  const login = async (event, chosenId = '') => {
+    event?.preventDefault?.()
+    await authenticate(initData, phone, chosenId || urlStudentIdRef.current)
+  }
+
+  useEffect(() => {
+    if (!initData || autoLoginRef.current) return
+    const session = readParentSession()
+    if (!session.phone) return
+    autoLoginRef.current = true
+    void authenticate(initData, session.phone, session.studentId || '')
+  }, [initData])
 
   const stats = dashboard?.stats
   const groupText = useMemo(() => (dashboard?.groups || []).map((group) => `${group.name} · ${daysLabel(group.days)} ${group.time}`).join(' | '), [dashboard])

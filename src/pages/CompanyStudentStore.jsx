@@ -178,12 +178,13 @@ export default function CompanyStudentStore() {
             <div>
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900"><LuSettings2 className="h-4 w-4 text-amber-600" />{t('EduCoin mukofot qiymatlari')}</h2>
               <p className="mt-1 text-[10px] leading-5 text-slate-400">{t('Baho, davomat, uy vazifasi, reyting va har bir nishon uchun beriladigan EduCoin miqdorini markaz o‘zi belgilaydi.')}</p>
+              <p className="mt-1 text-[10px] leading-5 text-amber-600">{t('EduCoin faqat 9 va 10 baholar uchun beriladi.')}</p>
             </div>
             <button type="button" disabled={savingRules} onClick={saveRules} className="btn-primary text-xs">{savingRules ? <Spinner className="h-3.5 w-3.5" /> : <LuSave className="h-3.5 w-3.5" />}{t('Saqlash')}</button>
           </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              ['grade', 'Har bir baho'],
+              ['grade', '9-10 baho uchun'],
               ['homework', 'Uy vazifasi'],
               ['attendance', 'Davomat'],
               ['rankFirst', '1-o‘rin'],

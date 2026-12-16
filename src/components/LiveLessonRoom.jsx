@@ -8,8 +8,29 @@ import { useActiveSpeaker } from '../lib/useActiveSpeaker.js'
 import {
   LuVideo, LuVideoOff, LuMic, LuMicOff, LuScreenShare, LuMonitorUp, LuPhoneOff,
   LuCopy, LuCheck, LuRefreshCcw, LuUsers, LuCircleAlert, LuChevronDown,
-  LuMaximize2, LuX, LuLoader, LuWifi, LuWifiOff, LuLink, LuAudioLines, LuUserCheck, LuUserX
+  LuMaximize2, LuX, LuLoader, LuWifi, LuWifiOff, LuLink, LuAudioLines, LuUserCheck, LuUserX,
+  LuImage, LuBlend
 } from 'react-icons/lu'
+
+const LIVE_BACKGROUNDS = [
+  { id: 'bg-1', src: '/live-backgrounds/bg-1.svg', label: 'Moviy nur' },
+  { id: 'bg-2', src: '/live-backgrounds/bg-2.svg', label: 'Quyosh botishi' },
+  { id: 'bg-3', src: '/live-backgrounds/bg-3.svg', label: 'Kutubxona' },
+  { id: 'bg-4', src: '/live-backgrounds/bg-4.svg', label: 'To‘lqinlar' },
+  { id: 'bg-5', src: '/live-backgrounds/bg-5.svg', label: 'Koinot' },
+  { id: 'bg-6', src: '/live-backgrounds/bg-6.svg', label: 'Iliq chiroqlar' }
+]
+
+const BACKGROUND_KEY = 'edunur-live-background'
+
+function readBackground() {
+  try {
+    const value = window.localStorage.getItem(BACKGROUND_KEY) || ''
+    return value === 'blur' || LIVE_BACKGROUNDS.some((entry) => entry.id === value) ? value : ''
+  } catch {
+    return ''
+  }
+}
 
 function randomCode() {
   const block = () => Math.random().toString(36).slice(2, 6).toUpperCase()
@@ -42,6 +63,25 @@ function VideoStream({ stream, className = '', mirror = false }) {
       style={mirror ? { transform: 'scaleX(-1)' } : undefined}
     />
   )
+}
+
+function StageBackdrop({ stream, mode }) {
+  if (!mode) return null
+  if (mode === 'blur') {
+    return (
+      <>
+        {stream ? (
+          <VideoStream stream={stream} className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
+        ) : (
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,#1e3a8a,transparent_55%),radial-gradient(circle_at_80%_80%,#0e7490,transparent_50%),#070d17]" />
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-[#050914]/45" />
+      </>
+    )
+  }
+  const preset = LIVE_BACKGROUNDS.find((entry) => entry.id === mode)
+  if (!preset) return null
+  return <img src={preset.src} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
 }
 
 function RemoteAudio({ stream }) {
@@ -100,6 +140,47 @@ function GroupPicker({ groups = [], value, onChange, t }) {
               </button>
             ))}
             {!groups.length && <p className="px-3 py-2 text-[11px] text-white/40">{t('Guruhlar mavjud emas.')}</p>}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function BackgroundPicker({ value, onChange, t }) {
+  const [open, setOpen] = useState(false)
+  const preset = LIVE_BACKGROUNDS.find((entry) => entry.id === value)
+  const label = value === 'blur' ? t('Xira fon') : preset ? t(preset.label) : t('Fon')
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15"
+      >
+        {value === 'blur' ? <LuBlend className="h-3.5 w-3.5" /> : <LuImage className="h-3.5 w-3.5" />}
+        <span className="max-w-[110px] truncate">{label}</span>
+        <LuChevronDown className={`h-3.5 w-3.5 shrink-0 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-label={t('Yopish')} className="fixed inset-0 z-[150] cursor-default" onClick={() => setOpen(false)} />
+          <div role="dialog" className="absolute right-0 top-full z-[151] mt-1 w-64 rounded-xl border border-white/10 bg-[#0d1a2e] p-2 shadow-2xl">
+            <p className="px-1 pb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/40">{t('Orqa fon')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => { onChange(''); setOpen(false) }} className={`rounded-lg border p-2 text-left text-[11px] font-bold transition ${!value ? 'border-sky-400/60 bg-sky-500/20 text-sky-100' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'}`}>{t('Oddiy')}</button>
+              <button type="button" onClick={() => { onChange('blur'); setOpen(false) }} className={`flex items-center gap-1.5 rounded-lg border p-2 text-left text-[11px] font-bold transition ${value === 'blur' ? 'border-sky-400/60 bg-sky-500/20 text-sky-100' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'}`}><LuBlend className="h-3.5 w-3.5" />{t('Xira')}</button>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {LIVE_BACKGROUNDS.map((item) => (
+                <button key={item.id} type="button" onClick={() => { onChange(item.id); setOpen(false) }} className={`group relative overflow-hidden rounded-lg border transition ${value === item.id ? 'border-sky-400 ring-2 ring-sky-400/40' : 'border-white/10 hover:border-white/30'}`}>
+                  <img src={item.src} alt="" className="h-16 w-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1.5 py-1 text-left text-[9px] font-bold text-white">{t(item.label)}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -176,6 +257,16 @@ export default function LiveLessonRoom({
   })
   const [groupName, setGroupName] = useState('')
   const [active, setActive] = useState(!isHost)
+  const [background, setBackground] = useState(readBackground)
+
+  useEffect(() => {
+    try {
+      if (background) window.localStorage.setItem(BACKGROUND_KEY, background)
+      else window.localStorage.removeItem(BACKGROUND_KEY)
+    } catch {
+      /* storage mavjud bo‘lmasa fon faqat shu sessiyada ishlaydi. */
+    }
+  }, [background])
   const [focus, setFocus] = useState(null)
   const [copied, setCopied] = useState(false)
   const selfName = displayName || teacherName || 'Mehmon'
@@ -264,6 +355,7 @@ export default function LiveLessonRoom({
   const handleStart = async () => {
     setActive(true)
     if (!cameraOn) void startCamera()
+    if (!micOn) void startMic()
     if (isHost && groupName) {
       const group = groups.find((entry) => entry.name === groupName)
       void api('/company/live-lesson/notify', {
@@ -325,6 +417,7 @@ export default function LiveLessonRoom({
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs font-bold tracking-widest text-sky">{code}</span>
             {isHost && <GroupPicker groups={groups} value={groupName} onChange={setGroupName} t={t} />}
+            <BackgroundPicker value={background} onChange={setBackground} t={t} />
             <button type="button" onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15">
               {copied ? <LuCheck className="h-3.5 w-3.5 text-emerald-300" /> : <LuCopy className="h-3.5 w-3.5" />}{copied ? t('Nusxalandi') : t('Havola')}
             </button>
@@ -332,10 +425,11 @@ export default function LiveLessonRoom({
         </div>
         <div className="grid gap-0 lg:grid-cols-[1.5fr_.9fr]">
           <div className="relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden bg-[#070d1a] p-4">
+            <StageBackdrop stream={selfPreview} mode={background} />
             {selfPreview ? (
-              <VideoStream stream={selfPreview} className="h-[300px] w-full rounded-2xl bg-black object-cover sm:h-[380px]" mirror={Boolean(localCamera)} />
+              <VideoStream stream={selfPreview} className="relative z-10 h-[300px] w-full rounded-2xl bg-black object-cover sm:h-[380px]" mirror={Boolean(localCamera)} />
             ) : (
-              <div className="flex flex-col items-center justify-center gap-3 text-center">
+              <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-center">
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-white/5 text-white/30"><LuVideoOff className="h-7 w-7" /></span>
                 <div>
                   <p className="text-sm font-extrabold text-white/70">{t('Kamera hali yoqilmagan')}</p>
@@ -343,7 +437,7 @@ export default function LiveLessonRoom({
                 </div>
               </div>
             )}
-            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
+            <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
               <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
                 {cameraOn ? <LuVideo className="h-5 w-5" /> : <LuVideoOff className="h-5 w-5" />}
               </button>
@@ -398,6 +492,7 @@ export default function LiveLessonRoom({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="hidden rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-widest text-sky sm:inline">{code}</span>
           {isHost && <GroupPicker groups={groups} value={groupName} onChange={setGroupName} t={t} />}
+          <BackgroundPicker value={background} onChange={setBackground} t={t} />
           <button type="button" onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-white/15">
             {copied ? <LuCheck className="h-3.5 w-3.5 text-emerald-300" /> : <LuCopy className="h-3.5 w-3.5" />}<span className="hidden sm:inline">{copied ? t('Nusxalandi') : t('Havola')}</span>
           </button>
@@ -414,25 +509,26 @@ export default function LiveLessonRoom({
       )}
 
       {participants.map((peer) => {
-        const stream = peer.micStream || peer.cameraStream
+        const stream = peer.micStream || (peer.cameraStream?.getAudioTracks?.().length ? peer.cameraStream : null)
         return stream ? <RemoteAudio key={peer.id} stream={stream} /> : null
       })}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="relative flex min-h-0 flex-1 items-center justify-center bg-black/60 p-2 sm:p-3">
+        <section className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/60 p-2 sm:p-3">
           {main ? (
             <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-black ${main.speaking ? 'live-speaker-border' : ''}`}>
-              <VideoStream stream={main.stream} className="h-full w-full object-contain" mirror={main.self && main.camera} />
-              <div className={`pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur ${main.speaking ? 'ring-2 ring-emerald-400/80 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''}`}>
+              <StageBackdrop stream={main.stream} mode={background} />
+              <VideoStream stream={main.stream} className="relative h-full w-full object-contain" mirror={main.self && main.camera} />
+              <div className={`pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur ${main.speaking ? 'ring-2 ring-emerald-400/80 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''}`}>
                 {main.screen ? <LuScreenShare className="h-3.5 w-3.5 text-sky-300" /> : <LuVideo className="h-3.5 w-3.5 text-emerald-300" />}
                 <span className="text-[11px] font-bold text-white">{main.self ? `${main.name} (Siz)` : main.name}</span>
                 {main.screen && <span className="rounded bg-sky-500 px-1 py-0.5 text-[8px] font-extrabold">{t('Ekran')}</span>}
                 {main.speaking && <span className="flex items-center gap-0.5 rounded bg-emerald-400 px-1 py-0.5 text-[8px] font-extrabold text-emerald-950"><LuAudioLines className="h-2.5 w-2.5" />{t('Gapirayapti')}</span>}
               </div>
-              <button type="button" onClick={() => setFocus(main.key)} className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-lg bg-black/50 text-white/80 transition hover:bg-black/70 hover:text-white"><LuMaximize2 className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => setFocus(main.key)} className="absolute right-3 top-3 z-20 grid h-7 w-7 place-items-center rounded-lg bg-black/50 text-white/80 transition hover:bg-black/70 hover:text-white"><LuMaximize2 className="h-3.5 w-3.5" /></button>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-3 text-center">
+            <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-white/5 text-white/30"><LuVideoOff className="h-7 w-7" /></span>
               <div>
                 <p className="text-sm font-extrabold text-white/70">{t('Hozircha hech kim kamerani yoqmadi')}</p>
@@ -441,7 +537,7 @@ export default function LiveLessonRoom({
             </div>
           )}
 
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
             <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
               {cameraOn ? <LuVideo className="h-4 w-4 sm:h-5 sm:w-5" /> : <LuVideoOff className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>

@@ -763,3 +763,24 @@ test('company export workbook includes company records but never exports private
   assert.equal(payments.length, 1)
   assert.equal(Object.keys(payments[0]).some((key) => /receipt/i.test(key)), false)
 })
+
+test('monthly EduCoin rewards only grades 9 and 10', async () => {
+  const { calculateMonthReward } = await import('../student-coins.js')
+  const company = {
+    id: 'company-coin',
+    subscription: { educoin: true },
+    educoinRules: { grade: 2, homework: 0, attendance: 0, rankFirst: 0, rankSecond: 0, rankThird: 0 }
+  }
+  const student = { id: 'student-coin', companyId: company.id, status: 'faol', groupIds: ['group-coin'], fullName: 'Test' }
+  const grade = (value, day) => ({ companyId: company.id, groupId: 'group-coin', studentId: student.id, date: `2026-12-${day}`, grade: value })
+  const db = {
+    students: [student],
+    groups: [{ id: 'group-coin', companyId: company.id }],
+    grades: [grade(10, '01'), grade(9, '02'), grade(8, '03'), grade(7, '04'), grade(10, '05')],
+    homeworkChecks: [],
+    attendance: []
+  }
+  const reward = calculateMonthReward(db, company, student, '2026-12')
+  assert.equal(reward.grades, 6)
+  assert.equal(reward.amount, 6)
+})
