@@ -288,15 +288,15 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   const quickPrompts = {
     uz: {
       public: ['Tariflar haqida aytib ber', 'Bepul sinovni qanday boshlayman?', 'EduNur nimalarga yordam beradi?'],
-      app: ['Bugungi hisobotni chiqaring', 'Qarzdor o‘quvchilarni top', 'Testni yuborish yo‘llarini tushuntir']
+      app: ['Bugungi ish va to‘lov tavsiyasini ber', 'Qarzdor o‘quvchilarni top', 'Guruhga vazifa matnini tayyorla', 'Test uchun qisqa reja yoz', 'Guruhga eslatma matnini tayyorla']
     },
     ru: {
       public: ['Расскажи о тарифах', 'Как начать бесплатный пробный период?', 'Для чего нужен EduNur?'],
-      app: ['Составь отчет за сегодня', 'Найди студентов с задолженностью', 'Объясни, как отправить тест']
+      app: ['Дай рекомендации по задачам и платежам на сегодня', 'Найди студентов с задолженностью', 'Подготовь текст домашнего задания', 'Составь краткий план теста', 'Подготовь текст напоминания для группы']
     },
     en: {
       public: ['Tell me about the plans', 'How do I start a free trial?', 'What can EduNur help me with?'],
-      app: ['Create today’s report', 'Find students with outstanding balances', 'Explain how to send a test']
+      app: ['Give today’s work and payment recommendations', 'Find students with outstanding balances', 'Draft homework text for a group', 'Draft a short test plan', 'Draft a group reminder']
     }
   }
   const suggestions = (quickPrompts[language]?.[endpoint === '/public/ai/chat' ? 'public' : 'app'] || quickPrompts.uz.app).map(t)

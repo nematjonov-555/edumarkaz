@@ -168,8 +168,11 @@ Ruxsat etilgan o'quv markazi amallari (faqat o'z markazida, ID aniq bo'lsa):
 - O'qituvchi amallari: POST /company/teacher/plans, /company/teacher/groups/{id}/progress,
   /company/teacher/groups/{id}/attendance, /company/teacher/groups/{id}/homework,
   /company/teacher/groups/{id}/grades, /company/teacher/tests/questions,
-  /company/test-categories, /company/teacher/tests/assign, /company/certificates.
+  /company/test-categories, /company/teacher/tests/assign, /company/teacher/groups/{id}/reminder,
+  /company/certificates.
 API tanasiga faqat kerakli maydonlarni qo'sh. O'quvchi, guruh, lid yoki filialni tahrirlash/o'chirishda ID so'ralmagan bo'lsa, avval foydalanuvchidan aniq ID so'ra.
+Eslatma, vazifa, test yoki ish reja matnini so'rasa, foydalanuvchi tilida tayyor, qisqa va amaliy variant ber.
+Kunlik/haftalik tavsiyalar uchun kontekstdagi qarzdorlik, ochiq lidlar, guruhlar, to'lovlar va davomatsizlik ko'rsatkichlarini hisobga olib, xavf darajasi va keyingi aniq qadamni ayt.
 `
 
 const OWNER_ACTION_GUIDE = `
@@ -210,6 +213,7 @@ function isSafeActionPath(role, actorRole, action) {
     ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/attendance$`)],
     ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/homework$`)],
     ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/grades$`)],
+    ['POST', new RegExp(`^/company/teacher/groups/${companyEntityId}/reminder$`)],
     ['POST', /^\/company\/teacher\/tests\/questions$/],
     ['POST', /^\/company\/test-categories$/],
     ['POST', /^\/company\/teacher\/tests\/assign$/],
@@ -301,13 +305,36 @@ export function buildAssistantContext(role, actorRole = '', db = null, company =
     const monthPayments = payments
       .filter((entry) => String(entry.paidAt || '').startsWith(monthPrefix))
       .reduce((sum, entry) => sum + Number(entry.amount || 0), 0)
+    const topDebtors = activeStudents
+      .filter((entry) => Number(entry.balance || 0) > 0)
+      .sort((a, b) => Number(b.balance || 0) - Number(a.balance || 0))
+      .slice(0, 12)
+      .map((entry) => ({ id: entry.id, name: entry.fullName, balance: Number(entry.balance || 0) }))
+    const recentAttendance = (db.attendance || [])
+      .filter((entry) => entry.companyId === companyId)
+      .slice(-80)
+    const absenceCounts = new Map()
+    for (const attendance of recentAttendance) {
+      for (const record of attendance.records || []) {
+        if (record.status === 'absent') {
+          absenceCounts.set(record.studentId, (absenceCounts.get(record.studentId) || 0) + 1)
+        }
+      }
+    }
+    const attendanceRisks = activeStudents
+      .map((entry) => ({ id: entry.id, name: entry.fullName, absences: absenceCounts.get(entry.id) || 0 }))
+      .filter((entry) => entry.absences >= 2)
+      .sort((a, b) => b.absences - a.absences)
+      .slice(0, 12)
     return JSON.stringify({
       company: { id: company.id, name: company.name, label: company.label || 'markaz' },
       summary: {
         activeStudents: activeStudents.length,
         groups: groups.length,
         openLeads: leads.filter((entry) => entry.status !== 'aylantirildi').length,
-        monthPaymentTotal: monthPayments
+        monthPaymentTotal: monthPayments,
+        topDebtors,
+        attendanceRisks
       },
       searchableStudents: activeStudents.slice(0, 40).map((entry) => ({
         id: entry.id,

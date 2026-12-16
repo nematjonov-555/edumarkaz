@@ -32,6 +32,7 @@ const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { sendEmail } = await import('../email.js')
 const {
   buildSystemPrompt,
+  buildAssistantContext,
   normalizeRole,
   parseAssistantOutput,
   studentHomeworkRefusal,
@@ -594,6 +595,11 @@ test('AI mutation proposals are role-scoped and require explicit confirmation', 
     path: '/company/teacher/groups/group-1/homework',
     body: { title: 'Bugungi vazifa' }
   })?.method, 'POST')
+  assert.equal(validateAssistantAction('teacher', 'xodim', {
+    method: 'POST',
+    path: '/company/teacher/groups/group-1/reminder',
+    body: { title: 'Dars eslatmasi', text: 'Ertaga dars soat 10:00 da boshlanadi.' }
+  })?.method, 'POST')
   assert.equal(validateAssistantAction('teacher', 'xodim', studentEdit), null)
   assert.equal(validateAssistantAction('company', 'boshliq', {
     method: 'PUT',
@@ -627,6 +633,25 @@ test('AI mutation proposals are role-scoped and require explicit confirmation', 
     }]
   }), 'company', 'boshliq')
   assert.equal(multiple.actions.length, 2)
+})
+
+test('AI context includes work signals and role-safe searchable records', () => {
+  const db = {
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Ali', phone: '+998901111111', status: 'faol', balance: 500000, deletedAt: '' },
+      { id: 's2', companyId: 'c1', fullName: 'Vali', phone: '+998902222222', status: 'faol', balance: 0, deletedAt: '' }
+    ],
+    groups: [{ id: 'g1', companyId: 'c1', name: 'IELTS 8', status: 'faol', teacherId: 'u1', deletedAt: '' }],
+    leads: [{ id: 'l1', companyId: 'c1', fullName: 'Laylo', phone: '+998903333333', status: 'yangi', deletedAt: '' }],
+    payments: [],
+    attendance: [{ companyId: 'c1', records: [{ studentId: 's1', status: 'absent' }, { studentId: 's1', status: 'absent' }] }]
+  }
+  const context = JSON.parse(buildAssistantContext('company', 'boshliq', db, { id: 'c1', name: 'Test Center', label: 'markaz' }))
+  assert.equal(context.summary.activeStudents, 2)
+  assert.equal(context.summary.topDebtors[0].name, 'Ali')
+  assert.equal(context.summary.attendanceRisks[0].absences, 2)
+  assert.equal(context.searchableStudents.length, 2)
+  assert.equal(context.searchableGroups[0].name, 'IELTS 8')
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {

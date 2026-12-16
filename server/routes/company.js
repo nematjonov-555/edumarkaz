@@ -1462,6 +1462,48 @@ router.delete('/groups/:id', manageOnly, async (req, res, next) => {
   }
 })
 
+router.post('/teacher/groups/:id/reminder', teacherOnly, async (req, res, next) => {
+  try {
+    const groupId = String(req.params.id)
+    const title = cleanString(req.body.title, 120)
+    const text = cleanString(req.body.text, 900)
+    if (title.length < 3) return res.status(400).json({ error: 'Eslatma sarlavhasini kiriting.' })
+    if (text.length < 3) return res.status(400).json({ error: 'Eslatma matnini kiriting.' })
+    const result = await mutateDatabase((db) => {
+      const group = teacherGroup(db, req, groupId)
+      if (!group) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      const students = teacherStudents(db, req, groupId)
+      let queued = 0
+      let unlinked = 0
+      for (const student of students) {
+        const notification = queueStudentNotification(db, student, {
+          type: 'lesson-reminder',
+          title,
+          text: `${text}\n${group.name}`,
+          dedupeKey: `reminder:${req.user.id}:${groupId}:${title}:${text}:${todayISO()}`
+        })
+        if (notification?.status === 'queued') queued += 1
+        else unlinked += 1
+      }
+      logActivity(db, req.user.id, req.user.role, 'lesson-reminder-created', `${group.name} — ${title}`)
+      return { queued, unlinked, students: students.length }
+    })
+    void deliverTelegramNotifications().catch((error) => {
+      console.error('[Telegram eslatmalari] Yetkazib berish xatosi:', error)
+    })
+    res.status(201).json({
+      message: `${result.queued} o‘quvchiga eslatma navbatga qo‘yildi.`,
+      ...result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.post('/live-lesson/notify', attendanceAccess, async (req, res, next) => {
   try {
     const groupId = cleanString(req.body.groupId, 80)
