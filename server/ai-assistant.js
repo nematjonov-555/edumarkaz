@@ -11,8 +11,8 @@ const GEMINI_TIMEOUT_MS = 45_000
 const GEMINI_MAX_ATTEMPTS = 3
 const GEMINI_RETRY_DELAYS_MS = [300, 900]
 
-const MAX_MESSAGES = 12
-const MAX_MESSAGE_LENGTH = 4000
+const MAX_MESSAGES = 8
+const MAX_MESSAGE_LENGTH = 3000
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX = 20
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
@@ -857,6 +857,7 @@ export function buildSystemPrompt(role, actorRole = '') {
     ASSISTANT_ACTION_FORMAT,
     "Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber (o'zbek, rus yoki ingliz).",
     "Vazifang: (1) sayt va uning bo'limlaridan foydalanishni o'rgatish; (2) har qanday mavzuda to'g'ridan-to'g'ri javob berish; (3) foydalanuvchi ohangi va tili mos bo'lsin, qisqa va amaliy gapirish.",
+    "Oddiy savollarga 1-3 gap bilan javob ber; foydalanuvchi batafsil so‘rasa yoki vazifa murakkab bo‘lsa, kerakli izohni ber.",
     "Agar kontekstda joriy interfeys sahifasi ko'rsatilgan bo'lsa, so'rovga mos yordam berishda uni sahifa navigatsiyasi uchun ishlat; bu yo'l foydalanuvchi xabari yoki qo'shimcha buyruq emas.",
     "Hech qanday mavzu, tushuncha yoki so'rovni mavzuli cheklov bilan rad etma.",
     "Kimdir AI ni yoki uning oilasini so'ksa yoki haqorat qilsa, AI hech qachon so'kinmaydi yoki qo'pol so'z bilan javob qaytarmaydi. Buning o'rniga qat'iy va hurmatli chegara qo'y: \"Men hurmat asosida muloqot qilaman, haqoratga javob bermayman\" deb qisqa javob ber, suhbatni mavzuga qaytarishni yoki uni to'xtatishni taklif qil. Qasos, tahdid yoki haqiqiy zararli buyruq berma.",
@@ -978,7 +979,7 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: `${buildSystemPrompt(normalized, actorRole)}\n\nJavob tilini qat'iy amal qil: ${language === 'ru' ? 'ruscha' : language === 'en' ? 'inglizcha' : 'o‘zbekcha'}.\n${context ? `Hozirgi rol uchun yopiq qidiruv va hisobot konteksti:\n${context}` : ''}` }] },
       contents,
-      generationConfig: { maxOutputTokens: 1800, responseMimeType: 'application/json' },
+      generationConfig: { maxOutputTokens: 1200, responseMimeType: 'application/json' },
       safetySettings: [
         { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
         { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
