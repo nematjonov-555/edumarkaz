@@ -1009,24 +1009,6 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   </div>
                 )}
 
-                {showCommands && (
-                  <div className="mb-2 flex gap-1 overflow-x-auto pb-0.5">
-                    {commandList.map((command) => (
-                      <button
-                        key={command}
-                        type="button"
-                        onClick={() => {
-                          setInput(command)
-                          inputRef.current?.focus()
-                        }}
-                        className="shrink-0 rounded-full border border-white/[0.08] bg-white/[0.055] px-2 py-1 text-[9.5px] font-bold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100"
-                      >
-                        {command.trim()}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
                   {endpoint === '/company/ai/chat' && (
                     <>
@@ -1071,6 +1053,20 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     className="hidden"
                     onChange={chooseAttachment}
                   />
+                  {showCommands && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInput('/')
+                        inputRef.current?.focus()
+                      }}
+                      aria-label={t('Tayyor buyruqlar')}
+                      title={t('Tayyor buyruqlar')}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-sm font-extrabold transition ${input.startsWith('/') ? 'border-cyan-300/30 bg-cyan-400/15 text-cyan-100' : 'border-white/[0.08] bg-white/[0.055] text-slate-300 hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100'}`}
+                    >
+                      /
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => attachmentInputRef.current?.click()}
