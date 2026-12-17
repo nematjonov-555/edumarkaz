@@ -28,6 +28,7 @@ const { groupCapacityProblem, groupStudentCount } = await import('../group-capac
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
+const { createTeacherPlanCategory, deleteTeacherPlanCategory, listTeacherPlanCategories } = await import('../teacher-plan-service.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { buildWeeklyScheduleIcs } = await import('../../src/lib/calendar.js')
 const { sendEmail } = await import('../email.js')
@@ -172,6 +173,7 @@ test('company feature map protects matching routes and respects plan modules', (
   assert.equal(companyFeatureForRequest('/reports/export', 'GET'), 'reports')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/grades', 'POST'), 'grades')
   assert.equal(companyFeatureForRequest('/teacher/groups/group-1/homework', 'POST'), 'homework')
+  assert.equal(companyFeatureForRequest('/teacher/plan-categories', 'POST'), 'lessonPlans')
   assert.equal(companyFeatureForRequest('/attendance', 'GET', { source: 'face' }), 'faceAttendance')
   assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
   assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
@@ -1037,6 +1039,44 @@ test('teacher test monitoring opens full answers for 24 hours after each test at
   } finally {
     Date.now = originalNow
   }
+})
+
+test('work plan sections keep topics scoped to their teacher and delete only their own topics', () => {
+  const db = {
+    teacherPlanCategories: [
+      { id: 'cat1', companyId: 'c1', teacherId: 't1', name: 'Beginner HTML CSS', createdAt: '2026-01-01' },
+      { id: 'cat2', companyId: 'c1', teacherId: 't2', name: 'Other teacher', createdAt: '2026-01-01' },
+      { id: 'cat3', companyId: 'c2', teacherId: 't1', name: 'Other company', createdAt: '2026-01-01' }
+    ],
+    teacherPlans: [
+      { id: 'plan1', companyId: 'c1', teacherId: 't1', categoryId: 'cat1', title: 'HTML basics', date: '2026-01-02' },
+      { id: 'plan2', companyId: 'c1', teacherId: 't1', categoryId: 'cat1', title: 'CSS basics', date: '2026-01-03' },
+      { id: 'plan3', companyId: 'c1', teacherId: 't2', categoryId: 'cat2', title: 'Other topic', date: '2026-01-03' },
+      { id: 'plan4', companyId: 'c2', teacherId: 't1', categoryId: 'cat3', title: 'Private topic', date: '2026-01-03' }
+    ],
+    groups: [
+      { id: 'g1', companyId: 'c1', currentPlanId: 'plan1' },
+      { id: 'g2', companyId: 'c2', currentPlanId: 'plan4' }
+    ]
+  }
+
+  const categories = listTeacherPlanCategories(db, 'c1', 't1')
+  assert.equal(categories.length, 1)
+  assert.equal(categories[0].name, 'Beginner HTML CSS')
+  assert.deepEqual(categories[0].topics.map((plan) => plan.title), ['HTML basics', 'CSS basics'])
+  assert.deepEqual(categories[0].topics.map((plan) => plan.lessonNo), [1, 2])
+
+  const added = createTeacherPlanCategory(db, { companyId: 'c1', teacherId: 't1', name: 'Frontend course' })
+  assert.equal(added.name, 'Frontend course')
+  assert.throws(
+    () => createTeacherPlanCategory(db, { companyId: 'c1', teacherId: 't1', name: ' frontend COURSE ' }),
+    /allaqachon mavjud/
+  )
+
+  assert.deepEqual(deleteTeacherPlanCategory(db, { companyId: 'c1', teacherId: 't1', categoryId: 'cat1' }), { removedPlans: 2 })
+  assert.equal(db.groups[0].currentPlanId, '')
+  assert.equal(db.groups[1].currentPlanId, 'plan4')
+  assert.deepEqual(db.teacherPlans.map((plan) => plan.id), ['plan3', 'plan4'])
 })
 
 test('test assignments can use fewer answer options than saved questions without losing the correct answer', () => {

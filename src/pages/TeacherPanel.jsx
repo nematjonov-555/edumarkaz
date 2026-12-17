@@ -325,6 +325,8 @@ export default function TeacherPanel() {
   const [tab, setTab] = useState('students')
   const [data, setData] = useState(emptyGroupData)
   const [plans, setPlans] = useState([])
+  const [planCategories, setPlanCategories] = useState([])
+  const [selectedPlanCategoryId, setSelectedPlanCategoryId] = useState('')
   const [payroll, setPayroll] = useState(null)
   const [attendance, setAttendance] = useState({})
   const [homework, setHomework] = useState({})
@@ -333,6 +335,7 @@ export default function TeacherPanel() {
   const [extraDates, setExtraDates] = useState([])
   const [planTitle, setPlanTitle] = useState('')
   const [planDescription, setPlanDescription] = useState('')
+  const [newPlanCategoryName, setNewPlanCategoryName] = useState('')
   const [editingStudentId, setEditingStudentId] = useState('')
   const [loadingGroups, setLoadingGroups] = useState(true)
   const [loadingGroup, setLoadingGroup] = useState(false)
@@ -364,6 +367,7 @@ export default function TeacherPanel() {
   const [activeTopic, setActiveTopic] = useState('all')
   const [confirmDeleteTopic, setConfirmDeleteTopic] = useState('')
   const [confirmDeleteCategory, setConfirmDeleteCategory] = useState('')
+  const [confirmDeletePlanCategory, setConfirmDeletePlanCategory] = useState(null)
   const [selectedQuestionIds, setSelectedQuestionIds] = useState([])
   const [confirmDeleteSelected, setConfirmDeleteSelected] = useState(false)
   const [studentProfile, setStudentProfile] = useState(null)
@@ -538,6 +542,11 @@ export default function TeacherPanel() {
       const month = date.slice(0, 7)
       const result = await api(`/company/teacher/plans?month=${encodeURIComponent(month)}`)
       setPlans(result.plans)
+      const categories = result.categories || []
+      setPlanCategories(categories)
+      setSelectedPlanCategoryId((current) =>
+        categories.some((category) => category.id === current) ? current : categories[0]?.id || ''
+      )
     } catch (err) {
       setError(handleError(err, false))
     }
@@ -659,6 +668,7 @@ export default function TeacherPanel() {
     if (currentPlan && !list.some((plan) => plan.id === currentPlan.id)) list.unshift(currentPlan)
     return list
   }
+  const selectedPlanCategory = planCategories.find((category) => category.id === selectedPlanCategoryId) || null
   const groupLessonDates = (group) => scheduledDatesInMonth(date, group?.days || [])
   const autoPlanForGroup = (group) => {
     const dates = groupLessonDates(group)
@@ -994,11 +1004,12 @@ export default function TeacherPanel() {
 
   const addWorkPlan = async (event) => {
     event.preventDefault()
+    if (!selectedPlanCategoryId) return toast.error('Avval ish reja bo‘limini yarating va tanlang.')
     setSaving('plans')
     try {
       const result = await api('/company/teacher/plans', {
         method: 'POST',
-        body: { date, title: planTitle, description: planDescription }
+        body: { date, title: planTitle, description: planDescription, categoryId: selectedPlanCategoryId }
       })
       toast.success(result.message)
       setPlanTitle('')
@@ -1009,6 +1020,42 @@ export default function TeacherPanel() {
     } catch (err) {
       handleError(err, false)
     } finally {
+      setSaving('')
+    }
+  }
+
+  const createPlanCategory = async (event) => {
+    event.preventDefault()
+    if (newPlanCategoryName.trim().length < 2) return toast.error('Bo‘lim nomi kamida 2 belgi bo‘lishi kerak.')
+    setSaving('plan-category')
+    try {
+      const result = await api('/company/teacher/plan-categories', {
+        method: 'POST',
+        body: { name: newPlanCategoryName }
+      })
+      setNewPlanCategoryName('')
+      setSelectedPlanCategoryId(result.category.id)
+      toast.success(result.message)
+      await loadPlans()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSaving('')
+    }
+  }
+
+  const removePlanCategory = async (categoryId) => {
+    setSaving('plan-category')
+    try {
+      const result = await api(`/company/teacher/plan-categories/${encodeURIComponent(categoryId)}`, { method: 'DELETE' })
+      toast.success(`${result.message} ${result.removedPlans} ta mavzu o‘chirildi.`)
+      await loadPlans()
+      await loadGroups()
+      if (groupId) await loadGroup()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setConfirmDeletePlanCategory(null)
       setSaving('')
     }
   }
@@ -1367,23 +1414,43 @@ export default function TeacherPanel() {
                   <button type="button" onClick={async () => { for (const g of groups) { const a = autoPlanForGroup(g); if (a && a.id !== g.currentPlanId) await assignGroupPlan(g.id, a.id) } }} className="btn-light px-3 py-2 text-xs">{t("Avtomatik belgilash")}</button>
                 </div>
                 <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
-                  <form onSubmit={addWorkPlan} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                    <h3 className="text-sm font-extrabold text-slate-900">{t("Yangi ish reja")}</h3>
-                    <div className="mt-4">
-                      <span className="label">{t("Sana")}</span>
-                      <DatePicker value={date} onChange={setDate} required />
-                    </div>
-                    <label className="mt-3 block">
-                      <span className="label">{t("Mavzu / reja nomi")}</span>
-                      <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />
-                    </label>
-                    <label className="mt-3 block">
-                      <span className="label">{t("Izoh")}</span>
-                      <textarea className="input min-h-24 resize-y" value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} placeholder={t('Dars bo‘yicha qisqa reja...')} />
-                    </label>
-                    <button type="submit" disabled={saving === 'plans'} className="btn-primary mt-3 w-full">
-                      {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Barcha guruhlarga qo‘shish")}</button>
-                  </form>
+                  <div className="space-y-4">
+                    <form onSubmit={createPlanCategory} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                      <h3 className="text-sm font-extrabold text-slate-900">{t("Yangi bo‘lim yaratish")}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{t("Masalan: Beginner HTML CSS")}</p>
+                      <div className="mt-3 flex gap-2">
+                        <input className="input min-w-0" value={newPlanCategoryName} onChange={(event) => setNewPlanCategoryName(event.target.value)} placeholder={t("Bo‘lim nomi")} required />
+                        <button type="submit" disabled={saving === 'plan-category'} className="btn-primary shrink-0 px-3">
+                          {saving === 'plan-category' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuPlus className="h-4 w-4" />}{t("Qo‘shish")}
+                        </button>
+                      </div>
+                    </form>
+                    <form onSubmit={addWorkPlan} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                      <h3 className="text-sm font-extrabold text-slate-900">{t("Bo‘limga mavzu qo‘shish")}</h3>
+                      <label className="mt-3 block">
+                        <span className="label">{t("Ish reja bo‘limi")}</span>
+                        <select className="input" value={selectedPlanCategoryId} onChange={(event) => setSelectedPlanCategoryId(event.target.value)} required disabled={!planCategories.length}>
+                          {!planCategories.length && <option value="">{t("Avval bo‘lim yarating")}</option>}
+                          {planCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                        </select>
+                      </label>
+                      <div className="mt-3">
+                        <span className="label">{t("Sana")}</span>
+                        <DatePicker value={date} onChange={setDate} required />
+                      </div>
+                      <label className="mt-3 block">
+                        <span className="label">{t("Mavzu / reja nomi")}</span>
+                        <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />
+                      </label>
+                      <label className="mt-3 block">
+                        <span className="label">{t("Izoh")}</span>
+                        <textarea className="input min-h-24 resize-y" value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} placeholder={t('Dars bo‘yicha qisqa reja...')} />
+                      </label>
+                      <button type="submit" disabled={saving === 'plans' || !planCategories.length} className="btn-primary mt-3 w-full">
+                        {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Bo‘limga saqlash")}
+                      </button>
+                    </form>
+                  </div>
                   <div className="space-y-5">
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900">{t("Guruhlar bo‘yicha mavzu")}</h3>
@@ -1397,8 +1464,8 @@ export default function TeacherPanel() {
                                 <div className="min-w-0">
                                   <p className="truncate text-xs font-extrabold text-slate-800">{group.name}</p>
                                   <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                                    {group.currentPlan ? `${t('Hozir:')} ${group.currentPlan.lessonNo ? `${group.currentPlan.lessonNo} ${t('dars raqami')} · ` : ''}${group.currentPlan.title}` : t('Hozirgi mavzu belgilanmagan')}
-                                    {autoPlan ? ` · ${t('Avto:')} ${autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')}` : autoPlan.title}` : ''}
+                                    {group.currentPlan ? `${t('Hozir:')} ${group.currentPlan.categoryName ? `${group.currentPlan.categoryName} · ` : ''}${group.currentPlan.lessonNo ? `${group.currentPlan.lessonNo} ${t('dars raqami')} · ` : ''}${group.currentPlan.title}` : t('Hozirgi mavzu belgilanmagan')}
+                                    {autoPlan ? ` · ${t('Avto:')} ${autoPlan.categoryName ? `${autoPlan.categoryName} · ` : ''}${autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')} · ` : ''}${autoPlan.title}` : ''}
                                   </p>
                                 </div>
                                 <button type="button" onClick={() => setPlanMenuFor(planMenuFor === menuKey ? '' : menuKey)} className="btn-light h-9 px-3 text-xs">{t("Mavzuni belgilash")}</button>
@@ -1406,10 +1473,10 @@ export default function TeacherPanel() {
                               {planMenuFor === menuKey && (
                                 <div className="absolute right-3 top-[calc(100%-4px)] z-20 w-72 max-w-[calc(100%-1.5rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
                                   <button type="button" onClick={() => { assignGroupPlan(group.id, ''); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">{t("Mavzu tanlanmagan")}</button>
-                                  {autoPlan && <button type="button" onClick={() => { assignGroupPlan(group.id, autoPlan.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">{t("Avtomatik:")}{' '}{autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')} · ` : ''}{autoPlan.title}</button>}
+                                  {autoPlan && <button type="button" onClick={() => { assignGroupPlan(group.id, autoPlan.id); setPlanMenuFor('') }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-electric hover:bg-blue-50">{t("Avtomatik:")}{' '}{autoPlan.categoryName ? `${autoPlan.categoryName} · ` : ''}{autoPlan.lessonNo ? `${autoPlan.lessonNo} ${t('dars raqami')} · ` : ''}{autoPlan.title}</button>}
                                   <div className="my-1 max-h-48 overflow-y-auto border-t border-slate-100 pt-1">
                                     {plans.map((plan) => (
-                                      <button type="button" key={plan.id} onClick={() => { assignGroupPlan(group.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${group.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</button>
+                                      <button type="button" key={plan.id} onClick={() => { assignGroupPlan(group.id, plan.id); setPlanMenuFor('') }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 ${group.currentPlanId === plan.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700'}`}>{plan.categoryName ? `${plan.categoryName} · ` : ''}{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</button>
                                     ))}
                                   </div>
                                 </div>
@@ -1418,6 +1485,31 @@ export default function TeacherPanel() {
                           )
                         })}
                       </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-slate-900">{t("Bo‘limdagi mavzular")}</h3>
+                          <p className="mt-1 text-xs text-slate-500">{selectedPlanCategory?.name || t("Ish reja bo‘limi tanlanmagan")}</p>
+                        </div>
+                        {selectedPlanCategory && <button type="button" onClick={() => setConfirmDeletePlanCategory(selectedPlanCategory)} title={t("Bo‘limni o‘chirish")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>}
+                      </div>
+                      {!selectedPlanCategory?.topics.length ? (
+                        <p className="mt-3 rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">{t("Bu bo‘limga hali mavzu qo‘shilmagan.")}</p>
+                      ) : (
+                        <div className="mt-3 space-y-2">
+                          {selectedPlanCategory.topics.map((plan) => (
+                            <div key={plan.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-white p-3">
+                              <div>
+                                <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo}{t(". dars")}: {plan.title}</p>
+                                <p className="mt-1 text-[10px] font-semibold text-electric">{dateUz(plan.date)}</p>
+                                {plan.description && <p className="mt-2 text-xs leading-5 text-slate-500">{plan.description}</p>}
+                              </div>
+                              <button type="button" onClick={() => removeWorkPlan(plan.id)} title={t("Mavzuni o‘chirish")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900">{date.slice(0, 7)}{' '}{t("oyi ish rejalari (sana bo‘yicha)")}</h3>
@@ -1430,6 +1522,7 @@ export default function TeacherPanel() {
                               <div>
                                 <p className="text-xs font-extrabold text-slate-800">{plan.lessonNo ? `${plan.lessonNo} ${t('dars raqami')}: ` : ''}{plan.title}</p>
                                 <p className="mt-1 text-[10px] font-semibold text-electric">{plan.lessonDate ? `${dateUz(plan.lessonDate)} · ` : ''}{t("Barcha guruhlar")}</p>
+                                {plan.categoryName && <p className="mt-1 text-[10px] font-semibold text-slate-500">{t("Bo‘lim")}: {plan.categoryName}</p>}
                                 {plan.description && <p className="mt-2 text-xs leading-5 text-slate-500">{plan.description}</p>}
                               </div>
                               <button type="button" onClick={() => removeWorkPlan(plan.id)} title={t('Rejani o‘chirish')} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"><LuTrash2 className="h-3.5 w-3.5" /></button>
@@ -2204,6 +2297,11 @@ export default function TeacherPanel() {
         <Modal open={Boolean(confirmDeleteCategory)} onClose={() => setConfirmDeleteCategory('')} title="Bo‘limni o‘chirish" size="sm"
           footer={<><button type="button" onClick={() => setConfirmDeleteCategory('')} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={() => removeCategory(confirmDeleteCategory)} disabled={saving === 'category'} className="btn-primary">{t("Bo‘limni o‘chirish")}</button></>}>
           <p className="text-sm text-slate-500">{t("Bu bo‘lim va unga tegishli barcha shaxsiy savollar o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
+        </Modal>
+
+        <Modal open={Boolean(confirmDeletePlanCategory)} onClose={() => setConfirmDeletePlanCategory(null)} title="Ish reja bo‘limini o‘chirish" size="sm"
+          footer={<><button type="button" onClick={() => setConfirmDeletePlanCategory(null)} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={() => removePlanCategory(confirmDeletePlanCategory.id)} disabled={saving === 'plan-category'} className="btn-primary">{saving === 'plan-category' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuTrash2 className="h-4 w-4" />}{t("Bo‘limni o‘chirish")}</button></>}>
+          <p className="text-sm text-slate-500">{t("Bo‘lim va undagi barcha mavzular o‘chiriladi.")} {confirmDeletePlanCategory?.name} · {confirmDeletePlanCategory?.topics.length || 0} {t("ta mavzu")}</p>
         </Modal>
 
         <Modal open={confirmDeleteSelected} onClose={() => setConfirmDeleteSelected(false)} title="Tanlangan savollarni o‘chirish" size="sm"

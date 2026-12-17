@@ -131,6 +131,7 @@ export function companyFeatureForRequest(path, method, query = {}) {
   if (path === '/student-store' || path.startsWith('/student-store/')) return 'educoin'
   if (path === '/teacher/payroll') return 'payroll'
   if (path === '/teacher/plans' || path.startsWith('/teacher/plans/')) return 'lessonPlans'
+  if (path === '/teacher/plan-categories' || path.startsWith('/teacher/plan-categories/')) return 'lessonPlans'
   if (path === '/teacher/homework-image' || path.startsWith('/teacher/homework-image/')) return 'homework'
   if (/^\/teacher\/students\/[^/]+$/.test(path) || /^\/teacher\/students\/[^/]+\/photo$/.test(path)) return 'students'
   if (path === '/teacher/groups' || path.startsWith('/teacher/groups/')) {

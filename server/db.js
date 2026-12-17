@@ -201,6 +201,7 @@ export function defaultDatabase() {
     homeworkChecks: [],
     grades: [],
     teacherPlans: [],
+    teacherPlanCategories: [],
     leads: [],
     payments: [],
     contactMessages: [],

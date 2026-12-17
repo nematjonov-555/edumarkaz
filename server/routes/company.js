@@ -38,6 +38,11 @@ import {
   validateOptionCount
 } from '../test-service.js'
 import {
+  createTeacherPlanCategory,
+  deleteTeacherPlanCategory,
+  listTeacherPlanCategories
+} from '../teacher-plan-service.js'
+import {
   createCertificate,
   deleteCertificate,
   getTemplate as getCertificateTemplate,
@@ -2453,9 +2458,13 @@ function teacherGroup(db, req, groupId) {
 }
 
 function teacherPlanEntries(db, req) {
+  const categories = new Map((db.teacherPlanCategories || [])
+    .filter((category) => category.companyId === req.company.id && category.teacherId === req.user.id)
+    .map((category) => [category.id, category.name]))
   return (db.teacherPlans || [])
     .filter((plan) => plan.companyId === req.company.id && plan.teacherId === req.user.id)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)))
+    .map((plan) => ({ ...plan, categoryName: categories.get(plan.categoryId) || '' }))
 }
 
 function teacherStudents(db, req, groupId) {
@@ -2564,7 +2573,34 @@ router.get('/teacher/plans', teacherOnly, (req, res) => {
   const plans = teacherPlanEntries(req.db, req)
     .filter((plan) => plan.date.startsWith(month))
     .map((plan, index) => ({ ...plan, lessonNo: index + 1, groupName: 'Barcha guruhlar' }))
-  res.json({ plans })
+  const categories = listTeacherPlanCategories(req.db, req.company.id, req.user.id)
+  res.json({ plans, categories })
+})
+
+router.post('/teacher/plan-categories', teacherOnly, async (req, res, next) => {
+  try {
+    const category = await mutateDatabase((db) => createTeacherPlanCategory(db, {
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      name: req.body.name
+    }))
+    res.status(201).json({ message: 'Ish reja bo‘limi yaratildi.', category })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/teacher/plan-categories/:id', teacherOnly, async (req, res, next) => {
+  try {
+    const result = await mutateDatabase((db) => deleteTeacherPlanCategory(db, {
+      companyId: req.company.id,
+      teacherId: req.user.id,
+      categoryId: String(req.params.id)
+    }))
+    res.json({ message: 'Ish reja bo‘limi o‘chirildi.', ...result })
+  } catch (error) {
+    next(error)
+  }
 })
 
 router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
@@ -2636,9 +2672,20 @@ router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
     const date = cleanString(req.body.date, 10)
     const title = cleanString(req.body.title, 120)
     const description = cleanString(req.body.description, 1000)
+    const categoryId = cleanString(req.body.categoryId, 80)
     if (!isValidISODate(date)) return res.status(400).json({ error: 'Ish reja sanasi noto‘g‘ri.' })
     if (title.length < 3) return res.status(400).json({ error: 'Ish reja nomini kiriting.' })
     const plan = await mutateDatabase((db) => {
+      const category = categoryId
+        ? (db.teacherPlanCategories || []).find((entry) =>
+          entry.id === categoryId && entry.companyId === req.company.id && entry.teacherId === req.user.id
+        )
+        : null
+      if (categoryId && !category) {
+        const error = new Error('Ish reja bo‘limi topilmadi.')
+        error.status = 404
+        throw error
+      }
       const at = new Date().toISOString()
       const entry = {
         id: newId(),
@@ -2646,6 +2693,7 @@ router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
         teacherId: req.user.id,
         groupId: '',
         scope: 'all',
+        ...(category ? { categoryId: category.id } : {}),
         date,
         title,
         description,
@@ -2656,7 +2704,7 @@ router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
       db.teacherPlans.push(entry)
       const lessonNo = teacherPlanEntries(db, req).filter((item) => item.date.startsWith(date.slice(0, 7))).findIndex((item) => item.id === entry.id) + 1
       logActivity(db, req.user.id, req.user.role, 'teacher-plan-created', `${date} — barcha guruhlar uchun ish rejasi qo‘shildi`)
-      return { ...entry, lessonNo, groupName: 'Barcha guruhlar' }
+      return { ...entry, lessonNo, categoryName: category?.name || '', groupName: 'Barcha guruhlar' }
     })
     res.status(201).json({ message: 'Ish reja barcha guruhlarga qo‘shildi.', plan })
   } catch (error) {
