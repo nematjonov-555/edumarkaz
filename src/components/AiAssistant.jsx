@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuCalendarDays, LuCheck, LuDownload, LuHistory, LuMic, LuPaperclip, LuRefreshCw, LuRotateCcw, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
+import { LuArrowRight, LuCalendarDays, LuCheck, LuDownload, LuHistory, LuMic, LuPaperclip, LuRefreshCw, LuRotateCcw, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
 import { api, apiBlob } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -47,12 +47,12 @@ function MessageBubble({ message, onConfirm, onCancel, onUndo, actionBusy }) {
   const canUndo = Boolean(message.undoIds?.length) && actionStatus !== 'pending' && actionStatus !== 'cancelled'
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[94%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-5 ${
+      <div className={`max-w-[92%] whitespace-pre-wrap rounded-[18px] px-3.5 py-3 text-[12.5px] leading-5 shadow-sm ${
         isUser
-          ? 'rounded-br-md bg-blue-600 text-white'
+          ? 'rounded-br-md bg-gradient-to-r from-[#4278e8] to-[#615ce3] text-white'
           : message.error
-            ? 'rounded-bl-md border border-red-100 bg-red-50 text-red-700'
-            : 'rounded-bl-md border border-slate-200 bg-white text-slate-700'
+            ? 'rounded-bl-md border border-red-400/20 bg-red-500/10 text-red-200'
+            : 'rounded-bl-md border border-white/[0.06] bg-[#0e2a4f] text-slate-100'
       }`}>
         {message.attachmentName && (
           <p className={`mb-1 text-[10px] font-bold ${isUser ? 'text-blue-100' : 'text-slate-500'}`}>
@@ -719,19 +719,24 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
             setOpen(true)
           }}
           aria-label={t('AI yordamchi')}
-          style={buttonPos ? { left: `${buttonPos.x}px`, top: `${buttonPos.y}px`, right: 'auto', bottom: 'auto' } : undefined}
-          className={`fixed z-[80] flex touch-none cursor-grab items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:cursor-grabbing active:scale-95 ${isPublic ? 'bottom-6 right-20' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6'}`}
+          className={`group fixed z-[80] flex touch-none cursor-grab items-center gap-3 overflow-hidden rounded-full border border-white/[0.32] bg-white/[0.10] px-6 py-3.5 text-sm font-semibold tracking-wide text-white backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-3px_8px_rgba(0,0,0,0.25),0_10px_30px_rgba(0,0,0,0.4),0_0_20px_rgba(56,189,248,0.28)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-cyan-300/60 hover:bg-white/[0.15] hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(0,0,0,0.2),0_14px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(56,189,248,0.5)] active:scale-95 md:text-base ${isPublic ? 'bottom-6 right-20' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6'}`}
+          style={{
+            ...(buttonPos ? { left: `${buttonPos.x}px`, top: `${buttonPos.y}px`, right: 'auto', bottom: 'auto' } : {}),
+            WebkitBackdropFilter: 'blur(18px)'
+          }}
         >
-          <LuSparkles className="h-5 w-5" />
-          <span className="hidden sm:inline">AI</span>
+          <span className="pointer-events-none absolute inset-x-4 top-[2px] h-[45%] rounded-full bg-gradient-to-b from-white/[0.38] to-transparent blur-[1px]" />
+          <LuSparkles className="relative z-10 h-5 w-5 text-cyan-200 drop-shadow-[0_0_8px_rgba(103,232,249,0.85)] transition-transform duration-300 group-hover:rotate-[15deg] group-hover:scale-110" />
+          <span className="relative z-10">{t('AI Assistant')}</span>
+          <LuArrowRight className="relative z-10 h-[18px] w-[18px] text-white/85 transition-transform duration-300 group-hover:translate-x-1" />
         </button>
       )}
 
       {open && (
-        <section className="fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl sm:w-[25vw] sm:min-w-[340px]">
-          <header className="flex items-center justify-between gap-3 bg-[#0f172a] px-4 py-3 text-white">
+        <section className="fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl sm:w-[380px] sm:max-w-[calc(100vw-24px)]">
+          <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b1a33]/95 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600"><LuSparkles className="h-5 w-5" /></span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-gradient-to-br from-blue-500/35 to-violet-500/30 shadow-[0_0_18px_rgba(56,189,248,0.18)]"><LuSparkles className="h-5 w-5 text-cyan-100" /></span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold">{t('AI yordamchi')}</p>
                 <p className="truncate text-[10px] font-semibold text-white/55">
@@ -773,7 +778,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           </header>
 
           {journalOpen ? (
-            <div className="flex-1 overflow-y-auto bg-slate-50 p-3">
+            <div className="flex-1 overflow-y-auto bg-[#09182f] p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-extrabold text-slate-700">{t('AI amallar tarixi')}</p>
                 <button type="button" onClick={loadJournal} disabled={journalBusy} aria-label={t('Yangilash')} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 disabled:opacity-40">
@@ -810,7 +815,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
             </div>
           ) : (
             <>
-              <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
+              <div ref={listRef} className="relative flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(70,104,230,0.16),transparent_36%),linear-gradient(180deg,#09182f,#081426)] p-3">
                 <MessageBubble message={{
                   role: 'assistant',
                   content: t('Salom! Men EduNur yordamchisiman. Saytdan foydalanishni tushuntiraman va o‘quv savollarida yordam beraman. Nima bilan yordam beray?')
@@ -843,7 +848,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                         key={suggestion}
                         type="button"
                         onClick={() => send(suggestion)}
-                        className="rounded-full border border-blue-100 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-blue-700 transition hover:bg-blue-50"
+                        className="rounded-full border border-cyan-300/15 bg-white/[0.07] px-2.5 py-1.5 text-[10.5px] font-bold text-cyan-50 backdrop-blur-md transition hover:border-cyan-300/30 hover:bg-white/[0.12]"
                       >
                         {suggestion}
                       </button>
@@ -854,7 +859,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
               <form
                 onSubmit={(event) => { event.preventDefault(); send() }}
-                className="border-t border-slate-200 bg-white p-2.5"
+                className="border-t border-white/[0.07] bg-[#0a1931]/95 p-2.5 backdrop-blur-xl"
               >
                 {filteredCommands.length > 0 && (
                   <div className="mb-2 max-h-36 overflow-y-auto rounded-xl border border-blue-100 bg-white p-1 shadow-sm">
@@ -937,7 +942,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     rows={1}
                     maxLength={2000}
                     placeholder={t('Savolingizni yozing...')}
-                    className="max-h-[42vh] min-h-[42px] flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
+                    className="max-h-[42vh] min-h-[42px] flex-1 resize-none overflow-y-hidden rounded-xl border border-white/[0.08] bg-white/[0.055] px-3 py-2.5 text-xs font-medium text-white outline-none placeholder:text-slate-400 focus:border-cyan-300/35 focus:bg-white/[0.08]"
                   />
                   <input
                     ref={attachmentInputRef}
@@ -952,7 +957,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     disabled={busy}
                     aria-label={t('Fayl yuklash')}
                     title={t('Fayl yuklash')}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.055] text-slate-300 transition hover:bg-white/[0.10] disabled:opacity-40"
                   >
                     <LuPaperclip className="h-4 w-4" />
                   </button>
@@ -961,7 +966,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     onClick={startListening}
                     disabled={busy}
                     aria-label={t('Ovoz bilan yozish')}
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition disabled:opacity-40 ${listening ? 'border-red-200 bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] transition disabled:opacity-40 ${listening ? 'border-red-300/30 bg-red-500/15 text-red-300' : 'bg-white/[0.055] text-slate-300 hover:bg-white/[0.10]'}`}
                   >
                     <LuMic className="h-4 w-4" />
                   </button>
@@ -970,7 +975,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                       type="button"
                       onClick={speakLastReply}
                       aria-label={t('Javobni tinglash')}
-                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition ${speaking ? 'border-blue-200 bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] transition ${speaking ? 'border-cyan-300/30 bg-cyan-400/10 text-cyan-200' : 'bg-white/[0.055] text-slate-300 hover:bg-white/[0.10]'}`}
                     >
                       <LuVolume2 className="h-4 w-4" />
                     </button>
@@ -979,7 +984,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     type="submit"
                     disabled={busy || (!input.trim() && !attachment)}
                     aria-label={t('Yuborish')}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:opacity-40"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-[0_8px_24px_rgba(37,99,235,0.28)] transition hover:brightness-110 disabled:opacity-40"
                   >
                     <LuSend className="h-4 w-4" />
                   </button>
