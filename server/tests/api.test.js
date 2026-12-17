@@ -33,11 +33,16 @@ const { sendEmail } = await import('../email.js')
 const {
   buildSystemPrompt,
   buildAssistantContext,
+  buildStudentAssistantContext,
+  expandQuickCommand,
+  normalizeAttachment,
   normalizeRole,
   parseAssistantOutput,
   studentHomeworkRefusal,
   validateAssistantAction
 } = await import('../ai-assistant.js')
+const { applyUndoChanges, diffSnapshots, snapshotScope } = await import('../ai-actions.js')
+const { buildAiReportWorkbook } = await import('../ai-report.js')
 const authRoutes = (await import('../routes/auth.js')).default
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
@@ -652,6 +657,120 @@ test('AI context includes work signals and role-safe searchable records', () => 
   assert.equal(context.summary.attendanceRisks[0].absences, 2)
   assert.equal(context.searchableStudents.length, 2)
   assert.equal(context.searchableGroups[0].name, 'IELTS 8')
+})
+
+test('AI attachments and quick commands validate content and role scope', () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString('base64')
+  const file = normalizeAttachment({ name: 'receipt.png', mimeType: 'image/png', data: png })
+  assert.equal(file.mimeType, 'image/png')
+  assert.equal(file.data, png)
+  assert.throws(() => normalizeAttachment({ name: 'fake.png', mimeType: 'image/png', data: Buffer.from('hello').toString('base64') }), /mos emas/)
+  assert.throws(() => normalizeAttachment({ name: 'file.txt', mimeType: 'text/plain', data: png }), /Faqat JPG/)
+  assert.match(expandQuickCommand('/qarzdorlar', 'company', 'boshliq').text, /QARZDORLAR/)
+  assert.match(expandQuickCommand('/yangi test Present Perfect', 'teacher', 'xodim').text, /YANGI TEST/)
+  assert.match(expandQuickCommand('/brifing', 'student', 'student').text, /KUNLIK BRIFING/)
+  assert.match(expandQuickCommand('/yordam', 'visitor', 'visitor').text, /tezkor buyruqlar/i)
+  assert.match(expandQuickCommand('/nomalum', 'company', 'boshliq').text, /mavjud emas/)
+  assert.match(expandQuickCommand('/qarzdorlar', 'student', 'student').text, /faqat markaz/)
+})
+
+test('teacher and student AI contexts never include another user records', () => {
+  const db = {
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1'], deletedAt: '' },
+      { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupIds: ['g2'], deletedAt: '' }
+    ],
+    groups: [
+      { id: 'g1', companyId: 'c1', name: 'IELTS 8', teacherId: 'u1', status: 'faol', deletedAt: '' },
+      { id: 'g2', companyId: 'c1', name: 'Beginner', teacherId: 'u2', status: 'faol', deletedAt: '' }
+    ],
+    users: [{ id: 'u1', companyId: 'c1', fullName: 'Teacher One' }, { id: 'u2', companyId: 'c1', fullName: 'Teacher Two' }],
+    payments: [],
+    attendance: [],
+    homeworkChecks: [],
+    grades: [{ id: 'gr1', companyId: 'c1', studentId: 's2', groupId: 'g2', grade: 10 }]
+  }
+  const company = { id: 'c1', name: 'Test Center' }
+  const teacher = JSON.parse(buildAssistantContext('teacher', 'xodim', db, company, { teacherId: 'u1' }))
+  assert.equal(teacher.searchableGroups.length, 1)
+  assert.equal(teacher.searchableGroups[0].name, 'IELTS 8')
+  assert.equal(teacher.searchableStudents.length, 1)
+  assert.equal(teacher.searchableStudents[0].name, 'Ali')
+  assert.equal(teacher.searchableLeads.length, 0)
+  const student = JSON.parse(buildStudentAssistantContext(db.students[1], db, company))
+  assert.equal(student.student.id, 's2')
+  assert.equal(student.groups.length, 1)
+  assert.equal(student.groups[0].name, 'Beginner')
+  assert.equal(student.grades.length, 1)
+  assert.equal(student.grades[0].studentId, undefined)
+})
+
+test('AI action journal snapshots scope, diff and undo changes', () => {
+  const db = {
+    companies: [{ id: 'c1', name: 'Center' }, { id: 'c2', name: 'Other' }],
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Ali' },
+      { id: 's2', companyId: 'c2', fullName: 'Other' }
+    ],
+    settings: { brandName: 'Old' }
+  }
+  const before = snapshotScope(db, { kind: 'company', companyId: 'c1' })
+  db.students[0].fullName = 'Vali'
+  db.students.push({ id: 's3', companyId: 'c1', fullName: 'Yangi' })
+  const after = snapshotScope(db, { kind: 'company', companyId: 'c1' })
+  const changes = diffSnapshots(before, after)
+  assert.equal(changes.length, 2)
+  applyUndoChanges(db, changes)
+  assert.equal(db.students.find((student) => student.id === 's1').fullName, 'Ali')
+  assert.equal(db.students.some((student) => student.id === 's3'), false)
+  assert.equal(db.students.find((student) => student.id === 's2').fullName, 'Other')
+
+  const ownerBefore = snapshotScope(db, { kind: 'owner' })
+  db.settings = { brandName: 'New' }
+  const ownerAfter = snapshotScope(db, { kind: 'owner' })
+  applyUndoChanges(db, diffSnapshots(ownerBefore, ownerAfter))
+  assert.equal(db.settings.brandName, 'Old')
+})
+
+test('AI report workbook appends role-safe summary and chat sheets', () => {
+  const db = {
+    companies: [{ id: 'c1', name: 'Center', subscription: {} }],
+    students: [{ id: 's1', companyId: 'c1', fullName: 'Ali', groupIds: ['g1'], status: 'faol', deletedAt: '' }],
+    groups: [{ id: 'g1', companyId: 'c1', name: 'English A1', teacherId: 'u1', status: 'faol', deletedAt: '' }],
+    users: [{ id: 'u1', companyId: 'c1', fullName: 'Teacher' }],
+    payments: [],
+    attendance: [],
+    grades: [],
+    homeworkChecks: [],
+    leads: []
+  }
+  const company = db.companies[0]
+  const workbook = XLSX.read(buildAiReportWorkbook({
+    role: 'company',
+    actorRole: 'boshliq',
+    db,
+    company,
+    user: db.users[0],
+    reply: 'Bugungi xulosa: barchasi joyida.',
+    messages: [{ role: 'user', content: 'Hisobot tayyorla' }],
+    language: 'uz'
+  }), { type: 'buffer' })
+  assert.equal(workbook.SheetNames.includes('AI xulosa'), true)
+  assert.equal(workbook.SheetNames.includes('AI suhbat'), true)
+  const summary = XLSX.utils.sheet_to_json(workbook.Sheets['AI xulosa'], { header: 1 })
+  assert.equal(summary.some((row) => row[0] === 'Bugungi xulosa: barchasi joyida.'), true)
+  const teacherWorkbook = XLSX.read(buildAiReportWorkbook({
+    role: 'teacher',
+    actorRole: 'xodim',
+    db,
+    company,
+    user: db.users[0],
+    reply: 'O‘qituvchi xulosasi.',
+    messages: [],
+    language: 'uz'
+  }), { type: 'buffer' })
+  assert.equal(teacherWorkbook.SheetNames.includes('AI xulosa'), true)
+  assert.equal(teacherWorkbook.SheetNames.includes('AI suhbat'), true)
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {

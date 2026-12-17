@@ -7,7 +7,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
-import { buildAssistantContext, expressAiHandler } from '../ai-assistant.js'
+import { buildAssistantContext } from '../ai-assistant.js'
+import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
+import { executeAiAction, listAiActions, undoAiAction } from '../ai-actions.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
@@ -491,12 +493,79 @@ router.delete('/branches/:id', manageOnly, async (req, res, next) => {
   }
 })
 
-router.post('/ai/chat', expressAiHandler((req) => ({
-  role: req.user?.role === 'xodim' ? 'teacher' : 'company',
-  actorRole: req.user?.role,
-  identityKey: `company:${req.user?.id || ''}`,
-  context: buildAssistantContext(req.user?.role === 'xodim' ? 'teacher' : 'company', req.user?.role, req.db, req.company)
-})))
+function companyAiResolver(req) {
+  const role = req.user?.role === 'xodim' ? 'teacher' : 'company'
+  const actorRole = req.user?.role || ''
+  return {
+    role,
+    actorRole,
+    identityKey: `company:${req.company?.id || ''}:${req.user?.id || ''}`,
+    context: buildAssistantContext(role, actorRole, req.db, req.company, role === 'teacher' ? { teacherId: req.user?.id } : {}),
+    companyId: req.company?.id || null,
+    userId: req.user?.id || null,
+    company: req.company,
+    db: req.db
+  }
+}
+
+router.post('/ai/chat', aiChatHandler(companyAiResolver))
+router.post('/ai/history', aiHistoryHandler(companyAiResolver))
+router.post('/ai/history/clear', aiHistoryClearHandler(companyAiResolver))
+router.post('/ai/briefing', aiBriefingHandler(companyAiResolver))
+router.post('/ai/report', aiReportHandler(companyAiResolver))
+
+router.post('/ai/actions', async (req, res, next) => {
+  try {
+    const resolved = companyAiResolver(req)
+    const result = await executeAiAction({
+      req,
+      role: resolved.role,
+      actorRole: resolved.actorRole,
+      action: req.body?.action,
+      scope: { kind: 'company', companyId: req.company.id, userId: req.user.id }
+    })
+    res.json({
+      message: result.message,
+      result: result.result,
+      undoId: result.undoId,
+      changeCount: result.changeCount
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/ai/actions', async (req, res, next) => {
+  try {
+    const canSeeAll = ['boshliq', 'menejer'].includes(req.user.role)
+    const actions = await listAiActions({
+      kind: 'company',
+      companyId: req.company.id,
+      userId: req.user.id,
+      canSeeAll
+    })
+    res.json({ actions })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/ai/actions/:id/undo', async (req, res, next) => {
+  try {
+    const canUndoAll = ['boshliq', 'menejer'].includes(req.user.role)
+    const result = await undoAiAction({
+      id: req.params.id,
+      kind: 'company',
+      companyId: req.company.id,
+      userId: req.user.id,
+      canUndoAll,
+      actorRole: req.user.role
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')

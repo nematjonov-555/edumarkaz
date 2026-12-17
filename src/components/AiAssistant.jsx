@@ -1,13 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuCheck, LuDownload, LuMic, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
+import { LuCalendarDays, LuCheck, LuDownload, LuHistory, LuMic, LuPaperclip, LuRefreshCw, LuRotateCcw, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
 import { api, apiBlob } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 
-function MessageBubble({ message, onConfirm, onCancel, actionBusy }) {
+const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024
+const ALLOWED_ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+
+function todayKey() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date())
+  const value = (type) => parts.find((part) => part.type === type)?.value || ''
+  return `${value('year')}-${value('month')}-${value('day')}`
+}
+
+function readFileAsAttachment(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const text = String(reader.result || '')
+      const comma = text.indexOf(',')
+      if (comma < 0) {
+        reject(new Error('Faylni o‘qib bo‘lmadi.'))
+        return
+      }
+      resolve({
+        name: file.name,
+        mimeType: file.type,
+        data: text.slice(comma + 1),
+        size: file.size
+      })
+    }
+    reader.onerror = () => reject(new Error('Faylni o‘qib bo‘lmadi.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function MessageBubble({ message, onConfirm, onCancel, onUndo, actionBusy }) {
   const { t } = useLanguage()
   const isUser = message.role === 'user'
   const actions = message.actions?.length ? message.actions : (message.action ? [message.action] : [])
   const actionStatus = message.actionStatus || 'pending'
+  const canUndo = Boolean(message.undoIds?.length) && actionStatus !== 'pending' && actionStatus !== 'cancelled'
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[94%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-5 ${
@@ -17,6 +54,11 @@ function MessageBubble({ message, onConfirm, onCancel, actionBusy }) {
             ? 'rounded-bl-md border border-red-100 bg-red-50 text-red-700'
             : 'rounded-bl-md border border-slate-200 bg-white text-slate-700'
       }`}>
+        {message.attachmentName && (
+          <p className={`mb-1 text-[10px] font-bold ${isUser ? 'text-blue-100' : 'text-slate-500'}`}>
+            {t('Fayl')}: {message.attachmentName}
+          </p>
+        )}
         {message.content}
         {actions.length > 0 && (
           <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/80 p-3 text-slate-700">
@@ -49,6 +91,20 @@ function MessageBubble({ message, onConfirm, onCancel, actionBusy }) {
             {actionStatus === 'done' && <p className="mt-2 text-[10px] font-bold text-emerald-700">{t('Amal bajarildi.')}</p>}
             {actionStatus === 'cancelled' && <p className="mt-2 text-[10px] font-bold text-slate-500">{t('Amal bekor qilindi.')}</p>}
             {actionStatus === 'failed' && <p className="mt-2 text-[10px] font-bold text-red-700">{message.actionError}</p>}
+            {canUndo && (
+              <div className="mt-2 border-t border-blue-100 pt-2">
+                {message.undoStatus === 'done' ? (
+                  <p className="text-[10px] font-bold text-emerald-700">{t('Amal orqaga qaytarildi.')}</p>
+                ) : message.undoStatus === 'running' ? (
+                  <p className="text-[10px] font-bold text-blue-700">{t('Orqaga qaytarilmoqda...')}</p>
+                ) : (
+                  <button type="button" onClick={onUndo} disabled={actionBusy} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">
+                    <LuRotateCcw className="h-3 w-3" />{t('Orqaga qaytarish')}
+                  </button>
+                )}
+                {message.undoStatus === 'failed' && <p className="mt-1 text-[10px] font-bold text-red-700">{message.undoError}</p>}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -92,14 +148,27 @@ function snapToNearestSide(position, width, height) {
   }
 }
 
-export default function AiAssistant({ endpoint, headers, extraBody, ready = true }) {
+export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '' }) {
   const { t, language } = useLanguage()
   const [open, setOpen] = useState(false)
-  const historyKey = `edumarkaz-ai-history-${endpoint}`
+  const historyKey = `edumarkaz-ai-history-${endpoint}-${cacheId || 'default'}`
+  const aiBase = endpoint.replace(/\/chat$/, '')
+  const isPublic = endpoint === '/public/ai/chat'
+  const actionsEnabled = endpoint === '/company/ai/chat' || endpoint === '/owner/ai/chat'
+  const commandList = endpoint === '/company/ai/chat'
+    ? ['/qarzdorlar', '/davomat', '/yangi test ', '/eslatma ', '/dars reja ', '/brifing', '/yordam']
+    : isPublic
+      ? ['/yordam']
+      : ['/brifing', '/yordam']
+  const showCommands = !isPublic
+  const historyInitData = extraBody?.initData || headers?.['x-telegram-init-data'] || ''
+  const historyPhone = extraBody?.phone || ''
+  const historyStudentId = extraBody?.studentId || headers?.['x-student-id'] || ''
+
   const [messages, setMessages] = useState(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(historyKey) || '[]')
-      return Array.isArray(saved) ? saved.slice(-20) : []
+      return Array.isArray(saved) ? saved.slice(-30) : []
     } catch {
       return []
     }
@@ -108,8 +177,17 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [attachment, setAttachment] = useState(null)
+  const [attachmentError, setAttachmentError] = useState('')
+  const [usage, setUsage] = useState(null)
+  const [journalOpen, setJournalOpen] = useState(false)
+  const [journal, setJournal] = useState([])
+  const [journalBusy, setJournalBusy] = useState(false)
+  const [journalError, setJournalError] = useState('')
   const fileRef = useRef(null)
+  const attachmentInputRef = useRef(null)
   const recognitionRef = useRef(null)
+  const historyLoadedKeyRef = useRef('')
   const [buttonPos, setButtonPos] = useState(() => readButtonPos())
   const listRef = useRef(null)
   const inputRef = useRef(null)
@@ -124,11 +202,38 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(historyKey, JSON.stringify(messages.slice(-20)))
+      window.localStorage.setItem(historyKey, JSON.stringify(messages.slice(-30)))
     } catch {
       // Chat history is optional when browser storage is unavailable.
     }
   }, [historyKey, messages])
+
+  useEffect(() => {
+    if (!ready) return undefined
+    const identity = [endpoint, cacheId, historyInitData, historyPhone, historyStudentId].join('|')
+    if (historyLoadedKeyRef.current === identity) return undefined
+    historyLoadedKeyRef.current = identity
+    let cancelled = false
+    api(`${aiBase}/history`, {
+      method: 'POST',
+      headers,
+      body: { ...(extraBody || {}) }
+    }).then((data) => {
+      if (cancelled) return
+      if (Array.isArray(data?.messages)) {
+        setMessages(data.messages
+          .filter((message) => message && (message.role === 'user' || message.role === 'assistant') && message.content)
+          .slice(-30)
+          .map((message) => ({ role: message.role, content: String(message.content) })))
+      }
+      if (data?.usage) setUsage(data.usage)
+    }).catch(() => {
+      historyLoadedKeyRef.current = ''
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [ready, endpoint, aiBase, cacheId, historyInitData, historyPhone, historyStudentId])
 
   useEffect(() => {
     const move = (event) => {
@@ -212,20 +317,44 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
   const send = async (value) => {
     const content = String(value ?? input).trim()
-    if (!content || busy) return
-    const next = [...messages, { role: 'user', content }]
+    const sentAttachment = attachment
+    if ((!content && !sentAttachment) || busy) return
+    const displayContent = content || t('Yuborilgan faylni tahlil qiling.')
+    const next = [...messages, {
+      role: 'user',
+      content: displayContent,
+      ...(sentAttachment ? { attachmentName: sentAttachment.name } : {})
+    }]
     setMessages(next)
     setInput('')
+    setAttachment(null)
+    setAttachmentError('')
     setBusy(true)
     try {
+      const payload = {
+        messages: next.slice(-30).map(({ role, content: messageContent }) => ({
+          role,
+          content: messageContent
+        })),
+        language,
+        ...(extraBody || {})
+      }
+      if (sentAttachment) {
+        payload.attachment = {
+          name: sentAttachment.name,
+          mimeType: sentAttachment.mimeType,
+          data: sentAttachment.data
+        }
+      }
       const data = await api(endpoint, {
         method: 'POST',
         headers,
-        body: { messages: next.slice(-12), language, ...(extraBody || {}) }
+        body: payload
       })
+      if (data.usage) setUsage(data.usage)
       setMessages((current) => [...current, {
         role: 'assistant',
-        content: data.reply,
+        content: data.reply || t('AI javob qaytarmadi.'),
         ...(data.action ? { action: data.action, actionStatus: 'pending' } : {}),
         ...(data.actions ? { actions: data.actions, actionStatus: 'pending' } : {})
       }])
@@ -248,14 +377,17 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     setBusy(true)
     const failures = []
     const successes = []
+    const undoIds = []
     try {
       for (const action of actions) {
         try {
-          const result = await api(action.path, {
-            method: action.method,
-            body: action.body
+          const result = await api(`${aiBase}/actions`, {
+            method: 'POST',
+            headers,
+            body: { action, ...(extraBody || {}) }
           })
           successes.push(result?.message || action.summary)
+          if (result?.undoId) undoIds.push(result.undoId)
         } catch (error) {
           failures.push(error.message || action.summary)
         }
@@ -264,6 +396,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
         ...item,
         actionStatus: failures.length ? 'failed' : 'done',
         actionError: failures.join('\n'),
+        undoIds: [...(item.undoIds || []), ...undoIds],
         content: successes.length ? `${item.content}\n\n${successes.join('\n')}` : item.content
       } : item))
     } catch (error) {
@@ -285,6 +418,98 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     )))
   }
 
+  const undoMessageActions = async (messageIndex) => {
+    const message = messages[messageIndex]
+    const ids = message?.undoIds || []
+    if (!ids.length || busy) return
+    setMessages((current) => current.map((item, index) => index === messageIndex ? { ...item, undoStatus: 'running', undoError: '' } : item))
+    setBusy(true)
+    const errors = []
+    let undone = 0
+    try {
+      for (const id of [...ids].reverse()) {
+        try {
+          await api(`${aiBase}/actions/${encodeURIComponent(id)}/undo`, {
+            method: 'POST',
+            headers,
+            body: { ...(extraBody || {}) }
+          })
+          undone += 1
+        } catch (error) {
+          errors.push(error.message || 'Amalni orqaga qaytarib bo‘lmadi.')
+        }
+      }
+      setMessages((current) => current.map((item, index) => index === messageIndex ? {
+        ...item,
+        undoStatus: errors.length ? 'failed' : 'done',
+        undoError: errors.join('\n'),
+        content: undone ? `${item.content}\n\n${t('Amal orqaga qaytarildi.')}` : item.content
+      } : item))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const loadJournal = async () => {
+    setJournalBusy(true)
+    setJournalError('')
+    try {
+      const data = await api(`${aiBase}/actions`, { headers })
+      setJournal(Array.isArray(data?.actions) ? data.actions : [])
+    } catch (error) {
+      setJournalError(error.message || t('Amallar tarixini yuklab bo‘lmadi.'))
+    } finally {
+      setJournalBusy(false)
+    }
+  }
+
+  const toggleJournal = () => {
+    if (busy) return
+    const next = !journalOpen
+    setJournalOpen(next)
+    if (next) loadJournal()
+  }
+
+  const undoJournalAction = async (id) => {
+    if (busy) return
+    setBusy(true)
+    setJournalError('')
+    try {
+      const data = await api(`${aiBase}/actions/${encodeURIComponent(id)}/undo`, {
+        method: 'POST',
+        headers,
+        body: { ...(extraBody || {}) }
+      })
+      await loadJournal()
+      setMessages((current) => [...current, { role: 'assistant', content: data?.message || t('Amal orqaga qaytarildi.') }])
+    } catch (error) {
+      setJournalError(error.message || t('Amalni orqaga qaytarib bo‘lmadi.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const chooseAttachment = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
+      setAttachmentError(t('Faqat JPG, PNG, WEBP yoki PDF fayl yuklang.'))
+      return
+    }
+    if (file.size > MAX_ATTACHMENT_SIZE) {
+      setAttachmentError(t('Fayl hajmi 5 MB dan oshmasligi kerak.'))
+      return
+    }
+    try {
+      const next = await readFileAsAttachment(file)
+      setAttachment(next)
+      setAttachmentError('')
+    } catch (error) {
+      setAttachmentError(error.message || t('Faylni o‘qib bo‘lmadi.'))
+    }
+  }
+
   const quickPrompts = {
     uz: {
       public: ['Tariflar haqida aytib ber', 'Bepul sinovni qanday boshlayman?', 'EduNur nimalarga yordam beradi?'],
@@ -299,7 +524,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       app: ['Give today’s work and payment recommendations', 'Find students with outstanding balances', 'Draft homework text for a group', 'Draft a short test plan', 'Draft a group reminder']
     }
   }
-  const suggestions = (quickPrompts[language]?.[endpoint === '/public/ai/chat' ? 'public' : 'app'] || quickPrompts.uz.app).map(t)
+  const suggestions = (quickPrompts[language]?.[isPublic ? 'public' : 'app'] || quickPrompts.uz.app).map(t)
 
   const startListening = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -350,20 +575,67 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   }
 
   const exportReport = async () => {
-    if (busy || endpoint !== '/company/ai/chat') return
+    if (busy || isPublic) return
     setBusy(true)
     try {
-      const blob = await apiBlob('/company/reports/export')
+      const blob = await apiBlob(`${aiBase}/report`, {
+        method: 'POST',
+        headers,
+        body: { language, ...(extraBody || {}) }
+      })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `edumarkaz-report-${new Date().toISOString().slice(0, 10)}.xlsx`
+      link.download = `edumarkaz-ai-hisobot-${todayKey()}.xlsx`
       document.body.appendChild(link)
       link.click()
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (error) {
-      setMessages((current) => [...current, { role: 'assistant', content: error.message, error: true }])
+      setMessages((current) => [...current, { role: 'assistant', content: error.message || t('Hisobotni yuklab bo‘lmadi.'), error: true }])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const showBriefing = async () => {
+    if (busy || isPublic) return
+    const cacheKey = `edumarkaz-ai-briefing-${endpoint}-${cacheId || 'default'}-${language}-${todayKey()}`
+    try {
+      const cached = window.localStorage.getItem(cacheKey)
+      if (cached) {
+        setMessages((current) => [...current, { role: 'assistant', content: cached }])
+        return
+      }
+    } catch {
+      // Cache is optional when browser storage is unavailable.
+    }
+    setBusy(true)
+    try {
+      const data = await api(`${aiBase}/briefing`, {
+        method: 'POST',
+        headers,
+        body: { language, ...(extraBody || {}) }
+      })
+      if (data.usage) setUsage(data.usage)
+      const text = data.briefing || data.reply || ''
+      if (!text) {
+        setMessages((current) => [...current, { role: 'assistant', content: t('AI hozir brifing tayyorlay olmadi.'), error: true }])
+        return
+      }
+      try {
+        window.localStorage.setItem(cacheKey, text)
+      } catch {
+        // Cache is optional when browser storage is unavailable.
+      }
+      setMessages((current) => [...current, {
+        role: 'assistant',
+        content: text,
+        ...(data.action ? { action: data.action, actionStatus: 'pending' } : {}),
+        ...(data.actions ? { actions: data.actions, actionStatus: 'pending' } : {})
+      }])
+    } catch (error) {
+      setMessages((current) => [...current, { role: 'assistant', content: error.message || t('AI hozir javob bera olmadi. Keyinroq urinib ko‘ring.'), error: true }])
     } finally {
       setBusy(false)
     }
@@ -388,18 +660,37 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     }
   }
 
-  const clearChat = () => {
+  const clearChat = async () => {
     if (busy) return
-    setMessages([])
-    setInput('')
+    setBusy(true)
     try {
-      window.localStorage.removeItem(historyKey)
-    } catch {
-      // Chat history is optional when browser storage is unavailable.
+      await api(`${aiBase}/history/clear`, {
+        method: 'POST',
+        headers,
+        body: { ...(extraBody || {}) }
+      })
+      setMessages([])
+      setInput('')
+      setAttachment(null)
+      setAttachmentError('')
+      try {
+        window.localStorage.removeItem(historyKey)
+      } catch {
+        // Chat history is optional when browser storage is unavailable.
+      }
+      if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel()
+      setSpeaking(false)
+    } catch (error) {
+      setMessages((current) => [...current, { role: 'assistant', content: error.message || t('Chatni tozalab bo‘lmadi.'), error: true }])
+    } finally {
+      setBusy(false)
     }
-    if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel()
-    setSpeaking(false)
   }
+
+  const slashQuery = input.startsWith('/') ? input.split(/\s/)[0].toLowerCase() : ''
+  const filteredCommands = slashQuery
+    ? commandList.filter((command) => command.toLowerCase().startsWith(slashQuery))
+    : []
 
   return (
     <>
@@ -429,7 +720,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           }}
           aria-label={t('AI yordamchi')}
           style={buttonPos ? { left: `${buttonPos.x}px`, top: `${buttonPos.y}px`, right: 'auto', bottom: 'auto' } : undefined}
-          className={`fixed z-[80] flex touch-none cursor-grab items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:cursor-grabbing active:scale-95 ${endpoint === '/public/ai/chat' ? 'bottom-6 right-20' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6'}`}
+          className={`fixed z-[80] flex touch-none cursor-grab items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 active:cursor-grabbing active:scale-95 ${isPublic ? 'bottom-6 right-20' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6'}`}
         >
           <LuSparkles className="h-5 w-5" />
           <span className="hidden sm:inline">AI</span>
@@ -439,14 +730,30 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       {open && (
         <section className="fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl sm:w-[25vw] sm:min-w-[340px]">
           <header className="flex items-center justify-between gap-3 bg-[#0f172a] px-4 py-3 text-white">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-600"><LuSparkles className="h-5 w-5" /></span>
-              <div>
-                <p className="text-sm font-extrabold">{t('AI yordamchi')}</p>
-                <p className="text-[10px] font-semibold text-white/55">{t('Sayt va o‘quv savollari bo‘yicha')}</p>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600"><LuSparkles className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-extrabold">{t('AI yordamchi')}</p>
+                <p className="truncate text-[10px] font-semibold text-white/55">
+                  {usage
+                    ? `${t('Bugun')}: ${usage.requestsToday}/${usage.dailyLimit} · ${usage.totalTokensToday} ${t('token')}`
+                    : t('Sayt va o‘quv savollari bo‘yicha')}
+                </p>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
+              {actionsEnabled && (
+                <button
+                  type="button"
+                  onClick={toggleJournal}
+                  disabled={busy}
+                  aria-label={t('Amallar tarixi')}
+                  title={t('Amallar tarixi')}
+                  className={`grid h-8 w-8 place-items-center rounded-lg transition disabled:opacity-40 ${journalOpen ? 'bg-white/15 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+                >
+                  <LuHistory className="h-4 w-4" />
+                </button>
+              )}
               {messages.length > 0 && (
                 <button
                   type="button"
@@ -465,107 +772,221 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
             </div>
           </header>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
-            <MessageBubble message={{
-              role: 'assistant',
-              content: t('Salom! Men EduNur yordamchisiman. Saytdan foydalanishni tushuntiraman va o‘quv savollarida yordam beraman. Nima bilan yordam beray?')
-            }} />
-            {messages.map((message, index) => (
-              <MessageBubble
-                key={`${message.role}-${index}`}
-                message={message}
-                actionBusy={busy}
-                onConfirm={() => confirmAction(index)}
-                onCancel={() => cancelAction(index)}
-              />
-            ))}
-            {busy && (
-              <div className="flex justify-start">
-                <div className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3.5 py-3">
-                  <span className="inline-flex gap-1">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.2s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.1s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500" />
-                  </span>
-                </div>
+          {journalOpen ? (
+            <div className="flex-1 overflow-y-auto bg-slate-50 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-slate-700">{t('AI amallar tarixi')}</p>
+                <button type="button" onClick={loadJournal} disabled={journalBusy} aria-label={t('Yangilash')} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 disabled:opacity-40">
+                  <LuRefreshCw className={`h-3.5 w-3.5 ${journalBusy ? 'animate-spin' : ''}`} />
+                </button>
               </div>
-            )}
-            {!messages.length && !busy && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {suggestions.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => send(suggestion)}
-                    className="rounded-full border border-blue-100 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-blue-700 transition hover:bg-blue-50"
-                  >
-                    {suggestion}
-                  </button>
+              {journalError && <p className="mb-2 rounded-lg border border-red-100 bg-red-50 p-2 text-[10px] font-bold text-red-700">{journalError}</p>}
+              {journalBusy && !journal.length && <p className="text-[10px] font-semibold text-slate-500">{t('Yuklanmoqda...')}</p>}
+              {!journalBusy && !journal.length && !journalError && (
+                <p className="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-[10px] font-semibold text-slate-500">
+                  {t('Hozircha AI amallari yo‘q.')}
+                </p>
+              )}
+              <div className="space-y-2">
+                {journal.map((entry) => (
+                  <div key={entry.id} className="rounded-xl border border-slate-200 bg-white p-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-extrabold leading-4 text-slate-700">{entry.summary}</p>
+                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${entry.undoneAt ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}`}>
+                        {entry.undoneAt ? t('Qaytarilgan') : t('Bajarilgan')}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[9px] font-semibold text-slate-400">
+                      {String(entry.createdAt || '').replace('T', ' ').slice(0, 16)} · {entry.changeCount} {t('o‘zgarish')}
+                    </p>
+                    {!entry.undoneAt && (
+                      <button type="button" onClick={() => undoJournalAction(entry.id)} disabled={busy} className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                        <LuRotateCcw className="h-3 w-3" />{t('Orqaga qaytarish')}
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(event) => { event.preventDefault(); send() }}
-            className="border-t border-slate-200 bg-white p-2.5"
-          >
-            {endpoint === '/company/ai/chat' && (
-              <div className="mb-2 flex items-center gap-1.5">
-                <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={importExcel} />
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
-                  <LuUpload className="h-3.5 w-3.5" />{t('Excel import')}
-                </button>
-                <button type="button" onClick={exportReport} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
-                  <LuDownload className="h-3.5 w-3.5" />{t('Hisobot yuklash')}
-                </button>
-              </div>
-            )}
-            <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault()
-                    send()
-                  }
-                }}
-                rows={1}
-                maxLength={2000}
-                placeholder={t('Savolingizni yozing...')}
-                className="max-h-[42vh] min-h-[42px] flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
-              />
-              <button
-                type="button"
-                onClick={startListening}
-                disabled={busy}
-                aria-label={t('Ovoz bilan yozish')}
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition disabled:opacity-40 ${listening ? 'border-red-200 bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
-              >
-                <LuMic className="h-4 w-4" />
-              </button>
-              {messages.some((message) => message.role === 'assistant' && !message.error) && (
-                <button
-                  type="button"
-                  onClick={speakLastReply}
-                  aria-label={t('Javobni tinglash')}
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition ${speaking ? 'border-blue-200 bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
-                >
-                  <LuVolume2 className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={busy || !input.trim()}
-                aria-label={t('Yuborish')}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:opacity-40"
-              >
-                <LuSend className="h-4 w-4" />
-              </button>
             </div>
-          </form>
+          ) : (
+            <>
+              <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
+                <MessageBubble message={{
+                  role: 'assistant',
+                  content: t('Salom! Men EduNur yordamchisiman. Saytdan foydalanishni tushuntiraman va o‘quv savollarida yordam beraman. Nima bilan yordam beray?')
+                }} />
+                {messages.map((message, index) => (
+                  <MessageBubble
+                    key={`${message.role}-${index}`}
+                    message={message}
+                    actionBusy={busy}
+                    onConfirm={() => confirmAction(index)}
+                    onCancel={() => cancelAction(index)}
+                    onUndo={() => undoMessageActions(index)}
+                  />
+                ))}
+                {busy && (
+                  <div className="flex justify-start">
+                    <div className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3.5 py-3">
+                      <span className="inline-flex gap-1">
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.2s]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500 [animation-delay:-0.1s]" />
+                        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blue-500" />
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {!messages.length && !busy && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => send(suggestion)}
+                        className="rounded-full border border-blue-100 bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-blue-700 transition hover:bg-blue-50"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <form
+                onSubmit={(event) => { event.preventDefault(); send() }}
+                className="border-t border-slate-200 bg-white p-2.5"
+              >
+                {filteredCommands.length > 0 && (
+                  <div className="mb-2 max-h-36 overflow-y-auto rounded-xl border border-blue-100 bg-white p-1 shadow-sm">
+                    {filteredCommands.map((command) => (
+                      <button
+                        key={command}
+                        type="button"
+                        onClick={() => {
+                          setInput(command)
+                          inputRef.current?.focus()
+                        }}
+                        className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[10.5px] font-bold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        {command.trim()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {attachmentError && <p className="mb-1.5 text-[10px] font-bold text-red-600">{attachmentError}</p>}
+                {attachment && (
+                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-2.5 py-1.5">
+                    <p className="truncate text-[10px] font-bold text-blue-800">{t('Fayl')}: {attachment.name}</p>
+                    <button type="button" onClick={() => setAttachment(null)} aria-label={t('Faylni olib tashlash')} className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-blue-600 hover:bg-blue-100">
+                      <LuX className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+
+                {showCommands && (
+                  <div className="mb-2 flex gap-1 overflow-x-auto pb-0.5">
+                    {commandList.map((command) => (
+                      <button
+                        key={command}
+                        type="button"
+                        onClick={() => {
+                          setInput(command)
+                          inputRef.current?.focus()
+                        }}
+                        className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[9.5px] font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        {command.trim()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  {endpoint === '/company/ai/chat' && (
+                    <>
+                      <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={importExcel} />
+                      <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                        <LuUpload className="h-3.5 w-3.5" />{t('Excel import')}
+                      </button>
+                    </>
+                  )}
+                  {!isPublic && (
+                    <>
+                      <button type="button" onClick={exportReport} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                        <LuDownload className="h-3.5 w-3.5" />{t('AI hisobot')}
+                      </button>
+                      <button type="button" onClick={showBriefing} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                        <LuCalendarDays className="h-3.5 w-3.5" />{t('Kunlik brifing')}
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <textarea
+                    ref={inputRef}
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault()
+                        send()
+                      }
+                    }}
+                    rows={1}
+                    maxLength={2000}
+                    placeholder={t('Savolingizni yozing...')}
+                    className="max-h-[42vh] min-h-[42px] flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
+                  />
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    className="hidden"
+                    onChange={chooseAttachment}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => attachmentInputRef.current?.click()}
+                    disabled={busy}
+                    aria-label={t('Fayl yuklash')}
+                    title={t('Fayl yuklash')}
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    <LuPaperclip className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startListening}
+                    disabled={busy}
+                    aria-label={t('Ovoz bilan yozish')}
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition disabled:opacity-40 ${listening ? 'border-red-200 bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                  >
+                    <LuMic className="h-4 w-4" />
+                  </button>
+                  {messages.some((message) => message.role === 'assistant' && !message.error) && (
+                    <button
+                      type="button"
+                      onClick={speakLastReply}
+                      aria-label={t('Javobni tinglash')}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 transition ${speaking ? 'border-blue-200 bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                    >
+                      <LuVolume2 className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={busy || (!input.trim() && !attachment)}
+                    aria-label={t('Yuborish')}
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:opacity-40"
+                  >
+                    <LuSend className="h-4 w-4" />
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </section>
       )}
     </>

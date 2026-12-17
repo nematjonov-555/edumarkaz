@@ -5,14 +5,22 @@ import { cleanString, phoneProblem, logActivity, isValidISODate } from '../utils
 import { getPublicCertificate, getPublicCertificateImage } from '../certificate-service.js'
 import { isLearningCenterPhotoFilename, validateCenterInquiry } from '../learning-centers.js'
 import { moduleEnabled } from '../features.js'
-import { expressAiHandler } from '../ai-assistant.js'
+import { aiChatHandler, aiHistoryClearHandler, aiHistoryHandler } from '../ai-http.js'
 
 const router = express.Router()
 
-router.post('/ai/chat', expressAiHandler((req) => ({
-  role: 'visitor',
-  identityKey: `visitor:${req.ip || 'unknown'}`
-})))
+function visitorAiResolver(req) {
+  return {
+    role: 'visitor',
+    actorRole: 'visitor',
+    identityKey: `visitor:${req.ip || 'unknown'}`,
+    context: ''
+  }
+}
+
+router.post('/ai/chat', aiChatHandler(visitorAiResolver))
+router.post('/ai/history', aiHistoryHandler(visitorAiResolver))
+router.post('/ai/history/clear', aiHistoryClearHandler(visitorAiResolver))
 
 function publicStats(db) {
   const companies = db.companies.filter((company) => !company.deletedAt && company.status !== 'disabled')

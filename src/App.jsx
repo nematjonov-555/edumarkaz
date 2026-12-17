@@ -218,6 +218,7 @@ export default function App() {
         <AiAssistant
           key={`${assistantEndpoint}:${account?.user?.id || 'visitor'}`}
           endpoint={assistantEndpoint}
+          cacheId={account?.user?.id || 'visitor'}
         />
       )}
     </>

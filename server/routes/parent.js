@@ -5,7 +5,8 @@ import { studentAchievements } from '../student-achievements.js'
 import { studentGroupIds, tashkentMonthKey } from '../student-coins.js'
 import { phoneDigits, telegramInitDataValid } from '../telegram.js'
 import { subscriptionState } from '../utils.js'
-import { askAssistant } from '../ai-assistant.js'
+import { buildParentAssistantContext } from '../ai-assistant.js'
+import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
 
 const router = express.Router()
 
@@ -187,32 +188,45 @@ router.post('/auth', async (req, res, next) => {
   }
 })
 
-router.post('/ai/chat', async (req, res, next) => {
-  try {
-    const db = await readDatabase()
-    const verified = telegramInitDataValid(String(req.body?.initData || req.get('x-telegram-init-data') || ''))
-    if (!verified) return res.status(401).json({ error: 'Telegram orqali tasdiqlash amalga oshmadi. Botni qayta oching.' })
-    const digits = phoneDigits(req.body?.phone || '')
-    if (digits.length < 7) return res.status(400).json({ error: 'Telefon raqamni to‘g‘ri kiriting.' })
-    let matches = parentMatches(db, digits)
-    if (req.body?.studentId) matches = matches.filter((student) => student.id === String(req.body.studentId))
-    if (!matches.length) return res.status(404).json({ error: 'Bu telefon raqami bo‘yicha faol o‘quvchi topilmadi.' })
-    const student = matches[0]
-    const telegramId = String(verified.user.id)
-    const linkedParent = String(student.parentTelegramUserId || '')
-    const linkedStudent = String(student.telegramUserId || '')
-    if (linkedParent && linkedParent !== telegramId && linkedStudent !== telegramId) {
-      return res.status(403).json({ error: 'Bu o‘quvchi profili boshqa Telegram akkauntga bog‘langan.' })
-    }
-    const result = await askAssistant({
-      role: 'parent',
-      messages: req.body?.messages,
-      identityKey: `parent:${student.id}:${telegramId}`
-    })
-    res.json(result)
-  } catch (error) {
-    next(error)
+function parentError(message, status) {
+  const error = new Error(message)
+  error.status = status
+  return error
+}
+
+async function parentAiResolver(req) {
+  const db = await readDatabase()
+  const verified = telegramInitDataValid(String(req.body?.initData || req.get('x-telegram-init-data') || ''))
+  if (!verified) throw parentError('Telegram orqali tasdiqlash amalga oshmadi. Botni qayta oching.', 401)
+  const digits = phoneDigits(req.body?.phone || '')
+  if (digits.length < 7) throw parentError('Telefon raqamni to‘g‘ri kiriting.', 400)
+  let matches = parentMatches(db, digits)
+  if (req.body?.studentId) matches = matches.filter((student) => student.id === String(req.body.studentId))
+  if (!matches.length) throw parentError('Bu telefon raqami bo‘yicha faol o‘quvchi topilmadi.', 404)
+  const student = matches[0]
+  const telegramId = String(verified.user.id)
+  const linkedParent = String(student.parentTelegramUserId || '')
+  const linkedStudent = String(student.telegramUserId || '')
+  if (linkedParent && linkedParent !== telegramId && linkedStudent !== telegramId) {
+    throw parentError('Bu o‘quvchi profili boshqa Telegram akkauntga bog‘langan.', 403)
   }
-})
+  const company = db.companies.find((entry) => entry.id === student.companyId && !entry.deletedAt)
+  return {
+    role: 'parent',
+    actorRole: 'parent',
+    identityKey: `parent:${student.id}:${telegramId}`,
+    context: buildParentAssistantContext(student, db, company),
+    companyId: student.companyId,
+    student,
+    company,
+    db
+  }
+}
+
+router.post('/ai/chat', aiChatHandler(parentAiResolver))
+router.post('/ai/history', aiHistoryHandler(parentAiResolver))
+router.post('/ai/history/clear', aiHistoryClearHandler(parentAiResolver))
+router.post('/ai/briefing', aiBriefingHandler(parentAiResolver))
+router.post('/ai/report', aiReportHandler(parentAiResolver))
 
 export default router

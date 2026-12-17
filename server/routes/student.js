@@ -11,7 +11,8 @@ import { isHomeworkImageFilename } from '../homework-image.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
 import { studentHistoryForMonth } from '../student-history.js'
 import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
-import { expressAiHandler } from '../ai-assistant.js'
+import { buildStudentAssistantContext } from '../ai-assistant.js'
+import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
 
 const router = express.Router()
 
@@ -159,10 +160,24 @@ router.post('/auth', async (req, res, next) => {
 
 router.use(studentAuth)
 
-router.post('/ai/chat', expressAiHandler((req) => ({
-  role: 'student',
-  identityKey: `student:${req.student?.id || ''}`
-})))
+function studentAiResolver(req) {
+  return {
+    role: 'student',
+    actorRole: 'student',
+    identityKey: `student:${req.student?.id || ''}`,
+    context: buildStudentAssistantContext(req.student, req.db, req.company),
+    companyId: req.company?.id || null,
+    student: req.student,
+    company: req.company,
+    db: req.db
+  }
+}
+
+router.post('/ai/chat', aiChatHandler(studentAiResolver))
+router.post('/ai/history', aiHistoryHandler(studentAiResolver))
+router.post('/ai/history/clear', aiHistoryClearHandler(studentAiResolver))
+router.post('/ai/briefing', aiBriefingHandler(studentAiResolver))
+router.post('/ai/report', aiReportHandler(studentAiResolver))
 
 router.get('/photo', (req, res) => {
   const filename = String(req.student.profilePhoto || '')

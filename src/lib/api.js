@@ -53,10 +53,20 @@ export async function api(path, options = {}) {
   return data
 }
 
-export async function apiBlob(path) {
+export async function apiBlob(path, options = {}) {
+  const { method = 'GET', body, headers = {} } = options
   const token = getToken()
+  const finalHeaders = { ...headers }
+  if (token) finalHeaders.Authorization = `Bearer ${token}`
+  let finalBody = body
+  if (method !== 'GET' && method !== 'HEAD' && body !== undefined && !(body instanceof FormData)) {
+    finalHeaders['Content-Type'] = 'application/json'
+    finalBody = JSON.stringify(body)
+  }
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {}
+    method,
+    headers: finalHeaders,
+    body: finalBody
   })
   if (!res.ok) {
     let message = 'Faylni yuklab bo‘lmadi.'

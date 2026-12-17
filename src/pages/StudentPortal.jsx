@@ -974,6 +974,7 @@ function StudentPortal() {
         endpoint="/student/ai/chat"
         headers={{ 'x-telegram-init-data': initData, 'x-student-id': studentId }}
         ready={Boolean(initData && studentId)}
+        cacheId={studentId}
       />
     </main>
   )

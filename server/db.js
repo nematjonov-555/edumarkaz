@@ -222,7 +222,10 @@ export function defaultDatabase() {
     emailVerificationChallenges: [],
     passwordResetChallenges: [],
     certificateTemplates: [],
-    certificates: []
+    certificates: [],
+    aiChatHistory: [],
+    aiUsage: [],
+    aiActions: []
   }
 }
 

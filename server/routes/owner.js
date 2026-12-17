@@ -4,7 +4,9 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { readDatabase, mutateDatabase, newId, publicUser, companySummary, RECEIPT_DIR } from '../db.js'
 import { authRequired, ownerOnly } from '../auth.js'
-import { buildAssistantContext, expressAiHandler } from '../ai-assistant.js'
+import { buildAssistantContext } from '../ai-assistant.js'
+import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
+import { executeAiAction, listAiActions, undoAiAction } from '../ai-actions.js'
 import {
   MODULE_KEYS,
   applyPlanModules,
@@ -36,12 +38,66 @@ import { isValidEmail, normalizeEmail } from '../password-reset.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
-router.post('/ai/chat', expressAiHandler((req) => ({
-  role: 'owner',
-  actorRole: 'owner',
-  identityKey: `owner:${req.user?.id || ''}`,
-  context: buildAssistantContext('owner', 'owner', req.db)
-})))
+function ownerAiResolver(req) {
+  return {
+    role: 'owner',
+    actorRole: 'owner',
+    identityKey: `owner:${req.user?.id || ''}`,
+    context: buildAssistantContext('owner', 'owner', req.db),
+    userId: req.user?.id || null,
+    db: req.db
+  }
+}
+
+router.post('/ai/chat', aiChatHandler(ownerAiResolver))
+router.post('/ai/history', aiHistoryHandler(ownerAiResolver))
+router.post('/ai/history/clear', aiHistoryClearHandler(ownerAiResolver))
+router.post('/ai/briefing', aiBriefingHandler(ownerAiResolver))
+router.post('/ai/report', aiReportHandler(ownerAiResolver))
+
+router.post('/ai/actions', async (req, res, next) => {
+  try {
+    const result = await executeAiAction({
+      req,
+      role: 'owner',
+      actorRole: 'owner',
+      action: req.body?.action,
+      scope: { kind: 'owner', userId: req.user.id }
+    })
+    res.json({
+      message: result.message,
+      result: result.result,
+      undoId: result.undoId,
+      changeCount: result.changeCount
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/ai/actions', async (req, res, next) => {
+  try {
+    const actions = await listAiActions({ kind: 'owner', userId: req.user.id, canSeeAll: true })
+    res.json({ actions })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/ai/actions/:id/undo', async (req, res, next) => {
+  try {
+    const result = await undoAiAction({
+      id: req.params.id,
+      kind: 'owner',
+      userId: req.user.id,
+      canUndoAll: true,
+      actorRole: 'owner'
+    })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
 
 function activeLoginTaken(db, login) {
   return Boolean(
