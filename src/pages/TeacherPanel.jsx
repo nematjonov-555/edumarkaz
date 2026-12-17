@@ -352,6 +352,7 @@ export default function TeacherPanel() {
   const [monitorAssignmentId, setMonitorAssignmentId] = useState('')
   const [monitorData, setMonitorData] = useState(null)
   const [monitorLoading, setMonitorLoading] = useState(false)
+  const [selectedTestAttempt, setSelectedTestAttempt] = useState(null)
   const [questionModalOpen, setQuestionModalOpen] = useState(false)
   const [draftQuestions, setDraftQuestions] = useState([emptyQuestionForm()])
   const [draftIndex, setDraftIndex] = useState(0)
@@ -1509,7 +1510,7 @@ export default function TeacherPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-extrabold text-slate-900">{t("Yuborilgan testlar")}</h2>
-                      <p className="mt-1 text-[11px] text-slate-500">{t("Kuzatish tugmasi bilan o‘quvchilarning javoblarini real vaqtda ko‘ring.")}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">{t("Test muddati tugagach, topshirilgan natija va javoblar 24 soat kuzatuvda ochiq bo‘ladi.")}</p>
                     </div>
                     {monitorAssignmentId && <button type="button" onClick={() => { setMonitorAssignmentId(''); setMonitorData(null) }} className="btn-light">{t("Kuzatishni yopish")}</button>}
                   </div>
@@ -1534,7 +1535,7 @@ export default function TeacherPanel() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-extrabold text-slate-900">{monitorData?.assignment?.title || 'Test'}</h3>
-                          <p className="mt-1 text-[10px] font-bold text-slate-500">{t("Har 5 sekundda avtomatik yangilanadi.")}</p>
+                          <p className="mt-1 text-[10px] font-bold text-slate-500">{t("Test muddati tugaganidan keyin javoblar 24 soat ochiq bo‘ladi. Kuzatuv har 5 sekundda yangilanadi.")}</p>
                         </div>
                         <button type="button" onClick={() => loadMonitoring(monitorAssignmentId)} disabled={monitorLoading} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t("Yangilash")}</button>
                       </div>
@@ -1542,6 +1543,7 @@ export default function TeacherPanel() {
                         <div className="mt-3 space-y-2">
                           {(monitorData?.students || []).map((student) => {
                             const attempt = student.attempts?.[0]
+                            const reviewAttempts = (student.attempts || []).filter((entry) => entry.reviewAvailable)
                             const labels = { not_started: 'Testga kirmagan', active: 'Testni boshlagan', submitted: 'Topshirgan', disqualified: 'Chetlashtirildi' }
                             const tones = {
                               not_started: 'bg-slate-100 text-slate-500',
@@ -1552,11 +1554,27 @@ export default function TeacherPanel() {
                             return <div key={student.id} className={`rounded-xl border p-3 ${student.status === 'disqualified' ? 'border-red-200 bg-red-50/50' : 'border-slate-100 bg-white'}`}>
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="truncate text-xs font-extrabold text-slate-800">{student.fullName}</p>
+                                  {attempt?.reviewAvailable ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedTestAttempt({ student, attempt, assignment: monitorData.assignment })}
+                                      className="truncate text-left text-xs font-extrabold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric"
+                                      aria-label={`${t('Test natijasini ko‘rish')}: ${student.fullName}`}
+                                    >
+                                      {student.fullName}
+                                    </button>
+                                  ) : (
+                                    <p className="truncate text-xs font-extrabold text-slate-800">{student.fullName}</p>
+                                  )}
                                   <p className="mt-1 text-[10px] font-bold text-slate-500">
                                     {student.enteredAt ? `${t('Kirdi:')} ${new Date(student.enteredAt).toLocaleString(language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US')}` : t('Testga kirmadi')}
                                     {student.violations ? ` · ${t('Ogohlantirish:')} ${student.violations}/4` : ''}
                                   </p>
+                                  {attempt?.reviewAvailable && attempt.reviewUntil && (
+                                    <p className="mt-1 text-[9px] font-semibold text-slate-400">
+                                      {t('Natijani ko‘rish muddati')}: {new Date(attempt.reviewUntil).toLocaleString(language === 'uz' ? 'uz-UZ' : language === 'ru' ? 'ru-RU' : 'en-US')}
+                                    </p>
+                                  )}
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${tones[student.status] || tones.not_started}`}>{t(labels[student.status] || student.status)}</span>
@@ -1571,6 +1589,23 @@ export default function TeacherPanel() {
                                   </span>
                                 ))}
                               </div>}
+                              {reviewAttempts.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  {reviewAttempts.map((reviewAttempt) => (
+                                    <button
+                                      key={reviewAttempt.id}
+                                      type="button"
+                                      onClick={() => setSelectedTestAttempt({ student, attempt: reviewAttempt, assignment: monitorData.assignment })}
+                                      className="rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-[10px] font-extrabold text-electric transition hover:border-blue-300 hover:bg-blue-100"
+                                    >
+                                      {t('Test natijasini ko‘rish')}{reviewAttempts.length > 1 ? ` · ${t('Urinish')} ${reviewAttempt.attemptNumber}` : ''} · {reviewAttempt.correctCount}/{reviewAttempt.total}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              {attempt?.status === 'submitted' && !attempt.reviewAvailable && (
+                                <p className="mt-2 text-[10px] font-semibold text-slate-400">{t('Javoblarni ko‘rish uchun 24 soatlik muddat tugagan.')}</p>
+                              )}
                             </div>
                           })}
                           {!monitorData?.students?.length && <p className="text-xs text-slate-400">{t("Bu test uchun o‘quvchi topilmadi.")}</p>}
@@ -2174,6 +2209,52 @@ export default function TeacherPanel() {
         <Modal open={confirmDeleteSelected} onClose={() => setConfirmDeleteSelected(false)} title="Tanlangan savollarni o‘chirish" size="sm"
           footer={<><button type="button" onClick={() => setConfirmDeleteSelected(false)} className="btn-light">{t("Bekor qilish")}</button><button type="button" onClick={removeSelectedQuestions} disabled={saving === 'questions'} className="btn-primary">{saving === 'questions' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}{t("o‘chirish")}</button></>}>
           <p className="text-sm text-slate-500">{selectedQuestionIds.length}{' '}{t("ta tanlangan savol o‘chiriladi. Oldin yuborilgan testlarga ta’sir qilmaydi.")}</p>
+        </Modal>
+
+        <Modal
+          open={Boolean(selectedTestAttempt)}
+          onClose={() => setSelectedTestAttempt(null)}
+          title={selectedTestAttempt?.student.fullName || t('Test natijasi')}
+          description={selectedTestAttempt?.assignment?.title || ''}
+          size="lg"
+          footer={<button type="button" onClick={() => setSelectedTestAttempt(null)} className="btn-light">{t('Yopish')}</button>}
+        >
+          {selectedTestAttempt && (
+            <div className="space-y-5">
+              <div className="text-center">
+                <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl ${selectedTestAttempt.attempt.passed === false ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {selectedTestAttempt.attempt.passed === false ? <LuX className="h-7 w-7" /> : <LuCheck className="h-7 w-7" />}
+                </span>
+                <p className="mt-3 text-sm font-bold text-slate-500">
+                  {selectedTestAttempt.assignment?.type === 'imtihon'
+                    ? `${t('Urinish')} ${selectedTestAttempt.attempt.attemptNumber}/2 · ${t(selectedTestAttempt.attempt.passed ? 'Imtihondan o‘tdingiz' : 'Imtihondan yiqildingiz')}`
+                    : t('Raminka yakunlandi')}
+                </p>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-left">
+                  <div className="rounded-2xl bg-blue-50 p-3"><p className="text-[10px] font-bold text-blue-600">{t('TO‘G‘RI')}</p><p className="mt-1 text-xl font-black text-blue-700">{selectedTestAttempt.attempt.correctCount}/{selectedTestAttempt.attempt.total}</p></div>
+                  <div className="rounded-2xl bg-amber-50 p-3"><p className="text-[10px] font-bold text-amber-600">{t('BALLO')}</p><p className="mt-1 text-xl font-black text-amber-700">{selectedTestAttempt.attempt.grade}/10</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-slate-500">{t('TURI')}</p><p className="mt-1 text-sm font-black text-slate-700">{t(selectedTestAttempt.assignment?.type === 'imtihon' ? 'Imtihon' : 'Raminka')}</p></div>
+                </div>
+              </div>
+              <div className="space-y-2">
+                {selectedTestAttempt.attempt.details.map((detail, index) => (
+                  <div key={detail.id} className={`rounded-2xl border p-3 ${detail.correct ? 'border-emerald-100 bg-emerald-50/50' : 'border-red-100 bg-red-50/50'}`}>
+                    <div className="flex items-start gap-2">
+                      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black ${detail.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{index + 1}</span>
+                      <p className="text-xs font-extrabold leading-5 text-slate-800">{detail.text}</p>
+                    </div>
+                    <p className="mt-2 text-[11px] font-bold text-emerald-700">{t('To‘g‘ri')}: {detail.options[detail.correctIndex]}</p>
+                    <p className={`mt-1 text-[11px] font-bold ${detail.correct ? 'text-emerald-700' : 'text-red-600'}`}>
+                      {t('O‘quvchi javobi')}: {detail.chosenIndex === null ? t('javob berilmadi') : detail.options[detail.chosenIndex]}
+                    </p>
+                  </div>
+                ))}
+                {!selectedTestAttempt.attempt.details.length && (
+                  <p className="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">{t('Javoblar topilmadi.')}</p>
+                )}
+              </div>
+            </div>
+          )}
         </Modal>
       </main>
       </div>

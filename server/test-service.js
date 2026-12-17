@@ -912,6 +912,8 @@ export async function deleteManualQuestionsByTopic({ companyId, teacherId, topic
 }
 
 export function getTeacherTestData(db, { companyId, teacherId }) {
+  const reviewWindowMs = 24 * 60 * 60 * 1000
+  const nowMs = Date.now()
   const questions = (db.testQuestions || []).filter((question) => question.companyId === companyId)
   const manual = questions.filter((question) => question.source === 'manual' && (!question.teacherId || question.teacherId === teacherId))
   const assignments = (db.testAssignments || [])
@@ -930,26 +932,36 @@ export function getTeacherTestData(db, { companyId, teacherId }) {
           .sort((a, b) => b.attemptNumber - a.attemptNumber)
           .map((attempt) => {
             const answers = attempt.answers || {}
-            const details = (attempt.questionIds || []).map((questionId) => {
-              const question = questionMap.get(questionId)
-              if (!question) return null
-              const chosenIndex = Number.isInteger(answers[questionId]) ? answers[questionId] : null
-              return {
-                id: question.id,
-                text: question.text,
-                topic: question.topic,
-                options: question.options,
-                correctIndex: question.correctIndex,
-                chosenIndex,
-                correct: chosenIndex === question.correctIndex
-              }
-            }).filter(Boolean)
+            const attemptEndsAtMs = new Date(attempt.endsAt || assignment.endsAt || '').getTime()
+            const reviewUntilMs = attemptEndsAtMs + reviewWindowMs
+            const reviewAvailable = attempt.status === 'submitted' &&
+              Number.isFinite(attemptEndsAtMs) &&
+              nowMs >= attemptEndsAtMs &&
+              nowMs < reviewUntilMs
+            const details = reviewAvailable
+              ? (attempt.questionIds || []).map((questionId) => {
+                const question = questionMap.get(questionId)
+                if (!question) return null
+                const chosenIndex = Number.isInteger(answers[questionId]) ? answers[questionId] : null
+                return {
+                  id: question.id,
+                  text: question.text,
+                  topic: question.topic,
+                  options: question.options,
+                  correctIndex: question.correctIndex,
+                  chosenIndex,
+                  correct: chosenIndex === question.correctIndex
+                }
+              }).filter(Boolean)
+              : []
             return {
               id: attempt.id,
               attemptNumber: attempt.attemptNumber,
               status: attempt.status,
               enteredAt: attempt.enteredAt || attempt.createdAt || '',
               submittedAt: attempt.submittedAt || '',
+              reviewAvailable,
+              reviewUntil: reviewAvailable ? new Date(reviewUntilMs).toISOString() : '',
               correctCount: Number(attempt.correctCount || 0),
               total: Number(attempt.total || details.length || assignment.questionCount || 0),
               grade: Number(attempt.grade || 0),
