@@ -7,6 +7,9 @@ const GEMINI_MODEL = !configuredModel || /^(?:models\/)?gemini-2\.5-flash$/i.tes
   ? DEFAULT_GEMINI_MODEL
   : configuredModel.replace(/^models\//i, '')
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta'
+const GEMINI_TIMEOUT_MS = 45_000
+const GEMINI_MAX_ATTEMPTS = 3
+const GEMINI_RETRY_DELAYS_MS = [300, 900]
 
 const MAX_MESSAGES = 12
 const MAX_MESSAGE_LENGTH = 4000
@@ -22,6 +25,64 @@ function httpError(message, status, code = '') {
   error.status = status
   if (code) error.code = code
   return error
+}
+
+function aiProviderError(message, code) {
+  const error = httpError(message, 503, code)
+  error.safeForClient = true
+  return error
+}
+
+function isRetryableProviderStatus(status) {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
+}
+
+function retryDelay(response, attempt) {
+  const retryAfter = Number(response?.headers?.get?.('retry-after'))
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(retryAfter * 1000, 3000)
+  return GEMINI_RETRY_DELAYS_MS[attempt - 1] || GEMINI_RETRY_DELAYS_MS.at(-1)
+}
+
+const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+export async function requestGemini(url, options, fetchImpl = fetch) {
+  for (let attempt = 1; attempt <= GEMINI_MAX_ATTEMPTS; attempt += 1) {
+    let response
+    try {
+      response = await fetchImpl(url, {
+        ...options,
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS)
+      })
+    } catch (cause) {
+      const timedOut = cause?.name === 'TimeoutError' || cause?.name === 'AbortError'
+      if (attempt < GEMINI_MAX_ATTEMPTS) {
+        await delay(GEMINI_RETRY_DELAYS_MS[attempt - 1])
+        continue
+      }
+      console.error('[AI assistant] Gemini network failure', { timedOut, error: cause?.name || 'NetworkError' })
+      throw aiProviderError(
+        'AI xizmatiga ulanishda vaqtinchalik muammo yuz berdi. Birozdan so‘ng yana urinib ko‘ring.',
+        timedOut ? 'AI_PROVIDER_TIMEOUT' : 'AI_PROVIDER_NETWORK'
+      )
+    }
+
+    if (response.ok || !isRetryableProviderStatus(response.status)) return response
+    if (attempt === GEMINI_MAX_ATTEMPTS) {
+      console.error('[AI assistant] Gemini provider unavailable', { status: response.status })
+      if (response.status === 429) {
+        throw aiProviderError(
+          'AI xizmatiga hozir so‘rovlar ko‘p. Biroz kutib, yana urinib ko‘ring.',
+          'AI_PROVIDER_RATE_LIMIT'
+        )
+      }
+      throw aiProviderError(
+        'AI xizmati vaqtincha javob bermayapti. Birozdan so‘ng yana urinib ko‘ring.',
+        'AI_PROVIDER_UNAVAILABLE'
+      )
+    }
+    await delay(retryDelay(response, attempt))
+  }
+  throw aiProviderError('AI xizmati vaqtincha javob bermayapti. Birozdan so‘ng yana urinib ko‘ring.', 'AI_PROVIDER_UNAVAILABLE')
 }
 
 const SITE_GUIDE = `
@@ -911,7 +972,7 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
     }
   })
 
-  const response = await fetch(`${GEMINI_BASE}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+  const response = await requestGemini(`${GEMINI_BASE}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -929,10 +990,14 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
 
   const result = await response.json().catch(() => null)
   if (!response.ok || !result) {
-    console.error('[AI assistant] Gemini xatosi: - ai-assistant.js:930', result?.error?.message || response.status)
-    const error = new Error('AI hozir javob bera olmadi. Keyinroq qayta urinib ko‘ring.')
-    error.status = 502
-    throw error
+    console.error('[AI assistant] Gemini returned an invalid response', {
+      status: response.status,
+      providerCode: result?.error?.status || ''
+    })
+    throw aiProviderError(
+      'AI javobini qayta ishlashda muammo yuz berdi. Savolni qisqartirib yoki boshqacha yozib ko‘ring.',
+      'AI_PROVIDER_INVALID_RESPONSE'
+    )
   }
 
   const rawReply = (result.candidates?.[0]?.content?.parts || [])
@@ -940,9 +1005,7 @@ export async function askAssistant({ role, actorRole = '', messages, identityKey
     .join('')
     .trim()
   if (!rawReply) {
-    const error = new Error('AI bo‘sh javob qaytardi. Savolni boshqacha yozib ko‘ring.')
-    error.status = 502
-    throw error
+    throw aiProviderError('AI bo‘sh javob qaytardi. Savolni boshqacha yozib ko‘ring.', 'AI_PROVIDER_EMPTY_RESPONSE')
   }
   return {
     ...parseAssistantOutput(rawReply, normalized, actorRole),

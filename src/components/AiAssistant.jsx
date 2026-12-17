@@ -860,7 +860,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
         >
           <span className="pointer-events-none absolute inset-x-4 top-[2px] h-[45%] rounded-full bg-gradient-to-b from-white/[0.38] to-transparent blur-[1px]" />
           <LuSparkles className="relative z-10 h-5 w-5 text-cyan-200 drop-shadow-[0_0_8px_rgba(103,232,249,0.85)] transition-transform duration-300 group-hover:rotate-[15deg] group-hover:scale-110" />
-          <span className="relative z-10">{t('AI Assistant')}</span>
+          <span className="relative z-10">{t('AI yordamchi')}</span>
           <LuArrowRight className="relative z-10 h-[18px] w-[18px] text-white/85 transition-transform duration-300 group-hover:translate-x-1" />
         </button>
       )}

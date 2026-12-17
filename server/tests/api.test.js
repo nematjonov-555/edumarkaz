@@ -40,6 +40,7 @@ const {
   normalizeAttachment,
   normalizeRole,
   parseAssistantOutput,
+  requestGemini,
   studentHomeworkRefusal,
   validateAssistantAction
 } = await import('../ai-assistant.js')
@@ -628,6 +629,28 @@ test('AI roles map to teacher and company modes with role-specific rules', () =>
   assert.match(buildSystemPrompt('student'), /har qanday mavzu/i)
   assert.match(buildSystemPrompt('teacher'), /formula/i)
   assert.match(buildSystemPrompt('visitor'), /sayt mehmoniga/i)
+})
+
+test('AI provider retries transient failures and returns a safe error after retry exhaustion', async () => {
+  let attempts = 0
+  const response = await requestGemini('https://example.invalid/generate', {}, async () => {
+    attempts += 1
+    return attempts === 1
+      ? { ok: false, status: 503, headers: { get: () => null } }
+      : { ok: true, status: 200 }
+  })
+  assert.equal(attempts, 2)
+  assert.equal(response.status, 200)
+
+  attempts = 0
+  await assert.rejects(
+    requestGemini('https://example.invalid/generate', {}, async () => {
+      attempts += 1
+      return { ok: false, status: 429, headers: { get: () => null } }
+    }),
+    (error) => error.status === 503 && error.safeForClient === true && error.code === 'AI_PROVIDER_RATE_LIMIT'
+  )
+  assert.equal(attempts, 3)
 })
 
 test('AI mutation proposals are role-scoped and require explicit confirmation', () => {

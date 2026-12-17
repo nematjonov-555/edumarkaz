@@ -63,7 +63,7 @@ app.use((error, req, res, next) => {
     console.error('[EduNur API]', error)
   }
   res.status(status).json({
-    error: status >= 500 ? "Serverda kutilmagan xatolik yuz berdi." : error.message
+    error: error.safeForClient ? error.message : status >= 500 ? "Serverda kutilmagan xatolik yuz berdi." : error.message
   })
 })
 
