@@ -43,7 +43,7 @@ function studentUrl(code) {
   return `${window.location.origin}${locale}/jonli/${encodeURIComponent(code)}`
 }
 
-function VideoStream({ stream, className = '', mirror = false }) {
+function VideoStream({ stream, className = '' }) {
   const ref = useRef(null)
   useEffect(() => {
     const element = ref.current
@@ -60,7 +60,6 @@ function VideoStream({ stream, className = '', mirror = false }) {
       playsInline
       muted
       className={className}
-      style={mirror ? { transform: 'scaleX(-1)' } : undefined}
     />
   )
 }
@@ -217,7 +216,7 @@ function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onCli
       style={{ aspectRatio: '16 / 10' }}
     >
       {stream ? (
-        <VideoStream stream={stream} className="h-full w-full object-cover" mirror={isSelf && cameraOn && !screenOn} />
+        <VideoStream stream={stream} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#12203a] to-[#0a1526]">
           <Avatar name={name} role={role} />
@@ -326,7 +325,7 @@ export default function LiveLessonRoom({
 
   const focusData = useMemo(() => {
     if (!focus) return null
-    if (focus === 'self-screen') return localScreen ? { stream: localScreen, label: `${selfName} — ${t('Ekran')}` } : null
+    if (focus === 'self-screen') return null
     if (focus === 'self-camera') return localCamera ? { stream: localCamera, label: `${selfName} (Siz)` } : null
     const [id, kind] = focus.split(':')
     const peer = participants.find((entry) => entry.id === id)
@@ -339,8 +338,8 @@ export default function LiveLessonRoom({
     if (focus && !focusData) setFocus(null)
   }, [focus, focusData])
 
-  const selfPreview = localCamera || localScreen
-  const selfFocus = localCamera ? 'self-camera' : localScreen ? 'self-screen' : null
+  const selfPreview = localCamera
+  const selfFocus = localCamera ? 'self-camera' : null
 
   const copyLink = async () => {
     try {
@@ -427,7 +426,7 @@ export default function LiveLessonRoom({
           <div className="relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden bg-[#070d1a] p-4">
             <StageBackdrop stream={selfPreview} mode={background} />
             {selfPreview ? (
-              <VideoStream stream={selfPreview} className="relative z-10 h-[300px] w-full rounded-2xl bg-black object-cover sm:h-[380px]" mirror={Boolean(localCamera)} />
+              <VideoStream stream={selfPreview} className="relative z-10 h-[300px] w-full rounded-2xl bg-black object-cover sm:h-[380px]" />
             ) : (
               <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-center">
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-white/5 text-white/30"><LuVideoOff className="h-7 w-7" /></span>
@@ -517,15 +516,25 @@ export default function LiveLessonRoom({
         <section className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/60 p-2 sm:p-3">
           {main ? (
             <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-black ${main.speaking ? 'live-speaker-border' : ''}`}>
-              <StageBackdrop stream={main.stream} mode={background} />
-              <VideoStream stream={main.stream} className="relative h-full w-full object-contain" mirror={main.self && main.camera} />
+              {main.screen && main.self ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#081426] px-5 text-center">
+                  <LuScreenShare className="h-8 w-8 text-sky-300" />
+                  <p className="max-w-sm text-sm font-bold text-white">{t('Ekraningiz ulashilmoqda')}</p>
+                  <p className="max-w-sm text-xs leading-5 text-white/55">{t('Takroriy tasvir chiqmasligi uchun ekran previewi shu qurilmada yashirildi. Ishtirokchilar efirni ko‘ryapti.')}</p>
+                </div>
+              ) : (
+                <>
+                  {!main.screen && <StageBackdrop stream={main.stream} mode={background} />}
+                  <VideoStream stream={main.stream} className="relative h-full w-full object-contain" />
+                </>
+              )}
               <div className={`pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur ${main.speaking ? 'ring-2 ring-emerald-400/80 shadow-[0_0_20px_rgba(52,211,153,0.45)]' : ''}`}>
                 {main.screen ? <LuScreenShare className="h-3.5 w-3.5 text-sky-300" /> : <LuVideo className="h-3.5 w-3.5 text-emerald-300" />}
                 <span className="text-[11px] font-bold text-white">{main.self ? `${main.name} (Siz)` : main.name}</span>
                 {main.screen && <span className="rounded bg-sky-500 px-1 py-0.5 text-[8px] font-extrabold">{t('Ekran')}</span>}
                 {main.speaking && <span className="flex items-center gap-0.5 rounded bg-emerald-400 px-1 py-0.5 text-[8px] font-extrabold text-emerald-950"><LuAudioLines className="h-2.5 w-2.5" />{t('Gapirayapti')}</span>}
               </div>
-              <button type="button" onClick={() => setFocus(main.key)} className="absolute right-3 top-3 z-20 grid h-7 w-7 place-items-center rounded-lg bg-black/50 text-white/80 transition hover:bg-black/70 hover:text-white"><LuMaximize2 className="h-3.5 w-3.5" /></button>
+              {!(main.screen && main.self) && <button type="button" onClick={() => setFocus(main.key)} className="absolute right-3 top-3 z-20 grid h-7 w-7 place-items-center rounded-lg bg-black/50 text-white/80 transition hover:bg-black/70 hover:text-white"><LuMaximize2 className="h-3.5 w-3.5" /></button>}
             </div>
           ) : (
             <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-center">
