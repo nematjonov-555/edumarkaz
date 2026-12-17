@@ -11,7 +11,7 @@ import { AchievementIcon, ACHIEVEMENT_LIST, LANDING_ACHIEVEMENT_IDS } from '../l
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import {
-  LuArrowRight, LuArrowUpRight, LuArrowUp, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
+  LuArrowRight, LuArrowUpRight, LuSparkles, LuCheck, LuShieldCheck, LuUsers, LuWallet,
   LuCalendarCheck, LuChartNoAxesCombined, LuTarget, LuMessageCircle, LuSmartphone, LuLayers,
   LuClock, LuStar, LuQuote, LuChevronDown, LuMenu, LuX, LuTrendingUp, LuZap, LuBellRing,
   LuDatabase, LuLockKeyhole, LuRefreshCcw, LuBadgeCheck, LuBookOpen, LuGraduationCap,
@@ -2350,48 +2350,6 @@ function Footer({ settings }) {
   )
 }
 
-function BackToTop() {
-  const { t } = useLanguage()
-  const [progress, setProgress] = useState(0)
-  const [show, setShow] = useState(false)
-
-  useEffect(() => {
-    const onScroll = () => {
-      const h = document.documentElement.scrollHeight - window.innerHeight
-      const p = h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0
-      setProgress(p)
-      setShow(window.scrollY > 480)
-    }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  const up = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-  const radius = 16
-  const circumference = 2 * Math.PI * radius
-
-  return (
-    <>
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-white/5">
-        <div className="h-full bg-gradient-to-r from-electric via-sky to-emerald-400 transition-[width] duration-150" style={{ width: `${progress}%` }} />
-      </div>
-      <button
-        type="button"
-        onClick={up}
-        aria-label={t('Yuqoriga qaytish')}
-        className={`fixed bottom-6 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-[#081226]/90 text-white shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-sky/40 hover:text-sky ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
-      >
-        <svg className="absolute inset-0 h-full w-full -rotate-90 p-1 text-sky" viewBox="0 0 36 36" aria-hidden="true">
-          <circle cx="18" cy="18" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2.5" />
-          <circle cx="18" cy="18" r={radius} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference - (progress / 100) * circumference} />
-        </svg>
-        <LuArrowUp className="relative h-4 w-4" />
-      </button>
-    </>
-  )
-}
-
 export default function LandingPage() {
   const { t } = useLanguage()
   const { theme } = useTheme()
@@ -2525,7 +2483,6 @@ export default function LandingPage() {
       <FaqSection />
       <ContactSection settings={settings} />
       <Footer settings={settings} />
-      <BackToTop />
     </div>
   )
 }

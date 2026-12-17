@@ -585,9 +585,10 @@ export default function CompanyAttendance() {
           {faceAttendanceEnabled ? (
             <div className="fixed bottom-4 right-0 z-40 flex items-end">
               {facePanelHidden && (
-                <button type="button" onClick={() => setFacePanelHidden(false)} className="flex items-center gap-1.5 rounded-l-2xl border border-r-0 border-slate-200 bg-white px-2.5 py-3 text-[10px] font-bold text-slate-600 shadow-xl" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                <button type="button" onClick={() => setFacePanelHidden(false)} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
                   <LuChevronLeft className="h-4 w-4 text-electric" />
                   <LuCamera className="h-4 w-4 text-electric" />
+                  <span>{t('Face ID davomat')}</span>
                 </button>
               )}
               <div style={{ display: facePanelHidden ? 'none' : 'block' }} className="mr-4 w-[280px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
@@ -612,9 +613,10 @@ export default function CompanyAttendance() {
           ) : (
             <div className="fixed bottom-4 right-0 z-40 flex items-end">
               {facePanelHidden ? (
-                <button type="button" onClick={() => setFacePanelHidden(false)} className="flex items-center gap-1.5 rounded-l-2xl border border-r-0 border-slate-200 bg-white px-2.5 py-3 text-[10px] font-bold text-slate-600 shadow-xl" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                <button type="button" onClick={() => setFacePanelHidden(false)} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
                   <LuChevronLeft className="h-4 w-4 text-electric" />
                   <LuScanFace className="h-4 w-4 text-electric" />
+                  <span>{t('Face ID davomat')}</span>
                 </button>
               ) : (
                 <div className="mr-4 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuArrowRight, LuCalendarDays, LuCheck, LuDownload, LuHistory, LuMic, LuPaperclip, LuRefreshCw, LuRotateCcw, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
+import { LuArrowRight, LuCalendarDays, LuCheck, LuDownload, LuHistory, LuMenu, LuMic, LuPlus, LuPaperclip, LuRefreshCw, LuRotateCcw, LuSend, LuSparkles, LuTrash2, LuUpload, LuVolume2, LuX } from 'react-icons/lu'
 import { api, apiBlob } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -152,6 +152,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   const { t, language } = useLanguage()
   const [open, setOpen] = useState(false)
   const historyKey = `edumarkaz-ai-history-${endpoint}-${cacheId || 'default'}`
+  const sessionsKey = `edumarkaz-ai-sessions-${endpoint}-${cacheId || 'default'}`
   const aiBase = endpoint.replace(/\/chat$/, '')
   const isPublic = endpoint === '/public/ai/chat'
   const actionsEnabled = endpoint === '/company/ai/chat' || endpoint === '/owner/ai/chat'
@@ -184,6 +185,16 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   const [journal, setJournal] = useState([])
   const [journalBusy, setJournalBusy] = useState(false)
   const [journalError, setJournalError] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSessionId, setActiveSessionId] = useState('')
+  const [chatSessions, setChatSessions] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(sessionsKey) || '[]')
+      return Array.isArray(saved) ? saved.slice(-30) : []
+    } catch {
+      return []
+    }
+  })
   const fileRef = useRef(null)
   const attachmentInputRef = useRef(null)
   const recognitionRef = useRef(null)
@@ -201,12 +212,34 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   }, [buttonPos])
 
   useEffect(() => {
+    if (!activeSessionId && messages.length) setActiveSessionId(`chat-${Date.now()}`)
+  }, [activeSessionId, messages])
+
+  useEffect(() => {
     try {
       window.localStorage.setItem(historyKey, JSON.stringify(messages.slice(-30)))
     } catch {
       // Chat history is optional when browser storage is unavailable.
     }
   }, [historyKey, messages])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(sessionsKey, JSON.stringify(chatSessions.slice(-30)))
+    } catch {
+      // Chat sessions are optional when browser storage is unavailable.
+    }
+  }, [sessionsKey, chatSessions])
+
+  useEffect(() => {
+    if (!activeSessionId || !messages.length) return
+    const firstUser = messages.find((message) => message.role === 'user')
+    const title = String(firstUser?.content || messages[0]?.content || t('Yangi chat')).trim().slice(0, 42)
+    setChatSessions((current) => {
+      const next = current.filter((session) => session.id !== activeSessionId)
+      return [{ id: activeSessionId, title: title || t('Yangi chat'), messages: messages.slice(-30), updatedAt: Date.now() }, ...next].slice(0, 30)
+    })
+  }, [activeSessionId, messages, t])
 
   useEffect(() => {
     if (!ready) return undefined
@@ -687,6 +720,54 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     }
   }
 
+  const saveCurrentSession = () => {
+    if (!messages.length) return
+    const firstUser = messages.find((message) => message.role === 'user')
+    const title = String(firstUser?.content || messages[0]?.content || t('Yangi chat')).trim().slice(0, 42)
+    const id = activeSessionId || `chat-${Date.now()}`
+    setActiveSessionId(id)
+    setChatSessions((current) => {
+      const next = current.filter((session) => session.id !== id)
+      return [{ id, title: title || t('Yangi chat'), messages: messages.slice(-30), updatedAt: Date.now() }, ...next].slice(0, 30)
+    })
+  }
+
+  const createNewChat = async () => {
+    if (busy) return
+    saveCurrentSession()
+    setMessages([])
+    setInput('')
+    setAttachment(null)
+    setAttachmentError('')
+    setActiveSessionId(`chat-${Date.now()}`)
+    setMenuOpen(false)
+    try {
+      await api(`${aiBase}/history/clear`, {
+        method: 'POST',
+        headers,
+        body: { ...(extraBody || {}) }
+      })
+    } catch {
+      // Local chat can still start a new session when server clearing fails.
+    }
+  }
+
+  const openChatSession = (session) => {
+    if (!session) return
+    saveCurrentSession()
+    setActiveSessionId(session.id)
+    setMessages(Array.isArray(session.messages) ? session.messages.slice(-30) : [])
+    setMenuOpen(false)
+  }
+
+  const deleteChatSession = (sessionId) => {
+    setChatSessions((current) => current.filter((session) => session.id !== sessionId))
+    if (activeSessionId === sessionId) {
+      setMessages([])
+      setActiveSessionId(`chat-${Date.now()}`)
+    }
+  }
+
   const slashQuery = input.startsWith('/') ? input.split(/\s/)[0].toLowerCase() : ''
   const filteredCommands = slashQuery
     ? commandList.filter((command) => command.toLowerCase().startsWith(slashQuery))
@@ -698,32 +779,10 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
         <button
           ref={buttonRef}
           type="button"
-          onPointerDown={(event) => {
-            if (event.button !== 0) return
-            const rect = event.currentTarget.getBoundingClientRect()
-            dragRef.current = {
-              pointerId: event.pointerId,
-              startX: event.clientX,
-              startY: event.clientY,
-              originX: posRef.current?.x ?? rect.left,
-              originY: posRef.current?.y ?? rect.top
-            }
-            movedRef.current = false
-            event.currentTarget.setPointerCapture?.(event.pointerId)
-          }}
-          onClick={() => {
-            if (movedRef.current) {
-              movedRef.current = false
-              return
-            }
-            setOpen(true)
-          }}
+          onClick={() => setOpen(true)}
           aria-label={t('AI yordamchi')}
-          className={`group fixed z-[80] flex touch-none cursor-grab items-center gap-3 overflow-hidden rounded-full border border-white/[0.32] bg-white/[0.10] px-6 py-3.5 text-sm font-semibold tracking-wide text-white backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-3px_8px_rgba(0,0,0,0.25),0_10px_30px_rgba(0,0,0,0.4),0_0_20px_rgba(56,189,248,0.28)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-cyan-300/60 hover:bg-white/[0.15] hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(0,0,0,0.2),0_14px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(56,189,248,0.5)] active:scale-95 md:text-base ${isPublic ? 'bottom-6 right-20' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6'}`}
-          style={{
-            ...(buttonPos ? { left: `${buttonPos.x}px`, top: `${buttonPos.y}px`, right: 'auto', bottom: 'auto' } : {}),
-            WebkitBackdropFilter: 'blur(18px)'
-          }}
+          className={`group fixed z-[80] flex cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-white/[0.32] bg-white/[0.10] px-6 py-3.5 text-sm font-semibold tracking-wide text-white backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-3px_8px_rgba(0,0,0,0.25),0_10px_30px_rgba(0,0,0,0.4),0_0_20px_rgba(56,189,248,0.28)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-cyan-300/60 hover:bg-white/[0.15] hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(0,0,0,0.2),0_14px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(56,189,248,0.5)] active:scale-95 md:text-base ${isPublic ? 'bottom-6 right-6' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6'}`}
+          style={{ WebkitBackdropFilter: 'blur(18px)', mixBlendMode: 'difference' }}
         >
           <span className="pointer-events-none absolute inset-x-4 top-[2px] h-[45%] rounded-full bg-gradient-to-b from-white/[0.38] to-transparent blur-[1px]" />
           <LuSparkles className="relative z-10 h-5 w-5 text-cyan-200 drop-shadow-[0_0_8px_rgba(103,232,249,0.85)] transition-transform duration-300 group-hover:rotate-[15deg] group-hover:scale-110" />
@@ -733,7 +792,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       )}
 
       {open && (
-        <section className="fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl sm:w-[380px] sm:max-w-[calc(100vw-24px)]">
+        <section className="fixed inset-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
           <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b1a33]/95 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-gradient-to-br from-blue-500/35 to-violet-500/30 shadow-[0_0_18px_rgba(56,189,248,0.18)]"><LuSparkles className="h-5 w-5 text-cyan-100" /></span>
@@ -747,6 +806,15 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((current) => !current)}
+                aria-label={t('Chat menyusi')}
+                title={t('Chat menyusi')}
+                className={`grid h-8 w-8 place-items-center rounded-lg transition ${menuOpen ? 'bg-cyan-400/15 text-cyan-200' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+              >
+                <LuMenu className="h-4 w-4" />
+              </button>
               {actionsEnabled && (
                 <button
                   type="button"
@@ -776,6 +844,58 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
               </button>
             </div>
           </header>
+
+          {menuOpen && (
+            <div className="absolute inset-y-[61px] left-0 z-20 w-[min(300px,82vw)] border-r border-white/[0.08] bg-[#09182f]/98 px-3 py-3 shadow-2xl backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={createNewChat}
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/20 bg-gradient-to-r from-blue-600/30 to-violet-600/30 px-3 py-2.5 text-xs font-extrabold text-cyan-50 transition hover:border-cyan-300/40 hover:bg-white/[0.08] disabled:opacity-40"
+              >
+                <LuPlus className="h-4 w-4" />
+                {t('Yangi chat')}
+              </button>
+              <div className="mt-3 flex items-center justify-between px-1">
+                <p className="text-[10px] font-extrabold text-slate-400">{t('Oldingi chatlar')}</p>
+                {chatSessions.length > 0 && (
+                  <span className="text-[9px] font-bold text-slate-500">{chatSessions.length}</span>
+                )}
+              </div>
+              <div className="mt-2 max-h-[calc(100%-82px)] space-y-1 overflow-y-auto pr-1">
+                {!chatSessions.length && (
+                  <p className="rounded-xl border border-dashed border-white/[0.08] px-3 py-5 text-center text-[10px] font-semibold text-slate-500">
+                    {t('Hozircha eski chatlar yo‘q.')}
+                  </p>
+                )}
+                {chatSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className={`group flex items-center gap-1 rounded-xl border px-2 py-1.5 transition ${activeSessionId === session.id ? 'border-cyan-300/20 bg-cyan-400/[0.08]' : 'border-transparent hover:border-white/[0.07] hover:bg-white/[0.05]'}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openChatSession(session)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <p className="truncate text-[11px] font-extrabold text-slate-100">{session.title}</p>
+                      <p className="mt-0.5 text-[9px] font-semibold text-slate-500">
+                        {session.messages?.length || 0} {t('xabar')}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteChatSession(session.id)}
+                      aria-label={t('Chatni o‘chirish')}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-500 opacity-100 transition hover:bg-red-500/10 hover:text-red-300 md:opacity-0 md:group-hover:opacity-100"
+                    >
+                      <LuTrash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {journalOpen ? (
             <div className="flex-1 overflow-y-auto bg-[#09182f] p-3">
