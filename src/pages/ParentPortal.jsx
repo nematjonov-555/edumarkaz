@@ -301,6 +301,7 @@ export default function ParentPortal() {
         extraBody={{ initData, phone, studentId: dashboard?.student?.id || '' }}
         ready={Boolean(initData && dashboard && phone)}
         cacheId={dashboard?.student?.id || phone}
+        pageContext={`parent/${tab}`}
       />
     </main>
   )

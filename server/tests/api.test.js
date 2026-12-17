@@ -29,6 +29,7 @@ const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../w
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
+const { buildWeeklyScheduleIcs } = await import('../../src/lib/calendar.js')
 const { sendEmail } = await import('../email.js')
 const {
   buildSystemPrompt,
@@ -561,6 +562,24 @@ test('Telegram Mini App initData accepts valid signatures and rejects tampering 
   assert.equal(telegramInitDataValid(initData)?.user.id, 98765)
   assert.equal(telegramInitDataValid(initData.replace('Student', 'Attacker')), null)
   assert.equal(telegramInitDataValid(signedInitData(authDate - 86401, { id: 98765 })), null)
+})
+
+test('student schedule calendar export uses the next local class date and weekly recurrence', () => {
+  const calendar = buildWeeklyScheduleIcs([{
+    id: 'group-1',
+    name: 'English A1, group',
+    course: 'English',
+    teacherName: 'Teacher',
+    room: '201',
+    days: ['Du', 'Pa'],
+    time: '10:00-11:30'
+  }], new Date('2026-12-17T10:00:00.000Z'))
+
+  assert.match(calendar, /DTSTART;TZID=Asia\/Tashkent:20261221T100000/)
+  assert.match(calendar, /DTEND;TZID=Asia\/Tashkent:20261221T113000/)
+  assert.match(calendar, /RRULE:FREQ=WEEKLY;BYDAY=MO,TH/)
+  assert.match(calendar, /SUMMARY:English A1\\, group/)
+  assert.equal(buildWeeklyScheduleIcs([{ days: [], time: '' }]), '')
 })
 
 test('student AI answers homework and has no topic refusal', () => {

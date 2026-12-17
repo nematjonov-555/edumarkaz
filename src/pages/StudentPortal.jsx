@@ -5,12 +5,13 @@ import { Modal, MonthSelector } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
+import { buildWeeklyScheduleIcs } from '../lib/calendar.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
   LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet, LuClipboardList,
-  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuCalendarPlus
 } from 'react-icons/lu'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 
@@ -518,6 +519,21 @@ function StudentPortal() {
     }
   }
 
+  const downloadScheduleCalendar = () => {
+    const calendar = buildWeeklyScheduleIcs(dashboard?.groups || [])
+    if (!calendar) {
+      setMessage(t('Kalendarga qo‘shish uchun guruh jadvali kiritilmagan.'))
+      return
+    }
+    const url = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'edunur-dars-jadvali.ics'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setMessage(t('Dars jadvali kalendar fayli yuklab olindi.'))
+  }
+
   if (loading) {
     return (
       <div className="grid min-h-screen place-items-center bg-slate-50 px-4">
@@ -813,6 +829,12 @@ function StudentPortal() {
               </Card>
             )}
             <button type="button" onClick={() => setQrModalOpen(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-sm"><LuQrCode className="h-5 w-5" />{t('QR kartani ko‘rsatish')}</button>
+            {(dashboard.groups || []).some((group) => group.days?.length && group.time) && (
+              <button type="button" onClick={downloadScheduleCalendar} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-3 text-sm font-black text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50">
+                <LuCalendarPlus className="h-5 w-5" />
+                {t('Dars jadvalini kalendarga qo‘shish')}
+              </button>
+            )}
             {dashboard.groups.map((group) => (
               <button key={`shortcut-${group.id}`} type="button" onClick={() => { setSelectedGroup(group.id); navTo('group') }} className="flex w-full items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-white px-4 py-3 text-left text-sm font-black text-blue-700 shadow-sm"><span className="flex min-w-0 items-center gap-2"><LuGraduationCap className="h-5 w-5 shrink-0" /><span className="truncate">{group.name}</span></span><LuChevronRight className="h-5 w-5 shrink-0" /></button>
             ))}
@@ -975,6 +997,7 @@ function StudentPortal() {
         headers={{ 'x-telegram-init-data': initData, 'x-student-id': studentId }}
         ready={Boolean(initData && studentId)}
         cacheId={studentId}
+        pageContext={`student/${tab}`}
       />
     </main>
   )

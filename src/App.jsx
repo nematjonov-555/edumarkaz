@@ -219,6 +219,7 @@ export default function App() {
           key={`${assistantEndpoint}:${account?.user?.id || 'visitor'}`}
           endpoint={assistantEndpoint}
           cacheId={account?.user?.id || 'visitor'}
+          pageContext={location.pathname}
         />
       )}
     </>

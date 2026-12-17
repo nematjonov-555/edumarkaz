@@ -5,6 +5,31 @@ import { useLanguage } from '../lib/language.jsx'
 
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024
 const ALLOWED_ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+const AI_COMMAND_ALIASES = {
+  '/qarzdorlar': { uz: '/qarzdorlar', ru: '/должники', en: '/debtors' },
+  '/davomat': { uz: '/davomat', ru: '/посещаемость', en: '/attendance' },
+  '/yangi test ': { uz: '/yangi test ', ru: '/новый тест ', en: '/new test ' },
+  '/eslatma ': { uz: '/eslatma ', ru: '/напоминание ', en: '/reminder ' },
+  '/dars reja ': { uz: '/dars reja ', ru: '/план урока ', en: '/lesson plan ' },
+  '/brifing': { uz: '/brifing', ru: '/брифинг', en: '/briefing' },
+  '/yordam': { uz: '/yordam', ru: '/помощь', en: '/help' }
+}
+
+function commandAlias(command, language) {
+  return AI_COMMAND_ALIASES[command]?.[language] || command
+}
+
+function canonicalizeCommand(value, commands, language) {
+  const text = String(value || '')
+  const lower = text.toLocaleLowerCase()
+  for (const command of commands) {
+    const alias = commandAlias(command, language)
+    if (lower === alias.trim().toLocaleLowerCase() || lower.startsWith(alias.toLocaleLowerCase())) {
+      return `${command.trimEnd()}${text.slice(alias.trimEnd().length)}`
+    }
+  }
+  return text
+}
 
 function todayKey() {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -39,12 +64,25 @@ function readFileAsAttachment(file) {
   })
 }
 
-function MessageBubble({ message, onConfirm, onCancel, onUndo, actionBusy }) {
+function MessageBubble({ message, onConfirm, onCancel, onUndo, onUpdateAction, messageIndex, actionBusy }) {
   const { t } = useLanguage()
   const isUser = message.role === 'user'
   const actions = message.actions?.length ? message.actions : (message.action ? [message.action] : [])
   const actionStatus = message.actionStatus || 'pending'
   const canUndo = Boolean(message.undoIds?.length) && actionStatus !== 'pending' && actionStatus !== 'cancelled'
+  const editableFields = new Set(['title', 'text', 'description', 'note', 'topic', 'message', 'content', 'question', 'reason', 'reminderText'])
+  const fieldLabels = {
+    title: t('Sarlavha'),
+    text: t('Matn'),
+    description: t('Tavsif'),
+    note: t('Izoh'),
+    topic: t('Mavzu'),
+    message: t('Xabar'),
+    content: t('Matn'),
+    question: t('Savol'),
+    reason: t('Sabab'),
+    reminderText: t('Eslatma matni')
+  }
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[92%] whitespace-pre-wrap rounded-[18px] px-3.5 py-3 text-[12.5px] leading-5 shadow-sm ${
@@ -74,6 +112,20 @@ function MessageBubble({ message, onConfirm, onCancel, onUndo, actionBusy }) {
                   <pre className="mt-2 max-h-36 overflow-auto rounded-lg bg-white p-2 text-[9px] leading-4 text-slate-600">
                     {JSON.stringify(action.body, null, 2)}
                   </pre>
+                  {actionStatus === 'pending' && Object.entries(action.body || {})
+                    .filter(([field, value]) => editableFields.has(field) && typeof value === 'string')
+                    .map(([field, value]) => (
+                      <label key={field} className="mt-2 block text-[10px] font-bold text-slate-600">
+                        {fieldLabels[field] || field}
+                        <textarea
+                          value={value}
+                          maxLength={4000}
+                          rows={2}
+                          onChange={(event) => onUpdateAction(messageIndex, actionIndex, field, event.target.value)}
+                          className="mt-1 w-full resize-y rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-medium text-slate-700 outline-none focus:border-blue-400"
+                        />
+                      </label>
+                    ))}
                 </details>
               ))}
             </div>
@@ -148,7 +200,7 @@ function snapToNearestSide(position, width, height) {
   }
 }
 
-export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '' }) {
+export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '', pageContext = '' }) {
   const { t, language } = useLanguage()
   const [open, setOpen] = useState(false)
   const historyKey = `edumarkaz-ai-history-${endpoint}-${cacheId || 'default'}`
@@ -161,7 +213,11 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     : isPublic
       ? ['/yordam']
       : ['/brifing', '/yordam']
-  const showCommands = !isPublic
+  const commandOptions = commandList.map((value) => ({
+    value,
+    alias: commandAlias(value, language)
+  }))
+  const showCommands = true
   const historyInitData = extraBody?.initData || headers?.['x-telegram-init-data'] || ''
   const historyPhone = extraBody?.phone || ''
   const historyStudentId = extraBody?.studentId || headers?.['x-student-id'] || ''
@@ -349,10 +405,11 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
   if (!ready) return null
 
   const send = async (value) => {
-    const content = String(value ?? input).trim()
+    const visibleContent = String(value ?? input).trim()
+    const content = canonicalizeCommand(visibleContent, commandList, language).trim()
     const sentAttachment = attachment
     if ((!content && !sentAttachment) || busy) return
-    const displayContent = content || t('Yuborilgan faylni tahlil qiling.')
+    const displayContent = visibleContent || t('Yuborilgan faylni tahlil qiling.')
     const next = [...messages, {
       role: 'user',
       content: displayContent,
@@ -367,9 +424,10 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       const payload = {
         messages: next.slice(-30).map(({ role, content: messageContent }) => ({
           role,
-          content: messageContent
+          content: role === 'user' ? canonicalizeCommand(messageContent, commandList, language) : messageContent
         })),
         language,
+        pageContext,
         ...(extraBody || {})
       }
       if (sentAttachment) {
@@ -423,6 +481,19 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           if (result?.undoId) undoIds.push(result.undoId)
         } catch (error) {
           failures.push(error.message || action.summary)
+        }
+
+        const updateActionText = (messageIndex, actionIndex, field, value) => {
+          setMessages((current) => current.map((item, index) => {
+            if (index !== messageIndex || item.actionStatus !== 'pending') return item
+            const actions = item.actions?.length ? item.actions : (item.action ? [item.action] : [])
+            const nextActions = actions.map((action, indexInActions) => indexInActions === actionIndex
+              ? { ...action, body: { ...(action.body || {}), [field]: value } }
+              : action)
+            return item.actions?.length
+              ? { ...item, actions: nextActions }
+              : { ...item, action: nextActions[0] }
+          }))
         }
       }
       setMessages((current) => current.map((item, index) => index === messageIndex ? {
@@ -770,7 +841,9 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
   const slashQuery = input.startsWith('/') ? input.split(/\s/)[0].toLowerCase() : ''
   const filteredCommands = slashQuery
-    ? commandList.filter((command) => command.toLowerCase().startsWith(slashQuery))
+    ? commandOptions.filter((command) =>
+      command.value.toLowerCase().startsWith(slashQuery) || command.alias.toLowerCase().startsWith(slashQuery)
+    )
     : []
 
   return (
@@ -944,10 +1017,12 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   <MessageBubble
                     key={`${message.role}-${index}`}
                     message={message}
+                    messageIndex={index}
                     actionBusy={busy}
                     onConfirm={() => confirmAction(index)}
                     onCancel={() => cancelAction(index)}
                     onUndo={() => undoMessageActions(index)}
+                    onUpdateAction={updateActionText}
                   />
                 ))}
                 {busy && (
@@ -985,15 +1060,15 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   <div className="no-scrollbar mb-2 max-h-36 overflow-y-auto rounded-xl border border-cyan-300/15 bg-[#0d1f3b] p-1 shadow-xl">
                     {filteredCommands.map((command) => (
                       <button
-                        key={command}
+                        key={command.value}
                         type="button"
                         onClick={() => {
-                          setInput(command)
+                          setInput(command.alias)
                           inputRef.current?.focus()
                         }}
                         className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[10.5px] font-bold text-slate-200 transition hover:bg-cyan-400/10 hover:text-cyan-100"
                       >
-                        {command.trim()}
+                        {command.alias.trim()}
                       </button>
                     ))}
                   </div>

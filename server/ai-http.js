@@ -12,11 +12,19 @@ function usageFields(req) {
 }
 
 function requestMeta(req, resolved) {
+  const rawPage = typeof req.body?.pageContext === 'string' ? req.body.pageContext : ''
+  const pageContext = rawPage
+    .split(/[?#]/, 1)[0]
+    .replace(/[^a-zA-Z0-9/_-]/g, '')
+    .slice(0, 120)
   return {
     role: resolved.role,
     actorRole: resolved.actorRole || '',
     identityKey: resolved.identityKey,
-    context: resolved.context || '',
+    context: [
+      resolved.context || '',
+      pageContext ? `Joriy interfeys sahifasi (faqat navigatsiya uchun): ${pageContext}` : ''
+    ].filter(Boolean).join('\n'),
     companyId: resolved.companyId ?? resolved.company?.id ?? req.company?.id ?? null,
     userId: resolved.userId ?? req.user?.id ?? null
   }
