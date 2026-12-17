@@ -31,6 +31,31 @@ function loadFaceApi() {
 }
 const FACE_MODELS = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights'
 const FACE_SCAN_WINDOW_MS = 5_000
+const FACE_BUTTON_POSITION_KEY = 'edumarkaz-face-attendance-button-pos'
+
+function readFaceButtonPosition() {
+  try {
+    const position = JSON.parse(window.localStorage.getItem(FACE_BUTTON_POSITION_KEY) || 'null')
+    if (Number.isFinite(position?.x) && Number.isFinite(position?.y)) return position
+  } catch {
+    // Position persistence is optional in embedded browsers.
+  }
+  return null
+}
+
+function snapFaceButtonToEdge(position, width, height) {
+  const maxX = Math.max(0, window.innerWidth - width)
+  const maxY = Math.max(0, window.innerHeight - height)
+  return {
+    x: position.x + width / 2 <= window.innerWidth / 2 ? 0 : maxX,
+    y: Math.min(Math.max(position.y, 0), maxY)
+  }
+}
+
+function clampFaceButtonValue(value, min, max) {
+  return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
 async function ensureFaceModels() {
   const faceapi = await loadFaceApi()
   if (!ensureFaceModels.ready) {
@@ -60,6 +85,7 @@ export default function CompanyAttendance() {
   const [error, setError] = useState('')
   const [faceOpen, setFaceOpen] = useState(false)
   const [facePanelHidden, setFacePanelHidden] = useState(false)
+  const [faceButtonPosition, setFaceButtonPosition] = useState(readFaceButtonPosition)
   const [faceStatus, setFaceStatus] = useState('Kamera o‘chirilgan')
   const [faceReady, setFaceReady] = useState(false)
   const [faceBusy, setFaceBusy] = useState(false)
@@ -83,6 +109,97 @@ export default function CompanyAttendance() {
   const attendanceSaveQueueRef = useRef(Promise.resolve())
   const marksRef = useRef({})
   const savedMarksRef = useRef({})
+  const faceButtonRef = useRef(null)
+  const faceButtonPositionRef = useRef(faceButtonPosition)
+  const faceButtonDragRef = useRef(null)
+  const faceButtonMovedRef = useRef(false)
+
+  useEffect(() => {
+    faceButtonPositionRef.current = faceButtonPosition
+  }, [faceButtonPosition])
+
+  useEffect(() => {
+    const move = (event) => {
+      const drag = faceButtonDragRef.current
+      if (!drag || event.pointerId !== drag.pointerId) return
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+      if (!faceButtonMovedRef.current && Math.hypot(dx, dy) < 5) return
+      faceButtonMovedRef.current = true
+      const rect = faceButtonRef.current?.getBoundingClientRect()
+      const width = rect?.width || 160
+      const height = rect?.height || 44
+      const next = {
+        x: clampFaceButtonValue(drag.originX + dx, 0, window.innerWidth - width),
+        y: clampFaceButtonValue(drag.originY + dy, 0, window.innerHeight - height)
+      }
+      faceButtonPositionRef.current = next
+      setFaceButtonPosition(next)
+    }
+
+    const finish = (event) => {
+      if (!faceButtonDragRef.current || event.pointerId !== faceButtonDragRef.current.pointerId) return
+      faceButtonDragRef.current = null
+      if (!faceButtonMovedRef.current) return
+      const rect = faceButtonRef.current?.getBoundingClientRect()
+      const next = snapFaceButtonToEdge(faceButtonPositionRef.current, rect?.width || 160, rect?.height || 44)
+      faceButtonPositionRef.current = next
+      setFaceButtonPosition(next)
+      try {
+        window.localStorage.setItem(FACE_BUTTON_POSITION_KEY, JSON.stringify(next))
+      } catch {
+        // Position persistence is optional in embedded browsers.
+      }
+    }
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!faceButtonPosition) return undefined
+    const clampToViewport = () => {
+      const rect = faceButtonRef.current?.getBoundingClientRect()
+      const next = snapFaceButtonToEdge(faceButtonPositionRef.current, rect?.width || 160, rect?.height || 44)
+      faceButtonPositionRef.current = next
+      setFaceButtonPosition(next)
+      try {
+        window.localStorage.setItem(FACE_BUTTON_POSITION_KEY, JSON.stringify(next))
+      } catch {
+        // Position persistence is optional in embedded browsers.
+      }
+    }
+    window.addEventListener('resize', clampToViewport)
+    return () => window.removeEventListener('resize', clampToViewport)
+  }, [faceButtonPosition])
+
+  const startFaceButtonDrag = (event) => {
+    if (event.button !== 0) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    faceButtonDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: faceButtonPositionRef.current?.x ?? rect.left,
+      originY: faceButtonPositionRef.current?.y ?? rect.top
+    }
+    faceButtonMovedRef.current = false
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const toggleFacePanel = () => {
+    if (faceButtonMovedRef.current) {
+      faceButtonMovedRef.current = false
+      return
+    }
+    setFacePanelHidden(false)
+  }
 
   const loadGroups = async () => {
     try {
@@ -585,7 +702,16 @@ export default function CompanyAttendance() {
           {faceAttendanceEnabled ? (
             <div className="fixed bottom-4 right-0 z-40 flex items-end">
               {facePanelHidden && (
-                <button type="button" onClick={() => setFacePanelHidden(false)} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                <button
+                  ref={faceButtonRef}
+                  type="button"
+                  onPointerDown={startFaceButtonDrag}
+                  onClick={toggleFacePanel}
+                  style={faceButtonPosition ? { left: `${faceButtonPosition.x}px`, top: `${faceButtonPosition.y}px`, right: 'auto', bottom: 'auto' } : undefined}
+                  className="fixed bottom-44 right-4 z-40 flex touch-none cursor-grab items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric active:cursor-grabbing md:bottom-28"
+                  title={t('Ko‘rsatish')}
+                  aria-label={t('Ko‘rsatish')}
+                >
                   <LuChevronLeft className="h-4 w-4 text-electric" />
                   <LuCamera className="h-4 w-4 text-electric" />
                   <span>{t('Face ID davomat')}</span>
@@ -613,7 +739,16 @@ export default function CompanyAttendance() {
           ) : (
             <div className="fixed bottom-4 right-0 z-40 flex items-end">
               {facePanelHidden ? (
-                <button type="button" onClick={() => setFacePanelHidden(false)} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric" title={t('Ko‘rsatish')} aria-label={t('Ko‘rsatish')}>
+                <button
+                  ref={faceButtonRef}
+                  type="button"
+                  onPointerDown={startFaceButtonDrag}
+                  onClick={toggleFacePanel}
+                  style={faceButtonPosition ? { left: `${faceButtonPosition.x}px`, top: `${faceButtonPosition.y}px`, right: 'auto', bottom: 'auto' } : undefined}
+                  className="fixed bottom-44 right-4 z-40 flex touch-none cursor-grab items-center gap-2 rounded-full border border-blue-200/70 bg-white/95 px-4 py-3 text-[10px] font-extrabold text-slate-700 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-electric/40 hover:text-electric active:cursor-grabbing md:bottom-28"
+                  title={t('Ko‘rsatish')}
+                  aria-label={t('Ko‘rsatish')}
+                >
                   <LuChevronLeft className="h-4 w-4 text-electric" />
                   <LuScanFace className="h-4 w-4 text-electric" />
                   <span>{t('Face ID davomat')}</span>
