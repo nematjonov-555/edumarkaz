@@ -382,7 +382,7 @@ export function FreeSignupPage() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { account } = useSelector((state) => state.auth)
-  const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', email: '', login: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ companyName: '', firstName: '', lastName: '', phone: '', email: '', login: '', password: '', confirm: '', legalConsentAccepted: false })
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState(null)
   const [emailVerified, setEmailVerified] = useState(false)
@@ -435,6 +435,7 @@ export function FreeSignupPage() {
     setChallenge(null)
     setEmailVerified(false)
     setCode('')
+    setForm((current) => ({ ...current, legalConsentAccepted: false }))
     setError('')
   }
 
@@ -442,6 +443,10 @@ export function FreeSignupPage() {
     event.preventDefault()
     if (!emailVerified || !challenge) {
       setError(t('Avval email manzilingizni tasdiqlang.'))
+      return
+    }
+    if (!form.legalConsentAccepted) {
+      setError(t('Markaz yaratish uchun hujjatlarga rozilik bering.'))
       return
     }
     if (form.password !== form.confirm) {
@@ -457,6 +462,7 @@ export function FreeSignupPage() {
         phone: form.phone,
         email: form.email,
         emailChallengeId: challenge.challengeId,
+        legalConsentAccepted: form.legalConsentAccepted,
         login: form.login,
         password: form.password
       })).unwrap()
@@ -541,6 +547,21 @@ export function FreeSignupPage() {
             </label>
           </div>
           <p className="text-[10px] leading-5 text-white/30">{t('Parolda kamida bitta harf va bitta raqam bo‘lishi kerak. Bepul tarif imkoniyatlari platforma egasi tomonidan belgilanadi.')}</p>
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.035] p-3 text-[11px] leading-5 text-white/65 transition hover:border-cyan-300/25">
+            <input
+              type="checkbox"
+              checked={form.legalConsentAccepted}
+              onChange={(event) => setForm({ ...form, legalConsentAccepted: event.target.checked })}
+              required
+              className="mt-1 h-4 w-4 shrink-0 accent-sky-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+            />
+            <span>
+              {t('Quyidagi hujjatlarni o‘qidim va roziman:')}{' '}
+              <Link to="/oferta" target="_blank" rel="noreferrer" className="font-bold text-sky underline underline-offset-2 hover:text-white">{t('Ommaviy oferta')}</Link>
+              {' '}{t('va')}{' '}
+              <Link to="/maxfiylik" target="_blank" rel="noreferrer" className="font-bold text-sky underline underline-offset-2 hover:text-white">{t('Maxfiylik siyosati')}</Link>
+            </span>
+          </label>
           {error && <div role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
           <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
             {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuGraduationCap className="h-4 w-4" />}

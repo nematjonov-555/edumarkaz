@@ -7,91 +7,91 @@ import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 
 const OFERTA = [
   {
-    title: '1. Umumiy qoidalar',
+    title: '1. Oferta va rozilik',
     body: [
-      'Ushbu Ommaviy oferta EduNur platformasidan foydalanish bo‘yicha shartlarni belgilaydi. Platformadan ro‘yxatdan o‘tish yoki undan foydalanish orqali siz ushbu oferta shartlariga to‘liq rozilik bildirasiz.',
-      'Platforma egasi o‘quv markazlari uchun CRM/ERP xizmatlarini taqdim etadi. Xizmatlar O‘zbekiston Respublikasi qonunchiligiga muvofiq ko‘rsatiladi.'
+      'Ushbu ommaviy oferta EduNur dasturiy platformasidan foydalanish shartlarini belgilaydi. Bepul markaz ochishda foydalanuvchi oferta va Maxfiylik siyosatiga rozilik katakchasini belgilab, ro‘yxatdan o‘tishni yuboradi. Rozilik va hujjatlarning amaldagi tahriri hisobga qayd etiladi.',
+      'Platformadan foydalanishni boshlashdan oldin hujjatlarni o‘qing. Agar markaz nomidan ish ko‘rsangiz, markazni ushbu shartlarga bog‘lash vakolatingiz borligini tasdiqlaysiz.'
     ]
   },
   {
-    title: '2. Hisoblar va rollar',
+    title: '2. Platforma xizmati',
     body: [
-      'Platformada alohida platforma egasi hamda o‘quv markazi uchun Boshliq/Rahbar, Menejer va Xodim rollari mavjud. Platforma egasi markaz hisobini, oylik obunani va to‘lovlarni boshqaradi.',
-      'Rahbar o‘z markazi doirasida Menejer va Xodim hisoblarini yaratadi. Har bir foydalanuvchi o‘z login va paroli maxfiyligini ta’minlashi shart. Loginlar faol hisoblar orasida takrorlanmaydi.'
+      'EduNur o‘quv markazlari uchun o‘quvchilar, guruhlar, dars jadvali, davomat, to‘lovlar, xodimlar va hisobotlarni boshqarish vositalarini taqdim etadi. Imkoniyatlar tanlangan tarif va saytda ko‘rsatilgan sozlamalarga bog‘liq.',
+      'Platforma o‘quv markazining o‘zi emas va uning o‘quv, moliyaviy yoki huquqiy qarorlarini qabul qilmaydi.'
     ]
   },
   {
-    title: '3. Obuna va to‘lov',
+    title: '3. Hisoblar va markaz majburiyatlari',
     body: [
-      'Har bir markaz uchun oylik obuna to‘lovi, amal qilish muddati va to‘lov rekvizitlari platforma egasi tomonidan belgilanadi. Obuna muddati tugaganda markaz hisoblari vaqtincha bloklanadi va to‘lov sahifasi ko‘rsatiladi.',
-      'Markaz to‘lov cheki yoki skrinshotini yuklaydi. Platforma egasi chekni ko‘rib chiqib tasdiqlashi yoki sabab ko‘rsatgan holda rad etishi mumkin. Tasdiqlangach obuna muddati yangilanadi va dostup tiklanadi.',
-      'To‘lovlar qaytarilishi O‘zbekiston Respublikasi qonunchiligida nazarda tutilgan hollar bundan mustasno, amalga oshirilmaydi.'
+      'Markaz rahbari ro‘yxatdan o‘tishda to‘g‘ri ma’lumot beradi, hisobga kirish ma’lumotlarini asraydi va xodimlarga kerakli ruxsatlarni belgilaydi. Hisob orqali bajarilgan harakatlar uchun markaz javob beradi.',
+      'Markaz o‘quvchi, ota-ona, xodim va boshqa shaxslar ma’lumotlarini platformaga kiritish uchun tegishli qonuniy asosga ega bo‘lishi, zarur hollarda ularni xabardor qilishi yoki roziligini olishi shart.'
     ]
   },
   {
-    title: '4. Foydalanuvchi majburiyatlari',
+    title: '4. Bepul tarif, obuna va to‘lov',
     body: [
-      'Foydalanuvchi kiritayotgan barcha ma’lumotlarning to‘g‘riligi va qonuniyligi uchun javobgar. Boshqa shaxslarning shaxsiy ma’lumotlarini ularning roziligisiz kiritish taqiqlanadi.',
-      'Platformadan noqonuniy faoliyat, boshqa hisoblarga ruxsatsiz kirish, tizimga zarar yetkazish yoki xizmatni buzish maqsadida foydalanish qat’iyan man etiladi.'
+      'Bepul tarifning muddati va imkoniyatlari ro‘yxatdan o‘tish sahifasida ko‘rsatiladi. Pulli tarifning narxi, davri va shartlari to‘lovdan oldin ko‘rsatiladi; markaz to‘lovni yuborish bilan shu shartlarni qabul qiladi.',
+      'Obuna holati to‘lov tasdiqlanishi va hisobda ko‘rsatilgan muddatga qarab belgilanadi. Qonunchilikda majburiy belgilangan hollar bundan mustasno, qaytarish yoki bekor qilish shartlari tegishli tarif va to‘lov shartlarida belgilanadi.'
     ]
   },
   {
-    title: '5. Xizmat sifati va javobgarlik',
+    title: '5. Qonuniy foydalanish va sun’iy intellekt',
     body: [
-      'Platforma egasi xizmatning uzluksiz ishlashi uchun oqilona choralarni ko‘radi, biroq internet, elektr ta’minoti yoki uchinchi tomon xizmatlaridagi uzilishlar uchun javobgar emas.',
-      'Foydalanuvchi ma’lumotlarining zaxira nusxasini mustaqil saqlashga haqli. Platforma ma’lumotlarni yo‘qotish ehtimolini kamaytirish uchun atomik saqlash va muntazam zaxiralash usullarini qo‘llaydi.'
+      'Platformadan qonuniy maqsadda foydalaning. Ruxsatsiz kirish, xizmatga xalaqit berish yoki huquqingiz bo‘lmagan shaxslarning ma’lumotlarini kiritish mumkin emas.',
+      'AI javoblari xato yoki to‘liq bo‘lmasligi mumkin va professional maslahat o‘rnini bosmaydi. AI taklif qilgan ma’lumotni tekshirish va bajariladigan amallarni tasdiqlash markaz zimmasida; maxfiy ma’lumotlarni keraksiz yubormang.'
     ]
   },
   {
-    title: '6. Shartlarni o‘zgartirish',
+    title: '6. Xizmat, o‘zgarishlar va bog‘lanish',
     body: [
-      'Platforma egasi ushbu oferta shartlariga o‘zgartirish kiritish huquqini saqlab qoladi. Muhim o‘zgarishlar haqida foydalanuvchilar platforma orqali xabardor qilinadi.',
-      'O‘zgartirishlar e’lon qilingan kundan boshlab kuchga kiradi. Platformadan keyingi foydalanish yangilangan shartlarga rozilik hisoblanadi.'
+      'Platforma uzluksiz ishlashini ta’minlashga oqilona harakat qilamiz, ammo texnik xizmat, internet yoki xizmat ko‘rsatuvchi hamkorlardagi uzilishlar bo‘lishi mumkin. Markaz muhim ma’lumotlarining nusxasini saqlashi kerak.',
+      'Oferta yangilansa, yangi tahrir va kuchga kirish sanasi shu sahifada e’lon qilinadi. Savollar yoki shikoyatlar bo‘yicha sahifada ko‘rsatilgan aloqa kanallariga murojaat qiling.'
     ]
   }
 ]
 
 const PRIVACY = [
   {
-    title: '1. Qanday ma’lumotlar yig‘iladi',
+    title: '1. Ma’lumotlar uchun kim javobgar',
     body: [
-      'Platforma o‘quv markazlari nomi, rahbar va xodimlarning ismi, telefoni, logini va profil rasmlari, o‘quvchilar va ularning ota-onalari haqidagi ma’lumotlar, guruhlar, davomat, to‘lovlar va yuklangan cheklarni saqlaydi. Markaz rahbari qoldirgan baho va izoh uning ismi hamda markaz nomi bilan landing sahifada ommaga ko‘rsatiladi.',
-      'Biz faqat xizmat ko‘rsatish uchun zarur bo‘lgan ma’lumotlarni yig‘amiz. To‘lov kartasi raqami va karta egasi nomi platforma egasi tomonidan kiritiladi va faqat to‘lov sahifasida ko‘rsatiladi.'
+      'EduNur akkaunt, obuna va qo‘llab-quvvatlash ma’lumotlarini platformani yuritish uchun qayta ishlaydi. Markaz o‘z o‘quvchilari, ota-onalari va xodimlarining ma’lumotlarini qaysi maqsadda kiritishi va ulardan foydalanishini o‘zi belgilaydi.',
+      'Markaz yuklagan o‘quvchi va xodim ma’lumotlariga nisbatan markaz tegishli ruxsat va qonuniy asosni ta’minlashi, ushbu siyosatni ularga yetkazishi kerak.'
     ]
   },
   {
-    title: '2. Ma’lumotlardan foydalanish',
+    title: '2. Qanday ma’lumotlar qayta ishlanadi',
     body: [
-      'Ma’lumotlar hisobni yuritish, markaz faoliyatini boshqarish, davomat va moliyaviy hisobotlarni shakllantirish, obunani nazorat qilish hamda foydalanuvchi bilan bog‘lanish uchun ishlatiladi.',
-      'Biz foydalanuvchi ma’lumotlarini uchinchi shaxslarga sotmaymiz yoki reklama maqsadida tarqatmaymiz.'
+      'Ro‘yxatdan o‘tishda markaz va rahbarning ismi, telefon raqami, emaili hamda login; xizmatda esa xodimlar, o‘quvchilar va ota-onalarning aloqa ma’lumotlari, guruh, dars, davomat, baho, vazifa, to‘lov va yuklangan fayllar qayta ishlanishi mumkin.',
+      'Siz yuborgan AI so‘rovlari, biriktirmalar, email tasdiqlash kodi va xizmatdan foydalanish bo‘yicha texnik ma’lumotlar ham tegishli funksiyalarni bajarish uchun qayta ishlanishi mumkin. Faqat zarur ma’lumotni kiriting.',
+      'Face ID davomat yoqilganda, markaz yuklagan profil rasmlari va kamera oqimi yuzni moslashtirish uchun ishlatiladi. Yuzni taqqoslash brauzerda bajariladi; kamera tasviri va yuz tavsifi serverga yuborilmaydi, davomat natijasi esa serverda qayd etiladi. Markaz funksiyani yoqishdan oldin o‘quvchilarni, zarur hollarda ularning qonuniy vakillarini xabardor qilishi va rozilik olishi kerak.'
     ]
   },
   {
-    title: '3. Tenant izolyatsiyasi',
+    title: '3. Foydalanish maqsadlari',
     body: [
-      'Har bir o‘quv markazi ma’lumotlari server darajasida izolyatsiya qilinadi. Markaz foydalanuvchilari faqat o‘z markazlariga tegishli yozuvlarni ko‘rishlari mumkin. Har bir API so‘rovida foydalanuvchining markaz IDsi tekshiriladi.',
-      'Platforma egasi markazlarni boshqarish uchun zarur bo‘lgan cheklangan ma’lumotlarni ko‘rishi mumkin, biroq markazning ichki o‘quv jarayoni ma’lumotlariga ruxsatsiz aralashmaydi.'
+      'Ma’lumotlar hisob va xavfsizlikni ta’minlash, dars jarayoni va markaz boshqaruvini yuritish, to‘lovlarni hisobga olish, bildirishnomalar yuborish, yordam ko‘rsatish va xizmatni yaxshilash uchun ishlatiladi.',
+      'Har bir markaz akkauntlari boshqa markazlardan ajratiladi. Platforma operatori texnik yordam, xavfsizlik yoki xizmatni ko‘rsatish uchun zarur bo‘lgan holatlarda vakolatli kirish huquqiga ega bo‘lishi mumkin.'
     ]
   },
   {
-    title: '4. Xavfsizlik',
+    title: '4. Xizmat ko‘rsatuvchi hamkorlar',
     body: [
-      'Parollar serverdagi database.json ma’lumotlar faylida faqat bcrypt algoritmi bilan xeshlangan ko‘rinishda saqlanadi; asl parol saqlanmaydi va brauzer xotirasiga yozilmaydi. Sessiya tokenlari ham xeshlangan ko‘rinishda saqlanadi va 30 kunlik muddat bilan amal qiladi. Profil rasmlari serverdagi ruxsatli yuklamalar papkasida saqlanadi.',
-      'To‘lov cheklari faqat avtorizatsiya qilingan foydalanuvchilarga tegishli endpointlar orqali taqdim etiladi. Fayllar tasodifiy nom bilan xavfsiz katalogda saqlanadi va server tomonda turi hamda hajmi tekshiriladi.'
+      'Xosting, email, Telegram, AI va boshqa integratsiyalar yoqilgan bo‘lsa, ma’lumotlarning zarur qismi ushbu xizmatlarni ko‘rsatuvchi hamkorlarga uzatilishi mumkin. Ular ma’lumotdan xizmatni bajarish doirasida foydalanadi.',
+      'Shaxsiy ma’lumotlar reklama ro‘yxati sifatida sotilmaydi. Qonuniy talab yoki xavfsizlik hodisasiga javob berish zarur bo‘lsa, tegishli ma’lumot vakolatli organlarga taqdim etilishi mumkin.'
     ]
   },
   {
-    title: '5. Ma’lumotlarni saqlash muddati',
+    title: '5. Himoya va saqlash muddati',
     body: [
-      'Ma’lumotlar hisob faol bo‘lgan davrda hamda qonunchilikda talab qilingan muddat davomida saqlanadi. Hisob o‘chirilganda login boshqa faol hisob uchun bo‘shatiladi, moliyaviy tarix esa qonunchilikka muvofiq saqlanishi mumkin.',
-      'Foydalanuvchi o‘z ma’lumotlarini tuzatish yoki o‘chirish bo‘yicha platforma egasiga murojaat qilish huquqiga ega.'
+      'Parollar qayta tiklab bo‘lmaydigan xesh ko‘rinishida saqlanadi va kirish huquqlari rol bo‘yicha cheklanadi. Xavfsizlik choralariga qaramay, internet orqali uzatish yoki saqlashning mutlaq xavfsizligini kafolatlab bo‘lmaydi.',
+      'Ma’lumotlar xizmat faol bo‘lgan davrda, zaxira nusxalarini yangilash uchun zarur muddatda va qonun talab qilgan hollarda saqlanishi mumkin. O‘chirish so‘rovlari qonuniy va hisob-kitob majburiyatlari inobatga olingan holda ko‘rib chiqiladi.'
     ]
   },
   {
-    title: '6. Bog‘lanish',
+    title: '6. Huquqlaringiz va aloqa',
     body: [
-      'Maxfiylik siyosati bo‘yicha savollaringiz bo‘lsa, platforma egasi bilan saytning “Bog‘lanish” bo‘limida ko‘rsatilgan telefon yoki email orqali bog‘laning.',
-      'Murojaatlar odatda 3 ish kuni ichida ko‘rib chiqiladi.'
+      'Ma’lumotlaringizni ko‘rish, tuzatish yoki o‘chirish bo‘yicha so‘rov yuborishingiz mumkin. Markazga tegishli o‘quvchi ma’lumotlari bo‘yicha avvalo o‘sha markaz rahbariga murojaat qiling.',
+      'Voyaga yetmaganlar ma’lumotlarini kiritishdan oldin markaz ota-ona yoki qonuniy vakilga tegishli xabar va roziliklarni ta’minlashi kerak. Siyosat yoki ma’lumotlar bo‘yicha savollar uchun quyidagi aloqa kanallaridan foydalaning.'
     ]
   }
 ]
@@ -132,13 +132,13 @@ export default function LegalPage({ type = 'oferta' }) {
             {t(isOffer ? 'EduNur platformasidan foydalanish shartlari' : 'Shaxsiy ma’lumotlarni qayta ishlash siyosati')}
           </h1>
           <p className="mt-4 flex flex-wrap items-center gap-4 text-xs text-white/35">
-            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />{t('Oxirgi tahrir')}: {t('1 sentabr 2026')}</span>
+            <span className="flex items-center gap-1.5"><LuCalendarDays className="h-3.5 w-3.5" />{t('Oxirgi tahrir')}: {t('17 dekabr 2026')}</span>
             <span>{t('O‘zbekiston Respublikasi')}</span>
           </p>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm leading-7 text-white/50">
             {t(isOffer
-              ? "Ushbu hujjat EduNur platformasidan foydalanish bo‘yicha huquq va majburiyatlarni belgilaydi. Platformadan foydalanishdan oldin diqqat bilan o‘qing."
-              : "Ushbu siyosat EduNur qanday shaxsiy ma’lumotlarni yig‘ishi, ulardan foydalanishi va ularni qanday himoya qilishini tushuntiradi.")}
+              ? "Ushbu oferta EduNur xizmatidan foydalanish shartlarini, markaz va platforma operatorining vazifalarini bayon qiladi."
+              : "Ushbu siyosat EduNur va markazlar xizmat davomida shaxsiy ma’lumotlarni qanday qayta ishlashini tushuntiradi.")}
           </div>
           <div className="mt-9 space-y-8">
             {sections.map((section) => (

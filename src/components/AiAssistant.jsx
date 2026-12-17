@@ -460,6 +460,19 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     }
   }
 
+  const updateActionText = (messageIndex, actionIndex, field, value) => {
+    setMessages((current) => current.map((item, index) => {
+      if (index !== messageIndex || item.actionStatus !== 'pending') return item
+      const actions = item.actions?.length ? item.actions : (item.action ? [item.action] : [])
+      const nextActions = actions.map((action, indexInActions) => indexInActions === actionIndex
+        ? { ...action, body: { ...(action.body || {}), [field]: value } }
+        : action)
+      return item.actions?.length
+        ? { ...item, actions: nextActions }
+        : { ...item, action: nextActions[0] }
+    }))
+  }
+
   const confirmAction = async (messageIndex) => {
     const message = messages[messageIndex]
     const actions = message?.actions?.length ? message.actions : (message?.action ? [message.action] : [])
@@ -483,18 +496,6 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           failures.push(error.message || action.summary)
         }
 
-        const updateActionText = (messageIndex, actionIndex, field, value) => {
-          setMessages((current) => current.map((item, index) => {
-            if (index !== messageIndex || item.actionStatus !== 'pending') return item
-            const actions = item.actions?.length ? item.actions : (item.action ? [item.action] : [])
-            const nextActions = actions.map((action, indexInActions) => indexInActions === actionIndex
-              ? { ...action, body: { ...(action.body || {}), [field]: value } }
-              : action)
-            return item.actions?.length
-              ? { ...item, actions: nextActions }
-              : { ...item, action: nextActions[0] }
-          }))
-        }
       }
       setMessages((current) => current.map((item, index) => index === messageIndex ? {
         ...item,

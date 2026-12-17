@@ -169,6 +169,9 @@ router.post('/register-owner', async (req, res, next) => {
 
 router.post('/register-free', async (req, res, next) => {
   try {
+    if (req.body?.legalConsentAccepted !== true) {
+      return res.status(400).json({ error: 'Markaz yaratish uchun ommaviy oferta va maxfiylik siyosatiga rozilik bering.' })
+    }
     const companyName = cleanString(req.body.companyName, 140)
     const fullName = cleanString(req.body.fullName, 100)
     const login = normalizeLogin(req.body.login)
@@ -262,6 +265,12 @@ router.post('/register-free', async (req, res, next) => {
         status: 'active',
         createdAt,
         createdBy: bossId,
+        legalConsent: {
+          publicOfferVersion: '2026-12-17',
+          privacyPolicyVersion: '2026-12-17',
+          acceptedAt: createdAt,
+          acceptedByUserId: bossId
+        },
         subscription,
         payments: []
       }

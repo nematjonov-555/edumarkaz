@@ -491,11 +491,40 @@ test('free signup cannot create a center before email verification', async () =>
         login: 'test-owner',
         password: 'Password123',
         phone: '+998 90 123 45 67',
-        email: 'owner@example.test'
+        email: 'owner@example.test',
+        legalConsentAccepted: true
       })
     })
     assert.equal(response.status, 400)
     assert.match((await response.json()).error, /email manzilingizni tasdiqlang/i)
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+  }
+})
+
+test('free signup requires explicit acceptance of the public offer and privacy policy', async () => {
+  const app = express()
+  app.use(express.json())
+  app.use('/auth', authRoutes)
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/auth/register-free`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName: 'Test Center',
+        fullName: 'Test Owner',
+        login: 'test-owner',
+        password: 'Password123',
+        phone: '+998 90 123 45 67',
+        email: 'owner@example.test',
+        emailChallengeId: '0123456789abcdefghjkmnpqrsuvwxyz'
+      })
+    })
+    assert.equal(response.status, 400)
+    assert.match((await response.json()).error, /rozilik bering/i)
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   }
