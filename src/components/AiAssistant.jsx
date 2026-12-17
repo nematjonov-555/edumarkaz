@@ -862,7 +862,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   <span className="text-[9px] font-bold text-slate-500">{chatSessions.length}</span>
                 )}
               </div>
-              <div className="mt-2 max-h-[calc(100%-82px)] space-y-1 overflow-y-auto pr-1">
+              <div className="no-scrollbar mt-2 max-h-[calc(100%-82px)] space-y-1 overflow-y-auto pr-1">
                 {!chatSessions.length && (
                   <p className="rounded-xl border border-dashed border-white/[0.08] px-3 py-5 text-center text-[10px] font-semibold text-slate-500">
                     {t('Hozircha eski chatlar yo‘q.')}
@@ -898,10 +898,10 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           )}
 
           {journalOpen ? (
-            <div className="flex-1 overflow-y-auto bg-[#09182f] p-3">
+            <div className="no-scrollbar flex-1 overflow-y-auto bg-[#09182f] p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-slate-700">{t('AI amallar tarixi')}</p>
-                <button type="button" onClick={loadJournal} disabled={journalBusy} aria-label={t('Yangilash')} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 disabled:opacity-40">
+                <p className="text-xs font-extrabold text-slate-200">{t('AI amallar tarixi')}</p>
+                <button type="button" onClick={loadJournal} disabled={journalBusy} aria-label={t('Yangilash')} className="grid h-7 w-7 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.055] text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-40">
                   <LuRefreshCw className={`h-3.5 w-3.5 ${journalBusy ? 'animate-spin' : ''}`} />
                 </button>
               </div>
@@ -935,7 +935,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
             </div>
           ) : (
             <>
-              <div ref={listRef} className="relative flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(70,104,230,0.16),transparent_36%),linear-gradient(180deg,#09182f,#081426)] p-3">
+              <div ref={listRef} className="no-scrollbar relative flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(70,104,230,0.16),transparent_36%),linear-gradient(180deg,#09182f,#081426)] p-3">
                 <MessageBubble message={{
                   role: 'assistant',
                   content: t('Salom! Men EduNur yordamchisiman. Saytdan foydalanishni tushuntiraman va o‘quv savollarida yordam beraman. Nima bilan yordam beray?')
@@ -982,7 +982,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                 className="border-t border-white/[0.07] bg-[#0a1931]/95 p-2.5 backdrop-blur-xl"
               >
                 {filteredCommands.length > 0 && (
-                  <div className="mb-2 max-h-36 overflow-y-auto rounded-xl border border-blue-100 bg-white p-1 shadow-sm">
+                  <div className="no-scrollbar mb-2 max-h-36 overflow-y-auto rounded-xl border border-cyan-300/15 bg-[#0d1f3b] p-1 shadow-xl">
                     {filteredCommands.map((command) => (
                       <button
                         key={command}
@@ -991,7 +991,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                           setInput(command)
                           inputRef.current?.focus()
                         }}
-                        className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[10.5px] font-bold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
+                        className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[10.5px] font-bold text-slate-200 transition hover:bg-cyan-400/10 hover:text-cyan-100"
                       >
                         {command.trim()}
                       </button>
@@ -1001,8 +1001,8 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
                 {attachmentError && <p className="mb-1.5 text-[10px] font-bold text-red-600">{attachmentError}</p>}
                 {attachment && (
-                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-2.5 py-1.5">
-                    <p className="truncate text-[10px] font-bold text-blue-800">{t('Fayl')}: {attachment.name}</p>
+                  <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-cyan-300/15 bg-cyan-400/[0.08] px-2.5 py-1.5">
+                    <p className="truncate text-[10px] font-bold text-cyan-100">{t('Fayl')}: {attachment.name}</p>
                     <button type="button" onClick={() => setAttachment(null)} aria-label={t('Faylni olib tashlash')} className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-blue-600 hover:bg-blue-100">
                       <LuX className="h-3 w-3" />
                     </button>
@@ -1019,7 +1019,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                           setInput(command)
                           inputRef.current?.focus()
                         }}
-                        className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[9.5px] font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                        className="shrink-0 rounded-full border border-white/[0.08] bg-white/[0.055] px-2 py-1 text-[9.5px] font-bold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100"
                       >
                         {command.trim()}
                       </button>
@@ -1031,17 +1031,17 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   {endpoint === '/company/ai/chat' && (
                     <>
                       <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={importExcel} />
-                      <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                      <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.055] px-2 text-[10px] font-bold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-40">
                         <LuUpload className="h-3.5 w-3.5" />{t('Excel import')}
                       </button>
                     </>
                   )}
                   {!isPublic && (
                     <>
-                      <button type="button" onClick={exportReport} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                      <button type="button" onClick={exportReport} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.055] px-2 text-[10px] font-bold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-40">
                         <LuDownload className="h-3.5 w-3.5" />{t('AI hisobot')}
                       </button>
-                      <button type="button" onClick={showBriefing} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
+                      <button type="button" onClick={showBriefing} disabled={busy} className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.055] px-2 text-[10px] font-bold text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-40">
                         <LuCalendarDays className="h-3.5 w-3.5" />{t('Kunlik brifing')}
                       </button>
                     </>
