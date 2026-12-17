@@ -1,5 +1,5 @@
 import { newId } from './db.js'
-import { cleanString } from './utils.js'
+import { cleanString, isValidISODate } from './utils.js'
 
 function fail(message, status = 400) {
   const error = new Error(message)
@@ -21,6 +21,21 @@ export function listTeacherPlanCategories(db, companyId, teacherId) {
         .filter((plan) => plan.categoryId === category.id)
         .map((plan, index) => ({ ...plan, lessonNo: index + 1, categoryName: category.name }))
     }))
+}
+
+export function prepareTeacherPlanTopics(topics, legacyTopic) {
+  const entries = topics === undefined ? [legacyTopic] : topics
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > 50) {
+    fail('Bir martada 1 tadan 50 tagacha mavzu kiriting.')
+  }
+  return entries.map((topic) => {
+    const date = cleanString(topic?.date, 10)
+    const title = cleanString(topic?.title, 120)
+    const description = cleanString(topic?.description, 1000)
+    if (!isValidISODate(date)) fail('Ish reja sanasi noto‘g‘ri.')
+    if (title.length < 3) fail('Har bir mavzu nomi kamida 3 belgi bo‘lishi kerak.')
+    return { date, title, description }
+  })
 }
 
 export function createTeacherPlanCategory(db, { companyId, teacherId, name }) {

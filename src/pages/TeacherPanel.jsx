@@ -22,7 +22,7 @@ import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus,
-  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuActivity, LuAward, LuSettings, LuVideo, LuEye, LuEyeOff
+  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuChevronDown, LuActivity, LuAward, LuSettings, LuVideo, LuEye, LuEyeOff
 } from 'react-icons/lu'
 import { toggleAmountsHidden, useAmountsHidden } from '../lib/amountVisibility.js'
 
@@ -53,6 +53,13 @@ const emptyTestWizard = (groups) => ({
   optionCount: 4,
   durationMinutes: 20,
   delayMinutes: 2
+})
+
+const emptyPlanTopic = (date = todayInput()) => ({
+  id: `plan-topic-${Date.now()}-${Math.random()}`,
+  date,
+  title: '',
+  description: ''
 })
 
 const GRADE_COLORS = [
@@ -333,8 +340,7 @@ export default function TeacherPanel() {
   const [grades, setGrades] = useState({})
   const [homeworkTitles, setHomeworkTitles] = useState({})
   const [extraDates, setExtraDates] = useState([])
-  const [planTitle, setPlanTitle] = useState('')
-  const [planDescription, setPlanDescription] = useState('')
+  const [planTopicDrafts, setPlanTopicDrafts] = useState(() => [emptyPlanTopic()])
   const [newPlanCategoryName, setNewPlanCategoryName] = useState('')
   const [editingStudentId, setEditingStudentId] = useState('')
   const [loadingGroups, setLoadingGroups] = useState(true)
@@ -347,6 +353,7 @@ export default function TeacherPanel() {
   const [uploadingStudent, setUploadingStudent] = useState('')
   const [drawer, setDrawer] = useState(false)
   const [planMenuFor, setPlanMenuFor] = useState('')
+  const [planCategoryMenuOpen, setPlanCategoryMenuOpen] = useState(false)
   const [homeworkImage, setHomeworkImage] = useState('')
   const [homeworkImagePreview, setHomeworkImagePreview] = useState('')
   const [homeworkRemoveImage, setHomeworkRemoveImage] = useState(false)
@@ -1005,15 +1012,24 @@ export default function TeacherPanel() {
   const addWorkPlan = async (event) => {
     event.preventDefault()
     if (!selectedPlanCategoryId) return toast.error('Avval ish reja bo‘limini yarating va tanlang.')
+    if (!planTopicDrafts.length || planTopicDrafts.some((topic) => topic.title.trim().length < 3)) {
+      return toast.error('Har bir mavzuga kamida 3 belgidan iborat nom kiriting.')
+    }
     setSaving('plans')
     try {
       const result = await api('/company/teacher/plans', {
         method: 'POST',
-        body: { date, title: planTitle, description: planDescription, categoryId: selectedPlanCategoryId }
+        body: {
+          categoryId: selectedPlanCategoryId,
+          topics: planTopicDrafts.map(({ date: topicDate, title, description }) => ({
+            date: topicDate,
+            title: title.trim(),
+            description: description.trim()
+          }))
+        }
       })
       toast.success(result.message)
-      setPlanTitle('')
-      setPlanDescription('')
+      setPlanTopicDrafts([emptyPlanTopic(date)])
       await loadPlans()
       await loadGroups()
       if (groupId) await loadGroup()
@@ -1022,6 +1038,27 @@ export default function TeacherPanel() {
     } finally {
       setSaving('')
     }
+  }
+
+  const updatePlanTopicDraft = (topicId, patch) => {
+    setPlanTopicDrafts((current) => current.map((topic) =>
+      topic.id === topicId ? { ...topic, ...patch } : topic
+    ))
+  }
+
+  const appendPlanTopicDraft = () => {
+    const lastTopic = planTopicDrafts[planTopicDrafts.length - 1]
+    if (!lastTopic || lastTopic.title.trim().length < 3) {
+      return toast.error('Keyingi mavzuni qo‘shishdan oldin mavzu nomini kiriting.')
+    }
+    setPlanTopicDrafts((current) => [...current, emptyPlanTopic(lastTopic.date)])
+  }
+
+  const removePlanTopicDraft = (topicId) => {
+    setPlanTopicDrafts((current) => {
+      const remaining = current.filter((topic) => topic.id !== topicId)
+      return remaining.length ? remaining : [emptyPlanTopic(date)]
+    })
   }
 
   const createPlanCategory = async (event) => {
@@ -1035,6 +1072,7 @@ export default function TeacherPanel() {
       })
       setNewPlanCategoryName('')
       setSelectedPlanCategoryId(result.category.id)
+      setPlanCategoryMenuOpen(false)
       toast.success(result.message)
       await loadPlans()
     } catch (err) {
@@ -1427,27 +1465,73 @@ export default function TeacherPanel() {
                     </form>
                     <form onSubmit={addWorkPlan} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                       <h3 className="text-sm font-extrabold text-slate-900">{t("Bo‘limga mavzu qo‘shish")}</h3>
-                      <label className="mt-3 block">
+                      <div className="relative mt-3">
                         <span className="label">{t("Ish reja bo‘limi")}</span>
-                        <select className="input" value={selectedPlanCategoryId} onChange={(event) => setSelectedPlanCategoryId(event.target.value)} required disabled={!planCategories.length}>
-                          {!planCategories.length && <option value="">{t("Avval bo‘lim yarating")}</option>}
-                          {planCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                        </select>
-                      </label>
-                      <div className="mt-3">
-                        <span className="label">{t("Sana")}</span>
-                        <DatePicker value={date} onChange={setDate} required />
+                        <button
+                          type="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={planCategoryMenuOpen}
+                          onClick={() => setPlanCategoryMenuOpen((open) => !open)}
+                          className="input flex items-center justify-between text-left"
+                        >
+                          <span className={selectedPlanCategory ? 'truncate font-semibold text-slate-800' : 'text-slate-400'}>
+                            {selectedPlanCategory?.name || t('Bo‘lim tanlang')}
+                          </span>
+                          <LuChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${planCategoryMenuOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {planCategoryMenuOpen && (
+                          <div role="listbox" aria-label={t('Ish reja bo‘limi')} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                            {planCategories.length ? planCategories.map((category) => (
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={selectedPlanCategoryId === category.id}
+                                key={category.id}
+                                onClick={() => {
+                                  setSelectedPlanCategoryId(category.id)
+                                  setPlanCategoryMenuOpen(false)
+                                }}
+                                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${selectedPlanCategoryId === category.id ? 'bg-blue-50 font-bold text-electric' : 'font-semibold text-slate-700 hover:bg-slate-50'}`}
+                              >
+                                {category.name}
+                              </button>
+                            )) : (
+                              <p className="px-3 py-2 text-xs text-slate-500">{t('Avval bo‘lim yarating')}</p>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <label className="mt-3 block">
-                        <span className="label">{t("Mavzu / reja nomi")}</span>
-                        <input className="input" value={planTitle} onChange={(event) => setPlanTitle(event.target.value)} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />
-                      </label>
-                      <label className="mt-3 block">
-                        <span className="label">{t("Izoh")}</span>
-                        <textarea className="input min-h-24 resize-y" value={planDescription} onChange={(event) => setPlanDescription(event.target.value)} placeholder={t('Dars bo‘yicha qisqa reja...')} />
-                      </label>
-                      <button type="submit" disabled={saving === 'plans' || !planCategories.length} className="btn-primary mt-3 w-full">
-                        {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Bo‘limga saqlash")}
+                      <div className="mt-4 space-y-3">
+                        {planTopicDrafts.map((topic, index) => (
+                          <div key={topic.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                            <div className="mb-3 flex items-center justify-between gap-2">
+                              <h4 className="text-xs font-extrabold text-slate-700">{index + 1}{t('. dars')}</h4>
+                              {planTopicDrafts.length > 1 && (
+                                <button type="button" onClick={() => removePlanTopicDraft(topic.id)} title={t('Mavzuni olib tashlash')} className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+                                  <LuTrash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                            <label className="block">
+                              <span className="label">{t("Sana")}</span>
+                              <DatePicker value={topic.date} onChange={(value) => updatePlanTopicDraft(topic.id, { date: value })} required />
+                            </label>
+                            <label className="mt-3 block">
+                              <span className="label">{t("Mavzu / reja nomi")}</span>
+                              <input className="input" value={topic.title} onChange={(event) => updatePlanTopicDraft(topic.id, { title: event.target.value })} placeholder={t('Masalan: Yangi mavzuni o‘tish')} required />
+                            </label>
+                            <label className="mt-3 block">
+                              <span className="label">{t("Izoh")}</span>
+                              <textarea className="input min-h-20 resize-y" value={topic.description} onChange={(event) => updatePlanTopicDraft(topic.id, { description: event.target.value })} placeholder={t('Dars bo‘yicha qisqa reja...')} />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                      <button type="button" onClick={appendPlanTopicDraft} disabled={saving === 'plans'} className="btn-light mt-3 w-full">
+                        <LuPlus className="h-4 w-4" />{t("Keyingi mavzu")}
+                      </button>
+                      <button type="submit" disabled={saving === 'plans' || !planCategories.length} className="btn-primary mt-2 w-full">
+                        {saving === 'plans' ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuSave className="h-4 w-4" />}{t("Bo‘limga saqlash")} · {planTopicDrafts.length}
                       </button>
                     </form>
                   </div>

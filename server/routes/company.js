@@ -40,7 +40,8 @@ import {
 import {
   createTeacherPlanCategory,
   deleteTeacherPlanCategory,
-  listTeacherPlanCategories
+  listTeacherPlanCategories,
+  prepareTeacherPlanTopics
 } from '../teacher-plan-service.js'
 import {
   createCertificate,
@@ -2669,12 +2670,8 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
 
 router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
   try {
-    const date = cleanString(req.body.date, 10)
-    const title = cleanString(req.body.title, 120)
-    const description = cleanString(req.body.description, 1000)
+    const topics = prepareTeacherPlanTopics(req.body.topics, req.body)
     const categoryId = cleanString(req.body.categoryId, 80)
-    if (!isValidISODate(date)) return res.status(400).json({ error: 'Ish reja sanasi noto‘g‘ri.' })
-    if (title.length < 3) return res.status(400).json({ error: 'Ish reja nomini kiriting.' })
     const plan = await mutateDatabase((db) => {
       const category = categoryId
         ? (db.teacherPlanCategories || []).find((entry) =>
@@ -2686,27 +2683,39 @@ router.post('/teacher/plans', teacherOnly, async (req, res, next) => {
         error.status = 404
         throw error
       }
-      const at = new Date().toISOString()
-      const entry = {
-        id: newId(),
-        companyId: req.company.id,
-        teacherId: req.user.id,
-        groupId: '',
-        scope: 'all',
-        ...(category ? { categoryId: category.id } : {}),
-        date,
-        title,
-        description,
-        createdAt: at,
-        updatedAt: at
-      }
       db.teacherPlans = db.teacherPlans || []
-      db.teacherPlans.push(entry)
-      const lessonNo = teacherPlanEntries(db, req).filter((item) => item.date.startsWith(date.slice(0, 7))).findIndex((item) => item.id === entry.id) + 1
-      logActivity(db, req.user.id, req.user.role, 'teacher-plan-created', `${date} — barcha guruhlar uchun ish rejasi qo‘shildi`)
-      return { ...entry, lessonNo, categoryName: category?.name || '', groupName: 'Barcha guruhlar' }
+      const entries = topics.map(({ date, title, description }) => {
+        const at = new Date().toISOString()
+        return {
+          id: newId(),
+          companyId: req.company.id,
+          teacherId: req.user.id,
+          groupId: '',
+          scope: 'all',
+          ...(category ? { categoryId: category.id } : {}),
+          date,
+          title,
+          description,
+          createdAt: at,
+          updatedAt: at
+        }
+      })
+      db.teacherPlans.push(...entries)
+      const sortedPlans = teacherPlanEntries(db, req)
+      const savedPlans = entries.map((entry) => ({
+        ...entry,
+        lessonNo: sortedPlans.filter((item) => item.date.startsWith(entry.date.slice(0, 7))).findIndex((item) => item.id === entry.id) + 1,
+        categoryName: category?.name || '',
+        groupName: 'Barcha guruhlar'
+      }))
+      logActivity(db, req.user.id, req.user.role, 'teacher-plan-created', `${entries.length} ta ish rejasi mavzusi saqlandi`)
+      return savedPlans
     })
-    res.status(201).json({ message: 'Ish reja barcha guruhlarga qo‘shildi.', plan })
+    res.status(201).json({
+      message: `${plan.length} ta mavzu ish rejaga saqlandi.`,
+      plans: plan,
+      plan: plan[0]
+    })
   } catch (error) {
     next(error)
   }

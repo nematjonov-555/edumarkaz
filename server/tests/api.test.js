@@ -28,7 +28,7 @@ const { groupCapacityProblem, groupStudentCount } = await import('../group-capac
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
-const { createTeacherPlanCategory, deleteTeacherPlanCategory, listTeacherPlanCategories } = await import('../teacher-plan-service.js')
+const { createTeacherPlanCategory, deleteTeacherPlanCategory, listTeacherPlanCategories, prepareTeacherPlanTopics } = await import('../teacher-plan-service.js')
 const { queueParentSmsNotification } = await import('../notification-queue.js')
 const { buildWeeklyScheduleIcs } = await import('../../src/lib/calendar.js')
 const { sendEmail } = await import('../email.js')
@@ -1077,6 +1077,19 @@ test('work plan sections keep topics scoped to their teacher and delete only the
   assert.equal(db.groups[0].currentPlanId, '')
   assert.equal(db.groups[1].currentPlanId, 'plan4')
   assert.deepEqual(db.teacherPlans.map((plan) => plan.id), ['plan3', 'plan4'])
+})
+
+test('work plan topic drafts are validated and saved as a batch', () => {
+  const topics = prepareTeacherPlanTopics([
+    { date: '2026-12-17', title: 'HTML basics', description: 'Elements and tags' },
+    { date: '2026-12-18', title: 'CSS basics', description: 'Selectors and colors' }
+  ])
+  assert.deepEqual(topics, [
+    { date: '2026-12-17', title: 'HTML basics', description: 'Elements and tags' },
+    { date: '2026-12-18', title: 'CSS basics', description: 'Selectors and colors' }
+  ])
+  assert.throws(() => prepareTeacherPlanTopics([{ date: '2026-12-17', title: 'ok' }]), /kamida 3 belgi/)
+  assert.throws(() => prepareTeacherPlanTopics([]), /1 tadan 50 tagacha/)
 })
 
 test('test assignments can use fewer answer options than saved questions without losing the correct answer', () => {
