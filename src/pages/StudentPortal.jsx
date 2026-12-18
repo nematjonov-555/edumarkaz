@@ -5,13 +5,14 @@ import { Modal, MonthSelector } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
+import ChatPanel from '../components/ChatPanel.jsx'
 import { buildWeeklyScheduleIcs } from '../lib/calendar.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMessageCircle, LuQrCode,
   LuRefreshCw, LuShoppingBag, LuStar, LuUserRound, LuWallet, LuClipboardList,
-  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuCalendarPlus
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuCalendarPlus, LuMessagesSquare
 } from 'react-icons/lu'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 
@@ -19,7 +20,7 @@ const BOTTOM_TABS = [
   { id: 'home', title: 'Bosh sahifa', icon: LuHouse },
   { id: 'achievements', title: 'Yutuqlar', icon: LuAward },
   { id: 'store', title: 'EduCoin', icon: LuShoppingBag },
-  { id: 'messages', title: 'Xabarlar', icon: LuMessageCircle },
+  { id: 'messages', title: 'Chat', icon: LuMessagesSquare },
   { id: 'settings', title: 'Sozlamalar', icon: LuUserRound }
 ]
 
@@ -40,7 +41,7 @@ const TAB_TITLES = {
   achievements: 'Yutuqlar',
   qr: 'QR karta',
   store: 'EduCoin',
-  messages: 'Xabarlar',
+  messages: 'Chat',
   settings: 'Sozlamalar'
 }
 
@@ -144,6 +145,7 @@ function StudentPortal() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('home')
+  const [messagesView, setMessagesView] = useState('chat')
   const [homeTestFilter, setHomeTestFilter] = useState('all')
   const [selectedGroup, setSelectedGroup] = useState('')
   const [historyMonth, setHistoryMonth] = useState(() => dateKey(new Date()).slice(0, 7))
@@ -710,6 +712,7 @@ function StudentPortal() {
   const navTo = (id) => {
     setTab(id)
     setMessage('')
+    if (id === 'messages') setMessagesView('chat')
     if (id === 'group') setSelectedGroup((current) => current || dashboard.groups[0]?.id || '')
   }
 
@@ -748,6 +751,18 @@ function StudentPortal() {
                 <item.icon className="h-4 w-4" />{t(item.title)}
               </button>
             ))}
+          </div>
+        )}
+
+        {tab === 'messages' && (
+          <div className="mb-4 flex w-fit gap-1 rounded-2xl border border-slate-200 bg-white p-1.5">
+            <button type="button" onClick={() => setMessagesView('chat')} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${messagesView === 'chat' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}>
+              <LuMessagesSquare className="h-4 w-4" />{t('Chat')}
+            </button>
+            <button type="button" onClick={() => setMessagesView('notifications')} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition ${messagesView === 'notifications' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}>
+              <LuMessageCircle className="h-4 w-4" />{t('Bildirishnomalar')}
+              {dashboard.notifications.length > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-black ${messagesView === 'notifications' ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700'}`}>{dashboard.notifications.length}</span>}
+            </button>
           </div>
         )}
 
@@ -954,7 +969,15 @@ function StudentPortal() {
 
         {tab === 'store' && <div className="space-y-4"><Card className="bg-gradient-to-r from-amber-500 to-orange-500 text-white"><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-white/75">{t('EduCoin balansingiz')}</p><p className="mt-1 flex items-center gap-2 text-3xl font-black">{store?.balance ?? student.coinBalance} <EduCoinIcon className="h-7 w-7 text-base" /></p>{dashboard.coinForecast && <p className="mt-2 flex items-center gap-1 text-xs font-bold text-white/80">{t('Shu oy uchun kutilayotgan')}: +{dashboard.coinForecast.amount} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /></p>}</div><LuWallet className="h-8 w-8 text-white/70" /></div></Card>{!dashboard.subscription.educoin ? <Card><p className="text-sm text-slate-500">{t('EduCoin do‘koni markazingiz tarifida yoqilmagan.')}</p></Card> : <Card><Title hint={t('EduCoin’laringizga mahsulot tanlang')}>{t('Markaz do‘koni')}</Title><div className="grid gap-3 sm:grid-cols-2">{(store?.products || []).map((product) => { const outOfStock = Number.isInteger(product.stock) && product.stock < 1; return <div key={product.id} className="overflow-hidden rounded-2xl border border-slate-100"><div className="h-40 bg-slate-100">{product.image && <img src={`${API_BASE}/public/student-store/photos/${encodeURIComponent(product.image)}`} alt={product.name} className="h-full w-full object-cover" />}</div><div className="p-4"><p className="text-sm font-black">{product.name}</p><p className="mt-1 text-xs leading-5 text-slate-500">{product.description || ' '}</p><div className="mt-4 flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-sm font-black text-amber-700">{product.price} <EduCoinIcon className="h-4 w-4 text-[9px]" /></span><button type="button" disabled={Boolean(busy) || store.balance < product.price || outOfStock} onClick={() => buyProduct(product)} className="rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{busy === product.id ? '...' : outOfStock ? t('Qolmadi') : t('Sotib olish')}</button></div></div></div>})}{!store?.products?.length && <p className="text-sm text-slate-400">{t('Hozircha do‘konda mahsulot yo‘q.')}</p>}</div></Card>}<Card><Title hint={t('Mukofotlar, xaridlar va qaytarimlar')}><span className="inline-flex items-center gap-1">{t('EduCoin tarixi')} <EduCoinIcon className="h-4 w-4 text-[9px]" /></span></Title><div className="space-y-2">{(store?.transactions || []).map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><span><b className="block text-xs">{t(entry.reason)}</b><span className="text-[10px] text-slate-400">{formatDate(entry.createdAt, locale)}</span></span><b className={`text-sm ${entry.amount > 0 ? 'text-emerald-700' : 'text-red-600'}`}>{entry.amount > 0 ? '+' : ''}{entry.amount}<EduCoinIcon className="ml-1 inline-grid h-3.5 w-3.5 align-[-2px] text-[8px]" /></b></div>)}{!store?.transactions?.length && <p className="text-xs text-slate-400">{t('EduCoin harakati hozircha yo‘q.')}</p>}</div></Card><Card><Title>{t('Oldingi xaridlar')}</Title><div className="space-y-2">{(store?.purchases || []).map((purchase) => <div key={purchase.id} className="flex justify-between rounded-xl bg-slate-50 p-3 text-xs"><b>{purchase.productName}</b><span className="inline-flex items-center gap-1">{purchase.price} <EduCoinIcon className="h-3.5 w-3.5 text-[8px]" /> · {t(purchase.status)}</span></div>)}{!store?.purchases?.length && <p className="text-xs text-slate-400">{t('Xaridlar yo‘q.')}</p>}</div></Card></div>}
 
-        {tab === 'messages' && <Card><Title hint={t('Markaz va Telegram botdan kelgan xabarlar')}>{t('Xabarlar')}</Title><div className="space-y-2">{dashboard.notifications.map((notification) => <div key={notification.id} className="rounded-2xl bg-slate-50 p-4"><p className="text-sm font-black">{t(notification.title || 'Xabarnoma')}</p><p className="mt-1 text-xs leading-5 text-slate-600">{translateNotificationText(notification.text, t)}</p><p className="mt-2 text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString(locale) : ''}</p></div>)}{!dashboard.notifications.length && <p className="text-sm text-slate-400">{t('Yangi xabarlar yo‘q.')}</p>}</div></Card>}
+        {tab === 'messages' && messagesView === 'chat' && (
+          <ChatPanel
+            basePath="/student/chat"
+            headers={headers}
+            own={{ id: student.id, role: 'student', fullName: student.fullName, profilePhoto: student.profilePhoto || '' }}
+          />
+        )}
+
+        {tab === 'messages' && messagesView === 'notifications' && <Card><Title hint={t('Markaz va Telegram botdan kelgan xabarlar')}>{t('Xabarlar')}</Title><div className="space-y-2">{dashboard.notifications.map((notification) => <div key={notification.id} className="rounded-2xl bg-slate-50 p-4"><p className="text-sm font-black">{t(notification.title || 'Xabarnoma')}</p><p className="mt-1 text-xs leading-5 text-slate-600">{translateNotificationText(notification.text, t)}</p><p className="mt-2 text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString(locale) : ''}</p></div>)}{!dashboard.notifications.length && <p className="text-sm text-slate-400">{t('Yangi xabarlar yo‘q.')}</p>}</div></Card>}
 
         {tab === 'settings' && <Card><Title hint={t('Telegram botga qaysi xabarlarni olishni tanlang')}>{t('Bildirishnomalar')}</Title><div className="space-y-2">{Object.entries(PREFERENCE_LABELS).map(([key, label]) => {
           const enabled = Boolean(dashboard.preferences?.[key])

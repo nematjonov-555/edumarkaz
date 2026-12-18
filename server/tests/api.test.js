@@ -46,6 +46,14 @@ const {
 } = await import('../ai-assistant.js')
 const { applyUndoChanges, diffSnapshots, snapshotScope } = await import('../ai-actions.js')
 const { buildAiReportWorkbook } = await import('../ai-report.js')
+const {
+  canChat,
+  chatContacts,
+  chatThread,
+  hasUnreadChatMessages,
+  markChatRead,
+  sendChatMessage
+} = await import('../chat-service.js')
 const authRoutes = (await import('../routes/auth.js')).default
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
@@ -545,6 +553,154 @@ test('parent payment SMS reminders require a parent phone and deduplicate by mon
   assert.equal(queueParentSmsNotification(db, student, reminder), null)
   assert.equal(queueParentSmsNotification(db, { ...student, parentPhone: '' }, reminder), null)
   assert.equal(db.parentSmsNotifications.length, 1)
+})
+
+function chatTestDb() {
+  return {
+    users: [
+      { id: 't1', role: 'xodim', companyId: 'c1', fullName: 'Ustoz Bir', profilePhoto: '11111111-1111-1111-1111-111111111111.jpg' },
+      { id: 't2', role: 'xodim', companyId: 'c1', fullName: 'Ustoz Ikki', profilePhoto: '22222222-2222-2222-2222-222222222222.png' },
+      { id: 't3', role: 'xodim', companyId: 'c1', fullName: 'Ustoz Uch' },
+      { id: 't4', role: 'xodim', companyId: 'c1', fullName: 'O‘chirilgan ustoz', deletedAt: '2026-01-01T00:00:00.000Z' },
+      { id: 'other-teacher', role: 'xodim', companyId: 'c2', fullName: 'Boshqa ustoz' }
+    ],
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Oquvchi Bir', groupIds: ['g1', 'g2', 'g4'], status: 'faol', profilePhoto: 'aaaa.jpg' },
+      { id: 's2', companyId: 'c1', fullName: 'Oquvchi Ikki', groupIds: ['g1'], status: 'faol' },
+      { id: 's3', companyId: 'c1', fullName: 'Oquvchi Uch', groupIds: ['g2'], status: 'faol' },
+      { id: 's4', companyId: 'c1', fullName: 'Oquvchi Tort', groupIds: ['g3'], status: 'faol' },
+      { id: 's5', companyId: 'c1', fullName: 'Oquvchi Besh', groupIds: ['g4'], status: 'faol' },
+      { id: 's6', companyId: 'c1', fullName: 'Muzlatilgan', groupIds: ['g1'], status: 'muzlatilgan' },
+      { id: 's7', companyId: 'c1', fullName: 'O‘chirilgan', groupIds: ['g1'], status: 'faol', deletedAt: '2026-01-01T00:00:00.000Z' },
+      { id: 'other-student', companyId: 'c2', fullName: 'Boshqa oquvchi', groupIds: ['other-group'], status: 'faol' }
+    ],
+    groups: [
+      { id: 'g1', companyId: 'c1', name: 'Matematika A', teacherId: 't1' },
+      { id: 'g2', companyId: 'c1', name: 'Matematika B', teacherId: 't2' },
+      { id: 'g3', companyId: 'c1', name: 'Fizika', teacherId: 't3' },
+      { id: 'g4', companyId: 'c1', name: 'O‘chirilgan guruh', teacherId: 't4', deletedAt: '2026-01-01T00:00:00.000Z' },
+      { id: 'other-group', companyId: 'c2', name: 'Boshqa guruh', teacherId: 'other-teacher' }
+    ],
+    chatMessages: []
+  }
+}
+
+test('student chat contacts include only their own teachers and same-group classmates', () => {
+  const db = chatTestDb()
+  const contacts = chatContacts(db, { companyId: 'c1', role: 'student', id: 's1' })
+  assert.deepEqual(contacts.map((entry) => entry.id).sort(), ['s2', 's3', 't1', 't2'])
+  const teacher = contacts.find((entry) => entry.id === 't1')
+  assert.equal(teacher.role, 'teacher')
+  assert.equal(teacher.relation, 'teacher')
+  assert.equal(teacher.fullName, 'Ustoz Bir')
+  assert.equal(teacher.profilePhoto, '11111111-1111-1111-1111-111111111111.jpg')
+  assert.deepEqual(teacher.groupNames, ['Matematika A'])
+  const classmate = contacts.find((entry) => entry.id === 's2')
+  assert.equal(classmate.relation, 'classmate')
+  assert.deepEqual(classmate.groupNames, ['Matematika A'])
+  assert.equal(classmate.unreadCount, 0)
+  assert.equal(classmate.lastMessage, null)
+})
+
+test('teacher chat contacts include only active students from their own groups', () => {
+  const db = chatTestDb()
+  const contacts = chatContacts(db, { companyId: 'c1', role: 'teacher', id: 't1' })
+  assert.deepEqual(contacts.map((entry) => entry.id).sort(), ['s1', 's2'])
+  assert.ok(contacts.every((entry) => entry.role === 'student' && entry.relation === 'student'))
+  assert.deepEqual(chatContacts(db, { companyId: 'c1', role: 'teacher', id: 't3' }).map((entry) => entry.id), ['s4'])
+  assert.deepEqual(chatContacts(db, { companyId: 'c1', role: 'teacher', id: 't4' }), [])
+})
+
+test('chat permissions enforce own-teacher and shared-group boundaries', () => {
+  const db = chatTestDb()
+  const allowed = (fromRole, fromId, toRole, toId) => canChat(db, {
+    companyId: 'c1',
+    fromRole,
+    fromId,
+    toRole,
+    toId
+  })
+  assert.equal(allowed('student', 's1', 'teacher', 't1'), true)
+  assert.equal(allowed('student', 's1', 'teacher', 't2'), true)
+  assert.equal(allowed('student', 's1', 'teacher', 't3'), false)
+  assert.equal(allowed('student', 's1', 'teacher', 't4'), false)
+  assert.equal(allowed('student', 's1', 'teacher', 'other-teacher'), false)
+  assert.equal(allowed('student', 's1', 'student', 's2'), true)
+  assert.equal(allowed('student', 's1', 'student', 's3'), true)
+  assert.equal(allowed('student', 's1', 'student', 's4'), false)
+  assert.equal(allowed('student', 's1', 'student', 's5'), false)
+  assert.equal(allowed('student', 's1', 'student', 's6'), false)
+  assert.equal(allowed('student', 's1', 'student', 's7'), false)
+  assert.equal(allowed('student', 's1', 'student', 's1'), false)
+  assert.equal(allowed('student', 's1', 'student', 'other-student'), false)
+  assert.equal(allowed('teacher', 't1', 'student', 's1'), true)
+  assert.equal(allowed('teacher', 't1', 'student', 's2'), true)
+  assert.equal(allowed('teacher', 't1', 'student', 's3'), false)
+  assert.equal(allowed('teacher', 't1', 'student', 's4'), false)
+  assert.equal(allowed('teacher', 't1', 'student', 's6'), false)
+  assert.equal(allowed('teacher', 't1', 'teacher', 't2'), false)
+  assert.equal(allowed('teacher', 't4', 'student', 's1'), false)
+})
+
+test('chat messages validate text, enforce permissions, and track unread state', () => {
+  const db = chatTestDb()
+  assert.throws(
+    () => sendChatMessage(db, { companyId: 'c1', role: 'student', id: 's1', toRole: 'student', toId: 's2', text: '   \n  ' }),
+    /Xabar matnini kiriting/
+  )
+  assert.throws(
+    () => sendChatMessage(db, { companyId: 'c1', role: 'student', id: 's1', toRole: 'student', toId: 's2', text: 'a'.repeat(2001) }),
+    /2000 belgidan oshmasligi kerak/
+  )
+  assert.throws(
+    () => sendChatMessage(db, { companyId: 'c1', role: 'student', id: 's1', toRole: 'student', toId: 's4', text: 'Salom' }),
+    /xabar yuborish mumkin emas/
+  )
+  assert.equal(db.chatMessages.length, 0)
+
+  const first = sendChatMessage(db, {
+    companyId: 'c1',
+    role: 'student',
+    id: 's2',
+    toRole: 'student',
+    toId: 's1',
+    text: '  Salom\r\n\tqalaysan?  '
+  })
+  assert.equal(first.chatMessage.text, 'Salom\n\tqalaysan?')
+  assert.equal(first.chatMessage.fromMe, true)
+  assert.equal(first.chatMessage.sender.fullName, 'Oquvchi Ikki')
+  assert.equal(first.chatMessage.readAt, null)
+
+  sendChatMessage(db, { companyId: 'c1', role: 'teacher', id: 't1', toRole: 'student', toId: 's1', text: 'Darsga tayyorlaning.' })
+  sendChatMessage(db, { companyId: 'c1', role: 'student', id: 's1', toRole: 'student', toId: 's2', text: 'Yaxshi, rahmat.' })
+
+  const contacts = chatContacts(db, { companyId: 'c1', role: 'student', id: 's1' })
+  assert.equal(contacts.find((entry) => entry.id === 't1').unreadCount, 1)
+  assert.equal(contacts.find((entry) => entry.id === 's2').unreadCount, 1)
+  assert.equal(contacts.find((entry) => entry.id === 's2').lastMessage.fromMe, true)
+  assert.equal(hasUnreadChatMessages(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'student', peerId: 's2' }), true)
+
+  const thread = chatThread(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'student', peerId: 's2' })
+  assert.equal(thread.peer.fullName, 'Oquvchi Ikki')
+  assert.equal(thread.peer.relation, 'classmate')
+  assert.deepEqual(thread.peer.groupNames, ['Matematika A'])
+  assert.deepEqual(thread.messages.map((entry) => entry.fromMe), [false, true])
+  assert.equal(thread.messages[0].sender.fullName, 'Oquvchi Ikki')
+  assert.equal(thread.messages[1].sender.fullName, 'Oquvchi Bir')
+
+  markChatRead(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'student', peerId: 's2' })
+  assert.equal(hasUnreadChatMessages(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'student', peerId: 's2' }), false)
+  assert.equal(hasUnreadChatMessages(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'teacher', peerId: 't1' }), true)
+  const teacherThread = chatThread(db, { companyId: 'c1', role: 'teacher', id: 't1', peerRole: 'student', peerId: 's1' })
+  assert.equal(teacherThread.peer.relation, 'student')
+  assert.equal(teacherThread.messages[0].sender.fullName, 'Ustoz Bir')
+  assert.equal(teacherThread.messages[0].sender.profilePhoto, '11111111-1111-1111-1111-111111111111.jpg')
+  assert.equal(teacherThread.messages[0].fromMe, true)
+  assert.equal(chatThread(db, { companyId: 'c1', role: 'student', id: 's1', peerRole: 'student', peerId: 's4' }), null)
+
+  sendChatMessage(db, { companyId: 'c1', role: 'student', id: 's1', toRole: 'teacher', toId: 't1', text: 'Assalomu alaykum, ustoz.' })
+  const teacherContacts = chatContacts(db, { companyId: 'c1', role: 'teacher', id: 't1' })
+  assert.equal(teacherContacts.find((entry) => entry.id === 's1').unreadCount, 1)
 })
 
 test('Telegram menu button uses the HTTPS Mini App URL', () => {

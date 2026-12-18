@@ -13,6 +13,7 @@ import RankMedal from '../components/RankMedal.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 import LiveLessonRoom from '../components/LiveLessonRoom.jsx'
+import ChatPanel from '../components/ChatPanel.jsx'
 import { Modal, Field, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -22,7 +23,7 @@ import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
   LuClock3, LuCircleHelp, LuWallet, LuCreditCard, LuClipboardList, LuPlus,
-  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuChevronDown, LuActivity, LuAward, LuSettings, LuVideo, LuEye, LuEyeOff
+  LuImage, LuSend, LuListChecks, LuChevronLeft, LuChevronRight, LuChevronDown, LuActivity, LuAward, LuSettings, LuVideo, LuEye, LuEyeOff, LuMessagesSquare
 } from 'react-icons/lu'
 import { toggleAmountsHidden, useAmountsHidden } from '../lib/amountVisibility.js'
 
@@ -240,7 +241,7 @@ function canGradeAttendance(status) {
   return status !== 'absent' && status !== 'excused'
 }
 
-function TeacherSidebar({ account, groups, groupId, tab, onHome, onLive, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
+function TeacherSidebar({ account, groups, groupId, tab, onHome, onChat, onLive, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
   const { language, t } = useLanguage()
   const supportLink = useSupportTelegramLink()
   const modules = account?.subscription?.modules || {}
@@ -265,6 +266,11 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onLive, onFinan
           <LuUsers className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'students' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">{t("O‘quvchilarim")}</span>
         </button>
+        {enabled('students') && <button type="button" onClick={onChat}
+          className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'chat' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
+          <LuMessagesSquare className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'chat' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
+          <span className="flex-1">{t("Chat")}</span>
+        </button>}
         {enabled('lessonPlans') && <button type="button" onClick={onPlans}
           className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'plans' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuCalendarCheck className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'plans' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
@@ -385,6 +391,7 @@ export default function TeacherPanel() {
   const testsEnabled = featureEnabled('studentPortal')
   const mobileTabs = [
     { id: 'students', label: 'O‘quvchilar', icon: LuUsers, enabled: featureEnabled('students') },
+    { id: 'chat', label: 'Chat', icon: LuMessagesSquare, enabled: featureEnabled('students') },
     { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck, enabled: featureEnabled('lessonPlans') },
     { id: 'tests', label: 'Testlar', icon: LuClipboardList, enabled: testsEnabled },
     { id: 'live', label: 'Jonli', icon: LuVideo, enabled: featureEnabled('liveLessons') },
@@ -499,7 +506,7 @@ export default function TeacherPanel() {
   }, [featureEnabled('students')])
 
   useEffect(() => {
-    if (visibleTabs.some((item) => item.id === tab) || (tab === 'tests' && testsEnabled)) return
+    if (visibleTabs.some((item) => item.id === tab) || (tab === 'tests' && testsEnabled) || (tab === 'chat' && featureEnabled('students'))) return
     setTab(visibleTabs[0]?.id || 'students')
   }, [tab, account?.subscription?.modules, testsEnabled])
 
@@ -1323,6 +1330,7 @@ export default function TeacherPanel() {
             groupId={groupId}
             tab={tab}
             onHome={() => { setGroupId(''); setTab('students') }}
+            onChat={() => { setGroupId(''); setTab('chat') }}
             onLive={() => { setGroupId(''); setTab('live') }}
             onPlans={() => { setGroupId(''); setTab('plans') }}
             onTests={() => { setGroupId(''); setTab('tests') }}
@@ -1344,6 +1352,7 @@ export default function TeacherPanel() {
               groupId={groupId}
               tab={tab}
               onHome={() => { setGroupId(''); setTab('students'); setDrawer(false) }}
+              onChat={() => { setGroupId(''); setTab('chat'); setDrawer(false) }}
               onLive={() => { setGroupId(''); setTab('live'); setDrawer(false) }}
               onPlans={() => { setGroupId(''); setTab('plans'); setDrawer(false) }}
               onTests={() => { setGroupId(''); setTab('tests'); setDrawer(false) }}
@@ -1363,7 +1372,7 @@ export default function TeacherPanel() {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : selectedGroup?.name || 'O‘quvchilarim')}</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : selectedGroup?.name || 'O‘quvchilarim')}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name}{' '}{t("·")}{' '}{t('O‘qituvchilar paneli')}</p>
               </div>
             </div>
@@ -1397,8 +1406,8 @@ export default function TeacherPanel() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">{t("O‘qituvchi paneli")}</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : 'O‘quvchilarim')}</h1>
-            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'live' ? t('Google Meet uslubidagi onlayn dars xonasi: kamera, mikrofon va ekran namoyishi.') : !groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : 'O‘quvchilarim')}</h1>
+            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'live' ? t('Google Meet uslubidagi onlayn dars xonasi: kamera, mikrofon va ekran namoyishi.') : !groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : !groupId && tab === 'chat' ? t('Faqat o‘z guruhingizdagi o‘quvchilar bilan yozishmalar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!groupId && ['finance', 'plans'].includes(tab) && <MonthSelector value={date} language={language} onChange={setDate} t={t} />}
@@ -1421,7 +1430,7 @@ export default function TeacherPanel() {
 
         {loadingGroups ? (
           <div className="card p-6 text-sm text-slate-500">{t("Guruhlar yuklanmoqda...")}</div>
-        ) : groups.length === 0 && !['live', 'finance', 'plans', 'tests'].includes(tab) ? (
+        ) : groups.length === 0 && !['live', 'finance', 'plans', 'tests', 'chat'].includes(tab) ? (
           <div className="card p-8 text-center">
             <LuGraduationCap className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 font-bold text-slate-700">{t("Sizga hali guruh biriktirilmagan")}</p>
@@ -1795,13 +1804,27 @@ export default function TeacherPanel() {
                 )
             )}
 
+            {!groupId && tab === 'chat' && (
+              <div className="mt-5">
+                <ChatPanel
+                  basePath="/company/chat"
+                  own={{
+                    id: account?.user?.id || '',
+                    role: 'teacher',
+                    fullName: account?.user?.fullName || 'O‘qituvchi',
+                    profilePhoto: account?.user?.profilePhoto || ''
+                  }}
+                />
+              </div>
+            )}
+
             {tab === 'certificates' && (
               <div className="mt-5">
                 <CertificateGenerator />
               </div>
             )}
 
-            {!groupId && tab !== 'live' && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && tab !== 'certificates' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {!groupId && tab !== 'live' && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && tab !== 'certificates' && tab !== 'chat' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((group) => (
                 <button
                   type="button"
@@ -1822,7 +1845,7 @@ export default function TeacherPanel() {
               ))}
             </div>}
 
-            {selectedGroup && tab !== 'certificates' && (
+            {selectedGroup && tab !== 'certificates' && tab !== 'chat' && (
               <section className="card mt-5 overflow-hidden">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div>

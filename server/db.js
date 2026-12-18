@@ -226,7 +226,8 @@ export function defaultDatabase() {
     certificates: [],
     aiChatHistory: [],
     aiUsage: [],
-    aiActions: []
+    aiActions: [],
+    chatMessages: []
   }
 }
 

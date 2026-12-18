@@ -13,6 +13,16 @@ import { studentHistoryForMonth } from '../student-history.js'
 import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
 import { buildStudentAssistantContext } from '../ai-assistant.js'
 import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
+import {
+  canChat,
+  chatActor,
+  chatContacts,
+  chatThread,
+  hasUnreadChatMessages,
+  markChatRead,
+  normalizeChatRole,
+  sendChatMessage
+} from '../chat-service.js'
 
 const router = express.Router()
 
@@ -149,6 +159,7 @@ router.post('/auth', async (req, res, next) => {
         id: identity.student.id,
         fullName: identity.student.fullName || [identity.student.firstName, identity.student.lastName].filter(Boolean).join(' '),
         photo: identity.student.photo || identity.student.photoUrl || '',
+        profilePhoto: identity.student.profilePhoto || '',
         companyName: identity.company.name,
         qrCode: qrToken ? `EDU:${identity.student.id}:${qrToken}` : ''
       }
@@ -239,6 +250,7 @@ router.get('/dashboard', (req, res) => {
       id: req.student.id,
       fullName: req.student.fullName || [req.student.firstName, req.student.lastName].filter(Boolean).join(' '),
       photo: req.student.photo || req.student.photoUrl || '',
+      profilePhoto: req.student.profilePhoto || '',
       profilePhotoAvailable: Boolean(req.student.profilePhoto),
       phone: req.student.phone || '',
       companyName: req.company.name,
@@ -371,6 +383,88 @@ router.get('/messages', (req, res) => {
     .slice(0, 100)
     .map(({ id, title, text, type, createdAt, status }) => ({ id, title, text, type, createdAt, status }))
   res.json({ messages })
+})
+
+router.get('/chat/contacts', (req, res) => {
+  res.json({
+    contacts: chatContacts(req.db, {
+      companyId: req.company.id,
+      role: 'student',
+      id: req.student.id
+    })
+  })
+})
+
+router.get('/chat/messages', async (req, res, next) => {
+  try {
+    const target = {
+      companyId: req.company.id,
+      role: 'student',
+      id: req.student.id,
+      peerRole: String(req.query.peerRole || ''),
+      peerId: String(req.query.peerId || '')
+    }
+    if (!canChat(req.db, {
+      companyId: target.companyId,
+      fromRole: target.role,
+      fromId: target.id,
+      toRole: target.peerRole,
+      toId: target.peerId
+    })) {
+      return res.status(403).json({ error: 'Bu foydalanuvchi bilan muloqot qilish mumkin emas.' })
+    }
+    let db = req.db
+    if (hasUnreadChatMessages(db, target)) {
+      db = await mutateDatabase((current) => {
+        markChatRead(current, target)
+        return current
+      })
+    }
+    const thread = chatThread(db, target)
+    if (!thread) return res.status(403).json({ error: 'Bu foydalanuvchi bilan muloqot qilish mumkin emas.' })
+    res.json(thread)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/chat/messages', async (req, res, next) => {
+  try {
+    const result = await mutateDatabase((db) => sendChatMessage(db, {
+      companyId: req.company.id,
+      role: 'student',
+      id: req.student.id,
+      toRole: req.body?.toRole,
+      toId: req.body?.toId,
+      text: req.body?.text
+    }))
+    res.status(201).json({ message: 'Xabar yuborildi.', ...result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/chat/photo/:role/:id', (req, res) => {
+  const peerRole = normalizeChatRole(req.params.role)
+  const peerId = String(req.params.id || '')
+  const isSelf = peerRole === 'student' && peerId === req.student.id
+  if (!isSelf && !canChat(req.db, {
+    companyId: req.company.id,
+    fromRole: 'student',
+    fromId: req.student.id,
+    toRole: peerRole,
+    toId: peerId
+  })) {
+    return res.status(403).json({ error: 'Bu rasmga ruxsat yo‘q.' })
+  }
+  const actor = chatActor(req.db, req.company.id, peerRole, peerId)
+  const filename = String(actor?.profilePhoto || '')
+  if (!/^[a-zA-Z0-9-]+\.(?:jpg|png|webp)$/.test(filename)) {
+    return res.status(404).json({ error: 'Profil rasmi topilmadi.' })
+  }
+  res.sendFile(path.resolve(PROFILE_IMAGE_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Profil rasmi topilmadi.' })
+  })
 })
 
 router.get('/homework-image/:filename', (req, res) => {

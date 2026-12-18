@@ -26,6 +26,16 @@ import { branchName, branchTransferProblem, selectedStudentBranch } from '../bra
 import { isValidEmail, normalizeEmail } from '../password-reset.js'
 import { notificationPreferences } from '../notification-queue.js'
 import {
+  canChat,
+  chatActor,
+  chatContacts,
+  chatThread,
+  hasUnreadChatMessages,
+  markChatRead,
+  normalizeChatRole,
+  sendChatMessage
+} from '../chat-service.js'
+import {
   createAssignment,
   createTestCategory,
   deleteManualQuestion,
@@ -575,7 +585,7 @@ router.post('/ai/actions/:id/undo', async (req, res, next) => {
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')
-  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates']
+  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates', '/chat']
   const allowed = teacherRoutes.some((route) => req.path.startsWith(route)) || profileRoute
   if (req.user.role === 'xodim' && !allowed) {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
@@ -3543,6 +3553,88 @@ router.patch('/student-store/purchases/:id', manageOnly, requireEducoin, async (
   } catch (error) {
     next(error)
   }
+})
+
+router.get('/chat/contacts', teacherOnly, (req, res) => {
+  res.json({
+    contacts: chatContacts(req.db, {
+      companyId: req.company.id,
+      role: 'teacher',
+      id: req.user.id
+    })
+  })
+})
+
+router.get('/chat/messages', teacherOnly, async (req, res, next) => {
+  try {
+    const target = {
+      companyId: req.company.id,
+      role: 'teacher',
+      id: req.user.id,
+      peerRole: String(req.query.peerRole || ''),
+      peerId: String(req.query.peerId || '')
+    }
+    if (!canChat(req.db, {
+      companyId: target.companyId,
+      fromRole: target.role,
+      fromId: target.id,
+      toRole: target.peerRole,
+      toId: target.peerId
+    })) {
+      return res.status(403).json({ error: 'Bu foydalanuvchi bilan muloqot qilish mumkin emas.' })
+    }
+    let db = req.db
+    if (hasUnreadChatMessages(db, target)) {
+      db = await mutateDatabase((current) => {
+        markChatRead(current, target)
+        return current
+      })
+    }
+    const thread = chatThread(db, target)
+    if (!thread) return res.status(403).json({ error: 'Bu foydalanuvchi bilan muloqot qilish mumkin emas.' })
+    res.json(thread)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/chat/messages', teacherOnly, async (req, res, next) => {
+  try {
+    const result = await mutateDatabase((db) => sendChatMessage(db, {
+      companyId: req.company.id,
+      role: 'teacher',
+      id: req.user.id,
+      toRole: req.body?.toRole,
+      toId: req.body?.toId,
+      text: req.body?.text
+    }))
+    res.status(201).json({ message: 'Xabar yuborildi.', ...result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/chat/photo/:role/:id', teacherOnly, (req, res) => {
+  const peerRole = normalizeChatRole(req.params.role)
+  const peerId = String(req.params.id || '')
+  const isSelf = peerRole === 'teacher' && peerId === req.user.id
+  if (!isSelf && !canChat(req.db, {
+    companyId: req.company.id,
+    fromRole: 'teacher',
+    fromId: req.user.id,
+    toRole: peerRole,
+    toId: peerId
+  })) {
+    return res.status(403).json({ error: 'Bu rasmga ruxsat yo‘q.' })
+  }
+  const actor = chatActor(req.db, req.company.id, peerRole, peerId)
+  const filename = String(actor?.profilePhoto || '')
+  if (!/^[a-zA-Z0-9-]+\.(?:jpg|png|webp)$/.test(filename)) {
+    return res.status(404).json({ error: 'Profil rasmi topilmadi.' })
+  }
+  res.sendFile(path.resolve(PROFILE_IMAGE_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Profil rasmi topilmadi.' })
+  })
 })
 
 export default router
