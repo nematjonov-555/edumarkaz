@@ -1401,6 +1401,9 @@ test('Telegram send-code errors are translated into actionable messages', () => 
   const network = normalizeTelegramError(new Error('Cannot send requests while disconnected.'))
   assert.equal(network.code, 'TELEGRAM_CONNECTION_ERROR')
   assert.equal(network.status, 502)
+  const retries = normalizeTelegramError(new Error('Request was unsuccessful 5 time(s)'))
+  assert.equal(retries.code, 'TELEGRAM_CONNECTION_ERROR')
+  assert.equal(retries.status, 502)
 })
 
 test('Telegram group summary reports active student delivery and ignores stale failures', () => {

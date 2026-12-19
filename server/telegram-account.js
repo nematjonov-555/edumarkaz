@@ -154,7 +154,7 @@ export function normalizeTelegramError(error) {
       seconds: null
     }
   }
-  if (/could not connect|Connection closed|Cannot send requests while disconnected|not connected|CONNECTION_NOT_INITED|Maximum reconnection|TimedOut|Timed out|timeout|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|ECONNRESET|socket hang up|socket|WebSocket|network/i.test(text)) {
+  if (/could not connect|Connection closed|Cannot send requests while disconnected|not connected|CONNECTION_NOT_INITED|Maximum reconnection|Request was unsuccessful|TimedOut|Timed out|timeout|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|ECONNRESET|socket hang up|socket|WebSocket|network/i.test(text)) {
     return {
       message: "Telegram serveriga ulanib bo'lmadi. Internet aloqasini tekshirib, qayta urinib ko'ring.",
       status: 502,
@@ -162,7 +162,7 @@ export function normalizeTelegramError(error) {
       seconds: null
     }
   }
-  console.error('[EduNur Telegram]', code || error?.name || 'UNKNOWN', cleanString(error?.message, 300))
+  console.error('[EduNur Telegram]', code || error?.constructor?.name || error?.name || 'UNKNOWN', cleanString(error?.message, 300))
   return {
     message: "Telegram bilan aloqa xatosi yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
     status: 502,
@@ -381,8 +381,8 @@ function resolveApiCredentials(inputApiId, inputApiHash) {
 
 function createTelegramClient(apiId, apiHash, session = '') {
   const client = new TelegramClient(new StringSession(session), apiId, apiHash, {
-    connectionRetries: 1,
-    requestRetries: 1,
+    connectionRetries: 2,
+    requestRetries: 5,
     floodSleepThreshold: 0,
     baseLogger: new Logger(LogLevel.NONE),
     deviceModel: 'EduNur',
