@@ -8,6 +8,7 @@ import { handleError } from '../lib/handleError.js'
 import { money, dateUz, ROLE_LABELS } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, Field, Spinner, CopyButton } from '../components/ui.jsx'
 import AppDownloadPanel from '../components/AppDownloadPanel.jsx'
+import TelegramAccountCard from '../components/TelegramAccountCard.jsx'
 import PasswordChangeModal from '../components/PasswordChangeModal.jsx'
 import {
   LuSettings, LuBuilding2, LuSave, LuCreditCard, LuPhone, LuMapPin, LuShieldCheck,
@@ -18,6 +19,7 @@ export default function CompanySettings() {
   const { t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
   const isBoss = account?.user?.role === 'boshliq'
+  const canManageTelegram = ['boshliq', 'menejer'].includes(account?.user?.role)
   const [passwordOpen, setPasswordOpen] = useState(false)
 
   const [company, setCompany] = useState(null)
@@ -135,6 +137,8 @@ export default function CompanySettings() {
               <a href={settings.ownerContactLink} target="_blank" rel="noreferrer" className="btn-light mt-3 w-full text-xs"><LuExternalLink className="h-3.5 w-3.5" />{t('Platforma egasi bilan bog‘lanish')}</a>
             )}
           </div>
+
+          {canManageTelegram && <TelegramAccountCard />}
         </div>
 
         <div className="space-y-4">

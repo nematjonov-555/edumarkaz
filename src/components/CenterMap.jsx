@@ -48,7 +48,7 @@ export default function CenterMap({
   const streetLayerRef = useRef(null)
   const roadsLayerRef = useRef(null)
   const callbacksRef = useRef({})
-  const [baseLayer, setBaseLayer] = useState('satellite')
+  const [baseLayer, setBaseLayer] = useState('streets')
   const [roadsVisible, setRoadsVisible] = useState(true)
   callbacksRef.current = { onChooseLocation, onSelectCenter }
 
@@ -59,9 +59,10 @@ export default function CenterMap({
       attribution: 'Imagery &copy; Esri, World Imagery Wayback (2026-05-28); imagery acquisition dates vary by location',
       maxZoom: 23
     }).addTo(map)
-    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19
+    const streetLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google',
+      maxZoom: 20
     })
     const roadsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Roads &copy; Esri, HERE, Garmin, and OpenStreetMap contributors',

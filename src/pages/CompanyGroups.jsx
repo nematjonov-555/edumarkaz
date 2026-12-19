@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
@@ -10,7 +11,7 @@ import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import {
   LuCalendarCheck, LuPlus, LuSearch, LuPencil, LuTrash2, LuUsers, LuClock3,
   LuMapPin, LuRefreshCcw, LuGraduationCap, LuUserRound, LuTriangleAlert, LuFileSpreadsheet,
-  LuListPlus, LuPhone, LuUserPlus, LuX
+  LuListPlus, LuPhone, LuUserPlus, LuX, LuSend, LuCircleCheck
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -51,6 +52,55 @@ const emptyWaitlistForm = {
   note: ''
 }
 
+function TelegramGroupStatus({ summary, connected, syncing, onSync, t }) {
+  const statusMeta = {
+    synced: { label: t('Guruh tayyor'), color: 'bg-emerald-100 text-emerald-700' },
+    partial: { label: t('Qisman tayyor'), color: 'bg-amber-100 text-amber-700' },
+    failed: { label: t('Xato'), color: 'bg-red-100 text-red-700' },
+    manual: { label: t('Qo‘lda havola'), color: 'bg-slate-100 text-slate-600' },
+    not_connected: { label: t('Akkaunt ulanmagan'), color: 'bg-slate-100 text-slate-600' },
+    idle: { label: t('Telegram guruhi yo‘q'), color: 'bg-slate-100 text-slate-500' }
+  }[summary.status] || { label: summary.status || t('Noma’lum'), color: 'bg-slate-100 text-slate-500' }
+  const teacherLabels = {
+    admin: t('O‘qituvchi admin qilingan'),
+    no_teacher: t('O‘qituvchi biriktirilmagan'),
+    missing_teacher: t('O‘qituvchi topilmadi'),
+    missing_phone: t('O‘qituvchi telefoni noto‘g‘ri'),
+    failed: t('O‘qituvchi qo‘shilmadi'),
+    manual: t('O‘qituvchi qo‘lda qo‘shiladi')
+  }
+  const problem = summary.teacherError || summary.error || summary.lastError
+  const hasDelivery = Boolean(summary.link && summary.studentCount > 0)
+  return (
+    <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {summary.status === 'synced' ? <LuCircleCheck className="h-3.5 w-3.5 text-emerald-600" /> : <LuSend className="h-3.5 w-3.5 text-slate-400" />}
+          <span className="text-[10px] font-extrabold text-slate-700">{t('Telegram guruh')}</span>
+          <span className={`badge !px-1.5 !py-0.5 !text-[9px] ${statusMeta.color}`}>{statusMeta.label}</span>
+        </div>
+        {connected && (
+          <button type="button" onClick={onSync} disabled={syncing} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-electric transition hover:bg-blue-50 disabled:opacity-50">
+            {syncing ? <Spinner className="h-3 w-3" /> : <LuRefreshCcw className="h-3 w-3" />}
+            {t('Sinxronlash')}
+          </button>
+        )}
+      </div>
+      <div className="mt-1.5 grid gap-0.5 text-[10px] leading-4 text-slate-500">
+        {summary.teacherStatus && <p>{teacherLabels[summary.teacherStatus] || summary.teacherStatus}</p>}
+        {hasDelivery && (
+          <p>
+            {t('Havola yuborildi')}: <strong className="text-slate-700">{summary.sentCount}/{summary.studentCount}</strong>
+            {summary.pendingCount > 0 && <span> · {t('kutilmoqda')}: {summary.pendingCount}</span>}
+            {summary.failedCount > 0 && <span className="font-semibold text-red-600"> · {t('xato')}: {summary.failedCount}</span>}
+          </p>
+        )}
+        {problem && <p className="line-clamp-2 text-[10px] font-semibold text-amber-700" title={problem}>{problem}</p>}
+      </div>
+    </div>
+  )
+}
+
 export default function CompanyGroups() {
   const { t } = useLanguage()
   const [groups, setGroups] = useState([])
@@ -73,6 +123,8 @@ export default function CompanyGroups() {
   const [waitlistLoading, setWaitlistLoading] = useState(false)
   const [waitlistSaving, setWaitlistSaving] = useState(false)
   const [waitlistForm, setWaitlistForm] = useState(emptyWaitlistForm)
+  const [telegramConnected, setTelegramConnected] = useState(false)
+  const [syncingTelegramId, setSyncingTelegramId] = useState('')
   const monthKey = todayInput().slice(0, 7)
 
   const topicFor = (group) => {
@@ -91,6 +143,7 @@ export default function CompanyGroups() {
       setGroups(data.groups)
       setTeachers(data.teachers)
       setBranches(data.branches || [])
+      setTelegramConnected(Boolean(data.telegramAccountConnected))
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -167,12 +220,27 @@ export default function CompanyGroups() {
         ? await api(`/company/groups/${editing.id}`, { method: 'PATCH', body: payload })
         : await api('/company/groups', { method: 'POST', body: payload })
       toast.success(data.message)
+      if (data.telegramWarning) toast.warning(data.telegramWarning)
       setFormOpen(false)
       await load()
     } catch (err) {
       handleError(err, false)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const syncTelegram = async (group) => {
+    setSyncingTelegramId(group.id)
+    try {
+      const data = await api(`/company/groups/${group.id}/telegram-sync`, { method: 'POST' })
+      toast.success(data.message)
+      if (data.warning) toast.warning(data.warning)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSyncingTelegramId('')
     }
   }
 
@@ -263,6 +331,13 @@ export default function CompanyGroups() {
         }
       />
 
+      {!telegramConnected && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold text-sky-800">
+          <span className="flex items-center gap-1.5"><LuSend className="h-4 w-4" />{t('Telegram avtomatik guruh yaratish uchun administrator akkauntini ulang.')}</span>
+          <Link to="/panel/sozlamalar" className="btn-light text-xs">{t('Sozlamalarga o‘tish')}</Link>
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: t('Guruhlar'), value: totals.groups, icon: LuCalendarCheck, tone: 'bg-blue-50 text-electric' },
@@ -339,6 +414,8 @@ export default function CompanyGroups() {
                   </div>
                 </div>
 
+                {group.telegramSummary && <TelegramGroupStatus summary={group.telegramSummary} connected={telegramConnected} syncing={syncingTelegramId === group.id} onSync={() => syncTelegram(group)} t={t} />}
+
                 <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
                   <button type="button" onClick={() => openEdit(group)} className="btn-light flex-1 text-xs"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>
                   <button type="button" onClick={() => openWaitlist(group)} className={`btn-light px-3 text-xs ${group.waitlistCount ? 'text-amber-600' : ''}`} title={t('Navbat')}><LuListPlus className="h-3.5 w-3.5" />{group.waitlistCount || 0}</button>
@@ -375,7 +452,7 @@ export default function CompanyGroups() {
           <Field label="Xona"><input className="input" placeholder={`${t('Xona')} 201`} value={form.room} onChange={set('room')} /></Field>
           <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30" value={form.time} onChange={set('time')} /></Field>
           <Field label="Oylik to‘lov (so‘m)"><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
-          <Field label="Telegram guruh havolasi" hint="Masalan: https://t.me/..."><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
+          <Field label="Telegram guruh havolasi" hint={telegramConnected ? "Bo‘sh qoldirsangiz akkaunt orqali yangi guruh ochiladi." : "Masalan: https://t.me/..."}><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
           <Field label="Filial">
             <ButtonSelect value={form.branchId} onChange={set('branchId')} options={[{ value: '', label: 'Filialsiz' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
           </Field>

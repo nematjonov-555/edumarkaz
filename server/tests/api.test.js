@@ -55,6 +55,17 @@ const {
   sendChatMessage
 } = await import('../chat-service.js')
 const authRoutes = (await import('../routes/auth.js')).default
+const {
+  decryptTelegramSecret,
+  encryptTelegramSecret,
+  normalizeTelegramPhone,
+  publicTelegramAccount,
+  telegramGroupLinkMessage,
+  telegramGroupSummary,
+  telegramGroupTitle,
+  telegramPhoneProblem,
+  telegramTeacherContact
+} = await import('../telegram-account.js')
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
@@ -1352,4 +1363,131 @@ test('monthly EduCoin rewards only grades 9 and 10', async () => {
   const reward = calculateMonthReward(db, company, student, '2026-12')
   assert.equal(reward.grades, 6)
   assert.equal(reward.amount, 6)
+})
+
+test('Telegram account helpers normalize phones, teacher contacts, titles and invite messages', () => {
+  assert.equal(normalizeTelegramPhone('+998 (90) 123-45-67'), '+998901234567')
+  assert.equal(normalizeTelegramPhone('123'), '')
+  assert.equal(telegramPhoneProblem(''), 'Telegram telefon raqamini kiriting.')
+  assert.match(telegramPhoneProblem('123'), /xalqaro formatda/)
+  assert.equal(telegramPhoneProblem('+998 90 123 45 67'), '')
+
+  assert.deepEqual(telegramTeacherContact('  Sardor   Ahmedov  '), { firstName: 'EduNur', lastName: 'Sardor Ahmedov' })
+  assert.deepEqual(telegramTeacherContact(''), { firstName: 'EduNur', lastName: "O'qituvchi" })
+
+  const title = telegramGroupTitle({ name: ' Ingliz   tili ', days: ['Du', 'Ch'], time: '14:00 - 15:30' })
+  assert.equal(title, 'Ingliz tili — Du/Ch 14:00 - 15:30')
+  const longTitle = telegramGroupTitle({ name: 'X'.repeat(180), days: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'], time: '09:00 - 18:00' })
+  assert.ok(longTitle.length <= 128)
+  assert.ok(longTitle.length > 80)
+
+  const message = telegramGroupLinkMessage(
+    { name: 'Matematika', days: ['Se', 'Pa'], time: '10:00' },
+    'https://t.me/+invite-link'
+  )
+  assert.match(message, /Matematika/)
+  assert.match(message, /https:\/\/t\.me\/\+invite-link/)
+  assert.match(message, /Dars vaqti: Se\/Pa 10:00/)
+})
+
+test('Telegram group summary reports active student delivery and ignores stale failures', () => {
+  const link = 'https://t.me/+group-link'
+  const group = {
+    id: 'g1',
+    telegramGroupLink: link,
+    telegramSync: { status: 'synced', linkSource: 'auto', teacherStatus: 'admin', error: '', teacherError: '' },
+    telegramLinkDelivery: {
+      link,
+      sentStudentIds: ['s1'],
+      failures: [
+        { studentId: 's1', error: 'old failure' },
+        { studentId: 's2', error: 'privacy' }
+      ],
+      lastError: '',
+      lastCompletedAt: '2026-12-01T10:00:00.000Z'
+    }
+  }
+  const students = [
+    { id: 's1', status: 'faol', groupIds: ['g1'] },
+    { id: 's2', status: 'faol', groupId: 'g1' },
+    { id: 's3', status: 'muzlatilgan', groupIds: ['g1'] },
+    { id: 's4', status: 'faol', groupIds: ['g2'] },
+    { id: 's5', status: 'faol', groupIds: ['g1'], deletedAt: '2026-12-01' }
+  ]
+  const summary = telegramGroupSummary(group, students)
+  assert.equal(summary.status, 'synced')
+  assert.equal(summary.studentCount, 2)
+  assert.equal(summary.sentCount, 1)
+  assert.equal(summary.pendingCount, 1)
+  assert.equal(summary.failedCount, 1)
+  assert.equal(summary.failures[0].studentId, 's2')
+  assert.equal(summary.lastDeliveryAt, '2026-12-01T10:00:00.000Z')
+
+  const mismatched = telegramGroupSummary({ ...group, telegramLinkDelivery: { ...group.telegramLinkDelivery, link: 'https://t.me/+other' } }, students)
+  assert.equal(mismatched.sentCount, 0)
+  assert.equal(mismatched.pendingCount, 2)
+  assert.equal(mismatched.failedCount, 0)
+
+  const manual = telegramGroupSummary({ id: 'g3', telegramGroupLink: link }, [])
+  assert.equal(manual.status, 'manual')
+  assert.equal(manual.linkSource, 'manual')
+  assert.equal(manual.studentCount, 0)
+})
+
+test('Telegram account encryption round-trips and public status never exposes secrets', () => {
+  const previousTelegramSecret = process.env.TELEGRAM_ACCOUNT_SECRET
+  const previousResetSecret = process.env.PASSWORD_RESET_SECRET
+  try {
+    process.env.TELEGRAM_ACCOUNT_SECRET = 'test-telegram-account-secret-1234567890'
+    const encrypted = encryptTelegramSecret({ apiHash: '0123456789abcdef0123456789abcdef', session: 'session-secret' })
+    assert.notEqual(encrypted, JSON.stringify({ apiHash: '0123456789abcdef0123456789abcdef', session: 'session-secret' }))
+    assert.deepEqual(decryptTelegramSecret(encrypted), {
+      apiHash: '0123456789abcdef0123456789abcdef',
+      session: 'session-secret'
+    })
+    assert.throws(() => decryptTelegramSecret('v1:bad'), /qaytadan ulang/)
+
+    const connected = publicTelegramAccount({
+      telegramAccount: {
+        connected: true,
+        apiHash: 'encrypted-api-hash',
+        session: 'encrypted-session',
+        phone: '+998901234567',
+        displayName: 'Admin',
+        username: 'admin_user',
+        telegramUserId: '42',
+        connectedAt: '2026-12-01T10:00:00.000Z'
+      }
+    })
+    assert.equal(connected.connected, true)
+    assert.equal(connected.encryptionReady, true)
+    assert.equal(connected.apiHash, undefined)
+    assert.equal(connected.session, undefined)
+    assert.equal(connected.phoneMasked, '+998 *** ** 67')
+    assert.equal(JSON.stringify(connected).includes('encrypted'), false)
+
+    const pending = publicTelegramAccount({
+      telegramAccount: {
+        connected: false,
+        pending: {
+          data: 'encrypted-pending-secret',
+          phoneMasked: '+998 *** ** 67',
+          requiresPassword: true,
+          createdAt: new Date().toISOString()
+        }
+      }
+    })
+    assert.equal(pending.connected, false)
+    assert.equal(pending.pending.requiresPassword, true)
+    assert.equal(JSON.stringify(pending).includes('encrypted-pending-secret'), false)
+
+    delete process.env.TELEGRAM_ACCOUNT_SECRET
+    delete process.env.PASSWORD_RESET_SECRET
+    assert.throws(() => encryptTelegramSecret('x'), /sozlanishi kerak/)
+  } finally {
+    if (previousTelegramSecret === undefined) delete process.env.TELEGRAM_ACCOUNT_SECRET
+    else process.env.TELEGRAM_ACCOUNT_SECRET = previousTelegramSecret
+    if (previousResetSecret === undefined) delete process.env.PASSWORD_RESET_SECRET
+    else process.env.PASSWORD_RESET_SECRET = previousResetSecret
+  }
 })

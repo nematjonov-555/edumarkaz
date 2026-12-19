@@ -13,6 +13,16 @@ import { executeAiAction, listAiActions, undoAiAction } from '../ai-actions.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
+import {
+  disconnectTelegramAccount,
+  publicTelegramAccount,
+  requestTelegramLoginCode,
+  scheduleGroupLinkDispatch,
+  submitTelegramLoginCode,
+  syncGroupTelegram,
+  telegramGroupSummary,
+  telegramGroupTitle
+} from '../telegram-account.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import { buildCompanyExportWorkbook } from '../company-export.js'
@@ -698,6 +708,8 @@ router.post('/import/excel', manageOnly, receiveExcel, async (req, res, next) =>
       return res.status(400).json({ error: 'Faylda import qilinadigan ma’lumot topilmadi.', errors })
     }
 
+    const importedGroupIds = new Set()
+    const telegramStudentGroupIds = new Set()
     const result = await mutateDatabase((db) => {
       const imported = { students: 0, groups: 0, users: 0 }
       const credentials = []
@@ -788,6 +800,7 @@ router.post('/import/excel', manageOnly, receiveExcel, async (req, res, next) =>
         }
         db.groups.push(group)
         groupByName.set(nameKey(entry.name), group)
+        importedGroupIds.add(group.id)
         imported.groups += 1
       }
 
@@ -832,6 +845,7 @@ router.post('/import/excel', manageOnly, receiveExcel, async (req, res, next) =>
         }
         db.students.push(student)
         studentKeys.add(key)
+        for (const groupId of groupIds) telegramStudentGroupIds.add(groupId)
         currentStudents += 1
         imported.students += 1
       }
@@ -842,6 +856,16 @@ router.post('/import/excel', manageOnly, receiveExcel, async (req, res, next) =>
       }
       return { imported, credentials, total }
     })
+
+    if (req.company.telegramAccount?.connected) {
+      for (const groupId of importedGroupIds) {
+        void syncGroupTelegram(req.company.id, groupId).catch(() => {})
+      }
+    }
+    scheduleTelegramForGroups(req.company.id, [
+      ...importedGroupIds,
+      ...telegramStudentGroupIds
+    ])
 
     const hasImport = result.total > 0
     res.status(hasImport || errors.length === 0 ? 201 : 400).json({
@@ -974,6 +998,12 @@ function groupNamesFor(db, companyId, groupIds) {
   ).filter(Boolean)
 }
 
+function scheduleTelegramForGroups(companyId, groupIds) {
+  for (const groupId of new Set(groupIds || [])) {
+    if (groupId) void scheduleGroupLinkDispatch(companyId, groupId)
+  }
+}
+
 router.post('/students', manageOnly, async (req, res, next) => {
   try {
     const fullName = cleanString(req.body.fullName, 100)
@@ -1074,6 +1104,7 @@ router.post('/students', manageOnly, async (req, res, next) => {
       logActivity(db, req.user.id, req.user.role, 'student-created', `${fullName} o'quvchi sifatida qo'shildi`)
       return entry
     })
+    scheduleTelegramForGroups(req.company.id, studentGroupIds(student))
     res.status(201).json({ message: "O'quvchi qo'shildi.", student })
   } catch (error) {
     next(error)
@@ -1214,6 +1245,7 @@ router.patch('/students/:id', manageOnly, async (req, res, next) => {
       logActivity(db, req.user.id, req.user.role, 'student-updated', `${target.fullName} ma'lumotlari yangilandi`)
       return target
     })
+    scheduleTelegramForGroups(req.company.id, studentGroupIds(student))
     res.json({ message: "O'quvchi ma'lumotlari yangilandi.", student })
   } catch (error) {
     next(error)
@@ -1365,15 +1397,64 @@ router.get('/groups', async (req, res) => {
         waitlistCount: waitlistByGroup.get(g.id) || 0,
         teacherName: teacherMap.get(g.teacherId) || "Tayinlanmagan",
         currentPlanId: currentPlan?.id || '',
-        currentPlan
+        currentPlan,
+        telegramSummary: telegramGroupSummary(g, students)
       }
     })
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
   res.json({
     groups,
     branches,
-    teachers: teacherOptions.map((t) => ({ id: t.id, fullName: t.fullName, role: t.role }))
+    teachers: teacherOptions.map((t) => ({ id: t.id, fullName: t.fullName, role: t.role })),
+    telegramAccountConnected: Boolean(req.company.telegramAccount?.connected)
   })
+})
+
+router.get('/telegram-account', manageOnly, (req, res) => {
+  res.json({ telegram: publicTelegramAccount(req.company) })
+})
+
+router.post('/telegram-account/send-code', manageOnly, async (req, res, next) => {
+  try {
+    const result = await requestTelegramLoginCode(req.company.id, {
+      apiId: req.body?.apiId,
+      apiHash: req.body?.apiHash,
+      phone: req.body?.phone
+    })
+    res.json({
+      message: 'Tasdiqlash kodi Telegram ilovangizga yuborildi.',
+      telegram: result.telegram
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/telegram-account/sign-in', manageOnly, async (req, res, next) => {
+  try {
+    const result = await submitTelegramLoginCode(req.company.id, {
+      code: req.body?.code,
+      password: req.body?.password,
+      actor: req.user
+    })
+    res.json({
+      message: result.requiresPassword
+        ? 'Ikki bosqichli parolni kiriting.'
+        : 'Telegram administrator akkaunti ulandi.',
+      ...result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/telegram-account', manageOnly, async (req, res, next) => {
+  try {
+    const telegram = await disconnectTelegramAccount(req.company.id, req.user)
+    res.json({ message: "Telegram administrator akkaunti uzildi.", telegram })
+  } catch (error) {
+    next(error)
+  }
 })
 
 function groupPayload(req) {
@@ -1455,7 +1536,22 @@ router.post('/groups', manageOnly, async (req, res, next) => {
       logActivity(db, req.user.id, req.user.role, 'group-created', `${data.name} guruhi yaratildi`)
       return entry
     })
-    res.status(201).json({ message: 'Guruh yaratildi.', group })
+    let telegramGroup = group
+    let telegramWarning = ''
+    if (req.company.telegramAccount?.connected) {
+      try {
+        const result = await syncGroupTelegram(req.company.id, group.id)
+        if (result?.group) telegramGroup = result.group
+        telegramWarning = result?.warning || ''
+      } catch (error) {
+        telegramWarning = error?.safeForClient ? error.message : 'Telegram guruhini yaratib bo‘lmadi.'
+      }
+    }
+    res.status(201).json({
+      message: 'Guruh yaratildi.',
+      group: telegramGroup,
+      ...(telegramWarning ? { telegramWarning } : {})
+    })
   } catch (error) {
     next(error)
   }
@@ -1467,6 +1563,7 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
     if (data.name.length < 2) return res.status(400).json({ error: 'Guruh nomini kiriting.' })
     if (!data.course) return res.status(400).json({ error: "Kurs yo'nalishini kiriting." })
     if (!validTelegramGroupLink(data.telegramGroupLink)) return res.status(400).json({ error: 'Telegram guruh havolasi noto‘g‘ri.' })
+    let telegramAction = ''
     const group = await mutateDatabase((db) => {
       const target = db.groups.find((g) => g.id === req.params.id && g.companyId === req.company.id && !g.deletedAt)
       if (!target || !groupVisibleToUser(req, target)) {
@@ -1512,11 +1609,73 @@ router.patch('/groups/:id', manageOnly, async (req, res, next) => {
           throw error
         }
       }
+      const previousLink = cleanString(target.telegramGroupLink, 200)
+      const previousSync = target.telegramSync || {}
+      const linkChanged = data.telegramGroupLink !== previousLink
+      const titleChanged = telegramGroupTitle(data) !== telegramGroupTitle(target)
+      const teacherChanged = (data.teacherId || '') !== (target.teacherId || '')
+      const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
       Object.assign(target, data, { updatedAt: new Date().toISOString() })
+      if (linkChanged) {
+        target.telegramLinkDelivery = null
+        if (company?.telegramChats) delete company.telegramChats[target.id]
+        if (data.telegramGroupLink) {
+          target.telegramSync = {
+            status: 'manual',
+            linkSource: 'manual',
+            teacherStatus: 'manual',
+            error: '',
+            teacherError: "Qo‘lda kiritilgan havolada o‘qituvchi avtomatik qo‘shilmaydi.",
+            updatedAt: new Date().toISOString()
+          }
+          if (req.company.telegramAccount?.connected) telegramAction = 'dispatch'
+        } else {
+          delete target.telegramSync
+        }
+      } else if (
+        req.company.telegramAccount?.connected &&
+        data.telegramGroupLink &&
+        previousSync.linkSource === 'auto' &&
+        (titleChanged || teacherChanged)
+      ) {
+        telegramAction = 'sync'
+      }
       logActivity(db, req.user.id, req.user.role, 'group-updated', `${target.name} guruhi yangilandi`)
       return target
     })
-    res.json({ message: 'Guruh yangilandi.', group })
+    let telegramGroup = group
+    let telegramWarning = ''
+    if (telegramAction === 'sync') {
+      try {
+        const result = await syncGroupTelegram(req.company.id, group.id)
+        if (result?.group) telegramGroup = result.group
+        telegramWarning = result?.warning || ''
+      } catch (error) {
+        telegramWarning = error?.safeForClient ? error.message : 'Telegram guruhini sinxronlab bo‘lmadi.'
+      }
+    } else if (telegramAction === 'dispatch') {
+      void scheduleGroupLinkDispatch(req.company.id, group.id)
+    }
+    res.json({
+      message: 'Guruh yangilandi.',
+      group: telegramGroup,
+      ...(telegramWarning ? { telegramWarning } : {})
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/groups/:id/telegram-sync', manageOnly, async (req, res, next) => {
+  try {
+    const result = await syncGroupTelegram(req.company.id, req.params.id)
+    res.json({
+      message: result.warning
+        ? "Guruh sinxronlandi, lekin o‘qituvchi bo‘yicha ogohlantirish bor."
+        : 'Telegram guruhi sinxronlandi.',
+      group: result.group,
+      warning: result.warning || ''
+    })
   } catch (error) {
     next(error)
   }
@@ -1538,6 +1697,8 @@ router.delete('/groups/:id', manageOnly, async (req, res, next) => {
         throw error
       }
       target.deletedAt = new Date().toISOString()
+      const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
+      if (company?.telegramChats) delete company.telegramChats[target.id]
       logActivity(db, req.user.id, req.user.role, 'group-deleted', `${target.name} guruhi o'chirildi`)
       return true
     })
@@ -1974,6 +2135,7 @@ router.post('/leads/:id/convert', manageOnly, async (req, res, next) => {
       logActivity(db, req.user.id, req.user.role, 'lead-converted', `${lead.fullName} o'quvchiga aylandi`)
       return { lead, student }
     })
+    scheduleTelegramForGroups(req.company.id, studentGroupIds(result.student))
     res.status(201).json({ message: "Lid o'quvchiga aylandi.", ...result })
   } catch (error) {
     next(error)
@@ -2566,10 +2728,25 @@ router.patch('/teacher/groups/:id/telegram-link', teacherOnly, async (req, res, 
         error.status = 404
         throw error
       }
+      const previousLink = cleanString(target.telegramGroupLink, 200)
+      const company = db.companies.find((entry) => entry.id === req.company.id && !entry.deletedAt)
       target.telegramGroupLink = telegramGroupLink
+      if (telegramGroupLink !== previousLink) {
+        target.telegramLinkDelivery = null
+        if (company?.telegramChats) delete company.telegramChats[target.id]
+        target.telegramSync = {
+          status: 'manual',
+          linkSource: 'manual',
+          teacherStatus: 'manual',
+          error: '',
+          teacherError: "Qo‘lda kiritilgan havolada o‘qituvchi avtomatik qo‘shilmaydi.",
+          updatedAt: new Date().toISOString()
+        }
+      }
       target.updatedAt = new Date().toISOString()
       return target
     })
+    if (req.company.telegramAccount?.connected) void scheduleGroupLinkDispatch(req.company.id, group.id)
     res.json({ message: 'Telegram guruh havolasi saqlandi.', telegramGroupLink: group.telegramGroupLink })
   } catch (error) {
     next(error)

@@ -232,10 +232,20 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
               <h2 className="flex items-center gap-2 text-base font-extrabold"><LuMapPin className="h-4 w-4 text-electric" />{t('Markaz manzili va xaritadagi profil')}</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">{t('Xaritada ko‘rsatish uchun manzilni kiriting va xaritada markaz joylashgan nuqtani bosing.')}</p>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold">
-              <input type="checkbox" checked={canPublish && Boolean(profile.published)} disabled={!canPublish} onChange={(event) => setProfile((current) => ({ ...current, published: event.target.checked }))} />
-              {t('Xaritada ommaga ko‘rsatish')}
-            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={canPublish && Boolean(profile.published)}
+              aria-label={t('Xaritada ommaga ko‘rsatish')}
+              disabled={!canPublish}
+              onClick={() => setProfile((current) => ({ ...current, published: !current.published }))}
+              className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span>{t('Xaritada ommaga ko‘rsatish')}</span>
+              <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${canPublish && profile.published ? 'bg-blue-600' : 'bg-slate-300'}`}>
+                <span className={`absolute left-0 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${canPublish && profile.published ? 'translate-x-6' : 'translate-x-1'}`} />
+              </span>
+            </button>
           </div>
           {!canPublish && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t('Ommaviy xarita ushbu tarifda yoqilmagan. Owner tarif sozlamalarida xarita modulini yoqishi kerak.')}</p>}
           <div className="mt-4">
