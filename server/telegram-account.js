@@ -47,7 +47,12 @@ const ERROR_MESSAGES = {
   CHAT_TOO_BIG: "Telegram guruhi juda katta.",
   CHAT_OCCUPY_PRIVACY: "Telegram maxfiylik sozlamalari guruhga qo'shilishga ruxsat bermadi.",
   INVITE_HASH_INVALID: "Telegram taklif havolasi yaroqsiz.",
-  INVITE_HASH_EXPIRED: "Telegram taklif havolasi muddati tugagan."
+  INVITE_HASH_EXPIRED: "Telegram taklif havolasi muddati tugagan.",
+  AUTH_RESTART: "Telegram ulanishni qaytadan boshlashni so‘radi. Yana kod yuborishni urinib ko‘ring.",
+  PHONE_NUMBER_FLOOD: "Bu raqamga kod yuborish vaqtincha cheklandi. Birozdan so‘ng qayta urinib ko‘ring.",
+  PEER_FLOOD: "Telegram akkauntni vaqtincha chekladi. Birozdan so‘ng qayta urinib ko‘ring.",
+  SEND_CODE_UNAVAILABLE: "Telegram hozir bu raqamga kod yubora olmaydi. Birozdan so‘ng qayta urinib ko‘ring.",
+  AUTH_KEY_DUPLICATED: "Telegram sessiyasi ziddiyatli. Akkauntni qaytadan ulashga urinib ko‘ring."
 }
 
 const SESSION_ERROR_CODES = new Set([
@@ -56,7 +61,14 @@ const SESSION_ERROR_CODES = new Set([
   'SESSION_REVOKED',
   'SESSION_EXPIRED',
   'USER_DEACTIVATED',
-  'USER_DEACTIVATED_BAN'
+  'USER_DEACTIVATED_BAN',
+  'AUTH_KEY_DUPLICATED'
+])
+
+const RATE_LIMIT_CODES = new Set([
+  'PHONE_NUMBER_FLOOD',
+  'PEER_FLOOD',
+  'PHONE_PASSWORD_FLOOD'
 ])
 
 const AUTH_SETUP_CODES = new Set([
@@ -129,7 +141,7 @@ export function normalizeTelegramError(error) {
   if (code && ERROR_MESSAGES[code]) {
     return {
       message: ERROR_MESSAGES[code],
-      status: AUTH_SETUP_CODES.has(code) ? 409 : 400,
+      status: AUTH_SETUP_CODES.has(code) ? 409 : RATE_LIMIT_CODES.has(code) ? 429 : 400,
       code,
       seconds: null
     }
@@ -142,7 +154,7 @@ export function normalizeTelegramError(error) {
       seconds: null
     }
   }
-  if (/could not connect|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket|WebSocket|network/i.test(text)) {
+  if (/could not connect|Connection closed|Cannot send requests while disconnected|not connected|CONNECTION_NOT_INITED|Maximum reconnection|TimedOut|Timed out|timeout|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|ECONNRESET|socket hang up|socket|WebSocket|network/i.test(text)) {
     return {
       message: "Telegram serveriga ulanib bo'lmadi. Internet aloqasini tekshirib, qayta urinib ko'ring.",
       status: 502,
@@ -150,6 +162,7 @@ export function normalizeTelegramError(error) {
       seconds: null
     }
   }
+  console.error('[EduNur Telegram]', code || error?.name || 'UNKNOWN', cleanString(error?.message, 300))
   return {
     message: "Telegram bilan aloqa xatosi yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
     status: 502,
@@ -565,18 +578,9 @@ export async function requestTelegramLoginCode(companyId, { apiId: inputApiId, a
   const client = createTelegramClient(credentials.apiId, credentials.apiHash)
   try {
     await client.connect()
-    const sent = await client.invoke(new Api.auth.SendCode({
-      apiId: credentials.apiId,
-      apiHash: credentials.apiHash,
-      phoneNumber: phone,
-      settings: new Api.CodeSettings({
-        allowFlashcall: false,
-        currentNumber: false,
-        allowAppHash: true
-      })
-    }))
+    const sent = await client.sendCode({ apiId: credentials.apiId, apiHash: credentials.apiHash }, phone, false)
     const phoneCodeHash = String(sent?.phoneCodeHash || '')
-    if (!phoneCodeHash) throw new Error('PHONE_CODE_HASH_MISSING')
+    if (!phoneCodeHash) throw safeError("Telegram tasdiqlash kodini yuborib bo‘lmadi. Qayta urinib ko‘ring.", 502, 'TELEGRAM_CODE_HASH_MISSING')
     const pendingData = {
       apiId: credentials.apiId,
       apiHash: credentials.apiHash,

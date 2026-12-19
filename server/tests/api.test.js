@@ -58,6 +58,7 @@ const authRoutes = (await import('../routes/auth.js')).default
 const {
   decryptTelegramSecret,
   encryptTelegramSecret,
+  normalizeTelegramError,
   normalizeTelegramPhone,
   publicTelegramAccount,
   telegramGroupLinkMessage,
@@ -1388,6 +1389,18 @@ test('Telegram account helpers normalize phones, teacher contacts, titles and in
   assert.match(message, /Matematika/)
   assert.match(message, /https:\/\/t\.me\/\+invite-link/)
   assert.match(message, /Dars vaqti: Se\/Pa 10:00/)
+})
+
+test('Telegram send-code errors are translated into actionable messages', () => {
+  const flood = normalizeTelegramError({ errorMessage: 'PHONE_NUMBER_FLOOD' })
+  assert.equal(flood.status, 429)
+  assert.match(flood.message, /kod yuborish vaqtincha cheklandi/)
+  const restart = normalizeTelegramError({ errorMessage: 'AUTH_RESTART' })
+  assert.equal(restart.code, 'AUTH_RESTART')
+  assert.match(restart.message, /qaytadan boshlashni/)
+  const network = normalizeTelegramError(new Error('Cannot send requests while disconnected.'))
+  assert.equal(network.code, 'TELEGRAM_CONNECTION_ERROR')
+  assert.equal(network.status, 502)
 })
 
 test('Telegram group summary reports active student delivery and ignores stale failures', () => {
