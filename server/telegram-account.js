@@ -581,11 +581,14 @@ export async function requestTelegramLoginCode(companyId, { apiId: inputApiId, a
     const sent = await client.sendCode({ apiId: credentials.apiId, apiHash: credentials.apiHash }, phone, false)
     const phoneCodeHash = String(sent?.phoneCodeHash || '')
     if (!phoneCodeHash) throw safeError("Telegram tasdiqlash kodini yuborib bo‘lmadi. Qayta urinib ko‘ring.", 502, 'TELEGRAM_CODE_HASH_MISSING')
+    const session = client.session.save()
+    if (!session) throw safeError("Telegram sessiyasini saqlab bo‘lmadi. Qayta urinib ko‘ring.", 500, 'TELEGRAM_SESSION_MISSING')
     const pendingData = {
       apiId: credentials.apiId,
       apiHash: credentials.apiHash,
       phone,
-      phoneCodeHash
+      phoneCodeHash,
+      session
     }
     const pending = {
       data: encryptTelegramSecret(pendingData),
@@ -603,6 +606,86 @@ export async function requestTelegramLoginCode(companyId, { apiId: inputApiId, a
     })
     return { telegram: await loadTelegramStatus(companyId) }
   } catch (error) {
+    throw telegramError(error)
+  } finally {
+    await disconnectClient(client)
+  }
+}
+
+export async function resendTelegramLoginCode(companyId) {
+  assertTelegramEncryptionReady()
+  const db = await readDatabase()
+  const company = findCompany(db, companyId)
+  if (!company) throw safeError('Markaz topilmadi.', 404, 'COMPANY_NOT_FOUND')
+  if (company.telegramAccount?.connected) {
+    throw safeError('Telegram akkaunt allaqachon ulangan.', 409, 'TELEGRAM_ACCOUNT_ALREADY_CONNECTED')
+  }
+  const pending = company.telegramAccount?.pending
+  if (!pending) {
+    throw safeError("Avval telefon raqamga tasdiqlash kodini so'rang.", 400, 'TELEGRAM_PENDING_MISSING')
+  }
+  if (pendingExpired(pending)) {
+    await mutateDatabase((targetDb) => {
+      const target = findCompany(targetDb, companyId)
+      if (target?.telegramAccount?.pending?.createdAt === pending.createdAt) {
+        target.telegramAccount = { connected: false, pending: null }
+      }
+    })
+    throw safeError("Tasdiqlash kodi muddati tugadi. Yangi kod so'rang.", 400, 'TELEGRAM_CODE_EXPIRED')
+  }
+  if (pending.requiresPassword) {
+    throw safeError("Ikki bosqichli parol bosqichida kodni qayta yuborish mumkin emas. Parolni kiriting.", 409, 'TELEGRAM_CODE_RESEND_UNAVAILABLE')
+  }
+  const pendingData = decryptTelegramSecret(pending.data)
+  const phone = normalizeTelegramPhone(pendingData.phone)
+  const apiId = Number(pendingData.apiId)
+  const apiHash = String(pendingData.apiHash || '')
+  const phoneCodeHash = String(pendingData.phoneCodeHash || '')
+  const session = String(pendingData.session || '')
+  if (!phone || !Number.isInteger(apiId) || apiId <= 0 || !/^[0-9a-f]{32}$/.test(apiHash) || !phoneCodeHash || !session) {
+    throw safeError("Telegram ulanish ma'lumotlari yaroqsiz. Yangi kod so'rang.", 400, 'TELEGRAM_PENDING_INVALID')
+  }
+  let client
+  try {
+    client = createTelegramClient(apiId, apiHash, session)
+    await client.connect()
+    const resent = await client.invoke(new Api.auth.ResendCode({ phoneNumber: phone, phoneCodeHash }))
+    if (resent instanceof Api.auth.SentCodeSuccess) {
+      throw safeError('Telegram akkaunti allaqachon tasdiqlangan. Sahifani yangilang.', 409, 'TELEGRAM_ACCOUNT_ALREADY_CONNECTED')
+    }
+    const nextCodeHash = String(resent?.phoneCodeHash || phoneCodeHash)
+    const nextSession = client.session.save() || session
+    const now = new Date().toISOString()
+    const nextData = { apiId, apiHash, phone, phoneCodeHash: nextCodeHash, session: nextSession }
+    await mutateDatabase((targetDb) => {
+      const target = findCompany(targetDb, companyId)
+      if (!target) throw safeError('Markaz topilmadi.', 404, 'COMPANY_NOT_FOUND')
+      if (target.telegramAccount?.connected) {
+        throw safeError("Avval ulangan Telegram akkauntni uzing, keyin boshqa akkauntni ulang.", 409, 'TELEGRAM_ACCOUNT_ALREADY_CONNECTED')
+      }
+      const currentPending = target.telegramAccount?.pending
+      if (!currentPending) throw safeError("Telegram ulanish sessiyasi topilmadi. Yangi kod so'rang.", 409, 'TELEGRAM_PENDING_MISSING')
+      target.telegramAccount = {
+        ...(target.telegramAccount || {}),
+        connected: false,
+        pending: {
+          ...currentPending,
+          data: encryptTelegramSecret(nextData),
+          phoneMasked: maskTelegramPhone(phone),
+          requiresPassword: false,
+          createdAt: now,
+          updatedAt: now
+        }
+      }
+    })
+    return { telegram: await loadTelegramStatus(companyId) }
+  } catch (error) {
+    const code = rawTelegramCode(error)
+    if (code === 'PHONE_CODE_EXPIRED' || code === 'AUTH_RESTART') {
+      await disconnectClient(client)
+      client = null
+      return requestTelegramLoginCode(companyId, { apiId, apiHash, phone })
+    }
     throw telegramError(error)
   } finally {
     await disconnectClient(client)

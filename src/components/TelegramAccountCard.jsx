@@ -7,7 +7,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { dateTimeUz } from '../lib/format.js'
 import { Field, Spinner } from './ui.jsx'
 import {
-  LuCircleCheck, LuKeyRound, LuPhone, LuSend, LuShieldCheck,
+  LuCircleCheck, LuKeyRound, LuPhone, LuRefreshCw, LuSend, LuShieldCheck,
   LuTriangleAlert, LuUnplug, LuExternalLink
 } from 'react-icons/lu'
 
@@ -55,6 +55,21 @@ export default function TelegramAccountCard() {
       setCode('')
       setPassword('')
       toast.success(data.message)
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const resendCode = async () => {
+    setBusy('resend')
+    try {
+      const data = await api('/company/telegram-account/resend-code', { method: 'POST' })
+      setTelegram(data.telegram)
+      setCode('')
+      setPassword('')
+      toast.success(t(data.message))
     } catch (err) {
       handleError(err, false)
     } finally {
@@ -178,12 +193,18 @@ export default function TelegramAccountCard() {
                   <input className="input" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" />
                 </Field>
               )}
+              <button type="submit" disabled={Boolean(busy) || !telegram.encryptionReady} className="btn-primary text-xs">
+                {busy === 'signin' ? <Spinner className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
+                {t('Tasdiqlash')}
+              </button>
               <div className="flex gap-2">
-                <button type="submit" disabled={busy === 'signin' || !telegram.encryptionReady} className="btn-primary flex-1 text-xs">
-                  {busy === 'signin' ? <Spinner className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
-                  {t('Tasdiqlash')}
-                </button>
-                <button type="button" onClick={() => disconnect(true)} disabled={busy === 'disconnect'} className="btn-light text-xs">
+                {!telegram.pending.requiresPassword && (
+                  <button type="button" onClick={resendCode} disabled={Boolean(busy) || !telegram.encryptionReady} className="btn-light flex-1 text-xs">
+                    {busy === 'resend' ? <Spinner className="h-4 w-4" /> : <LuRefreshCw className="h-4 w-4" />}
+                    {t('Kodni qayta yuborish')}
+                  </button>
+                )}
+                <button type="button" onClick={() => disconnect(true)} disabled={Boolean(busy)} className="btn-light flex-1 text-xs">
                   {busy === 'disconnect' ? <Spinner className="h-4 w-4" /> : <LuUnplug className="h-4 w-4" />}
                   {t('Bekor qilish')}
                 </button>

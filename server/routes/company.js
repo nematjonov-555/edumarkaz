@@ -17,6 +17,7 @@ import {
   disconnectTelegramAccount,
   publicTelegramAccount,
   requestTelegramLoginCode,
+  resendTelegramLoginCode,
   scheduleGroupLinkDispatch,
   submitTelegramLoginCode,
   syncGroupTelegram,
@@ -1423,6 +1424,18 @@ router.post('/telegram-account/send-code', manageOnly, async (req, res, next) =>
     })
     res.json({
       message: 'Tasdiqlash kodi Telegram ilovangizga yuborildi.',
+      telegram: result.telegram
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/telegram-account/resend-code', manageOnly, async (req, res, next) => {
+  try {
+    const result = await resendTelegramLoginCode(req.company.id)
+    res.json({
+      message: 'Tasdiqlash kodi qayta yuborildi.',
       telegram: result.telegram
     })
   } catch (error) {
