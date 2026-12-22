@@ -67,12 +67,19 @@ export function debtReminderText(debtor, month) {
   if (!validPaymentMonth(month)) return ''
   const monthName = formatDebtMonthName(month)
   const year = String(month).slice(0, 4)
-  return (debtor.groups || []).map((item) => [
+  const blocks = (debtor.groups || []).map((item) => [
     `Guruh nomi: ${item.groupName}`,
     `Qarzdorlik oyi: ${monthName}`,
     `Qarzdorlik yili: ${year}`,
     `Qarzdorlik summasi: ${formatDebtAmount(item.remaining)} so‘m`
-  ].join('\n')).join('\n\n')
+  ].join('\n'))
+  const lines = [
+    `Hurmatli ${debtor.fullName}!`,
+    blocks.join('\n\n'),
+    `Jami qarz: ${formatDebtAmount(debtor.total)} so‘m.`,
+    'Iltimos, to‘lovni markaz administratoriga amalga oshiring.'
+  ]
+  return lines.filter(Boolean).join('\n')
 }
 
 export function recordMonthlyDebtReminders(db, companyId, month) {

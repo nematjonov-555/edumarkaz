@@ -1066,15 +1066,15 @@ test('AI report workbook appends role-safe summary and chat sheets', () => {
   assert.equal(teacherWorkbook.SheetNames.includes('AI suhbat'), true)
 })
 
-test('monthly debt reminders contain group, month, year, and amount in the requested order', () => {
+test('monthly debt reminders include the child full name and requested group-month-year-amount order', () => {
   const db = {
     groups: [
       { id: 'g1', companyId: 'c1', name: 'IELTS', monthlyFee: 500000, deletedAt: '' },
       { id: 'g2', companyId: 'c1', name: 'Matematika', monthlyFee: 300000, deletedAt: '' }
     ],
     students: [
-      { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1', 'g2'], phone: '+998901112233', telegramChatId: '100' },
-      { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupId: 'g1', phone: '+998902223344', parentPhone: '+998903334455' },
+      { id: 's1', companyId: 'c1', fullName: 'Ali Karimov', status: 'faol', groupIds: ['g1', 'g2'], phone: '+998901112233', telegramChatId: '100' },
+      { id: 's2', companyId: 'c1', fullName: 'Vali Rahimov', status: 'faol', groupId: 'g1', phone: '+998902223344', parentPhone: '+998903334455' },
       { id: 's3', companyId: 'c1', fullName: 'Dilnoza', status: 'faol', groupId: 'g1' },
       { id: 's4', companyId: 'c1', fullName: 'Payd', status: 'faol', groupId: 'g1', telegramChatId: '400' },
       { id: 's5', companyId: 'c1', fullName: 'Muzlatilgan', status: 'muzlatilgan', groupId: 'g1', telegramChatId: '500' }
@@ -1099,6 +1099,7 @@ test('monthly debt reminders contain group, month, year, and amount in the reque
   assert.equal(debtors.find((debtor) => debtor.studentId === 's2').parentPhone, '+998903334455')
   assert.equal(debtors.find((debtor) => debtor.studentId === 's3').phone, '')
   assert.equal(debtReminderText(first, '2026-12'), [
+    'Hurmatli Ali Karimov!',
     'Guruh nomi: IELTS',
     'Qarzdorlik oyi: dekabr',
     'Qarzdorlik yili: 2026',
@@ -1107,13 +1108,18 @@ test('monthly debt reminders contain group, month, year, and amount in the reque
     'Guruh nomi: Matematika',
     'Qarzdorlik oyi: dekabr',
     'Qarzdorlik yili: 2026',
-    'Qarzdorlik summasi: 300 000 so‘m'
+    'Qarzdorlik summasi: 300 000 so‘m',
+    'Jami qarz: 600 000 so‘m.',
+    'Iltimos, to‘lovni markaz administratoriga amalga oshiring.'
   ].join('\n'))
   assert.equal(debtReminderText(debtors.find((debtor) => debtor.studentId === 's2'), '2026-12'), [
+    'Hurmatli Vali Rahimov!',
     'Guruh nomi: IELTS',
     'Qarzdorlik oyi: dekabr',
     'Qarzdorlik yili: 2026',
-    'Qarzdorlik summasi: 500 000 so‘m'
+    'Qarzdorlik summasi: 500 000 so‘m',
+    'Jami qarz: 500 000 so‘m.',
+    'Iltimos, to‘lovni markaz administratoriga amalga oshiring.'
   ].join('\n'))
 
   const result = recordMonthlyDebtReminders(db, 'c1', '2026-12')
