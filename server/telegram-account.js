@@ -10,6 +10,7 @@ import { computeCheck } from 'telegram/Password.js'
 import { Logger, LogLevel } from 'telegram/extensions/Logger.js'
 import { mutateDatabase, readDatabase } from './db.js'
 import { cleanString, logActivity } from './utils.js'
+import { debtReminderText, monthlyDebtors } from './payment-reminders.js'
 
 const SITE_LOGO_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'edunur-app-icon-512.png')
 
@@ -20,6 +21,7 @@ const COMPANY_LOCK_TTL_MS = 10 * 60 * 1000
 const companyLocks = new Map()
 const activeGroupDispatches = new Map()
 const queuedGroupDispatches = new Set()
+const activeDebtReminderDispatches = new Map()
 
 const ERROR_MESSAGES = {
   PHONE_CODE_INVALID: "Telegram tasdiqlash kodi noto'g'ri.",
@@ -1304,6 +1306,145 @@ async function runGroupLinkDispatch(companyId, groupId) {
     await finishGroupDelivery(companyId, groupId, link)
     await disconnectClient(client)
   }
+}
+
+function debtReminderPhoneCandidates(student) {
+  const phones = []
+  for (const value of [student?.phone, student?.parentPhone]) {
+    if (telegramPhoneProblem(value)) continue
+    const phone = normalizeTelegramPhone(value)
+    if (phone && !phones.includes(phone)) phones.push(phone)
+  }
+  return phones
+}
+
+async function runDebtReminderDispatch(companyId, month) {
+  return withTelegramLock(companyId, async () => {
+    const db = await readDatabase()
+    const company = findCompany(db, companyId)
+    if (!company) throw safeError('Markaz topilmadi.', 404, 'COMPANY_NOT_FOUND')
+    if (!company.telegramAccount?.connected) {
+      throw safeError(
+        "Telegram administrator akkaunti ulanmagan. Sozlamalar bo'limida akkauntni ulang.",
+        400,
+        'TELEGRAM_ACCOUNT_NOT_CONNECTED'
+      )
+    }
+    const debtors = monthlyDebtors(db, companyId, month)
+    if (!debtors.length) return { total: 0, sent: 0, failed: 0, failures: [] }
+    const connected = await connectStoredTelegramClient(companyId)
+    const client = connected.client
+    const failures = []
+    let sent = 0
+    let stopped = false
+    let stopReason = ''
+    try {
+      for (let index = 0; index < debtors.length; index += 1) {
+        const debtor = debtors[index]
+        if (stopped) {
+          failures.push({ studentId: debtor.studentId, fullName: debtor.fullName, error: stopReason })
+          continue
+        }
+        const student = db.students.find((entry) =>
+          entry.id === debtor.studentId && entry.companyId === companyId && !entry.deletedAt
+        )
+        const phones = debtReminderPhoneCandidates(student)
+        if (!phones.length) {
+          failures.push({
+            studentId: debtor.studentId,
+            fullName: debtor.fullName,
+            error: "O'quvchining telefon raqami Telegram uchun to'g'ri emas."
+          })
+          continue
+        }
+        const text = debtReminderText(debtor, month)
+        let delivered = false
+        let lastError = ''
+        for (const phone of phones) {
+          try {
+            const inputUser = await resolveTelegramUserByPhone(client, phone)
+            await client.sendMessage(inputUser, {
+              message: text,
+              linkPreview: false,
+              formattingEntities: []
+            })
+            delivered = true
+            break
+          } catch (error) {
+            const normalized = normalizeTelegramError(error)
+            lastError = normalized.message
+            if (isTelegramSessionError(error)) {
+              await clearStoredTelegramAccount(companyId, company.telegramAccount?.session || null)
+              stopped = true
+              stopReason = normalized.message
+              break
+            }
+            if (normalized.status === 429) {
+              stopped = true
+              stopReason = normalized.message
+              break
+            }
+          }
+        }
+        if (delivered) sent += 1
+        else failures.push({
+          studentId: debtor.studentId,
+          fullName: debtor.fullName,
+          error: lastError || "Telegram foydalanuvchisi topilmadi."
+        })
+        if (!stopped && index < debtors.length - 1) {
+          const waitMs = telegramSendDelay()
+          if (waitMs > 0) await delay(waitMs)
+        }
+      }
+    } finally {
+      await disconnectClient(client)
+    }
+    const result = { total: debtors.length, sent, failed: failures.length, failures }
+    await mutateDatabase((current) => {
+      const target = findCompany(current, companyId)
+      if (target) target.debtReminderLastRun = {
+        month,
+        ...result,
+        completedAt: new Date().toISOString()
+      }
+    })
+    console.log(`[Qarzdorlar eslatmasi] ${companyId} ${month}: ${sent}/${debtors.length} yuborildi, ${failures.length} xato.`)
+    return result
+  })
+}
+
+export function debtReminderDispatchActive(companyId, month) {
+  return activeDebtReminderDispatches.has(`${companyId}:${month}`)
+}
+
+export function scheduleDebtReminderDispatch(companyId, month) {
+  if (!companyId || !month) return Promise.resolve(null)
+  const key = `${companyId}:${month}`
+  if (activeDebtReminderDispatches.has(key)) return activeDebtReminderDispatches.get(key)
+  const task = runDebtReminderDispatch(companyId, month)
+    .catch(async (error) => {
+      const normalized = normalizeTelegramError(error)
+      console.error(`[Qarzdorlar eslatmasi] ${normalized.message}`)
+      await mutateDatabase((current) => {
+        const target = findCompany(current, companyId)
+        if (target) target.debtReminderLastRun = {
+          month,
+          total: 0,
+          sent: 0,
+          failed: 0,
+          failures: [],
+          error: normalized.message,
+          completedAt: new Date().toISOString()
+        }
+      })
+      return { total: 0, sent: 0, failed: 0, failures: [], error: normalized.message }
+    })
+    .finally(() => {
+      activeDebtReminderDispatches.delete(key)
+    })
+  activeDebtReminderDispatches.set(key, task)
+  return task
 }
 
 export function scheduleGroupLinkDispatch(companyId, groupId) {

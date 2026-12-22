@@ -15,8 +15,9 @@ const { queueStudentNotification } = await import('../student-notifications.js')
 const {
   debtReminderText,
   formatDebtMonth,
+  formatDebtMonthName,
   monthlyDebtors,
-  queueMonthlyDebtReminders,
+  recordMonthlyDebtReminders,
   validPaymentMonth
 } = await import('../payment-reminders.js')
 const { adaptQuestionOptions, answerIsCorrect, canRetryAttempt, getTeacherTestData } = await import('../test-service.js')
@@ -1065,15 +1066,15 @@ test('AI report workbook appends role-safe summary and chat sheets', () => {
   assert.equal(teacherWorkbook.SheetNames.includes('AI suhbat'), true)
 })
 
-test('monthly debt reminders send Telegram messages with year, month, group, and total debt', () => {
+test('monthly debt reminders contain group, month, year, and amount in the requested order', () => {
   const db = {
     groups: [
       { id: 'g1', companyId: 'c1', name: 'IELTS', monthlyFee: 500000, deletedAt: '' },
       { id: 'g2', companyId: 'c1', name: 'Matematika', monthlyFee: 300000, deletedAt: '' }
     ],
     students: [
-      { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1', 'g2'], telegramChatId: '100' },
-      { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupId: 'g1', parentTelegramChatId: '200' },
+      { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1', 'g2'], phone: '+998901112233', telegramChatId: '100' },
+      { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupId: 'g1', phone: '+998902223344', parentPhone: '+998903334455' },
       { id: 's3', companyId: 'c1', fullName: 'Dilnoza', status: 'faol', groupId: 'g1' },
       { id: 's4', companyId: 'c1', fullName: 'Payd', status: 'faol', groupId: 'g1', telegramChatId: '400' },
       { id: 's5', companyId: 'c1', fullName: 'Muzlatilgan', status: 'muzlatilgan', groupId: 'g1', telegramChatId: '500' }
@@ -1089,30 +1090,41 @@ test('monthly debt reminders send Telegram messages with year, month, group, and
   assert.equal(validPaymentMonth('2026-12'), true)
   assert.equal(validPaymentMonth('2026-13'), false)
   assert.equal(formatDebtMonth('2026-12'), '2026-yil dekabr oyi')
+  assert.equal(formatDebtMonthName('2026-12'), 'dekabr')
   const debtors = monthlyDebtors(db, 'c1', '2026-12')
   assert.equal(debtors.length, 3)
-  assert.equal(debtors.find((debtor) => debtor.studentId === 's1').total, 600000)
-  assert.equal(debtors.find((debtor) => debtor.studentId === 's1').target, 'student')
-  assert.equal(debtors.find((debtor) => debtor.studentId === 's2').target, 'parent')
-  assert.equal(debtors.find((debtor) => debtor.studentId === 's3').target, '')
-  assert.match(debtReminderText(debtors.find((debtor) => debtor.studentId === 's1'), '2026-12'), /2026-yil dekabr oyi[\s\S]*IELTS: 300 000 so‘m[\s\S]*Jami qarz: 600 000 so‘m/)
-  assert.match(debtReminderText(debtors.find((debtor) => debtor.studentId === 's2'), '2026-12'), /Farzandingiz Vali[\s\S]*2026-yil dekabr oyi[\s\S]*500 000 so‘m/)
+  const first = debtors.find((debtor) => debtor.studentId === 's1')
+  assert.equal(first.total, 600000)
+  assert.equal(first.phone, '+998901112233')
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's2').parentPhone, '+998903334455')
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's3').phone, '')
+  assert.equal(debtReminderText(first, '2026-12'), [
+    'Guruh nomi: IELTS',
+    'Qarzdorlik oyi: dekabr',
+    'Qarzdorlik yili: 2026',
+    'Qarzdorlik summasi: 300 000 so‘m',
+    '',
+    'Guruh nomi: Matematika',
+    'Qarzdorlik oyi: dekabr',
+    'Qarzdorlik yili: 2026',
+    'Qarzdorlik summasi: 300 000 so‘m'
+  ].join('\n'))
+  assert.equal(debtReminderText(debtors.find((debtor) => debtor.studentId === 's2'), '2026-12'), [
+    'Guruh nomi: IELTS',
+    'Qarzdorlik oyi: dekabr',
+    'Qarzdorlik yili: 2026',
+    'Qarzdorlik summasi: 500 000 so‘m'
+  ].join('\n'))
 
-  const result = queueMonthlyDebtReminders(db, 'c1', '2026-12')
+  const result = recordMonthlyDebtReminders(db, 'c1', '2026-12')
   assert.equal(result.totalDebtors, 3)
   assert.equal(result.totalAmount, 1600000)
-  assert.equal(result.queued, 2)
-  assert.equal(result.studentQueued, 1)
-  assert.equal(result.parentQueued, 1)
-  assert.equal(result.unlinked, 1)
-  assert.equal(result.unlinkedDebtors[0].studentId, 's3')
-  assert.equal(db.studentNotifications.length, 1)
-  assert.equal(db.studentNotifications[0].chatId, '100')
+  assert.equal(db.studentNotifications.length, 3)
   assert.equal(db.studentNotifications[0].type, 'payment-reminder')
-  assert.match(db.studentNotifications[0].text, /2026-yil dekabr oyi/)
-  assert.equal(db.parentNotifications.length, 1)
-  assert.equal(db.parentNotifications[0].chatId, '200')
-  assert.match(db.parentNotifications[0].text, /Farzandingiz Vali/)
+  assert.equal(db.studentNotifications[0].status, 'delivered')
+  assert.equal(db.studentNotifications[0].chatId, '')
+  assert.equal(db.studentNotifications[0].text, debtReminderText(first, '2026-12'))
+  assert.equal(db.parentNotifications.length, 0)
 })
 
 test('student notification queue respects preferences and deduplicates events', () => {

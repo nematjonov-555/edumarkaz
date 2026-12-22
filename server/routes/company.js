@@ -11,15 +11,17 @@ import { buildAssistantContext } from '../ai-assistant.js'
 import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
 import { executeAiAction, listAiActions, undoAiAction } from '../ai-actions.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
-import { queueMonthlyDebtReminders, validPaymentMonth } from '../payment-reminders.js'
+import { recordMonthlyDebtReminders, validPaymentMonth } from '../payment-reminders.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
 import {
+  debtReminderDispatchActive,
   deleteTelegramGroup,
   disconnectTelegramAccount,
   publicTelegramAccount,
   requestTelegramLoginCode,
   resendTelegramLoginCode,
+  scheduleDebtReminderDispatch,
   scheduleGroupLinkDispatch,
   submitTelegramLoginCode,
   syncGroupTelegram,
@@ -2241,34 +2243,31 @@ router.post('/payments/remind-debtors', manageOnly, async (req, res, next) => {
     if (!validPaymentMonth(month)) {
       return res.status(400).json({ error: 'Oylik to‘lov sanasi noto‘g‘ri.' })
     }
-    if (!telegramBotReady()) {
-      return res.status(503).json({ error: 'Qarzdorlarga xabar yuborish uchun Telegram bot sozlanmagan. Administrator TELEGRAM_BOT_TOKEN ni sozlashi kerak.' })
+    if (debtReminderDispatchActive(req.company.id, month)) {
+      return res.status(409).json({ error: 'Bu oy uchun qarzdorlarga xabarlar allaqachon yuborilmoqda.' })
     }
     const result = await mutateDatabase((db) => {
-      const queuedResult = queueMonthlyDebtReminders(db, req.company.id, month)
-      if (queuedResult.queued > 0) {
+      const recorded = recordMonthlyDebtReminders(db, req.company.id, month)
+      if (recorded.totalDebtors > 0) {
         logActivity(
           db,
           req.user.id,
           req.user.role,
           'debt-reminders-sent',
-          `${month} oyi uchun ${queuedResult.queued} ta qarzdorga Telegram eslatmasi navbatga qo‘yildi`
+          `${month} oyi uchun ${recorded.totalDebtors} ta qarzdorga shaxsiy xabar yuborildi`
         )
       }
-      return queuedResult
+      return recorded
     })
     if (!result.totalDebtors) {
       return res.status(400).json({ error: 'Tanlangan oy uchun qarzdor o‘quvchilar topilmadi.' })
     }
-    if (result.queued > 0) {
-      void deliverTelegramNotifications().catch((error) => {
-        console.error('[Qarzdorlar eslatmasi] Yetkazib berish xatosi:', error)
-      })
-    }
-    const message = result.queued > 0
-      ? `${result.queued} ta qarzdorga Telegram xabari navbatga qo‘yildi.${result.unlinked > 0 ? ` ${result.unlinked} ta qarzdor Telegramga ulanmagan.` : ''}`
-      : `${result.unlinked} ta qarzdor Telegramga ulanmagan, xabar yuborilmadi.`
-    res.json({ message, ...result })
+    const telegramStarted = Boolean(req.company.telegramAccount?.connected)
+    if (telegramStarted) scheduleDebtReminderDispatch(req.company.id, month)
+    const message = telegramStarted
+      ? `${result.totalDebtors} ta qarzdorga shaxsiy Telegram xabari yuborilmoqda.`
+      : `${result.totalDebtors} ta qarzdorga shaxsiy kabinetda xabar yuborildi. Telegram administratori akkaunti ulanmaganligi sababli Telegramga yuborilmadi.`
+    res.json({ message, ...result, telegramStarted })
   } catch (error) {
     next(error)
   }

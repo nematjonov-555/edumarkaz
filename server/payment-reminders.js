@@ -1,5 +1,5 @@
+import { newId } from './db.js'
 import { monthlyPaymentInfo } from './student-payment.js'
-import { queueParentNotification, queueStudentNotification } from './notification-queue.js'
 
 const MONTH_NAMES = [
   'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
@@ -15,6 +15,11 @@ export function formatDebtMonth(month) {
   const value = String(month || '')
   if (!validPaymentMonth(value)) return value
   return `${value.slice(0, 4)}-yil ${MONTH_NAMES[Number(value.slice(5, 7)) - 1]} oyi`
+}
+
+export function formatDebtMonthName(month) {
+  if (!validPaymentMonth(month)) return ''
+  return MONTH_NAMES[Number(String(month).slice(5, 7)) - 1]
 }
 
 export function formatDebtAmount(amount) {
@@ -46,75 +51,54 @@ export function monthlyDebtors(db, companyId, month) {
       .filter(Boolean)
     if (!items.length) continue
     const total = items.reduce((sum, item) => sum + item.remaining, 0)
-    const target = student.telegramChatId ? 'student' : student.parentTelegramChatId ? 'parent' : ''
     debtors.push({
       studentId: student.id,
       fullName: student.fullName || "O'quvchi",
+      phone: student.phone || '',
+      parentPhone: student.parentPhone || '',
       groups: items,
-      total,
-      target
+      total
     })
   }
   return debtors.sort((a, b) => a.fullName.localeCompare(b.fullName))
 }
 
 export function debtReminderText(debtor, month) {
-  const period = formatDebtMonth(month)
-  const lines = debtor.target === 'parent'
-    ? [
-        'Hurmatli ota-ona!',
-        `Farzandingiz ${debtor.fullName} bo‘yicha ${period} uchun oylik to‘lov qarzi:`
-      ]
-    : [
-        `Hurmatli ${debtor.fullName}!`,
-        `${period} uchun oylik to‘lov qarzingiz:`
-      ]
-  for (const item of debtor.groups) {
-    lines.push(`• ${item.groupName}: ${formatDebtAmount(item.remaining)} so‘m`)
-  }
-  lines.push(`Jami qarz: ${formatDebtAmount(debtor.total)} so‘m.`)
-  lines.push('Iltimos, to‘lovni markaz administratoriga amalga oshiring.')
-  return lines.join('\n')
+  if (!validPaymentMonth(month)) return ''
+  const monthName = formatDebtMonthName(month)
+  const year = String(month).slice(0, 4)
+  return (debtor.groups || []).map((item) => [
+    `Guruh nomi: ${item.groupName}`,
+    `Qarzdorlik oyi: ${monthName}`,
+    `Qarzdorlik yili: ${year}`,
+    `Qarzdorlik summasi: ${formatDebtAmount(item.remaining)} so‘m`
+  ].join('\n')).join('\n\n')
 }
 
-export function queueMonthlyDebtReminders(db, companyId, month) {
+export function recordMonthlyDebtReminders(db, companyId, month) {
   const debtors = monthlyDebtors(db, companyId, month)
-  let queued = 0
-  let studentQueued = 0
-  let parentQueued = 0
-  let unlinked = 0
-  const unlinkedDebtors = []
   const title = 'Oylik to‘lov eslatmasi'
+  const createdAt = new Date().toISOString()
+  db.studentNotifications = db.studentNotifications || []
   for (const debtor of debtors) {
-    const student = db.students.find((entry) =>
-      entry.id === debtor.studentId && entry.companyId === companyId && !entry.deletedAt
-    )
-    if (!student || !debtor.target) {
-      unlinked += 1
-      unlinkedDebtors.push({ studentId: debtor.studentId, fullName: debtor.fullName })
-      continue
-    }
-    const text = debtReminderText(debtor, month)
-    const notification = debtor.target === 'student'
-      ? queueStudentNotification(db, student, { type: 'payment-reminder', title, text })
-      : queueParentNotification(db, student, { type: 'payment-reminder', title, text })
-    if (notification?.status === 'queued') {
-      queued += 1
-      if (debtor.target === 'student') studentQueued += 1
-      else parentQueued += 1
-    } else {
-      unlinked += 1
-      unlinkedDebtors.push({ studentId: debtor.studentId, fullName: debtor.fullName })
-    }
+    db.studentNotifications.push({
+      id: newId(),
+      companyId,
+      studentId: debtor.studentId,
+      chatId: '',
+      type: 'payment-reminder',
+      title,
+      text: debtReminderText(debtor, month),
+      dedupeKey: '',
+      replyMarkup: null,
+      photoFile: '',
+      status: 'delivered',
+      createdAt
+    })
   }
   return {
     month,
     totalDebtors: debtors.length,
-    queued,
-    studentQueued,
-    parentQueued,
-    unlinked,
-    unlinkedDebtors,
     totalAmount: debtors.reduce((sum, debtor) => sum + debtor.total, 0),
     debtors: debtors.map((debtor) => ({
       studentId: debtor.studentId,
@@ -124,8 +108,7 @@ export function queueMonthlyDebtReminders(db, companyId, month) {
         groupName: item.groupName,
         remaining: item.remaining
       })),
-      total: debtor.total,
-      target: debtor.target
+      total: debtor.total
     }))
   }
 }

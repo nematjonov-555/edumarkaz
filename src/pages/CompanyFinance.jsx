@@ -150,12 +150,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
     setReminding(true)
     try {
       const data = await api('/company/payments/remind-debtors', { method: 'POST', body: { month } })
-      if (data.queued > 0) {
-        toast.success(data.message)
-        if (data.unlinked > 0) toast.warning(`${data.unlinked} ${t('ta qarzdor Telegramga ulanmagan.')}`)
-      } else {
-        toast.warning(data.message)
-      }
+      if (data.telegramStarted) toast.success(data.message)
+      else toast.warning(data.message)
       setRemindOpen(false)
     } catch (err) {
       handleError(err, false)
@@ -352,7 +348,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
         open={remindOpen}
         onClose={() => setRemindOpen(false)}
         title="Qarzdorlarga xabar berish"
-        description="Tanlangan oy uchun qarzdor o‘quvchilarga Telegram orqali eslatma yuboriladi."
+        description="Tanlangan oy uchun har bir qarzdorga shaxsiy Telegram xabari yuboriladi."
         size="md"
         footer={
           <>
@@ -381,7 +377,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
           </div>
           <p className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-800">
             <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            {t('Xabar o‘quvchining Telegramiga, u ulanmagan bo‘lsa ota-onasining Telegramiga yuboriladi. Xabarda yil, oy, guruh va qarz summasi ko‘rsatiladi.')}
+            {t('Xabar ulangan Telegram administratori akkaunti orqali o‘quvchining shaxsiy chatiga yuboriladi. Har bir guruh uchun guruh nomi, qarzdorlik oyi, qarzdorlik yili va qarzdorlik summasi ko‘rsatiladi.')}
           </p>
         </div>
       </Modal>
