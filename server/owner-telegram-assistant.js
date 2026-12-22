@@ -12,7 +12,7 @@ import {
 
 const SYNC_INTERVAL_MS = 15_000
 const CONNECT_RETRY_DELAY_MS = 30_000
-const RELATED_TTL_MS = 30 * 60 * 1000
+const CONVERSATION_TTL_MS = 30 * 60 * 1000
 const MAX_CONVERSATIONS = 200
 const MAX_CONTEXT_MESSAGES = 10
 const MAX_USER_MESSAGE_LENGTH = 1500
@@ -20,58 +20,49 @@ const MAX_REPLY_LENGTH = 3500
 const CHAT_REPLY_COOLDOWN_MS = 1500
 const GLOBAL_REPLY_WINDOW_MS = 60_000
 const GLOBAL_REPLY_LIMIT = 12
+const QUIET_REPLY_COOLDOWN_MS = 30 * 60 * 1000
+const MAX_QUIET_REPLY_ENTRIES = 500
 
-const RELEVANCE_PATTERNS = [
-  /\bedu[\s-]*nur\b/i,
-  /\bedumarkaz\b/i,
-  /duckdns\.org/i,
-  /\b(?:crm|erp)\b/i,
-  /\bmini[\s-]*app\b/i,
-  /платформ/i,
-  /\bplatforma\w*\b/i,
-  /\b(?:sayt|saytimiz|saytingiz|saytni|saytda|saytga|saytlar|website|web[\s-]*sayt|site)\w*\b/i,
-  /сайт/i,
-  /учебн\w*\s+центр/i,
-  /\bo'quv\s+markaz\w*\b/i,
-  /\b(?:markaz|markazlar)\s+(?:panel\w*|uchun\s+dastur\w*|dastur\w*|boshqaruv\w*)\b/i,
-  /\b(?:o'quvchi|ota-ona|o'qituvchi|owner|admin|boshqaruv)\s+panel\w*\b/i,
-  /\b(?:student|teacher|parent|admin|owner)\s+(?:panel|portal)\b/i,
-  /личн\w+\s+кабинет|панел\w*|кабинет\w*/i,
-  /\b(?:tarif\w*|obuna\w*|subscription|тариф\w*|подписк\w*)\b/i,
-  /\b(?:bepul\s+sinov|bepul\s+boshlash|bepul\s+ro'yxatdan|free\s+trial|bepul\s+tarif)\b/i,
-  /\b(?:ro'yxatdan\s+o't\w*|регистрац\w*|sign[\s-]*up|register)\b/i,
-  /\b(?:educoin|edu[\s-]*coin)\b/i,
-  /\b(?:davomat|qarzdor\w*|oylik\s+to'lov|hisobot\w*|sertifikat\w*|lidlar|filial\w*|jonli\s+efir|uy\s+vazifa\w*|test\s+yarat\w*|telegram\s+bot)\b/i
-]
+export const OWNER_TELEGRAM_TIME_ZONE = 'Asia/Tashkent'
+export const OWNER_TELEGRAM_QUIET_REPLY = 'Kechirasiz, hozir bandman yoki uxlayapman. Iltimos, bezovta qilmang.'
+
+const quietHourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: OWNER_TELEGRAM_TIME_ZONE,
+  hour: '2-digit',
+  hourCycle: 'h23'
+})
 
 let activeConnection = null
 let syncTimer = null
 let syncInProgress = false
 let nextConnectRetryAt = 0
 const conversations = new Map()
+const quietReplyTimes = new Map()
 const inFlightChats = new Set()
 const globalReplyTimes = []
 
-function normalizeRelevanceText(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/[‘’ʻʼ`´]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-export function isOwnerTelegramMessageRelevant(text) {
-  const normalized = normalizeRelevanceText(text)
-  if (!normalized) return false
-  return RELEVANCE_PATTERNS.some((pattern) => pattern.test(normalized))
+export function isOwnerTelegramQuietTime(date = new Date()) {
+  const parsed = date instanceof Date ? date : new Date(date)
+  if (!Number.isFinite(parsed.getTime())) return false
+  const hour = Number(quietHourFormatter.format(parsed))
+  return hour >= 23 || hour < 8
 }
 
 function pruneConversations(now = Date.now()) {
   for (const [key, entry] of conversations) {
-    if (!entry || now - entry.updatedAt > RELATED_TTL_MS) conversations.delete(key)
+    if (!entry || now - entry.updatedAt > CONVERSATION_TTL_MS) conversations.delete(key)
   }
   while (conversations.size > MAX_CONVERSATIONS) {
     conversations.delete(conversations.keys().next().value)
+  }
+}
+
+function pruneQuietReplyTimes(now = Date.now()) {
+  for (const [key, repliedAt] of quietReplyTimes) {
+    if (now - repliedAt > QUIET_REPLY_COOLDOWN_MS * 2) quietReplyTimes.delete(key)
+  }
+  while (quietReplyTimes.size > MAX_QUIET_REPLY_ENTRIES) {
+    quietReplyTimes.delete(quietReplyTimes.keys().next().value)
   }
 }
 
@@ -89,8 +80,13 @@ function canReplyNow(chatKey, entry, now = Date.now()) {
 
 function clearConversationState() {
   conversations.clear()
+  quietReplyTimes.clear()
   inFlightChats.clear()
   globalReplyTimes.length = 0
+}
+
+function isBotSender(sender) {
+  return Boolean(sender?.bot || sender?.className === 'Bot')
 }
 
 async function clearOwnerSessionIfMatches(sessionPayload) {
@@ -98,6 +94,16 @@ async function clearOwnerSessionIfMatches(sessionPayload) {
     if (!db.ownerTelegramAccount || db.ownerTelegramAccount.session !== sessionPayload) return
     db.ownerTelegramAccount = null
   })
+}
+
+async function handleTelegramActionError(error, connection) {
+  if (isTelegramSessionError(error)) {
+    await clearOwnerSessionIfMatches(connection.sessionPayload)
+    void stopActiveConnection('session-invalid')
+    return
+  }
+  const normalized = normalizeTelegramError(error)
+  console.error('[Owner Telegram AI]', normalized.code || 'ERROR', normalized.message || '')
 }
 
 async function connectOwnerTelegramClient(account) {
@@ -109,12 +115,7 @@ async function connectOwnerTelegramClient(account) {
   const client = createTelegramClient(apiId, String(apiHash), String(session))
   try {
     await client.connect()
-    let me = null
-    try {
-      me = await client.getMe()
-    } catch (error) {
-      throw error
-    }
+    const me = await client.getMe()
     return { client, me }
   } catch (error) {
     await disconnectClient(client)
@@ -134,22 +135,44 @@ async function handleOwnerTelegramMessage(event, connection) {
   const text = String(message.message || '').trim()
   if (!text) return
 
-  const now = Date.now()
-  pruneConversations(now)
   const chatKey = String(senderId)
+  const now = Date.now()
+  if (inFlightChats.has(chatKey)) return
+
+  if (isOwnerTelegramQuietTime(new Date(now))) {
+    pruneQuietReplyTimes(now)
+    const lastQuietReply = quietReplyTimes.get(chatKey) || 0
+    if (now - lastQuietReply < QUIET_REPLY_COOLDOWN_MS) return
+    inFlightChats.add(chatKey)
+    try {
+      const sender = await message.getSender().catch(() => null)
+      if (isBotSender(sender)) return
+      if (activeConnection !== connection || !connection.client?.connected) return
+      await message.respond({ message: OWNER_TELEGRAM_QUIET_REPLY })
+      quietReplyTimes.set(chatKey, Date.now())
+      pruneQuietReplyTimes(Date.now())
+    } catch (error) {
+      await handleTelegramActionError(error, connection)
+    } finally {
+      inFlightChats.delete(chatKey)
+    }
+    return
+  }
+
+  pruneConversations(now)
   const entry = conversations.get(chatKey)
-  const activeRelated = Boolean(entry && now - entry.updatedAt <= RELATED_TTL_MS)
-  if (!isOwnerTelegramMessageRelevant(text) && !activeRelated) return
-  if (inFlightChats.has(chatKey) || !canReplyNow(chatKey, entry, now)) return
+  if (!canReplyNow(chatKey, entry, now)) return
   if (!aiConfigured()) return
 
   inFlightChats.add(chatKey)
   try {
     const sender = await message.getSender().catch(() => null)
-    if (sender?.bot || sender?.className === 'Bot') return
+    if (isBotSender(sender)) return
     if (activeConnection !== connection || !connection.client?.connected) return
 
-    const history = activeRelated ? entry.messages.slice(-MAX_CONTEXT_MESSAGES) : []
+    const history = entry && now - entry.updatedAt <= CONVERSATION_TTL_MS
+      ? entry.messages.slice(-MAX_CONTEXT_MESSAGES)
+      : []
     const userMessage = { role: 'user', content: text.slice(0, MAX_USER_MESSAGE_LENGTH) }
     const reply = await replyToOwnerTelegram({ messages: [...history, userMessage] })
     if (!reply) return
@@ -167,13 +190,7 @@ async function handleOwnerTelegramMessage(event, connection) {
     globalReplyTimes.push(repliedAt)
     pruneConversations(repliedAt)
   } catch (error) {
-    if (isTelegramSessionError(error)) {
-      await clearOwnerSessionIfMatches(connection.sessionPayload)
-      void stopActiveConnection('session-invalid')
-      return
-    }
-    const normalized = normalizeTelegramError(error)
-    console.error('[Owner Telegram AI]', normalized.code || 'ERROR', normalized.message || '')
+    await handleTelegramActionError(error, connection)
   } finally {
     inFlightChats.delete(chatKey)
   }
@@ -200,10 +217,6 @@ export async function syncOwnerTelegramAssistant() {
     const usable = account?.connected && account.session && account.apiHash
     if (!usable) {
       await stopActiveConnection('disconnected')
-      return
-    }
-    if (!aiConfigured()) {
-      await stopActiveConnection('ai-not-configured')
       return
     }
     const fingerprint = `${account.session}|${account.apiId}|${account.connectedAt || ''}`

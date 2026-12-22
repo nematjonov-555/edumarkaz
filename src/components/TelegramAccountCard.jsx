@@ -134,7 +134,7 @@ export default function TelegramAccountCard({ endpoint = '/company/telegram-acco
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-sky-600"><LuSend className="h-4 w-4" /></span>
         <div>
           <h2 className="text-sm font-extrabold text-slate-900">{ownerMode ? t('Telegram shaxsiy akkaunti') : t('Telegram administrator akkaunti')}</h2>
-          <p className="text-[10px] text-slate-400">{ownerMode ? t('EduNur sayti bo‘yicha kelgan shaxsiy xabarlarga AI avtomatik javob beradi') : t('Shaxsiy Telegram akkaunt orqali guruh va takliflarni avtomatlashtirish')}</p>
+          <p className="text-[10px] text-slate-400">{ownerMode ? t('Shaxsiy Telegram xabarlariga AI platforma egasi nomidan avtomatik javob beradi') : t('Shaxsiy Telegram akkaunt orqali guruh va takliflarni avtomatlashtirish')}</p>
         </div>
       </div>
 
@@ -176,7 +176,7 @@ export default function TelegramAccountCard({ endpoint = '/company/telegram-acco
               </div>
               <div className="mt-3 rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
                 {ownerMode
-                  ? t('Ulangan akkauntga kelgan shaxsiy xabarlardan faqat EduNur va saytga aloqadorlari AI tomonidan javoblanadi. Aloqasiz xabarlar o‘qilmaydi va javob berilmaydi.')
+                  ? t('Ulangan akkauntga kelgan barcha shaxsiy chatlarga AI javob beradi. Guruh xabarlariga javob berilmaydi. Tungi 23:00–08:00 oralig‘ida “hozir bandman yoki uxlayapman” degan javob yuboriladi.')
                   : t("Guruhlar bo‘limida yangi guruh yaratilganda Telegram guruhi ochiladi, o‘qituvchi qo‘shiladi va o‘quvchilarga taklif havolasi yuboriladi.")}
               </div>
               <div className="mt-3 flex gap-2">

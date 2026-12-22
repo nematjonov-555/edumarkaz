@@ -2271,6 +2271,8 @@ const translations = {
     'Telegram shaxsiy akkaunti ulandi. AI avtomatik javob faol.': 'Личный аккаунт Telegram подключён. Автоответы ИИ активны.',
     'Telegram shaxsiy akkaunti uzildi.': 'Личный аккаунт Telegram отключён.',
     'Tasdiqlash kodi Telegram ilovangizga yuborildi.': 'Код подтверждения отправлен в приложение Telegram.',
+    'Shaxsiy Telegram xabarlariga AI platforma egasi nomidan avtomatik javob beradi': 'ИИ автоматически отвечает на личные сообщения в Telegram от имени владельца платформы',
+    'Ulangan akkauntga kelgan barcha shaxsiy chatlarga AI javob beradi. Guruh xabarlariga javob berilmaydi. Tungi 23:00–08:00 oralig‘ida “hozir bandman yoki uxlayapman” degan javob yuboriladi.': 'На подключённый аккаунт ИИ отвечает во всех личных чатах. В группах ответы не отправляются. В ночное время с 23:00 до 08:00 отправляется ответ «сейчас занят или сплю».',
   },
   en: {
     'Bosh sahifa': 'Home',
@@ -4525,6 +4527,8 @@ const translations = {
     'Telegram shaxsiy akkaunti ulandi. AI avtomatik javob faol.': 'Personal Telegram account connected. AI auto-reply is active.',
     'Telegram shaxsiy akkaunti uzildi.': 'Personal Telegram account disconnected.',
     'Tasdiqlash kodi Telegram ilovangizga yuborildi.': 'Verification code was sent to your Telegram app.',
+    'Shaxsiy Telegram xabarlariga AI platforma egasi nomidan avtomatik javob beradi': 'AI automatically replies to personal Telegram messages on behalf of the platform owner',
+    'Ulangan akkauntga kelgan barcha shaxsiy chatlarga AI javob beradi. Guruh xabarlariga javob berilmaydi. Tungi 23:00–08:00 oralig‘ida “hozir bandman yoki uxlayapman” degan javob yuboriladi.': 'AI replies in all private chats of the connected account. Group messages are ignored. Between 23:00 and 08:00 it sends “busy or sleeping right now”.',
   }
 }
 

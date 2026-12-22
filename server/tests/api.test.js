@@ -65,7 +65,7 @@ const {
   sendChatMessage
 } = await import('../chat-service.js')
 const authRoutes = (await import('../routes/auth.js')).default
-const { isOwnerTelegramMessageRelevant } = await import('../owner-telegram-assistant.js')
+const { isOwnerTelegramQuietTime, OWNER_TELEGRAM_QUIET_REPLY } = await import('../owner-telegram-assistant.js')
 const { publicOwnerTelegramAccount } = await import('../owner-telegram-account.js')
 const {
   decryptTelegramSecret,
@@ -1639,22 +1639,23 @@ test('Telegram account encryption round-trips and public status never exposes se
   }
 })
 
-test('owner Telegram auto-reply only treats EduNur/site messages as relevant', () => {
-  assert.equal(isOwnerTelegramMessageRelevant('Assalomu alaykum, EduNur saytida narxlar qanday?'), true)
-  assert.equal(isOwnerTelegramMessageRelevant('Учебный центр uchun CRM platformangiz bormi?'), true)
-  assert.equal(isOwnerTelegramMessageRelevant('O‘quvchi paneliga qanday kirish mumkin?'), true)
-  assert.equal(isOwnerTelegramMessageRelevant('Tariflar va ro‘yxatdan o‘tish haqida yozing'), true)
-  assert.equal(isOwnerTelegramMessageRelevant('Bugun ob-havo qanday?'), false)
-  assert.equal(isOwnerTelegramMessageRelevant('Menga she’r yozib ber'), false)
-  assert.equal(isOwnerTelegramMessageRelevant(''), false)
+test('owner Telegram auto-reply sends the quiet-night message between 23:00 and 08:00', () => {
+  assert.equal(isOwnerTelegramQuietTime(new Date('2026-12-22T17:59:00Z')), false)
+  assert.equal(isOwnerTelegramQuietTime(new Date('2026-12-22T18:00:00Z')), true)
+  assert.equal(isOwnerTelegramQuietTime(new Date('2026-12-23T02:59:00Z')), true)
+  assert.equal(isOwnerTelegramQuietTime(new Date('2026-12-23T03:00:00Z')), false)
+  assert.match(OWNER_TELEGRAM_QUIET_REPLY, /bandman yoki uxlayapman/i)
+  assert.match(OWNER_TELEGRAM_QUIET_REPLY, /bezovta qilmang/i)
 })
 
-test('owner Telegram AI prompt is restricted to EduNur and ignores empty replies', () => {
+test('owner Telegram AI prompt answers general consultations on behalf of the owner', () => {
   const prompt = ownerTelegramSystemPrompt()
+  assert.match(prompt, /platforma egasi nomidan/)
+  assert.match(prompt, /har qanday shaxsiy xabarga/)
   assert.match(prompt, /EduNur/)
-  assert.match(prompt, /aloqador bo'lmasa/)
   assert.match(prompt, /reply/)
-  assert.match(prompt, /SITE_GUIDE|EduNur platformasi bo'yicha yo'riqnoma/i)
+  assert.match(prompt, /boshqa mavzulardagi savol yoki konsultatsiyalar/i)
+  assert.doesNotMatch(prompt, /aloqador bo'lmasa/)
   assert.equal(parseOwnerTelegramReply('{"reply":""}'), '')
   assert.equal(parseOwnerTelegramReply('```json\n{"reply":"Saytda 4 ta panel bor."}\n```'), 'Saytda 4 ta panel bor.')
   assert.equal(parseOwnerTelegramReply('{"reply":'), '')
