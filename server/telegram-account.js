@@ -36,6 +36,10 @@ const ERROR_MESSAGES = {
   USER_DEACTIVATED_BAN: "Telegram akkaunti bloklangan.",
   USER_PRIVACY_RESTRICTED: "Telegram maxfiylik sozlamalari bu amalga ruxsat bermaydi.",
   USER_NOT_MUTUAL_CONTACT: "Telegram bu foydalanuvchini telefon orqali topishga ruxsat bermadi.",
+  USER_RESTRICTED: "Telegram akkauntingiz shikoyat (spamreport) sababli cheklangan va guruh/kanal yarata olmaydi. Telegram ilovasida @SpamBot orqali cheklovni olib tashlang yoki boshqa akkaunt ulang. Muqobil: guruhni qo'lda ochib, havolasini guruh sozlamalarida kiriting.",
+  CHANNELS_TOO_MUCH: "Telegram akkaunti juda ko'p kanal va guruhga a'zo bo'lgan yoki limitga yetgan. Keraksiz guruhlarni tark eting yoki boshqa akkaunt ulang.",
+  CHAT_TITLE_EMPTY: "Telegram guruhi nomi bo'sh bo'lishi mumkin emas.",
+  CHAT_ABOUT_TOO_LONG: "Telegram guruhi tavsifi juda uzun.",
   CHAT_ADMIN_REQUIRED: "Ulangan Telegram akkaunti bu guruhda administrator bo'lishi kerak.",
   CHAT_WRITE_FORBIDDEN: "Bu Telegram guruhida yozish taqiqlangan.",
   CHANNEL_PRIVATE: "Telegram guruhi yopiq yoki akkaunt unga a'zo emas.",
@@ -69,6 +73,10 @@ const RATE_LIMIT_CODES = new Set([
   'PHONE_NUMBER_FLOOD',
   'PEER_FLOOD',
   'PHONE_PASSWORD_FLOOD'
+])
+
+const FORBIDDEN_CODES = new Set([
+  'USER_RESTRICTED'
 ])
 
 const AUTH_SETUP_CODES = new Set([
@@ -141,7 +149,7 @@ export function normalizeTelegramError(error) {
   if (code && ERROR_MESSAGES[code]) {
     return {
       message: ERROR_MESSAGES[code],
-      status: AUTH_SETUP_CODES.has(code) ? 409 : RATE_LIMIT_CODES.has(code) ? 429 : 400,
+      status: AUTH_SETUP_CODES.has(code) ? 409 : RATE_LIMIT_CODES.has(code) ? 429 : FORBIDDEN_CODES.has(code) ? 403 : 400,
       code,
       seconds: null
     }

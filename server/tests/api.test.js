@@ -1404,6 +1404,13 @@ test('Telegram send-code errors are translated into actionable messages', () => 
   const retries = normalizeTelegramError(new Error('Request was unsuccessful 5 time(s)'))
   assert.equal(retries.code, 'TELEGRAM_CONNECTION_ERROR')
   assert.equal(retries.status, 502)
+  const restricted = normalizeTelegramError({ errorMessage: 'USER_RESTRICTED' })
+  assert.equal(restricted.code, 'USER_RESTRICTED')
+  assert.equal(restricted.status, 403)
+  assert.match(restricted.message, /@SpamBot/)
+  const tooMany = normalizeTelegramError({ errorMessage: 'CHANNELS_TOO_MUCH' })
+  assert.equal(tooMany.code, 'CHANNELS_TOO_MUCH')
+  assert.match(tooMany.message, /juda ko'p kanal/)
 })
 
 test('Telegram group summary reports active student delivery and ignores stale failures', () => {
