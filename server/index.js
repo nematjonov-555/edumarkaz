@@ -17,6 +17,7 @@ import parentRoutes from './routes/parent.js'
 import { setSecurityHeaders } from './security-headers.js'
 import { startTelegramBot } from './telegram.js'
 import { startStudentScheduler } from './student-notifications.js'
+import { startOwnerTelegramAssistant } from './owner-telegram-assistant.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -73,6 +74,7 @@ async function start() {
     console.log(`EduNur API http://localhost:${PORT} da ishga tushdi`)
     startTelegramBot()
     startStudentScheduler()
+    startOwnerTelegramAssistant()
   })
 }
 

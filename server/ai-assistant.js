@@ -174,7 +174,7 @@ Menyu: Boshqaruv, Markazlar, Xarita arizalari, To'lovlar, Xabarlar, Hisobot, Say
 - To'lovlar: markazlarning obuna to'lovlari.
 - Xabarlar: markazlarga xabar yuborish.
 - Hisobot: platforma daromadi va statistikasi.
-- Sayt sozlamalari: landing, narxlar va boshqa sayt sozlamalari.
+- Sayt sozlamalari: landing, narxlar va boshqa sayt sozlamalari hamda Telegram shaxsiy akkauntini ulash va AI avtomatik javob sozlamalari.
 
 ## Ko'p so'raladigan amallar
 - O'quvchi qo'shish: Markaz paneli -> O'quvchilar -> "O'quvchi qo'shish" -> ism, telefon, guruh va to'lovni kiritish -> Saqlash.
@@ -1063,6 +1063,69 @@ export async function processAiChat({
   const payload = { ...result }
   delete payload.usage
   return usage ? { ...payload, usage } : payload
+}
+
+export function ownerTelegramSystemPrompt() {
+  return [
+    "Sen EduNur platformasi egasining shaxsiy Telegram akkauntida ishlaydigan avtomatik yordamchisisan.",
+    "QAT'IY QOIDALAR:",
+    "1. Faqat EduNur platformasi, sayti, uning imkoniyatlari, tariflari, ro'yxatdan o'tish, panellari va foydalanish bo'yicha savollarga javob ber.",
+    "2. Xabar yoki suhbat EduNur yoki saytga aloqador bo'lmasa, hech qanday javob yozma va aynan {\"reply\":\"\"} qaytar.",
+    "3. Boshqa mavzuda maslahat, umumiy bilim, ijod yoki shaxsiy fikr berma.",
+    "4. Javobni qat'iy JSON formatida qaytar: {\"reply\":\"...\"}.",
+    "5. Foydalanuvchi qaysi tilda yozsa, shu tilda (o'zbek, rus yoki ingliz) qisqa, muloyim va aniq javob ber. 1-4 gapdan oshirma.",
+    "6. Saytning manba kodi, server fayllari, API yo'llari, kalitlari, .env sozlamalari yoki ichki tuzilmasini oshkor qilma.",
+    "7. Yo'riqnomada yo'q ma'lumotni o'ylab topma; aniq bo'lmasa sayt orqali bog'lanishga yoki markaz administratoriga murojaat qilishni taklif qil.",
+    "8. Javobni platforma egasi nomidan tabiiy va qisqa yoz; keraksiz rasmiyatchilik va takrorlardan qoch.",
+    "",
+    SITE_GUIDE
+  ].join('\n')
+}
+
+export function parseOwnerTelegramReply(rawOutput) {
+  const raw = String(rawOutput || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+  if (!raw) return ''
+  try {
+    const parsed = JSON.parse(raw)
+    const reply = typeof parsed?.reply === 'string' ? parsed.reply.trim() : ''
+    return reply.slice(0, 3500)
+  } catch {
+    if (raw.startsWith('{')) return ''
+    return raw.slice(0, 3500)
+  }
+}
+
+export async function replyToOwnerTelegram({ messages } = {}) {
+  if (!GEMINI_API_KEY) return ''
+  const history = cleanMessages(messages).slice(-8)
+  if (!history.length) return ''
+  const contents = history.map((message) => ({
+    role: message.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: message.content }]
+  }))
+  const response = await requestGemini(`${GEMINI_BASE}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: ownerTelegramSystemPrompt() }] },
+      contents,
+      generationConfig: { maxOutputTokens: 700, responseMimeType: 'application/json', temperature: 0.3 }
+    })
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok || !result) {
+    console.error('[Owner Telegram AI] Gemini returned an invalid response', {
+      status: response.status,
+      providerCode: result?.error?.status || ''
+    })
+    return ''
+  }
+  const rawReply = (result.candidates?.[0]?.content?.parts || [])
+    .map((part) => part.text || '')
+    .join('')
+    .trim()
+  if (!rawReply) return ''
+  return parseOwnerTelegramReply(rawReply)
 }
 
 export function expressAiHandler(roleResolver) {

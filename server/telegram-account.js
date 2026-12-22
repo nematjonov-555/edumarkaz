@@ -109,7 +109,7 @@ function safeError(message, status = 400, code = '') {
   return error
 }
 
-function rawTelegramCode(error) {
+export function rawTelegramCode(error) {
   if (!error) return ''
   const direct = String(error.errorMessage || '').trim()
   if (direct) return direct
@@ -118,7 +118,7 @@ function rawTelegramCode(error) {
   return match?.[0] || ''
 }
 
-function isPasswordNeededError(error) {
+export function isPasswordNeededError(error) {
   const code = rawTelegramCode(error)
   return code === 'SESSION_PASSWORD_NEEDED' || /SESSION_PASSWORD_NEEDED/.test(String(error?.message || ''))
 }
@@ -132,7 +132,7 @@ function isMissingTelegramGroupError(error) {
   return MISSING_GROUP_CODES.has(rawTelegramCode(error))
 }
 
-function isTelegramSessionError(error) {
+export function isTelegramSessionError(error) {
   const code = rawTelegramCode(error)
   if (SESSION_ERROR_CODES.has(code)) return true
   return /AUTH_KEY_UNREGISTERED|AUTH_KEY_INVALID|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED/.test(String(error?.message || ''))
@@ -198,12 +198,12 @@ export function normalizeTelegramError(error) {
   }
 }
 
-function telegramError(error) {
+export function telegramError(error) {
   const normalized = normalizeTelegramError(error)
   return safeError(normalized.message, normalized.status, normalized.code)
 }
 
-function assertTelegramEncryptionReady() {
+export function assertTelegramEncryptionReady() {
   telegramEncryptionKey()
 }
 
@@ -388,7 +388,7 @@ export function isTelegramServerCredentialsConfigured() {
   return Number.isInteger(apiId) && apiId > 0 && /^[a-fA-F0-9]{32}$/.test(apiHash)
 }
 
-function resolveApiCredentials(inputApiId, inputApiHash) {
+export function resolveApiCredentials(inputApiId, inputApiHash) {
   const hasInput = inputApiId !== undefined && inputApiId !== null && String(inputApiId).trim() !== ''
     || inputApiHash !== undefined && inputApiHash !== null && String(inputApiHash).trim() !== ''
   const rawId = hasInput ? inputApiId : process.env.TELEGRAM_API_ID
@@ -408,7 +408,7 @@ function resolveApiCredentials(inputApiId, inputApiHash) {
   return { apiId, apiHash }
 }
 
-function createTelegramClient(apiId, apiHash, session = '') {
+export function createTelegramClient(apiId, apiHash, session = '') {
   const client = new TelegramClient(new StringSession(session), apiId, apiHash, {
     connectionRetries: 2,
     requestRetries: 5,
@@ -422,7 +422,7 @@ function createTelegramClient(apiId, apiHash, session = '') {
   return client
 }
 
-async function disconnectClient(client) {
+export async function disconnectClient(client) {
   if (!client) return
   try {
     await client.disconnect()
@@ -564,7 +564,7 @@ async function resolveTelegramUserByPhone(client, phone) {
   return new Api.InputUser({ userId: user.id, accessHash: user.accessHash })
 }
 
-async function checkTelegramPassword(client, password) {
+export async function checkTelegramPassword(client, password) {
   if (!String(password || '')) {
     throw safeError('Ikki bosqichli parolni kiriting.', 400, 'TELEGRAM_PASSWORD_REQUIRED')
   }
@@ -856,7 +856,7 @@ export async function submitTelegramLoginCode(companyId, { code, password, actor
   }
 }
 
-async function revokeStoredTelegramSession(account) {
+export async function revokeStoredTelegramSession(account) {
   if (!account?.connected || !account.apiHash || !account.session) return
   let client
   try {

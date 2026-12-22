@@ -2261,6 +2261,16 @@ const translations = {
     'my.telegram.org orqali ulangan shaxsiy akkaunt xavfsiz ishlaydi. Akkaunt uzilsa, avtomatik amallar to‘xtaydi.': 'Личный аккаунт, подключённый через my.telegram.org, работает безопасно. При отключении аккаунта автоматические действия останавливаются.',
     'Telegram guruhlar avtomatizatsiyasi qanday ishlaydi?': 'Как работает автоматизация групп Telegram?',
     'Markaz Telegram administrator akkauntini ulaydi. Yangi guruh yaratilganda tizim Telegram guruhini ochadi, logotip va o‘qituvchi huquqlarini sozlaydi, faol o‘quvchilarga taklif havolasini yuboradi. Imkoniyat tarif moduli orqali yoqiladi.': 'Центр подключает аккаунт администратора Telegram. При создании новой группы система открывает группу Telegram, настраивает логотип и права преподавателя, отправляет активным ученикам ссылку-приглашение. Возможность включается через модуль тарифа.',
+    'Telegram shaxsiy akkaunti': 'Личный аккаунт Telegram',
+    'EduNur sayti bo‘yicha kelgan shaxsiy xabarlarga AI avtomatik javob beradi': 'ИИ автоматически отвечает на личные сообщения о сайте EduNur',
+    'Telegram akkauntini uzmoqchimisiz? AI avtomatik javob berish to‘xtaydi.': 'Отключить аккаунт Telegram? Автоматические ответы ИИ остановятся.',
+    'Serverda GEMINI_API_KEY sozlanmagan. AI avtomatik javob ishlamaydi.': 'На сервере не настроен GEMINI_API_KEY. Автоматические ответы ИИ не работают.',
+    'AI avtomatik javob faol': 'Автоответы ИИ активны',
+    'Ulangan hisob': 'Подключённый аккаунт',
+    'Ulangan akkauntga kelgan shaxsiy xabarlardan faqat EduNur va saytga aloqadorlari AI tomonidan javoblanadi. Aloqasiz xabarlar o‘qilmaydi va javob berilmaydi.': 'Из личных сообщений, приходящих на подключённый аккаунт, ИИ отвечает только на связанные с EduNur и сайтом. На посторонние сообщения он не отвечает и не отмечает их прочитанными.',
+    'Telegram shaxsiy akkaunti ulandi. AI avtomatik javob faol.': 'Личный аккаунт Telegram подключён. Автоответы ИИ активны.',
+    'Telegram shaxsiy akkaunti uzildi.': 'Личный аккаунт Telegram отключён.',
+    'Tasdiqlash kodi Telegram ilovangizga yuborildi.': 'Код подтверждения отправлен в приложение Telegram.',
   },
   en: {
     'Bosh sahifa': 'Home',
@@ -4505,6 +4515,16 @@ const translations = {
     'my.telegram.org orqali ulangan shaxsiy akkaunt xavfsiz ishlaydi. Akkaunt uzilsa, avtomatik amallar to‘xtaydi.': 'A personal account connected via my.telegram.org works securely. Disconnecting the account stops automated actions.',
     'Telegram guruhlar avtomatizatsiyasi qanday ishlaydi?': 'How does Telegram group automation work?',
     'Markaz Telegram administrator akkauntini ulaydi. Yangi guruh yaratilganda tizim Telegram guruhini ochadi, logotip va o‘qituvchi huquqlarini sozlaydi, faol o‘quvchilarga taklif havolasini yuboradi. Imkoniyat tarif moduli orqali yoqiladi.': 'The center connects a Telegram administrator account. When a new group is created, the system opens a Telegram group, configures the logo and teacher permissions, and sends an invite link to active students. The feature is enabled through a plan module.',
+    'Telegram shaxsiy akkaunti': 'Personal Telegram account',
+    'EduNur sayti bo‘yicha kelgan shaxsiy xabarlarga AI avtomatik javob beradi': 'AI automatically replies to personal messages about the EduNur website',
+    'Telegram akkauntini uzmoqchimisiz? AI avtomatik javob berish to‘xtaydi.': 'Disconnect the Telegram account? AI auto-replies will stop.',
+    'Serverda GEMINI_API_KEY sozlanmagan. AI avtomatik javob ishlamaydi.': 'GEMINI_API_KEY is not configured on the server. AI auto-replies will not work.',
+    'AI avtomatik javob faol': 'AI auto-reply active',
+    'Ulangan hisob': 'Connected account',
+    'Ulangan akkauntga kelgan shaxsiy xabarlardan faqat EduNur va saytga aloqadorlari AI tomonidan javoblanadi. Aloqasiz xabarlar o‘qilmaydi va javob berilmaydi.': 'AI replies only to personal messages about EduNur and the website. Unrelated messages are neither replied to nor marked as read.',
+    'Telegram shaxsiy akkaunti ulandi. AI avtomatik javob faol.': 'Personal Telegram account connected. AI auto-reply is active.',
+    'Telegram shaxsiy akkaunti uzildi.': 'Personal Telegram account disconnected.',
+    'Tasdiqlash kodi Telegram ilovangizga yuborildi.': 'Verification code was sent to your Telegram app.',
   }
 }
 

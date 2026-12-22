@@ -47,7 +47,9 @@ const {
   expandQuickCommand,
   normalizeAttachment,
   normalizeRole,
+  ownerTelegramSystemPrompt,
   parseAssistantOutput,
+  parseOwnerTelegramReply,
   requestGemini,
   studentHomeworkRefusal,
   validateAssistantAction
@@ -63,6 +65,8 @@ const {
   sendChatMessage
 } = await import('../chat-service.js')
 const authRoutes = (await import('../routes/auth.js')).default
+const { isOwnerTelegramMessageRelevant } = await import('../owner-telegram-assistant.js')
+const { publicOwnerTelegramAccount } = await import('../owner-telegram-account.js')
 const {
   decryptTelegramSecret,
   encryptTelegramSecret,
@@ -1633,4 +1637,45 @@ test('Telegram account encryption round-trips and public status never exposes se
     if (previousResetSecret === undefined) delete process.env.PASSWORD_RESET_SECRET
     else process.env.PASSWORD_RESET_SECRET = previousResetSecret
   }
+})
+
+test('owner Telegram auto-reply only treats EduNur/site messages as relevant', () => {
+  assert.equal(isOwnerTelegramMessageRelevant('Assalomu alaykum, EduNur saytida narxlar qanday?'), true)
+  assert.equal(isOwnerTelegramMessageRelevant('Учебный центр uchun CRM platformangiz bormi?'), true)
+  assert.equal(isOwnerTelegramMessageRelevant('O‘quvchi paneliga qanday kirish mumkin?'), true)
+  assert.equal(isOwnerTelegramMessageRelevant('Tariflar va ro‘yxatdan o‘tish haqida yozing'), true)
+  assert.equal(isOwnerTelegramMessageRelevant('Bugun ob-havo qanday?'), false)
+  assert.equal(isOwnerTelegramMessageRelevant('Menga she’r yozib ber'), false)
+  assert.equal(isOwnerTelegramMessageRelevant(''), false)
+})
+
+test('owner Telegram AI prompt is restricted to EduNur and ignores empty replies', () => {
+  const prompt = ownerTelegramSystemPrompt()
+  assert.match(prompt, /EduNur/)
+  assert.match(prompt, /aloqador bo'lmasa/)
+  assert.match(prompt, /reply/)
+  assert.match(prompt, /SITE_GUIDE|EduNur platformasi bo'yicha yo'riqnoma/i)
+  assert.equal(parseOwnerTelegramReply('{"reply":""}'), '')
+  assert.equal(parseOwnerTelegramReply('```json\n{"reply":"Saytda 4 ta panel bor."}\n```'), 'Saytda 4 ta panel bor.')
+  assert.equal(parseOwnerTelegramReply('{"reply":'), '')
+})
+
+test('owner Telegram status never exposes account secrets', () => {
+  const publicStatus = publicOwnerTelegramAccount({
+    ownerTelegramAccount: {
+      connected: true,
+      apiHash: 'encrypted-api-hash',
+      session: 'encrypted-session',
+      phone: '+998901234567',
+      displayName: 'Owner',
+      username: 'owner_user',
+      telegramUserId: '7',
+      connectedAt: '2026-12-01T10:00:00.000Z'
+    }
+  })
+  assert.equal(publicStatus.connected, true)
+  assert.equal(typeof publicStatus.aiConfigured, 'boolean')
+  assert.equal(publicStatus.apiHash, undefined)
+  assert.equal(publicStatus.session, undefined)
+  assert.equal(JSON.stringify(publicStatus).includes('encrypted'), false)
 })

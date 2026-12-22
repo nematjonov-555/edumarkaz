@@ -11,8 +11,9 @@ import {
   LuTriangleAlert, LuUnplug, LuExternalLink
 } from 'react-icons/lu'
 
-export default function TelegramAccountCard() {
+export default function TelegramAccountCard({ endpoint = '/company/telegram-account', variant = 'company' }) {
   const { t } = useLanguage()
+  const ownerMode = variant === 'owner'
   const [telegram, setTelegram] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -25,7 +26,7 @@ export default function TelegramAccountCard() {
     setLoading(true)
     setLoadError('')
     try {
-      const data = await api('/company/telegram-account')
+      const data = await api(endpoint)
       setTelegram(data.telegram)
     } catch (err) {
       setLoadError(handleError(err, false))
@@ -50,7 +51,7 @@ export default function TelegramAccountCard() {
     }
     setBusy('send')
     try {
-      const data = await api('/company/telegram-account/send-code', { method: 'POST', body: form })
+      const data = await api(`${endpoint}/send-code`, { method: 'POST', body: form })
       setTelegram(data.telegram)
       setCode('')
       setPassword('')
@@ -65,7 +66,7 @@ export default function TelegramAccountCard() {
   const resendCode = async () => {
     setBusy('resend')
     try {
-      const data = await api('/company/telegram-account/resend-code', { method: 'POST' })
+      const data = await api(`${endpoint}/resend-code`, { method: 'POST' })
       setTelegram(data.telegram)
       setCode('')
       setPassword('')
@@ -84,7 +85,7 @@ export default function TelegramAccountCard() {
     if (needsPassword && !password) return toast.error(t('Ikki bosqichli parolni kiriting.'))
     setBusy('signin')
     try {
-      const data = await api('/company/telegram-account/sign-in', {
+      const data = await api(`${endpoint}/sign-in`, {
         method: 'POST',
         body: { code: needsPassword ? '' : code.trim(), password }
       })
@@ -107,11 +108,13 @@ export default function TelegramAccountCard() {
   const disconnect = async (pending = false) => {
     const text = pending
       ? t('Telegram ulanish jarayonini bekor qilmoqchimisiz?')
-      : t('Telegram administrator akkauntini uzmoqchimisiz? Guruhlarga avtomatik yuborish to‘xtaydi.')
+      : ownerMode
+        ? t('Telegram akkauntini uzmoqchimisiz? AI avtomatik javob berish to‘xtaydi.')
+        : t('Telegram administrator akkauntini uzmoqchimisiz? Guruhlarga avtomatik yuborish to‘xtaydi.')
     if (!window.confirm(text)) return
     setBusy('disconnect')
     try {
-      const data = await api('/company/telegram-account', { method: 'DELETE' })
+      const data = await api(endpoint, { method: 'DELETE' })
       setTelegram(data.telegram)
       setCode('')
       setPassword('')
@@ -130,8 +133,8 @@ export default function TelegramAccountCard() {
       <div className="mb-3 flex items-center gap-2">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-sky-600"><LuSend className="h-4 w-4" /></span>
         <div>
-          <h2 className="text-sm font-extrabold text-slate-900">{t('Telegram administrator akkaunti')}</h2>
-          <p className="text-[10px] text-slate-400">{t('Shaxsiy Telegram akkaunt orqali guruh va takliflarni avtomatlashtirish')}</p>
+          <h2 className="text-sm font-extrabold text-slate-900">{ownerMode ? t('Telegram shaxsiy akkaunti') : t('Telegram administrator akkaunti')}</h2>
+          <p className="text-[10px] text-slate-400">{ownerMode ? t('EduNur sayti bo‘yicha kelgan shaxsiy xabarlarga AI avtomatik javob beradi') : t('Shaxsiy Telegram akkaunt orqali guruh va takliflarni avtomatlashtirish')}</p>
         </div>
       </div>
 
@@ -150,6 +153,12 @@ export default function TelegramAccountCard() {
               {t("Serverda TELEGRAM_ACCOUNT_SECRET yoki PASSWORD_RESET_SECRET sozlanmagan. Ulanishdan oldin administrator sozlashi kerak.")}
             </p>
           )}
+          {ownerMode && telegram.aiConfigured === false && (
+            <p className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold leading-5 text-amber-800">
+              <LuTriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              {t('Serverda GEMINI_API_KEY sozlanmagan. AI avtomatik javob ishlamaydi.')}
+            </p>
+          )}
 
           {telegram.connected ? (
             <>
@@ -159,15 +168,20 @@ export default function TelegramAccountCard() {
                 <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
                   {telegram.username ? `@${telegram.username} · ` : ''}{telegram.phoneMasked || telegram.phone}
                 </p>
+                {ownerMode && telegram.aiConfigured !== false && (
+                  <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700">{t('AI avtomatik javob faol')}</p>
+                )}
                 {telegram.connectedAt && <p className="mt-1 text-[10px] text-slate-400">{t('Ulangan vaqt')}: {dateTimeUz(telegram.connectedAt)}</p>}
-                {telegram.connectedByName && <p className="text-[10px] text-slate-400">{t('Ulangan xodim')}: {telegram.connectedByName}</p>}
+                {telegram.connectedByName && <p className="text-[10px] text-slate-400">{ownerMode ? t('Ulangan hisob') : t('Ulangan xodim')}: {telegram.connectedByName}</p>}
               </div>
               <div className="mt-3 rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
-                {t("Guruhlar bo‘limida yangi guruh yaratilganda Telegram guruhi ochiladi, o‘qituvchi qo‘shiladi va o‘quvchilarga taklif havolasi yuboriladi.")}
+                {ownerMode
+                  ? t('Ulangan akkauntga kelgan shaxsiy xabarlardan faqat EduNur va saytga aloqadorlari AI tomonidan javoblanadi. Aloqasiz xabarlar o‘qilmaydi va javob berilmaydi.')
+                  : t("Guruhlar bo‘limida yangi guruh yaratilganda Telegram guruhi ochiladi, o‘qituvchi qo‘shiladi va o‘quvchilarga taklif havolasi yuboriladi.")}
               </div>
               <div className="mt-3 flex gap-2">
-                <Link to="/panel/guruhlar" className="btn-light flex-1 text-xs"><LuExternalLink className="h-3.5 w-3.5" />{t('Guruhlarga o‘tish')}</Link>
-                <button type="button" onClick={() => disconnect(false)} disabled={busy === 'disconnect'} className="btn-danger text-xs">
+                {!ownerMode && <Link to="/panel/guruhlar" className="btn-light flex-1 text-xs"><LuExternalLink className="h-3.5 w-3.5" />{t('Guruhlarga o‘tish')}</Link>}
+                <button type="button" onClick={() => disconnect(false)} disabled={busy === 'disconnect'} className="btn-danger flex-1 text-xs">
                   {busy === 'disconnect' ? <Spinner className="h-3.5 w-3.5" /> : <LuUnplug className="h-3.5 w-3.5" />}
                   {t('Akkauntni uzish')}
                 </button>

@@ -35,6 +35,14 @@ import {
 import { isValidSupportTelegramLink } from '../support-link.js'
 import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
 import { isValidEmail, normalizeEmail } from '../password-reset.js'
+import {
+  disconnectOwnerTelegramAccount,
+  publicOwnerTelegramAccount,
+  requestOwnerTelegramLoginCode,
+  resendOwnerTelegramLoginCode,
+  submitOwnerTelegramLoginCode
+} from '../owner-telegram-account.js'
+import { refreshOwnerTelegramAssistant, stopOwnerTelegramAssistant } from '../owner-telegram-assistant.js'
 
 const router = express.Router()
 router.use(authRequired, ownerOnly)
@@ -619,6 +627,69 @@ router.get('/payments/:id/receipt', async (req, res, next) => {
     res.sendFile(filePath)
   } catch (error) {
     if (error.code === 'ENOENT') return res.status(404).json({ error: 'Chek fayli topilmadi.' })
+    next(error)
+  }
+})
+
+router.get('/telegram-account', (req, res) => {
+  res.json({ telegram: publicOwnerTelegramAccount(req.db) })
+})
+
+router.post('/telegram-account/send-code', async (req, res, next) => {
+  try {
+    const result = await requestOwnerTelegramLoginCode({
+      apiId: req.body?.apiId,
+      apiHash: req.body?.apiHash,
+      phone: req.body?.phone
+    })
+    res.json({
+      message: 'Tasdiqlash kodi Telegram ilovangizga yuborildi.',
+      telegram: result.telegram
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/telegram-account/resend-code', async (req, res, next) => {
+  try {
+    const result = await resendOwnerTelegramLoginCode()
+    res.json({
+      message: 'Tasdiqlash kodi qayta yuborildi.',
+      telegram: result.telegram
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/telegram-account/sign-in', async (req, res, next) => {
+  try {
+    const result = await submitOwnerTelegramLoginCode({
+      code: req.body?.code,
+      password: req.body?.password,
+      actor: req.user
+    })
+    if (result.connected) {
+      void refreshOwnerTelegramAssistant().catch(() => {})
+    }
+    res.json({
+      message: result.requiresPassword
+        ? 'Ikki bosqichli parolni kiriting.'
+        : 'Telegram shaxsiy akkaunti ulandi. AI avtomatik javob faol.',
+      ...result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/telegram-account', async (req, res, next) => {
+  try {
+    const telegram = await disconnectOwnerTelegramAccount(req.user)
+    await stopOwnerTelegramAssistant('disconnected')
+    res.json({ message: 'Telegram shaxsiy akkaunti uzildi.', telegram })
+  } catch (error) {
     next(error)
   }
 })

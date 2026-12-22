@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
+import TelegramAccountCard from '../components/TelegramAccountCard.jsx'
 import { handleError } from '../lib/handleError.js'
 import { PageHeader, PageLoader, ErrorState, Field, Spinner, CopyButton } from '../components/ui.jsx'
 import { PLAN_MODULE_GROUPS, planModuleEnabled } from '../lib/planModules.js'
@@ -159,7 +160,8 @@ export default function OwnerSettings() {
   if (error) return <ErrorState message={error} onRetry={load} />
 
   return (
-    <form onSubmit={submit}>
+    <div>
+      <form onSubmit={submit}>
       <PageHeader
         eyebrow={t('Sayt sozlamalari')}
         title={t('Ommaviy ma’lumotlar va to‘lov rekvizitlari')}
@@ -390,6 +392,10 @@ export default function OwnerSettings() {
           </button>
         </div>
       </div>
-    </form>
+      </form>
+      <div className="mt-4">
+        <TelegramAccountCard endpoint="/owner/telegram-account" variant="owner" />
+      </div>
+    </div>
   )
 }

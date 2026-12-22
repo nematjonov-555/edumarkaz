@@ -192,6 +192,7 @@ export function defaultDatabase() {
       updatedAt: now()
     },
     owner: null,
+    ownerTelegramAccount: null,
     settings: { ...DEFAULT_SETTINGS },
     companies: [],
     users: [],
