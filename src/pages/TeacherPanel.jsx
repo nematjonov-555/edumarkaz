@@ -1418,7 +1418,7 @@ export default function TeacherPanel() {
 
         {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-        {selectedGroup && groupId && (
+        {selectedGroup && groupId && featureEnabled('telegramGroups') && (
           <form onSubmit={saveGroupTelegramLink} className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1">
               <span className="label">{t("Guruh Telegram havolasi")}</span>

@@ -9,7 +9,7 @@ import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import {
   LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
-  LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck
+  LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck, LuSend
 } from 'react-icons/lu'
 
 const emptyForm = {
@@ -44,6 +44,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [remindOpen, setRemindOpen] = useState(false)
+  const [reminding, setReminding] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -82,6 +84,20 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       return matchMethod && matchQuery
     })
   }, [payments, query, method])
+  const monthlyDebtStats = useMemo(() => {
+    const debtorIds = new Set()
+    let total = 0
+    for (const group of monthlyGroups) {
+      for (const student of group.students) {
+        if (student.fee > 0 && student.remaining > 0) {
+          debtorIds.add(student.id)
+          total += Number(student.remaining || 0)
+        }
+      }
+    }
+    return { students: debtorIds.size, total }
+  }, [monthlyGroups])
+
   const monthlyStudents = useMemo(() => {
     const term = monthlyQuery.trim().toLowerCase()
     const studentMap = new Map()
@@ -127,6 +143,24 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       handleError(err, false)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const sendDebtReminders = async () => {
+    setReminding(true)
+    try {
+      const data = await api('/company/payments/remind-debtors', { method: 'POST', body: { month } })
+      if (data.queued > 0) {
+        toast.success(data.message)
+        if (data.unlinked > 0) toast.warning(`${data.unlinked} ${t('ta qarzdor Telegramga ulanmagan.')}`)
+      } else {
+        toast.warning(data.message)
+      }
+      setRemindOpen(false)
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setReminding(false)
     }
   }
 
@@ -181,9 +215,22 @@ export default function CompanyFinance({ monthlyOnly = false }) {
             <h2 className="text-base font-extrabold text-slate-900">{t('Oylik to‘lovni qabul qilish')}</h2>
             <p className="mt-1 text-xs text-slate-500">{t('O‘quvchi ism-familiyasini yozing — u a’zo bo‘lgan guruhlar chiqadi. Kerakli guruhni tanlab to‘lovni qayd eting.')}</p>
           </div>
-          <div className="space-y-1">
-            <span className="label">{t('Hisob-kitob oyi')}</span>
-            <MonthSelector value={month} language={language} onChange={setMonth} t={t} />
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1">
+              <span className="label">{t('Hisob-kitob oyi')}</span>
+              <MonthSelector value={month} language={language} onChange={setMonth} t={t} />
+            </div>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setRemindOpen(true)}
+                disabled={monthlyDebtStats.students === 0}
+                className="btn-primary px-3 py-2 text-xs disabled:opacity-50"
+                title={monthlyDebtStats.students === 0 ? t('Qarzdor o‘quvchilar yo‘q') : undefined}
+              >
+                <LuSend className="h-4 w-4" />{t('Qarzdorlarga xabar berish')}
+              </button>
+            )}
           </div>
         </div>
         <div className="border-b border-slate-100 p-4">
@@ -300,6 +347,44 @@ export default function CompanyFinance({ monthlyOnly = false }) {
         </div>
       )}
       </>}
+
+      <Modal
+        open={remindOpen}
+        onClose={() => setRemindOpen(false)}
+        title="Qarzdorlarga xabar berish"
+        description="Tanlangan oy uchun qarzdor o‘quvchilarga Telegram orqali eslatma yuboriladi."
+        size="md"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={() => setRemindOpen(false)}>{t('Bekor qilish')}</button>
+            <button type="button" onClick={sendDebtReminders} disabled={reminding || monthlyDebtStats.students === 0} className="btn-primary">
+              {reminding ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}
+              {t('Xabar yuborish')}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-xs text-red-800">
+            <div className="flex items-center justify-between gap-3">
+              <span>{t('Hisob-kitob oyi')}</span>
+              <strong>{month}</strong>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span>{t('Qarzdor o‘quvchilar')}</span>
+              <strong>{monthlyDebtStats.students}</strong>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span>{t('Jami qarz')}</span>
+              <strong>{money(monthlyDebtStats.total)}</strong>
+            </div>
+          </div>
+          <p className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-[11px] leading-5 text-blue-800">
+            <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            {t('Xabar o‘quvchining Telegramiga, u ulanmagan bo‘lsa ota-onasining Telegramiga yuboriladi. Xabarda yil, oy, guruh va qarz summasi ko‘rsatiladi.')}
+          </p>
+        </div>
+      </Modal>
 
       <Modal
         open={open}

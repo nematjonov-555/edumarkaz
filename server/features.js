@@ -23,6 +23,7 @@ export const MODULE_KEYS = [
   'reminders',
   'leads',
   'messages',
+  'telegramGroups',
   'sms',
   'branches',
   'reportsAdvanced',
@@ -119,6 +120,8 @@ export function moduleEnabled(subscription, key) {
 export function companyFeatureForRequest(path, method, query = {}) {
   if (path === '/branches' || path.startsWith('/branches/')) return 'branches'
   if (path === '/import' || path.startsWith('/import/')) return 'excel'
+  if (path === '/telegram-account' || path.startsWith('/telegram-account/')) return 'telegramGroups'
+  if (/^\/groups\/[^/]+\/(telegram-sync|telegram-group)$/.test(path)) return 'telegramGroups'
   if (path === '/students' || path.startsWith('/students/') || path === '/groups' || path.startsWith('/groups/')) return 'students'
   if (path === '/attendance' || path.startsWith('/attendance/')) {
     return query.source === 'face' ? 'faceAttendance' : 'attendance'
@@ -139,7 +142,7 @@ export function companyFeatureForRequest(path, method, query = {}) {
     if (/^\/teacher\/groups\/[^/]+\/homework$/.test(path)) return 'homework'
     if (/^\/teacher\/groups\/[^/]+\/grades$/.test(path)) return 'grades'
     if (/^\/teacher\/groups\/[^/]+\/progress$/.test(path)) return 'lessonPlans'
-    if (/^\/teacher\/groups\/[^/]+\/telegram-link$/.test(path)) return 'messages'
+    if (/^\/teacher\/groups\/[^/]+\/telegram-link$/.test(path)) return 'telegramGroups'
     return 'students'
   }
   if (path === '/teacher/tests' || path.startsWith('/teacher/tests/') || path === '/test-categories' || path.startsWith('/test-categories/')) {

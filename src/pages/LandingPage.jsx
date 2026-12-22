@@ -671,6 +671,88 @@ function GroupsSection() {
   )
 }
 
+function TelegramGroupsSection() {
+  const { t } = useLanguage()
+  const steps = [
+    { icon: LuSend, title: 'Telegram guruhi ochiladi', text: 'Nomi va dars jadvali bilan' },
+    { icon: LuBadgeCheck, title: 'Logo va o‘qituvchi', text: 'Logotip yuklanadi, o‘qituvchi admin bo‘ladi' },
+    { icon: LuUsersRound, title: 'O‘quvchilarga taklif', text: 'Faol o‘quvchilarga havola yuboriladi' },
+    { icon: LuRefreshCcw, title: 'Doimiy sinxronlash', text: 'Nom yoki o‘qituvchi o‘zgarsa yangilanadi' }
+  ]
+  const benefits = [
+    { icon: LuClock, title: 'Vaqt tejaladi', text: 'Har bir guruh uchun Telegramda qo‘lda guruh ochish, nomlash va havola tarqatish shart emas.' },
+    { icon: LuZap, title: 'Tartib avtomatik', text: 'Guruh nomi, dars jadvali, markaz logotipi va o‘qituvchi huquqlari bir xil qoidalar asosida sozlanadi.' },
+    { icon: LuShieldCheck, title: 'Xatolar nazorati', text: 'Qaysi o‘quvchiga taklif yuborilgani, qaysi amal xato bo‘lgani va oxirgi sinxronlash vaqti ko‘rinadi.' },
+    { icon: LuLayers, title: 'Xavfsiz ajratish', text: 'Telegram guruhi saytdagi guruhdan ajratilgan: Telegramda o‘chirilsa ham o‘quvchilar va jadval saqlanadi.' }
+  ]
+  return (
+    <Section>
+      <div className="section">
+        <div className="grid gap-12 lg:grid-cols-[1.02fr_.98fr] lg:items-center">
+          <div>
+            <SectionHead
+              eyebrow="Telegram avtomatizatsiyasi"
+              title="Har bir guruh Telegramda o‘zi tayyor bo‘ladi"
+              text="Yangi guruh yaratilganda Telegram guruhi avtomatik ochiladi, o‘qituvchi administrator qilinadi va faol o‘quvchilarga taklif havolasi yuboriladi. Har bir qadam panelda kuzatiladi."
+            />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {benefits.map((item) => (
+                <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-electric/15 text-sky"><item.icon className="h-4 w-4" /></span>
+                    <p className="text-xs font-extrabold text-white">{t(item.title)}</p>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-white/40">{t(item.text)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-sky-300/70">{t('Tarif moduli')}</p>
+              <p className="mt-1.5 text-sm font-extrabold text-white">{t('Telegram guruhlar avtomatizatsiyasi')}</p>
+              <p className="mt-1 text-xs leading-5 text-white/45">{t('Imkoniyat tarif moduli sifatida yoqiladi. Standart va Premium tariflarda mavjud, platforma egasi tarif sozlamalarida boshqaradi.')}</p>
+              <Link to="/narxlar" className="btn-ghost mt-3 text-xs">{t('Tariflarni ko‘rish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </div>
+
+          <div className="glass rounded-[26px] p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/35">{t('Yangi guruh yaratildi')}</p>
+                <p className="mt-1 text-lg font-extrabold text-white">IELTS Intensive A1</p>
+                <p className="mt-0.5 text-[11px] text-white/35">{t('Du · Se · Ch · Pa · 18:00 - 19:30')}</p>
+              </div>
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-electric to-sky text-white"><LuSend className="h-5 w-5" /></span>
+            </div>
+            <div className="mt-5 space-y-2.5">
+              {steps.map((step, index) => (
+                <div key={step.title} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5 text-sky"><step.icon className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-white/80">{t(step.title)}</p>
+                    <p className="mt-0.5 text-[10px] text-white/35">{t(step.text)}</p>
+                  </div>
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-emerald-300"><LuCheck className="h-3.5 w-3.5" /></span>
+                  <span className="sr-only">{index + 1}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {['Guruh nomi', 'Logo', 'O‘qituvchi admin', 'Taklif havolasi'].map((label) => (
+                <span key={label} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[10px] font-bold text-white/55">
+                  <LuCheck className="h-3 w-3 text-emerald-300" />{t(label)}
+                </span>
+              ))}
+            </div>
+            <p className="mt-4 rounded-xl border border-white/10 bg-[#071122]/80 p-3 text-[10px] leading-5 text-white/40">
+              {t('my.telegram.org orqali ulangan shaxsiy akkaunt xavfsiz ishlaydi. Akkaunt uzilsa, avtomatik amallar to‘xtaydi.')}
+            </p>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 function AttendanceSection() {
   const { t } = useLanguage()
   return (
@@ -1852,6 +1934,7 @@ function FaqSection() {
     ['Mavjud Excel ma’lumotlarini ko‘chirsak bo‘ladimi?', 'Ha. O‘quvchilar va lidlarni Excel fayldan import qilish xizmati mavjud. Premium tarifda API orqali avtomatik sinxronizatsiya ham mumkin.'],
     ['To‘lovni qanday amalga oshiramiz?', 'To‘lov sahifasida karta raqami, karta egasi va summa alohida nusxalanadi. To‘lovdan so‘ng chek yoki skrinshot yuklaysiz. Egasi tasdiqlagach obuna uzayadi.'],
     ['Bir nechta filialni boshqara olamizmi?', 'Premium tarifda filiallar moduli mavjud. Har bir filial o‘z guruhi va xodimlariga ega bo‘ladi, rahbar esa konsolidatsiyalangan hisobotni ko‘radi.'],
+    ['Telegram guruhlar avtomatizatsiyasi qanday ishlaydi?', 'Markaz Telegram administrator akkauntini ulaydi. Yangi guruh yaratilganda tizim Telegram guruhini ochadi, logotip va o‘qituvchi huquqlarini sozlaydi, faol o‘quvchilarga taklif havolasini yuboradi. Imkoniyat tarif moduli orqali yoqiladi.'],
     ['Yillik to‘lovda chegirma bormi?', 'Ha, yillik tarifda 15% chegirma mavjud. Yakuniy shartlar platforma egasi bilan kelishiladi.']
   ]
   return (
@@ -2459,6 +2542,7 @@ export default function LandingPage() {
       <FinanceSection />
       <AttendanceSection />
       <GroupsSection />
+      <TelegramGroupsSection />
       <RolesSection />
       <ParentsSection />
       <EduCoinSection />

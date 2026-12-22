@@ -1,11 +1,17 @@
 import crypto from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { returnBigInt } from 'telegram/Helpers.js'
 import { Api, TelegramClient } from 'telegram'
+import { CustomFile } from 'telegram/client/uploads.js'
 import { StringSession } from 'telegram/sessions/index.js'
 import { computeCheck } from 'telegram/Password.js'
 import { Logger, LogLevel } from 'telegram/extensions/Logger.js'
 import { mutateDatabase, readDatabase } from './db.js'
 import { cleanString, logActivity } from './utils.js'
+
+const SITE_LOGO_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'edunur-app-icon-512.png')
 
 const LOGIN_PENDING_TTL_MS = 15 * 60 * 1000
 const DEFAULT_SEND_DELAY_MS = 1200
@@ -79,6 +85,13 @@ const FORBIDDEN_CODES = new Set([
   'USER_RESTRICTED'
 ])
 
+const MISSING_GROUP_CODES = new Set([
+  'CHANNEL_PRIVATE',
+  'CHANNEL_INVALID',
+  'PEER_ID_INVALID',
+  'CHAT_ID_INVALID'
+])
+
 const AUTH_SETUP_CODES = new Set([
   'API_ID_INVALID',
   'API_ID_PUBLISHED_FLOOD',
@@ -111,6 +124,10 @@ function isPasswordNeededError(error) {
 function isAlreadyParticipantError(error) {
   const code = rawTelegramCode(error)
   return code === 'USER_ALREADY_PARTICIPANT' || /USER_ALREADY_PARTICIPANT/.test(String(error?.message || ''))
+}
+
+function isMissingTelegramGroupError(error) {
+  return MISSING_GROUP_CODES.has(rawTelegramCode(error))
 }
 
 function isTelegramSessionError(error) {
@@ -310,6 +327,8 @@ export function telegramGroupSummary(group, students = []) {
     pendingCount: pending.length,
     failedCount: failures.length,
     failures: failures.slice(-5),
+    photoError: sync.photoError || '',
+    studentInvite: sync.studentInvite || null,
     lastError: delivery?.lastError || '',
     lastDeliveryAt: delivery?.lastCompletedAt || delivery?.lastAttemptAt || ''
   }
@@ -465,7 +484,7 @@ function teacherAdminRights() {
     banUsers: true,
     inviteUsers: true,
     pinMessages: true,
-    addAdmins: false,
+    addAdmins: true,
     anonymous: false,
     manageCall: true
   })
@@ -917,15 +936,16 @@ async function ensureTelegramGroupTeacher(client, group, account, mapping, db) {
       error: "Guruhga biriktirilgan o'qituvchi topilmadi. Guruhni tahrirlab, o'qituvchini qayta tanlang."
     }
   }
-  const teacherPhoneIssue = telegramPhoneProblem(teacher.phone)
-  if (teacherPhoneIssue || !normalizeTelegramPhone(teacher.phone)) {
+  const teacherPhoneValue = teacher.telegramPhone || teacher.phone
+  const teacherPhoneIssue = telegramPhoneProblem(teacherPhoneValue)
+  if (teacherPhoneIssue || !normalizeTelegramPhone(teacherPhoneValue)) {
     return {
       ok: false,
       status: 'missing_phone',
       error: "O'qituvchining Telegram telefon raqami to'g'ri kiritilmagan. Jamoa bo'limida yangilang."
     }
   }
-  const teacherPhone = normalizeTelegramPhone(teacher.phone)
+  const teacherPhone = normalizeTelegramPhone(teacherPhoneValue)
   const accountPhone = normalizeTelegramPhone(account.phone)
   if (accountPhone && accountPhone.replace(/\D/g, '') === teacherPhone.replace(/\D/g, '')) {
     return { ok: true, status: 'admin', error: '' }
@@ -968,6 +988,183 @@ async function ensureTelegramGroupTeacher(client, group, account, mapping, db) {
       sessionInvalid: isTelegramSessionError(error)
     }
   }
+}
+
+async function ensureTelegramGroupLogo(client, mapping) {
+  let stat
+  try {
+    stat = await fs.stat(SITE_LOGO_PATH)
+  } catch {
+    return { ok: false, error: 'Sayt logotipi fayli serverda topilmadi.', missingGroup: false }
+  }
+  try {
+    const file = await client.uploadFile({
+      file: new CustomFile('edunur-logo.png', stat.size, SITE_LOGO_PATH),
+      workers: 1
+    })
+    await client.invoke(new Api.channels.EditPhoto({
+      channel: channelInputFromMapping(mapping),
+      photo: new Api.InputChatUploadedPhoto({ file })
+    }))
+    return { ok: true, error: '', missingGroup: false }
+  } catch (error) {
+    const normalized = normalizeTelegramError(error)
+    return {
+      ok: false,
+      error: normalized.message,
+      missingGroup: isMissingTelegramGroupError(error),
+      sessionInvalid: isTelegramSessionError(error)
+    }
+  }
+}
+
+async function telegramGroupExists(client, mapping) {
+  try {
+    await client.invoke(new Api.channels.GetParticipants({
+      channel: channelInputFromMapping(mapping),
+      filter: new Api.ChannelParticipantsRecent(),
+      offset: 0,
+      limit: 1,
+      hash: 0
+    }))
+    return true
+  } catch (error) {
+    if (isMissingTelegramGroupError(error)) return false
+    if (isTelegramSessionError(error)) throw error
+    return true
+  }
+}
+
+async function ensureTelegramGroupStudents(client, group, mapping, db) {
+  const activeStudents = (db.students || []).filter((student) =>
+    student &&
+    !student.deletedAt &&
+    student.status === 'faol' &&
+    telegramUserIdsForStudent(student).includes(group.id)
+  )
+  const result = {
+    ok: true,
+    total: activeStudents.length,
+    invited: 0,
+    already: 0,
+    failed: 0,
+    errors: [],
+    sessionInvalid: false
+  }
+  if (!activeStudents.length) return result
+  const channel = channelInputFromMapping(mapping)
+  const existingIds = new Set()
+  try {
+    const participants = await client.invoke(new Api.channels.GetParticipants({
+      channel,
+      filter: new Api.ChannelParticipantsRecent(),
+      offset: 0,
+      limit: 200,
+      hash: 0
+    }))
+    for (const user of participants?.users || []) {
+      if (user?.id !== undefined && user?.id !== null) existingIds.add(String(user.id))
+    }
+  } catch (error) {
+    if (isMissingTelegramGroupError(error)) throw error
+    if (isTelegramSessionError(error)) {
+      const normalized = normalizeTelegramError(error)
+      result.ok = false
+      result.failed = result.total
+      result.sessionInvalid = true
+      result.errors.push({ studentId: '', name: '', error: normalized.message })
+      return result
+    }
+  }
+  const addError = (student, message) => {
+    if (result.errors.length < 5) {
+      result.errors.push({ studentId: student.id, name: cleanString(student.fullName, 100), error: message })
+    }
+  }
+  let stopped = false
+  for (let index = 0; index < activeStudents.length; index += 1) {
+    const student = activeStudents[index]
+    const phoneValue = student.telegramPhone || student.phone
+    const phoneIssue = telegramPhoneProblem(phoneValue)
+    const phone = normalizeTelegramPhone(phoneValue)
+    if (phoneIssue || !phone) {
+      result.failed += 1
+      addError(student, "O'quvchining telefon raqami to'g'ri kiritilmagan.")
+      continue
+    }
+    try {
+      const inputUser = await resolveTelegramUserByPhone(client, phone)
+      if (existingIds.has(String(inputUser.userId))) {
+        result.already += 1
+        continue
+      }
+      await client.invoke(new Api.channels.InviteToChannel({
+        channel,
+        users: [inputUser]
+      }))
+      existingIds.add(String(inputUser.userId))
+      result.invited += 1
+    } catch (error) {
+      if (isMissingTelegramGroupError(error)) throw error
+      if (isAlreadyParticipantError(error)) {
+        result.already += 1
+      } else {
+        const normalized = normalizeTelegramError(error)
+        result.failed += 1
+        addError(student, normalized.message)
+        if (isTelegramSessionError(error)) {
+          result.sessionInvalid = true
+          stopped = true
+        } else if (normalized.status === 429) {
+          stopped = true
+        }
+      }
+    }
+    if (stopped) break
+    if (index < activeStudents.length - 1) {
+      const waitMs = telegramSendDelay()
+      if (waitMs > 0) await delay(waitMs)
+    }
+  }
+  if (stopped) result.failed = Math.max(result.failed, result.total - result.invited - result.already)
+  result.ok = result.failed === 0
+  return result
+}
+
+function telegramGroupDeletedError() {
+  return safeError(
+    "Telegram guruhi o'chirilgan yoki akkaunt unga kira olmaydi. Saytdagi guruh saqlanib qoldi. Qaytadan yaratish uchun Sinxronlash tugmasini bosing.",
+    409,
+    'TELEGRAM_GROUP_DELETED'
+  )
+}
+
+async function clearTelegramGroupState(companyId, groupId, patch = {}) {
+  const now = new Date().toISOString()
+  await mutateDatabase((db) => {
+    const company = findCompany(db, companyId)
+    if (company?.telegramChats && Object.prototype.hasOwnProperty.call(company.telegramChats, groupId)) {
+      delete company.telegramChats[groupId]
+    }
+    const target = findGroup(db, companyId, groupId)
+    if (!target) return
+    target.telegramGroupLink = ''
+    target.telegramLinkDelivery = null
+    target.telegramSync = {
+      ...(target.telegramSync || {}),
+      status: 'deleted',
+      linkSource: '',
+      error: '',
+      teacherStatus: '',
+      teacherError: '',
+      photoError: '',
+      studentInvite: null,
+      chatCreated: false,
+      lastAttemptAt: now,
+      updatedAt: now,
+      ...patch
+    }
+  })
 }
 
 async function recordDeliveryAbort(companyId, groupId, link, message) {
@@ -1175,8 +1372,13 @@ export async function syncGroupTelegram(companyId, groupId) {
     const attemptAt = new Date().toISOString()
     let link = cleanString(group.telegramGroupLink, 200)
     let createdChat = false
+    let logo = { ok: true, error: '', missingGroup: false, sessionInvalid: false }
     try {
       const title = telegramGroupTitle(group)
+      if (mapping && !(await telegramGroupExists(client, mapping))) {
+        await clearTelegramGroupState(companyId, groupId)
+        throw telegramGroupDeletedError()
+      }
       if (!mapping) {
         const created = await client.invoke(new Api.channels.CreateChannel({
           title,
@@ -1217,7 +1419,22 @@ export async function syncGroupTelegram(companyId, groupId) {
           throw safeError("Telegram guruhga taklif havolasi yaratilmadi.", 502, 'TELEGRAM_INVITE_LINK_MISSING')
         }
       }
+      if (!mapping.logoSet) {
+        logo = await ensureTelegramGroupLogo(client, mapping)
+        if (logo.missingGroup) {
+          await clearTelegramGroupState(companyId, groupId)
+          throw telegramGroupDeletedError()
+        }
+        if (logo.ok) {
+          mapping = { ...mapping, logoSet: true, updatedAt: attemptAt }
+          await saveTelegramChatMapping(companyId, groupId, mapping).catch(() => {})
+        }
+      }
     } catch (error) {
+      if (error?.code === 'TELEGRAM_GROUP_DELETED') {
+        await disconnectClient(client)
+        throw error
+      }
       const normalized = normalizeTelegramError(error)
       await setGroupSync(companyId, groupId, {
         status: link ? 'partial' : 'failed',
@@ -1230,11 +1447,32 @@ export async function syncGroupTelegram(companyId, groupId) {
       throw telegramError(error)
     }
     let teacher
+    let studentInvite = { ok: true, total: 0, invited: 0, already: 0, failed: 0, errors: [], sessionInvalid: false }
     try {
       teacher = await ensureTelegramGroupTeacher(client, group, account, mapping, db)
+      try {
+        studentInvite = await ensureTelegramGroupStudents(client, group, mapping, db)
+      } catch (error) {
+        if (isMissingTelegramGroupError(error)) {
+          await clearTelegramGroupState(companyId, groupId)
+          throw telegramGroupDeletedError()
+        }
+        if (error?.code === 'TELEGRAM_GROUP_DELETED') throw error
+        const normalized = normalizeTelegramError(error)
+        studentInvite = {
+          ...studentInvite,
+          ok: false,
+          failed: Math.max(1, studentInvite.failed || 0),
+          errors: [...(studentInvite.errors || []), { studentId: '', name: '', error: normalized.message }]
+        }
+      }
     } catch (error) {
+      if (error?.code === 'TELEGRAM_GROUP_DELETED') {
+        await disconnectClient(client)
+        throw error
+      }
       const normalized = normalizeTelegramError(error)
-      teacher = {
+      teacher = teacher || {
         ok: false,
         status: 'failed',
         error: normalized.message,
@@ -1243,18 +1481,36 @@ export async function syncGroupTelegram(companyId, groupId) {
     } finally {
       await disconnectClient(client)
     }
-    if (teacher.sessionInvalid) {
+    if (teacher.sessionInvalid || studentInvite.sessionInvalid) {
       await clearStoredTelegramAccount(companyId, account.session || null)
     }
+    const warningMessages = []
+    if (!teacher.ok) warningMessages.push(teacher.error)
+    if (!logo.ok) warningMessages.push(`Guruh logotipi: ${logo.error}`)
+    if (studentInvite.failed > 0) {
+      warningMessages.push(`O‘quvchilarni guruhga qo‘shishda xato: ${studentInvite.errors?.[0]?.error || `${studentInvite.failed} nafar o‘quvchi qo‘shilmadi.`}`)
+    }
+    const warning = warningMessages.filter(Boolean).join(' ')
+    const fullySynced = teacher.ok && logo.ok && studentInvite.failed === 0
+    const studentInviteRecord = {
+      total: studentInvite.total,
+      invited: studentInvite.invited,
+      already: studentInvite.already,
+      failed: studentInvite.failed,
+      errors: (studentInvite.errors || []).slice(0, 5),
+      updatedAt: attemptAt
+    }
     const nextSync = {
-      status: teacher.ok ? 'synced' : 'partial',
+      status: fullySynced ? 'synced' : 'partial',
       linkSource: 'auto',
       chatCreated: Boolean(group.telegramSync?.chatCreated || createdChat),
       teacherStatus: teacher.status,
       error: '',
       teacherError: teacher.ok ? '' : teacher.error,
+      photoError: logo.ok ? '' : logo.error,
+      studentInvite: studentInviteRecord,
       lastAttemptAt: attemptAt,
-      lastSyncedAt: teacher.ok ? attemptAt : (group.telegramSync?.lastSyncedAt || '')
+      lastSyncedAt: fullySynced ? attemptAt : (group.telegramSync?.lastSyncedAt || '')
     }
     let updatedGroup = null
     try {
@@ -1283,7 +1539,63 @@ export async function syncGroupTelegram(companyId, groupId) {
     const refreshed = updatedGroup || (await readDatabase()).groups.find((entry) => entry.id === groupId && !entry.deletedAt) || group
     return {
       group: refreshed,
-      warning: teacher.ok ? '' : teacher.error
+      warning
+    }
+  })
+}
+
+export async function deleteTelegramGroup(companyId, groupId) {
+  return withTelegramLock(companyId, async () => {
+    const db = await readDatabase()
+    const company = findCompany(db, companyId)
+    const group = findGroup(db, companyId, groupId)
+    if (!company || !group) throw safeError('Guruh topilmadi.', 404, 'GROUP_NOT_FOUND')
+    const account = company.telegramAccount
+    if (!account?.connected) {
+      throw safeError("Telegram administrator akkaunti ulanmagan.", 400, 'TELEGRAM_ACCOUNT_NOT_CONNECTED')
+    }
+    const mapping = mappingForCompany(company, groupId, account.telegramUserId)
+    if (!mapping) {
+      if (group.telegramSync?.status === 'deleted') {
+        return {
+          message: "Telegram guruhi allaqachon o'chirilgan. Saytdagi guruh saqlanib qoldi.",
+          group
+        }
+      }
+      throw safeError("Bu guruh Telegramga avtomatik ulanmagan.", 400, 'TELEGRAM_GROUP_NOT_LINKED')
+    }
+    let client
+    try {
+      const connected = await connectStoredTelegramClient(companyId)
+      client = connected.client
+    } catch (error) {
+      throw telegramError(error)
+    }
+    try {
+      await client.invoke(new Api.channels.DeleteChannel({
+        channel: channelInputFromMapping(mapping)
+      }))
+    } catch (error) {
+      await disconnectClient(client)
+      if (isMissingTelegramGroupError(error)) {
+        await clearTelegramGroupState(companyId, groupId)
+        const refreshed = (await readDatabase()).groups.find((entry) => entry.id === groupId && !entry.deletedAt) || group
+        return {
+          message: "Telegram guruhi allaqachon o'chirilgan. Saytdagi guruh saqlanib qoldi.",
+          group: refreshed
+        }
+      }
+      if (isTelegramSessionError(error)) {
+        await clearStoredTelegramAccount(companyId, account.session || null)
+      }
+      throw telegramError(error)
+    }
+    await disconnectClient(client)
+    await clearTelegramGroupState(companyId, groupId)
+    const refreshed = (await readDatabase()).groups.find((entry) => entry.id === groupId && !entry.deletedAt) || group
+    return {
+      message: "Telegram guruhi o'chirildi. Saytdagi guruh saqlanib qoldi.",
+      group: refreshed
     }
   })
 }

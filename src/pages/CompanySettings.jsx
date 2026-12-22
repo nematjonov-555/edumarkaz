@@ -67,6 +67,7 @@ export default function CompanySettings() {
   if (!company) return null
 
   const sub = company.subscription || {}
+  const telegramGroupsEnabled = Boolean(sub.modules?.telegramGroups)
   const cardNumber = sub.paymentDetails?.cardNumber || settings.cardNumber || ''
   const cardholderName = sub.paymentDetails?.cardholderName || settings.cardholderName || ''
 
@@ -138,7 +139,20 @@ export default function CompanySettings() {
             )}
           </div>
 
-          {canManageTelegram && <TelegramAccountCard />}
+          {canManageTelegram && telegramGroupsEnabled && <TelegramAccountCard />}
+          {canManageTelegram && !telegramGroupsEnabled && (
+            <div className="card p-5">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-500"><LuShieldCheck className="h-4 w-4" /></span>
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900">{t('Telegram guruhlar avtomatizatsiyasi')}</h2>
+                  <p className="text-[10px] text-slate-400">{t('Tarifga bog‘langan imkoniyat')}</p>
+                </div>
+              </div>
+              <p className="text-[11px] leading-5 text-slate-500">{t('Joriy tarifda guruhlarni Telegramda avtomatik yaratish va sinxronlash yoqilmagan. Tarifni yangilaganingizdan so‘ng administrator akkauntini ulashingiz mumkin.')}</p>
+              <Link to="/tolov" className="btn-light mt-3 text-xs">{t('Tarifni ko‘rish')}</Link>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">

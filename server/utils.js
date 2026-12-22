@@ -46,7 +46,7 @@ export function canAssignGradeForAttendance(status) {
 }
 
 function scheduleMinutes(value) {
-  const match = String(value || '').match(/^\s*(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*$/)
+  const match = String(value || '').match(/^\s*(\d{1,2})[:.](\d{2})\s*(?:[-–—]|\s+)\s*(\d{1,2})[:.](\d{2})\s*$/)
   if (!match) return null
   const [, startHour, startMinute, endHour, endMinute] = match
   const start = Number(startHour) * 60 + Number(startMinute)
@@ -57,6 +57,12 @@ function scheduleMinutes(value) {
     start >= end
   ) return null
   return { start, end }
+}
+
+export function isValidGroupScheduleTime(value) {
+  const text = String(value ?? '').trim()
+  if (!text) return true
+  return Boolean(scheduleMinutes(text))
 }
 
 export function findGroupScheduleConflict(groups, candidate, ignoreId = '') {

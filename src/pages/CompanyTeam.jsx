@@ -10,7 +10,8 @@ import ExcelImportModal from '../components/ExcelImportModal.jsx'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ConfirmDialog, CredentialModal, CopyButton, ButtonSelect, MonthSelector } from '../components/ui.jsx'
 import {
   LuUsersRound, LuPlus, LuSearch, LuTrash2, LuKeyRound, LuRefreshCcw, LuShieldCheck,
-  LuUserRound, LuPhone, LuMail, LuCircleAlert, LuEye, LuEyeOff, LuSparkles, LuFileSpreadsheet
+  LuUserRound, LuPhone, LuMail, LuCircleAlert, LuEye, LuEyeOff, LuSparkles, LuFileSpreadsheet,
+  LuPencil, LuSend
 } from 'react-icons/lu'
 
 function makePassword() {
@@ -20,7 +21,7 @@ function makePassword() {
   return `Edu-${random(5, letters)}${random(4, digits)}`
 }
 
-const emptyForm = { fullName: '', login: '', phone: '', role: 'menejer', password: '' }
+const emptyForm = { fullName: '', login: '', phone: '', telegramPhone: '', role: 'menejer', password: '' }
 
 export default function CompanyTeam() {
   const { t, language } = useLanguage()
@@ -37,6 +38,9 @@ export default function CompanyTeam() {
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
+  const [editUser, setEditUser] = useState(null)
+  const [editForm, setEditForm] = useState({ fullName: '', phone: '', telegramPhone: '' })
+  const [editSaving, setEditSaving] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [saving, setSaving] = useState(false)
   const [credentials, setCredentials] = useState(null)
@@ -69,7 +73,7 @@ export default function CompanyTeam() {
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
-    return users.filter((user) => !term || [user.fullName, user.login, user.phone, ROLE_LABELS[user.role]]
+    return users.filter((user) => !term || [user.fullName, user.login, user.phone, user.telegramPhone, ROLE_LABELS[user.role]]
       .filter(Boolean)
       .some((value) => String(value).toLowerCase().includes(term)))
   }, [users, query])
@@ -87,6 +91,32 @@ export default function CompanyTeam() {
   }
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
+  const setEditField = (key) => (event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))
+
+  const openEdit = (user) => {
+    setEditUser(user)
+    setEditForm({
+      fullName: user.fullName || '',
+      phone: user.phone || '',
+      telegramPhone: user.telegramPhone || ''
+    })
+  }
+
+  const submitEdit = async (event) => {
+    event.preventDefault()
+    if (editForm.fullName.trim().length < 3) return toast.error(t("Xodim ismini to‘liq kiriting."))
+    setEditSaving(true)
+    try {
+      const data = await api(`/company/users/${encodeURIComponent(editUser.id)}`, { method: 'PUT', body: editForm })
+      toast.success(data.message)
+      setEditUser(null)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setEditSaving(false)
+    }
+  }
 
   const submit = async (event) => {
     event.preventDefault()
@@ -251,6 +281,7 @@ export default function CompanyTeam() {
 
               <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-[11px]">
                 <p className="flex items-center gap-2 text-slate-500"><LuPhone className="h-3.5 w-3.5 text-slate-400" />{user.phone || t('Telefon kiritilmagan')}</p>
+                <p className="flex items-center gap-2 text-slate-500"><LuSend className="h-3.5 w-3.5 text-slate-400" />{user.telegramPhone || t('Telegram raqam kiritilmagan')}</p>
                 <p className="flex items-center gap-2 text-slate-500"><LuKeyRound className="h-3.5 w-3.5 text-slate-400" />{user.lastLoginAt ? `${t('Oxirgi kirish')}: ${dateTimeUz(user.lastLoginAt)}` : t('Hali kirmagan')}</p>
                 {user.mustChangePassword && <p className="flex items-center gap-2 font-semibold text-amber-600"><LuCircleAlert className="h-3.5 w-3.5" />{t('Parolni almashtirishi kerak')}</p>}
               </div>
@@ -318,6 +349,10 @@ export default function CompanyTeam() {
 
               {isBoss && user.role !== 'boshliq' && (
                 <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+                  <button type="button" onClick={() => openEdit(user)} className="btn-light flex-1 text-[11px]">
+                    <LuPencil className="h-3.5 w-3.5" />
+                    {t('Tahrirlash')}
+                  </button>
                   <button type="button" onClick={() => resetPassword(user)} disabled={resetting === user.id} className="btn-light flex-1 text-[11px]">
                     {resetting === user.id ? <Spinner className="h-3.5 w-3.5" /> : <LuKeyRound className="h-3.5 w-3.5" />}
                     {t('Parolni yangilash')}
@@ -350,6 +385,7 @@ export default function CompanyTeam() {
           <Field label="F.I.Sh. *" className="sm:col-span-2"><input className="input" value={form.fullName} onChange={set('fullName')} required /></Field>
           <Field label="Login *"><input className="input" placeholder={t('masalan: aziz.menejer')} value={form.login} onChange={set('login')} required /></Field>
           <Field label="Telefon"><input className="input" placeholder="+998 90 000 00 00" value={form.phone} onChange={set('phone')} /></Field>
+          <Field label="Telegram raqami" hint="O‘qituvchini Telegram guruhga qo‘shish uchun ishlatiladi."><input className="input" placeholder="+998 90 123 45 67" value={form.telegramPhone} onChange={set('telegramPhone')} /></Field>
           <Field label="Rol">
             <ButtonSelect value={form.role} onChange={set('role')} options={[
               { value: 'menejer', label: t('Menejer — to‘liq operatsion ruxsat') },
@@ -367,6 +403,29 @@ export default function CompanyTeam() {
             <button type="button" onClick={() => setForm({ ...form, password: makePassword() })} className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-electric"><LuSparkles className="h-3 w-3" />{t('Yangi tasodifiy parol')}</button>
           </div>
           <Field label="Login uchun eslatma" className="sm:col-span-2" hint="Login tizim bo‘ylab unikal bo‘lishi shart. Parol kamida 8 belgi, harf va raqamdan iborat bo‘lsin." />
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(editUser)}
+        onClose={() => setEditUser(null)}
+        title="Xodimni tahrirlash"
+        description={editUser?.login ? `@${editUser.login}` : ''}
+        size="md"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={() => setEditUser(null)}>{t('Bekor qilish')}</button>
+            <button type="submit" form="team-edit-form" disabled={editSaving} className="btn-primary">
+              {editSaving ? <Spinner className="h-4 w-4" /> : <LuPencil className="h-4 w-4" />}
+              {t('O‘zgarishlarni saqlash')}
+            </button>
+          </>
+        }
+      >
+        <form id="team-edit-form" onSubmit={submitEdit} className="grid gap-3 sm:grid-cols-2">
+          <Field label="F.I.Sh. *" className="sm:col-span-2"><input className="input" value={editForm.fullName} onChange={setEditField('fullName')} required /></Field>
+          <Field label="Telefon"><input className="input" placeholder="+998 90 000 00 00" value={editForm.phone} onChange={setEditField('phone')} /></Field>
+          <Field label="Telegram raqami" hint="O‘qituvchini Telegram guruhga qo‘shish uchun ishlatiladi."><input className="input" placeholder="+998 90 123 45 67" value={editForm.telegramPhone} onChange={setEditField('telegramPhone')} /></Field>
         </form>
       </Modal>
 

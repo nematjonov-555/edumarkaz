@@ -12,12 +12,19 @@ const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await im
 const { studentMiniAppUrl } = await import('../urls.js')
 const { setSecurityHeaders } = await import('../security-headers.js')
 const { queueStudentNotification } = await import('../student-notifications.js')
+const {
+  debtReminderText,
+  formatDebtMonth,
+  monthlyDebtors,
+  queueMonthlyDebtReminders,
+  validPaymentMonth
+} = await import('../payment-reminders.js')
 const { adaptQuestionOptions, answerIsCorrect, canRetryAttempt, getTeacherTestData } = await import('../test-service.js')
 const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../excel-import.js')
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
-const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, subscriptionState } = await import('../utils.js')
+const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, isValidGroupScheduleTime, subscriptionState } = await import('../utils.js')
 const { findPasswordResetAccount, isValidEmail, maskResetEmail, normalizeEmail, passwordResetCodeHash, passwordResetCodeMatches } = await import('../password-reset.js')
 const { attendanceRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
@@ -197,8 +204,24 @@ test('company feature map protects matching routes and respects plan modules', (
   assert.equal(companyFeatureForRequest('/teacher/plan-categories', 'POST'), 'lessonPlans')
   assert.equal(companyFeatureForRequest('/attendance', 'GET', { source: 'face' }), 'faceAttendance')
   assert.equal(companyFeatureForRequest('/teacher/students/student-1', 'GET'), 'students')
+  assert.equal(companyFeatureForRequest('/telegram-account/send-code', 'POST'), 'telegramGroups')
+  assert.equal(companyFeatureForRequest('/groups/group-1/telegram-sync', 'POST'), 'telegramGroups')
+  assert.equal(companyFeatureForRequest('/groups/group-1/telegram-group', 'DELETE'), 'telegramGroups')
+  assert.equal(companyFeatureForRequest('/teacher/groups/group-1/telegram-link', 'PATCH'), 'telegramGroups')
+  assert.equal(companyFeatureForRequest('/groups/group-1', 'PATCH'), 'students')
   assert.equal(moduleEnabled({ modules: { grades: false } }, 'grades'), false)
   assert.equal(planModules({ modules: { grades: true }, educoin: false }).educoin, false)
+})
+
+test('Telegram group automation is an Owner-managed plan module with legacy preservation', () => {
+  assert.equal(moduleEnabled({ modules: { students: true } }, 'telegramGroups'), true)
+  assert.equal(planModules({ modules: { telegramGroups: true } }).telegramGroups, true)
+  assert.equal(planModules({ modules: { telegramGroups: false } }).telegramGroups, false)
+  const subscription = { modules: { telegramGroups: false } }
+  applyPlanModules(subscription, { modules: { telegramGroups: true } })
+  assert.equal(moduleEnabled(subscription, 'telegramGroups'), true)
+  applyPlanModules(subscription, { modules: { telegramGroups: false } })
+  assert.equal(moduleEnabled(subscription, 'telegramGroups'), false)
 })
 
 test('absent or excused students cannot receive grades while attended students remain gradeable', () => {
@@ -266,6 +289,34 @@ test('group schedule conflicts block overlapping teacher or room reservations', 
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', days: ['Se'] }), null)
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', time: '15:30 - 16:00' }), null)
   assert.equal(findGroupScheduleConflict(existing, candidate, 'group-1'), null)
+
+  const spaced = {
+    id: 'group-2',
+    name: 'IT',
+    teacherId: 'teacher-3',
+    room: '1',
+    days: ['Du', 'Ch', 'Ju'],
+    time: '19:00 20:30',
+    startDate: '2026-01-01',
+    endDate: '',
+    status: 'faol'
+  }
+  const spacedCandidate = {
+    teacherId: 'teacher-4',
+    room: '1',
+    days: ['Du', 'Ch', 'Ju'],
+    time: '18:00 19:30',
+    startDate: '2026-02-01',
+    endDate: ''
+  }
+  assert.equal(findGroupScheduleConflict([spaced], spacedCandidate)?.id, 'group-2')
+  assert.equal(findGroupScheduleConflict([spaced], { ...spacedCandidate, time: '20:30-21:00' }), null)
+  assert.equal(findGroupScheduleConflict([{ ...spaced, time: '18:00 19:00' }], spacedCandidate)?.id, 'group-2')
+  assert.equal(isValidGroupScheduleTime('18:00 19:00'), true)
+  assert.equal(isValidGroupScheduleTime('18:00 - 19:00'), true)
+  assert.equal(isValidGroupScheduleTime('18:00'), false)
+  assert.equal(isValidGroupScheduleTime('kechqurun'), false)
+  assert.equal(isValidGroupScheduleTime(''), true)
 })
 
 test('attendance risk alerts flag active students with repeated recent absences', () => {
@@ -1014,6 +1065,56 @@ test('AI report workbook appends role-safe summary and chat sheets', () => {
   assert.equal(teacherWorkbook.SheetNames.includes('AI suhbat'), true)
 })
 
+test('monthly debt reminders send Telegram messages with year, month, group, and total debt', () => {
+  const db = {
+    groups: [
+      { id: 'g1', companyId: 'c1', name: 'IELTS', monthlyFee: 500000, deletedAt: '' },
+      { id: 'g2', companyId: 'c1', name: 'Matematika', monthlyFee: 300000, deletedAt: '' }
+    ],
+    students: [
+      { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1', 'g2'], telegramChatId: '100' },
+      { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupId: 'g1', parentTelegramChatId: '200' },
+      { id: 's3', companyId: 'c1', fullName: 'Dilnoza', status: 'faol', groupId: 'g1' },
+      { id: 's4', companyId: 'c1', fullName: 'Payd', status: 'faol', groupId: 'g1', telegramChatId: '400' },
+      { id: 's5', companyId: 'c1', fullName: 'Muzlatilgan', status: 'muzlatilgan', groupId: 'g1', telegramChatId: '500' }
+    ],
+    payments: [
+      { companyId: 'c1', studentId: 's1', groupId: 'g1', monthKey: '2026-12', paymentType: 'monthly', amount: 200000 },
+      { companyId: 'c1', studentId: 's4', groupId: 'g1', monthKey: '2026-12', paymentType: 'monthly', amount: 500000 }
+    ],
+    studentNotifications: [],
+    parentNotifications: []
+  }
+
+  assert.equal(validPaymentMonth('2026-12'), true)
+  assert.equal(validPaymentMonth('2026-13'), false)
+  assert.equal(formatDebtMonth('2026-12'), '2026-yil dekabr oyi')
+  const debtors = monthlyDebtors(db, 'c1', '2026-12')
+  assert.equal(debtors.length, 3)
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's1').total, 600000)
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's1').target, 'student')
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's2').target, 'parent')
+  assert.equal(debtors.find((debtor) => debtor.studentId === 's3').target, '')
+  assert.match(debtReminderText(debtors.find((debtor) => debtor.studentId === 's1'), '2026-12'), /2026-yil dekabr oyi[\s\S]*IELTS: 300 000 so‘m[\s\S]*Jami qarz: 600 000 so‘m/)
+  assert.match(debtReminderText(debtors.find((debtor) => debtor.studentId === 's2'), '2026-12'), /Farzandingiz Vali[\s\S]*2026-yil dekabr oyi[\s\S]*500 000 so‘m/)
+
+  const result = queueMonthlyDebtReminders(db, 'c1', '2026-12')
+  assert.equal(result.totalDebtors, 3)
+  assert.equal(result.totalAmount, 1600000)
+  assert.equal(result.queued, 2)
+  assert.equal(result.studentQueued, 1)
+  assert.equal(result.parentQueued, 1)
+  assert.equal(result.unlinked, 1)
+  assert.equal(result.unlinkedDebtors[0].studentId, 's3')
+  assert.equal(db.studentNotifications.length, 1)
+  assert.equal(db.studentNotifications[0].chatId, '100')
+  assert.equal(db.studentNotifications[0].type, 'payment-reminder')
+  assert.match(db.studentNotifications[0].text, /2026-yil dekabr oyi/)
+  assert.equal(db.parentNotifications.length, 1)
+  assert.equal(db.parentNotifications[0].chatId, '200')
+  assert.match(db.parentNotifications[0].text, /Farzandingiz Vali/)
+})
+
 test('student notification queue respects preferences and deduplicates events', () => {
   const db = { studentNotifications: [] }
   const student = {
@@ -1308,6 +1409,7 @@ test('Excel import reads student, group and employee templates', () => {
 
   const groups = parseImportWorkbook(buildImportTemplateBuffer('groups'), 'groups').groups
   assert.deepEqual(groups[0].days, ['Du', 'Ch', 'Pa'])
+  assert.equal(groups[0].time, '18:00 - 19:00')
   assert.equal(groups[0].capacity, 20)
   assert.equal(groups[0].monthlyFee, 350000)
 

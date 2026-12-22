@@ -32,6 +32,7 @@ const STARTER_MODULES = {
   payroll: true,
   leads: true,
   messages: true,
+  telegramGroups: false,
   reminders: true,
   faceAttendance: false,
   studentPortal: false,
@@ -66,6 +67,7 @@ Object.assign(FREE_MODULES, {
 
 const STANDARD_MODULES = {
   ...STARTER_MODULES,
+  telegramGroups: true,
   faceAttendance: true,
   studentPortal: true,
   achievements: true,
@@ -305,6 +307,9 @@ export async function initDatabase() {
           modules: {
             ...(defaults?.modules || {}),
             ...(plan.modules && typeof plan.modules === 'object' ? plan.modules : {}),
+            telegramGroups: typeof plan.modules?.telegramGroups === 'boolean'
+              ? plan.modules.telegramGroups
+              : defaults?.modules?.telegramGroups ?? true,
             ...(typeof plan.faceAttendance === 'boolean' ? { faceAttendance: plan.faceAttendance } : {}),
             ...(typeof plan.studentPortal === 'boolean' ? { studentPortal: plan.studentPortal } : {}),
             ...(typeof plan.educoin === 'boolean' ? { educoin: plan.educoin } : {})
@@ -413,6 +418,7 @@ export function publicUser(user) {
     fullName: user.fullName,
     login: user.login,
     phone: user.phone || '',
+    telegramPhone: user.telegramPhone || '',
     profilePhoto: user.profilePhoto || '',
     companyId: user.companyId || null,
     createdAt: user.createdAt,

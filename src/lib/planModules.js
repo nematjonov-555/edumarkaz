@@ -36,6 +36,7 @@ export const PLAN_MODULE_GROUPS = [
       { key: 'reminders', label: 'Dars eslatmalari' },
       { key: 'leads', label: 'Lidlar CRM' },
       { key: 'messages', label: 'Telegram xabarlar' },
+      { key: 'telegramGroups', label: 'Telegram guruhlar avtomatizatsiyasi' },
       { key: 'sms', label: 'SMS paketi' }
     ]
   },
@@ -70,7 +71,7 @@ const STARTER_KEYS = [
   'finance', 'receipts', 'expenses', 'reports', 'team', 'payroll', 'leads', 'messages', 'reminders'
 ]
 const STANDARD_KEYS = [
-  ...STARTER_KEYS, 'faceAttendance', 'studentPortal', 'achievements', 'liveLessons', 'certificates',
+  ...STARTER_KEYS, 'telegramGroups', 'faceAttendance', 'studentPortal', 'achievements', 'liveLessons', 'certificates',
   'refunds', 'excel', 'teacherEfficiency', 'reportsAdvanced', 'branches', 'support', 'appDownloads', 'learningCenterMap'
 ]
 

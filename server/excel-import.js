@@ -227,7 +227,7 @@ export function buildImportTemplateBuffer(mode) {
   const headers = TEMPLATE_HEADERS[mode] || TEMPLATE_HEADERS.students
   const samples = {
     students: ['Ali', 'Valiyev', '+998901234567', 'Vali Valiyev', '+998901234568', 'Frontend-1', '2010-05-12', '2026-09-01', 'faol', ''],
-    groups: ['Frontend-1', 'Frontend', 'Sardor Ahmedov', 'Du Ch Pa', '18:00', '201', '350000', 'https://t.me/example', '20', '2026-09-01', '', 'faol'],
+    groups: ['Frontend-1', 'Frontend', 'Sardor Ahmedov', 'Du Ch Pa', '18:00 - 19:00', '201', '350000', 'https://t.me/example', '20', '2026-09-01', '', 'faol'],
     users: ['Sardor', 'Ahmedov', '+998901111111', 'sardor001', 'Temp1234', 'xodim']
   }
   const sheet = XLSX.utils.aoa_to_sheet([headers, samples[mode] || samples.students])

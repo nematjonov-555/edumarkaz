@@ -52,12 +52,13 @@ const emptyWaitlistForm = {
   note: ''
 }
 
-function TelegramGroupStatus({ summary, connected, syncing, onSync, t }) {
+function TelegramGroupStatus({ summary, connected, syncing, deleting, onSync, onDeleteTelegram, t }) {
   const statusMeta = {
     synced: { label: t('Guruh tayyor'), color: 'bg-emerald-100 text-emerald-700' },
     partial: { label: t('Qisman tayyor'), color: 'bg-amber-100 text-amber-700' },
     failed: { label: t('Xato'), color: 'bg-red-100 text-red-700' },
     manual: { label: t('Qo‘lda havola'), color: 'bg-slate-100 text-slate-600' },
+    deleted: { label: t('Telegramda o‘chirilgan'), color: 'bg-red-100 text-red-700' },
     not_connected: { label: t('Akkaunt ulanmagan'), color: 'bg-slate-100 text-slate-600' },
     idle: { label: t('Telegram guruhi yo‘q'), color: 'bg-slate-100 text-slate-500' }
   }[summary.status] || { label: summary.status || t('Noma’lum'), color: 'bg-slate-100 text-slate-500' }
@@ -69,7 +70,9 @@ function TelegramGroupStatus({ summary, connected, syncing, onSync, t }) {
     failed: t('O‘qituvchi qo‘shilmadi'),
     manual: t('O‘qituvchi qo‘lda qo‘shiladi')
   }
-  const problem = summary.teacherError || summary.error || summary.lastError
+  const invite = summary.studentInvite
+  const inviteProblem = invite?.failed > 0 ? invite.errors?.[0]?.error : ''
+  const problem = summary.teacherError || summary.photoError || summary.error || inviteProblem || summary.lastError
   const hasDelivery = Boolean(summary.link && summary.studentCount > 0)
   return (
     <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
@@ -80,14 +83,28 @@ function TelegramGroupStatus({ summary, connected, syncing, onSync, t }) {
           <span className={`badge !px-1.5 !py-0.5 !text-[9px] ${statusMeta.color}`}>{statusMeta.label}</span>
         </div>
         {connected && (
-          <button type="button" onClick={onSync} disabled={syncing} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-electric transition hover:bg-blue-50 disabled:opacity-50">
-            {syncing ? <Spinner className="h-3 w-3" /> : <LuRefreshCcw className="h-3 w-3" />}
-            {t('Sinxronlash')}
-          </button>
+          <div className="flex flex-wrap items-center gap-1">
+            {summary.linkSource === 'auto' && onDeleteTelegram && (
+              <button type="button" onClick={onDeleteTelegram} disabled={syncing || deleting} title={t('Telegram guruhini o‘chirish')} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-red-600 transition hover:bg-red-50 disabled:opacity-50">
+                {deleting ? <Spinner className="h-3 w-3" /> : <LuTrash2 className="h-3 w-3" />}
+                {t('TG guruhni o‘chirish')}
+              </button>
+            )}
+            <button type="button" onClick={onSync} disabled={syncing || deleting} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-electric transition hover:bg-blue-50 disabled:opacity-50">
+              {syncing ? <Spinner className="h-3 w-3" /> : <LuRefreshCcw className="h-3 w-3" />}
+              {t('Sinxronlash')}
+            </button>
+          </div>
         )}
       </div>
       <div className="mt-1.5 grid gap-0.5 text-[10px] leading-4 text-slate-500">
         {summary.teacherStatus && <p>{teacherLabels[summary.teacherStatus] || summary.teacherStatus}</p>}
+        {invite && invite.total > 0 && (
+          <p>
+            {t('Guruhga qo‘shildi')}: <strong className="text-slate-700">{invite.invited + invite.already}/{invite.total}</strong>
+            {invite.failed > 0 && <span className="font-semibold text-red-600"> · {t('xato')}: {invite.failed}</span>}
+          </p>
+        )}
         {hasDelivery && (
           <p>
             {t('Havola yuborildi')}: <strong className="text-slate-700">{summary.sentCount}/{summary.studentCount}</strong>
@@ -124,7 +141,11 @@ export default function CompanyGroups() {
   const [waitlistSaving, setWaitlistSaving] = useState(false)
   const [waitlistForm, setWaitlistForm] = useState(emptyWaitlistForm)
   const [telegramConnected, setTelegramConnected] = useState(false)
+  const [telegramGroupsEnabled, setTelegramGroupsEnabled] = useState(false)
   const [syncingTelegramId, setSyncingTelegramId] = useState('')
+  const [deletingTelegramId, setDeletingTelegramId] = useState('')
+  const [deleteTelegramTarget, setDeleteTelegramTarget] = useState(null)
+  const [deletingTelegram, setDeletingTelegram] = useState(false)
   const monthKey = todayInput().slice(0, 7)
 
   const topicFor = (group) => {
@@ -144,6 +165,7 @@ export default function CompanyGroups() {
       setTeachers(data.teachers)
       setBranches(data.branches || [])
       setTelegramConnected(Boolean(data.telegramAccountConnected))
+      setTelegramGroupsEnabled(Boolean(data.telegramGroupsEnabled))
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -239,8 +261,27 @@ export default function CompanyGroups() {
       await load()
     } catch (err) {
       handleError(err, false)
+      await load()
     } finally {
       setSyncingTelegramId('')
+    }
+  }
+
+  const confirmDeleteTelegram = async () => {
+    if (!deleteTelegramTarget) return
+    setDeletingTelegram(true)
+    setDeletingTelegramId(deleteTelegramTarget.id)
+    try {
+      const data = await api(`/company/groups/${deleteTelegramTarget.id}/telegram-group`, { method: 'DELETE' })
+      toast.success(data.message)
+      setDeleteTelegramTarget(null)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+      await load()
+    } finally {
+      setDeletingTelegram(false)
+      setDeletingTelegramId('')
     }
   }
 
@@ -331,7 +372,7 @@ export default function CompanyGroups() {
         }
       />
 
-      {!telegramConnected && (
+      {telegramGroupsEnabled && !telegramConnected && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold text-sky-800">
           <span className="flex items-center gap-1.5"><LuSend className="h-4 w-4" />{t('Telegram avtomatik guruh yaratish uchun administrator akkauntini ulang.')}</span>
           <Link to="/panel/sozlamalar" className="btn-light text-xs">{t('Sozlamalarga o‘tish')}</Link>
@@ -414,7 +455,17 @@ export default function CompanyGroups() {
                   </div>
                 </div>
 
-                {group.telegramSummary && <TelegramGroupStatus summary={group.telegramSummary} connected={telegramConnected} syncing={syncingTelegramId === group.id} onSync={() => syncTelegram(group)} t={t} />}
+                {telegramGroupsEnabled && group.telegramSummary && (
+                  <TelegramGroupStatus
+                    summary={group.telegramSummary}
+                    connected={telegramConnected}
+                    syncing={syncingTelegramId === group.id}
+                    deleting={deletingTelegramId === group.id}
+                    onSync={() => syncTelegram(group)}
+                    onDeleteTelegram={() => setDeleteTelegramTarget(group)}
+                    t={t}
+                  />
+                )}
 
                 <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
                   <button type="button" onClick={() => openEdit(group)} className="btn-light flex-1 text-xs"><LuPencil className="h-3.5 w-3.5" />{t('Tahrirlash')}</button>
@@ -450,9 +501,11 @@ export default function CompanyGroups() {
             <ButtonSelect value={form.teacherId} onChange={set('teacherId')} options={[{ value: '', label: 'Tayinlanmagan' }, ...teachers.map((teacher) => ({ value: teacher.id, label: teacher.fullName }))]} />
           </Field>
           <Field label="Xona"><input className="input" placeholder={`${t('Xona')} 201`} value={form.room} onChange={set('room')} /></Field>
-          <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30" value={form.time} onChange={set('time')} /></Field>
+          <Field label="Dars vaqti"><input className="input" placeholder="14:00 - 15:30 yoki 14:00 15:30" value={form.time} onChange={set('time')} /></Field>
           <Field label="Oylik to‘lov (so‘m)"><MoneyInput className="input" value={form.monthlyFee} onValueChange={(value) => setForm((current) => ({ ...current, monthlyFee: value }))} /></Field>
-          <Field label="Telegram guruh havolasi" hint={telegramConnected ? "Bo‘sh qoldirsangiz akkaunt orqali yangi guruh ochiladi." : "Masalan: https://t.me/..."}><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
+          {telegramGroupsEnabled && (
+            <Field label="Telegram guruh havolasi" hint={telegramConnected ? "Bo‘sh qoldirsangiz akkaunt orqali yangi guruh ochiladi." : "Masalan: https://t.me/..."}><input type="url" className="input" value={form.telegramGroupLink} onChange={set('telegramGroupLink')} placeholder="https://t.me/..." /></Field>
+          )}
           <Field label="Filial">
             <ButtonSelect value={form.branchId} onChange={set('branchId')} options={[{ value: '', label: 'Filialsiz' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} />
           </Field>
@@ -553,6 +606,16 @@ export default function CompanyGroups() {
         title="Guruhni o‘chirish"
         description={`${remove?.name || ''}${t(' guruhi ro‘yxatdan yashiriladi. Guruhda o‘quvchi bo‘lsa server o‘chirishni bloklaydi.')}`}
         confirmText="O‘chirish"
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTelegramTarget)}
+        onClose={() => setDeleteTelegramTarget(null)}
+        onConfirm={confirmDeleteTelegram}
+        loading={deletingTelegram}
+        title="Telegram guruhini o‘chirish"
+        description={`${deleteTelegramTarget?.name || ''}${t(' — Telegramdagi guruh butunlay o‘chiriladi. Saytdagi guruh va o‘quvchilar saqlanib qoladi.')}`}
+        confirmText="Telegramdan o‘chirish"
       />
     </div>
   )
