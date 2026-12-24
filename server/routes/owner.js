@@ -151,6 +151,14 @@ router.get('/overview', async (req, res) => {
   res.json({ overview: ownerOverview(req.db) })
 })
 
+router.get('/reports', async (req, res) => {
+  const reports = (req.db.ownerReports || [])
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 30)
+  res.json({ reports })
+})
+
 router.get('/companies', async (req, res) => {
   const companies = req.db.companies
     .filter((c) => !c.deletedAt)

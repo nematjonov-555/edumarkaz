@@ -18,7 +18,10 @@ export default function TwoFactorCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [setup, setSetup] = useState(null)
+  const [setupMode, setSetupMode] = useState('')
   const [code, setCode] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState([])
   const [disableOpen, setDisableOpen] = useState(false)
   const [password, setPassword] = useState('')
@@ -46,11 +49,53 @@ export default function TwoFactorCard() {
     try {
       const data = await api('/auth/2fa/setup', { method: 'POST', body: {} })
       setSetup({ secret: data.secret, otpauthUrl: data.otpauthUrl })
+      setSetupMode('totp')
       setCode('')
       setRecoveryCodes([])
       setDisableOpen(false)
     } catch (setupError) {
       setError(setupError.message || '2FA sozlashni boshlab bo‘lmadi.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const startPasswordSetup = () => {
+    setError('')
+    setSetup(null)
+    setSetupMode('password')
+    setNewPassword('')
+    setConfirmPassword('')
+    setRecoveryCodes([])
+    setDisableOpen(false)
+  }
+
+  const enablePassword = async (event) => {
+    event.preventDefault()
+    if (newPassword.length < 6) {
+      setError(t('2FA paroli kamida 6 belgidan iborat bo‘lishi kerak.'))
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError(t('2FA parollari mos kelmadi.'))
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const data = await api('/auth/2fa/enable-password', {
+        method: 'POST',
+        body: { password: newPassword, confirmPassword }
+      })
+      setStatus(data.twoFactor)
+      setRecoveryCodes(data.recoveryCodes || [])
+      setSetupMode('')
+      setNewPassword('')
+      setConfirmPassword('')
+      dispatch(refreshMe())
+      toast.success(data.message || t('2FA paroli yoqildi.'))
+    } catch (enableError) {
+      setError(enableError.message || '2FA parolini yoqib bo‘lmadi.')
     } finally {
       setBusy(false)
     }
@@ -100,7 +145,10 @@ export default function TwoFactorCard() {
 
   const cancelSetup = () => {
     setSetup(null)
+    setSetupMode('')
     setCode('')
+    setNewPassword('')
+    setConfirmPassword('')
     setError('')
   }
 
@@ -111,7 +159,7 @@ export default function TwoFactorCard() {
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-electric"><LuShieldCheck className="h-4 w-4" /></span>
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">{t('Ikki bosqichli tasdiqlash (2FA)')}</h2>
-            <p className="mt-0.5 text-[10px] leading-5 text-slate-400">{t('Google Authenticator yoki shunga o‘xshash ilova bilan hisobni qo‘shimcha himoyalang.')}</p>
+            <p className="mt-0.5 text-[10px] leading-5 text-slate-400">{t('Autentifikator ilovasi yoki o‘zingiz tanlagan 2FA paroli bilan hisobni qo‘shimcha himoyalang.')}</p>
           </div>
         </div>
         {status && (
@@ -152,10 +200,12 @@ export default function TwoFactorCard() {
             <>
               <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs">
                 <span className="font-semibold text-slate-500">{t('Faol usul')}</span>
-                <span className="flex items-center gap-1.5 font-extrabold text-slate-800"><LuKeyRound className="h-3.5 w-3.5 text-emerald-600" />{t('Autentifikator ilovasi + zaxira kodlar')}</span>
+                <span className="flex items-center gap-1.5 font-extrabold text-slate-800"><LuKeyRound className="h-3.5 w-3.5 text-emerald-600" />{t(status.method === 'password' ? '2FA paroli + zaxira kodlar' : 'Autentifikator ilovasi + zaxira kodlar')}</span>
               </div>
               <p className="text-[11px] leading-5 text-slate-500">
-                {t('Login qilganda paroldan so‘ng 6 xonali kod yoki zaxira kodi so‘raladi. Qolgan zaxira kodlar:')} <strong className="text-slate-700">{status.recoveryCodesRemaining}</strong>
+                {t(status.method === 'password'
+                  ? 'Login qilganda hisob parolidan so‘ng 2FA parolingiz yoki zaxira kodingiz so‘raladi. Qolgan zaxira kodlar:'
+                  : 'Login qilganda paroldan so‘ng 6 xonali kod yoki zaxira kodi so‘raladi. Qolgan zaxira kodlar:')} <strong className="text-slate-700">{status.recoveryCodesRemaining}</strong>
               </p>
               <button type="button" onClick={() => { setDisableOpen(true); setError(''); setPassword(''); setDisableCode('') }} className="btn-light text-xs text-red-600">
                 {t('2FA ni o‘chirish')}
@@ -166,15 +216,27 @@ export default function TwoFactorCard() {
           {status?.enabled && disableOpen && (
             <form onSubmit={disableTwoFactor} className="rounded-2xl border border-red-200 bg-red-50/50 p-4">
               <p className="text-xs font-extrabold text-red-700">{t('2FA ni o‘chirish')}</p>
-              <p className="mt-1 text-[10px] leading-5 text-red-600/80">{t('Tasdiqlash uchun joriy parolingiz va autentifikator kodini (yoki zaxira kodini) kiriting.')}</p>
+              <p className="mt-1 text-[10px] leading-5 text-red-600/80">
+                {t(status.method === 'password'
+                  ? 'Tasdiqlash uchun joriy parolingiz va 2FA parolingizni (yoki zaxira kodini) kiriting.'
+                  : 'Tasdiqlash uchun joriy parolingiz va autentifikator kodini (yoki zaxira kodini) kiriting.')}
+              </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="label">{t('Joriy parol')}</span>
                   <input type="password" autoComplete="current-password" className="input" value={password} onChange={(event) => setPassword(event.target.value)} required />
                 </label>
                 <label className="block">
-                  <span className="label">{t('2FA kodi yoki zaxira kodi')}</span>
-                  <input className="input" autoComplete="one-time-code" value={disableCode} onChange={(event) => setDisableCode(event.target.value)} placeholder="123456" required />
+                  <span className="label">{t(status.method === 'password' ? '2FA paroli yoki zaxira kodi' : '2FA kodi yoki zaxira kodi')}</span>
+                  <input
+                    type={status.method === 'password' ? 'password' : 'text'}
+                    className="input"
+                    autoComplete={status.method === 'password' ? 'current-password' : 'one-time-code'}
+                    value={disableCode}
+                    onChange={(event) => setDisableCode(event.target.value)}
+                    placeholder={status.method === 'password' ? t('2FA paroli') : '123456'}
+                    required
+                  />
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -184,14 +246,62 @@ export default function TwoFactorCard() {
             </form>
           )}
 
-          {!status?.enabled && !setup && (
+          {!status?.enabled && !setupMode && (
             <>
-              <p className="text-[11px] leading-5 text-slate-500">{t('2FA yoqilgach, har safar tizimga kirishda autentifikator ilovangizdagi kod so‘raladi. Bu parol o‘g‘irlansa ham hisobni himoya qiladi.')}</p>
-              <button type="button" onClick={startSetup} disabled={busy || (status && !status.encryptionReady)} className="btn-primary text-xs">
-                {busy ? <Spinner className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
-                {t('2FA ni yoqish')}
-              </button>
+              <p className="text-[11px] leading-5 text-slate-500">{t('2FA yoqilgach, har safar tizimga kirishda autentifikator kodi yoki o‘zingiz tanlagan 2FA paroli so‘raladi. Bu hisob paroli o‘g‘irlansa ham himoya beradi.')}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={startSetup} disabled={busy || (status && !status.encryptionReady)} className="btn-primary text-xs">
+                  {busy ? <Spinner className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
+                  {t('Autentifikator bilan yoqish')}
+                </button>
+                <button type="button" onClick={startPasswordSetup} disabled={busy} className="btn-light text-xs">
+                  <LuKeyRound className="h-4 w-4" />
+                  {t('2FA paroli bilan yoqish')}
+                </button>
+              </div>
             </>
+          )}
+
+          {setupMode === 'password' && (
+            <form onSubmit={enablePassword} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-extrabold text-slate-800">{t('2FA parolini o‘zingiz tanlang')}</p>
+              <p className="mt-1 text-[10px] leading-5 text-slate-500">{t('Kamida 6 belgi, harf va raqam qatnashsin. 123456 kabi sodda, ketma-ket yoki takroriy parollar qabul qilinmaydi. Hisob parolidan farq qilsin.')}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="label">{t('Yangi 2FA paroli')}</span>
+                  <input
+                    type="password"
+                    className="input"
+                    autoComplete="new-password"
+                    minLength={6}
+                    maxLength={128}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    required
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">{t('2FA parolini tasdiqlang')}</span>
+                  <input
+                    type="password"
+                    className="input"
+                    autoComplete="new-password"
+                    minLength={6}
+                    maxLength={128}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="submit" disabled={busy} className="btn-primary text-xs">
+                  {busy ? <Spinner className="h-4 w-4" /> : <LuShieldCheck className="h-4 w-4" />}
+                  {t('Saqlash va yoqish')}
+                </button>
+                <button type="button" onClick={cancelSetup} disabled={busy} className="btn-light text-xs">{t('Bekor qilish')}</button>
+              </div>
+            </form>
           )}
 
           {setup && (

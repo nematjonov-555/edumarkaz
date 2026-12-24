@@ -18,6 +18,7 @@ import { setSecurityHeaders } from './security-headers.js'
 import { startTelegramBot } from './telegram.js'
 import { startStudentScheduler } from './student-notifications.js'
 import { startOwnerTelegramAssistant } from './owner-telegram-assistant.js'
+import { startDailyAutomation } from './daily-automation.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -75,6 +76,7 @@ async function start() {
     startTelegramBot()
     startStudentScheduler()
     startOwnerTelegramAssistant()
+    startDailyAutomation()
   })
 }
 

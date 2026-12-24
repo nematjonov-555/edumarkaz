@@ -27,7 +27,12 @@ export const login = createAsyncThunk('auth/login', async ({ login, password, pe
     body: { login, password, persistent: persistent === undefined ? isStandaloneApp() : Boolean(persistent) }
   })
   if (data.twoFactorRequired) {
-    return { twoFactorRequired: true, challengeId: data.challengeId, account: null }
+    return {
+      twoFactorRequired: true,
+      challengeId: data.challengeId,
+      method: data.method === 'password' ? 'password' : 'totp',
+      account: null
+    }
   }
   setToken(data.token)
   if (data.account?.user?.id) markAppLockActive(data.account.user.id)

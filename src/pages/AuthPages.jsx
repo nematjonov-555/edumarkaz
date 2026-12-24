@@ -223,7 +223,7 @@ export function LoginPage() {
     try {
       const result = await dispatch(login(form)).unwrap()
       if (result?.twoFactorRequired) {
-        setChallenge({ challengeId: result.challengeId })
+        setChallenge({ challengeId: result.challengeId, method: result.method || 'totp' })
         setCode('')
         return
       }
@@ -271,21 +271,26 @@ export function LoginPage() {
           <div className="rounded-2xl border border-sky/20 bg-sky/10 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky/15 text-sky"><LuShieldCheck className="h-5 w-5" /></span>
             <p className="mt-3 text-sm font-extrabold text-white">{t('Ikki bosqichli tasdiqlash')}</p>
-            <p className="mt-1 text-[11px] leading-5 text-white/45">{t('Autentifikator ilovangizdagi 6 xonali kodni yoki zaxira kodingizni kiriting.')}</p>
+            <p className="mt-1 text-[11px] leading-5 text-white/45">
+              {challenge.method === 'password'
+                ? t('2FA parolingizni yoki zaxira kodingizni kiriting.')
+                : t('Autentifikator ilovangizdagi 6 xonali kodni yoki zaxira kodingizni kiriting.')}
+            </p>
           </div>
           <label className="block">
-            <span className="label-dark">{t('Tasdiqlash kodi')}</span>
+            <span className="label-dark">{t(challenge.method === 'password' ? '2FA paroli' : 'Tasdiqlash kodi')}</span>
             <div className="relative">
               <LuKeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
               <input
-                className="input-dark pl-10 text-center font-mono text-base font-extrabold tracking-[0.28em]"
-                autoComplete="one-time-code"
+                type={challenge.method === 'password' ? 'password' : 'text'}
+                className={`input-dark pl-10 text-center font-mono text-base font-extrabold ${challenge.method === 'password' ? 'tracking-wide' : 'tracking-[0.28em]'}`}
+                autoComplete={challenge.method === 'password' ? 'current-password' : 'one-time-code'}
                 inputMode="text"
                 autoFocus
-                maxLength={20}
+                maxLength={challenge.method === 'password' ? 128 : 20}
                 value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="123456"
+                onChange={(e) => setCode(challenge.method === 'password' ? e.target.value : e.target.value.toUpperCase())}
+                placeholder={challenge.method === 'password' ? t('2FA paroli') : '123456'}
                 required
               />
             </div>

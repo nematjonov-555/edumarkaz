@@ -22,17 +22,19 @@ export default function OwnerReports() {
     setLoading(true)
     setError('')
     try {
-      const [overview, companies, payments, activity] = await Promise.all([
+      const [overview, companies, payments, activity, reports] = await Promise.all([
         api('/owner/overview'),
         api('/owner/companies'),
         api('/owner/payments'),
-        api('/owner/activity')
+        api('/owner/activity'),
+        api('/owner/reports')
       ])
       setData({
         overview: overview.overview,
         companies: companies.companies,
         payments: payments.payments,
-        activity: activity.activity
+        activity: activity.activity,
+        reports: reports.reports || []
       })
     } catch (err) {
       setError(handleError(err, false))
@@ -220,6 +222,37 @@ export default function OwnerReports() {
             <p className="mt-1 text-lg font-extrabold text-slate-900">{money(data.overview.monthlyRevenue)}</p>
             <p className="mt-1 text-[10px] text-slate-400">{t('Joriy oy bo‘yicha')}</p>
           </div>
+        </div>
+      </div>
+      <div className="mt-4 card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">{t('Kunlik va haftalik hisobotlar')}</h2>
+            <p className="mt-0.5 text-xs text-slate-400">{t('Har kuni soat 20:00 da avtomatik yaratiladi va Telegram orqali rahbarga yuboriladi.')}</p>
+          </div>
+          <span className="badge bg-blue-50 text-electric">{t('Avtomatik')}</span>
+        </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {(data.reports || []).slice(0, 6).map((report) => (
+            <div key={report.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="text-xs font-extrabold text-slate-800">{report.title}</p>
+                <span className={`badge shrink-0 ${
+                  report.delivery === 'sent'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : report.delivery === 'failed'
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-amber-100 text-amber-700'
+                }`}>
+                  {t(report.delivery === 'sent' ? 'Yuborilgan' : report.delivery === 'failed' ? 'Xatolik' : 'Kutilmoqda')}
+                </span>
+              </div>
+              <p className="mt-2 whitespace-pre-line text-[11px] leading-5 text-slate-500">{report.text}</p>
+            </div>
+          ))}
+          {!(data.reports || []).length && (
+            <p className="text-xs text-slate-400">{t('Hisobotlar hali yaratilmagan. Birinchi hisobot bugun soat 20:00 da tayyorlanadi.')}</p>
+          )}
         </div>
       </div>
       <div className="mt-4">

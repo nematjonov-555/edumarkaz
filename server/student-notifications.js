@@ -6,6 +6,7 @@ import { companyEducoinRules } from './educoin-rules.js'
 import { moduleEnabled } from './features.js'
 import { notificationPreferences, queueParentNotification, queueParentSmsNotification, queueStudentNotification } from './notification-queue.js'
 import { monthlyPaymentInfo } from './student-payment.js'
+import { attendanceRiskAlerts } from './student-insights.js'
 import { smsReady } from './sms.js'
 import { deliverSmsNotifications } from './sms-notifications.js'
 
@@ -25,6 +26,21 @@ function groupDatesMatch(group, dayCode) {
 function parseTimes(value) {
   return [...String(value || '').matchAll(/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)/g)]
     .map((match) => Number(match[1]) * 60 + Number(match[2]))
+}
+
+export function isBirthdayOnDate(birthDate, date = new Date()) {
+  const value = String(birthDate || '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parts = tashkentParts(date)
+  return value.slice(5, 7) === parts.month && value.slice(8, 10) === parts.day
+}
+
+function studentDisplayName(student) {
+  return String(student?.fullName || [student?.firstName, student?.lastName].filter(Boolean).join(' ') || '').trim()
+}
+
+function absentStatus(status) {
+  return status === 'absent' || status === 'kelmadi'
 }
 
 function lessonSummaryText(db, companyId, group, student, date) {
@@ -165,7 +181,7 @@ async function scheduleLessonMessages() {
   if (!scanAchievements && !dueGroups.length) return
   await mutateDatabase((db) => {
     for (const company of db.companies) {
-      const studentPortalEnabled = Boolean(company.subscription?.studentPortal)
+      const studentPortalEnabled = moduleEnabled(company.subscription, 'studentPortal')
       const paymentSmsEnabled = process.env.SMS_PAYMENT_REMINDERS_ENABLED === 'true' &&
         moduleEnabled(company.subscription, 'sms') && smsReady()
       if (company.deletedAt || company.status !== 'active' || (!studentPortalEnabled && !paymentSmsEnabled)) continue
@@ -193,8 +209,8 @@ async function scheduleLessonMessages() {
               })
             }
             const payment = monthlyPaymentInfo(db, company.id, student, group, tashkentMonthKey())
+            const name = studentDisplayName(student) || 'Farzandingiz'
             if (payment.remaining > 0) {
-              const name = student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Farzandingiz'
               const reminder = `Hurmatli ota-ona, ${name} uchun ${payment.month} oyi to‘lovidan ${payment.remaining.toLocaleString('uz-UZ')} so‘m qarz qoldi.`
               if (studentPortalEnabled) {
                 queueParentNotification(db, student, {
@@ -210,6 +226,13 @@ async function scheduleLessonMessages() {
                   dedupeKey: `parent-payment-sms:${company.id}:${student.id}:${payment.month}`
                 })
               }
+            } else if (studentPortalEnabled) {
+              queueParentNotification(db, student, {
+                type: 'parent-lesson-reminder',
+                title: 'Dars eslatmasi',
+                text: `Hurmatli ota-ona, ${name}ning ${group.name} darsi bir soatdan keyin boshlanadi (${group.time}).`,
+                dedupeKey: `parent-lesson-reminder:${company.id}:${group.id}:${student.id}:${date}`
+              })
             }
           }
           if (studentPortalEnabled && minute === end) {
@@ -225,6 +248,143 @@ async function scheduleLessonMessages() {
     }
   })
   if (scanAchievements) lastAchievementScanDate = date
+}
+
+async function scheduleAttendanceAlerts() {
+  const parts = tashkentParts()
+  const today = `${parts.year}-${parts.month}-${parts.day}`
+  const monthKey = `${parts.year}-${parts.month}`
+  const snapshot = await readDatabase()
+  const companies = new Map((snapshot.companies || [])
+    .filter((company) => !company.deletedAt && company.status === 'active')
+    .map((company) => [company.id, company]))
+  const groups = new Map((snapshot.groups || []).map((group) => [group.id, group]))
+  const students = new Map((snapshot.students || []).map((student) => [student.id, student]))
+  const existingKeys = new Set((snapshot.parentNotifications || []).map((entry) => entry.dedupeKey).filter(Boolean))
+  const absentAlerts = []
+
+  for (const record of snapshot.attendance || []) {
+    if (record.date !== today) continue
+    const company = companies.get(record.companyId)
+    if (!company || !moduleEnabled(company.subscription, 'studentPortal') || !moduleEnabled(company.subscription, 'attendance')) continue
+    const group = groups.get(record.groupId)
+    if (!group || group.deletedAt) continue
+    for (const item of record.records || []) {
+      if (!absentStatus(item.status)) continue
+      const student = students.get(item.studentId)
+      if (!student || student.deletedAt || student.status !== 'faol' || student.companyId !== company.id) continue
+      if (!student.parentTelegramChatId && !student.parentTelegramUserId) continue
+      const dedupeKey = `attendance-absent:${company.id}:${group.id}:${student.id}:${today}`
+      if (existingKeys.has(dedupeKey)) continue
+      existingKeys.add(dedupeKey)
+      absentAlerts.push({ studentId: student.id, groupName: group.name, date: today, dedupeKey })
+    }
+  }
+
+  if (absentAlerts.length) {
+    await mutateDatabase((db) => {
+      for (const alert of absentAlerts) {
+        const student = db.students.find((entry) => entry.id === alert.studentId && !entry.deletedAt && entry.status === 'faol')
+        if (!student) continue
+        const name = studentDisplayName(student) || 'Farzandingiz'
+        queueParentNotification(db, student, {
+          type: 'parent-attendance-alert',
+          title: 'Davomat ogohlantirishi',
+          text: `Hurmatli ota-ona, ${name} bugun (${alert.date}) ${alert.groupName} darsiga kelmadi. Iltimos, sababini markaz administratoriga ma’lum qiling.`,
+          dedupeKey: alert.dedupeKey
+        })
+      }
+    })
+  }
+
+  const riskAlerts = []
+  for (const company of companies.values()) {
+    if (!moduleEnabled(company.subscription, 'studentPortal') || !moduleEnabled(company.subscription, 'attendance')) continue
+    const companyStudents = (snapshot.students || []).filter((student) =>
+      student.companyId === company.id && !student.deletedAt && student.status === 'faol'
+    )
+    const companyAttendance = (snapshot.attendance || []).filter((record) => record.companyId === company.id)
+    for (const risk of attendanceRiskAlerts(companyStudents, companyAttendance, today)) {
+      const student = students.get(risk.id)
+      if (!student || (!student.parentTelegramChatId && !student.parentTelegramUserId)) continue
+      const dedupeKey = `attendance-risk:${company.id}:${student.id}:${monthKey}`
+      if (existingKeys.has(dedupeKey)) continue
+      existingKeys.add(dedupeKey)
+      riskAlerts.push({ studentId: student.id, absenceCount: risk.absenceCount, dedupeKey })
+    }
+  }
+
+  if (riskAlerts.length) {
+    await mutateDatabase((db) => {
+      for (const alert of riskAlerts) {
+        const student = db.students.find((entry) => entry.id === alert.studentId && !entry.deletedAt && entry.status === 'faol')
+        if (!student) continue
+        const name = studentDisplayName(student) || 'Farzandingiz'
+        queueParentNotification(db, student, {
+          type: 'parent-attendance-risk',
+          title: 'Davomat bo‘yicha ogohlantirish',
+          text: `Hurmatli ota-ona, ${name} so‘nggi 14 kunda ${alert.absenceCount} marta darsga kelmadi. Iltimos, davomatni nazorat qiling va markaz bilan bog‘laning.`,
+          dedupeKey: alert.dedupeKey
+        })
+      }
+    })
+  }
+}
+
+async function scheduleBirthdayGreetings() {
+  const now = new Date()
+  const parts = tashkentParts(now)
+  const date = `${parts.year}-${parts.month}-${parts.day}`
+  const snapshot = await readDatabase()
+  const companies = new Map((snapshot.companies || [])
+    .filter((company) => !company.deletedAt && company.status === 'active')
+    .map((company) => [company.id, company]))
+  const existingKeys = new Set([
+    ...(snapshot.parentNotifications || []),
+    ...(snapshot.studentNotifications || [])
+  ].map((entry) => entry.dedupeKey).filter(Boolean))
+  const due = []
+
+  for (const student of snapshot.students || []) {
+    if (!student || student.deletedAt || student.status !== 'faol' || !isBirthdayOnDate(student.birthDate, now)) continue
+    const company = companies.get(student.companyId)
+    if (!company || !moduleEnabled(company.subscription, 'studentPortal')) continue
+    const parentKey = `parent-birthday:${company.id}:${student.id}:${date}`
+    const studentKey = `student-birthday:${company.id}:${student.id}:${date}`
+    const needParent = Boolean(student.parentTelegramChatId || student.parentTelegramUserId) && !existingKeys.has(parentKey)
+    const needStudent = Boolean(student.telegramChatId && notificationPreferences(student).reminders) && !existingKeys.has(studentKey)
+    if (!needParent && !needStudent) continue
+    existingKeys.add(parentKey)
+    existingKeys.add(studentKey)
+    due.push({ studentId: student.id, parentKey, studentKey, needParent, needStudent })
+  }
+
+  if (!due.length) return
+  await mutateDatabase((db) => {
+    for (const item of due) {
+      const student = db.students.find((entry) => entry.id === item.studentId && !entry.deletedAt && entry.status === 'faol')
+      if (!student) continue
+      const fullName = studentDisplayName(student)
+      if (item.needParent) {
+        queueParentNotification(db, student, {
+          type: 'birthday',
+          title: 'Tug‘ilgan kun muborak!',
+          text: fullName
+            ? `Hurmatli ota-ona, bugun ${fullName}ning tug‘ilgan kuni. Chin dildan tabriklaymiz, sog‘liq, baxt va muvaffaqiyat tilaymiz!`
+            : 'Hurmatli ota-ona, bugun farzandingizning tug‘ilgan kuni. Chin dildan tabriklaymiz, sog‘liq, baxt va muvaffaqiyat tilaymiz!',
+          dedupeKey: item.parentKey
+        })
+      }
+      if (item.needStudent) {
+        queueStudentNotification(db, student, {
+          type: 'birthday',
+          title: 'Tug‘ilgan kun muborak!',
+          text: `Hurmatli ${fullName || 'o‘quvchi'}, tug‘ilgan kuningiz bilan! Sizga sog‘liq, baxt va katta muvaffaqiyatlar tilaymiz.`,
+          dedupeKey: item.studentKey
+        })
+      }
+    }
+  })
 }
 
 async function scheduleOverduePaymentSms() {
@@ -265,6 +425,8 @@ async function runScheduler() {
     await awardPreviousMonth()
     await awardMonthlyAchievements()
     await scheduleLessonMessages()
+    await scheduleAttendanceAlerts()
+    await scheduleBirthdayGreetings()
     await scheduleOverduePaymentSms()
     await deliverTelegramNotifications()
     await deliverSmsNotifications()

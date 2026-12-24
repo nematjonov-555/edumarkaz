@@ -8,6 +8,7 @@ export const NOTIFICATION_PREFERENCE_MAP = {
   'live-lesson': 'reminders',
   'lesson-summary': 'lessonSummary',
   achievement: 'achievements',
+  birthday: 'reminders',
   store: 'store'
 }
 
@@ -27,14 +28,15 @@ export function notificationPreferences(student) {
 }
 
 export function queueParentNotification(db, student, { type, title, text, dedupeKey }) {
-  if (!student.parentTelegramChatId) return null
+  const chatId = String(student.parentTelegramChatId || student.parentTelegramUserId || '')
+  if (!chatId) return null
   db.parentNotifications = db.parentNotifications || []
   if (dedupeKey && db.parentNotifications.some((entry) => entry.dedupeKey === dedupeKey)) return null
   const notification = {
     id: newId(),
     companyId: student.companyId,
     studentId: student.id,
-    chatId: student.parentTelegramChatId,
+    chatId,
     type,
     title,
     text,

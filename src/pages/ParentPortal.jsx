@@ -2,25 +2,55 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
-import { daysLabel } from '../lib/format.js'
+import { daysLabel, money } from '../lib/format.js'
 import { AchievementIcon } from '../lib/achievements.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
 import {
-  LuArrowLeft, LuAward, LuBookOpen, LuCalendarCheck, LuChevronRight, LuClipboardList,
-  LuGraduationCap, LuHouse, LuLoaderCircle, LuPhone, LuRefreshCw, LuStar, LuUsers
+  LuArrowLeft, LuAward, LuBell, LuBookOpen, LuCalendarCheck, LuChevronRight, LuClipboardList,
+  LuGraduationCap, LuHouse, LuLoaderCircle, LuPhone, LuRefreshCw, LuStar, LuUsers, LuWallet
 } from 'react-icons/lu'
 
 const TABS = [
   { id: 'home', title: 'Umumiy', icon: LuHouse },
+  { id: 'payments', title: 'To‘lovlar', icon: LuWallet },
   { id: 'attendance', title: 'Davomat', icon: LuCalendarCheck },
   { id: 'grades', title: 'Baholar', icon: LuStar },
   { id: 'homework', title: 'Vazifalar', icon: LuBookOpen },
+  { id: 'notifications', title: 'Xabarlar', icon: LuBell },
   { id: 'achievements', title: 'Yutuqlar', icon: LuAward }
 ]
 
 function formatDate(value, locale) {
   if (!value) return '—'
   return new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+function formatDateTime(value, locale) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+const PAYMENT_METHODS = {
+  naqd: 'Naqd',
+  karta: 'Plastik karta',
+  bank: 'Bank o‘tkazmasi',
+  boshqa: 'Boshqa'
+}
+
+const PAYMENT_STATUS_TONE = {
+  paid: 'bg-emerald-100 text-emerald-700',
+  overdue: 'bg-red-100 text-red-700',
+  pending: 'bg-amber-100 text-amber-700',
+  not_set: 'bg-slate-100 text-slate-500'
+}
+
+function paymentStatusText(status, t) {
+  if (status === 'paid') return t('To‘langan')
+  if (status === 'overdue') return t('Qarzdor')
+  if (status === 'pending') return t('Kutilmoqda')
+  return t('Belgilanmagan')
 }
 
 const PARENT_SESSION_KEY = 'edunur-parent-session'
@@ -231,6 +261,73 @@ export default function ParentPortal() {
                   </div>
                 </section>
               </div>
+            )}
+
+            {tab === 'payments' && (
+              <div className="space-y-3">
+                <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
+                    <LuWallet className="h-4 w-4 text-emerald-600" />{t('Joriy oy to‘lovi')}
+                    <span className="ml-auto text-[10px] font-bold text-slate-400">{dashboard.payments?.month || dashboard.month}</span>
+                  </h3>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {(dashboard.payments?.monthly || []).map((item) => (
+                      <div key={item.groupId} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-extrabold text-slate-800">{item.groupName}</p>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black ${PAYMENT_STATUS_TONE[item.status] || PAYMENT_STATUS_TONE.not_set}`}>{paymentStatusText(item.status, t)}</span>
+                        </div>
+                        <div className="mt-2 grid grid-cols-3 gap-2 text-[10px]">
+                          <div><p className="font-semibold text-slate-400">{t('Oylik')}</p><p className="mt-0.5 font-extrabold text-slate-700">{item.fee > 0 ? money(item.fee) : '—'}</p></div>
+                          <div><p className="font-semibold text-slate-400">{t('To‘langan')}</p><p className="mt-0.5 font-extrabold text-emerald-700">{money(item.paid)}</p></div>
+                          <div><p className="font-semibold text-slate-400">{t('Qolgan')}</p><p className={`mt-0.5 font-extrabold ${item.remaining > 0 ? 'text-red-600' : 'text-slate-700'}`}>{money(item.remaining)}</p></div>
+                        </div>
+                      </div>
+                    ))}
+                    {!(dashboard.payments?.monthly || []).length && <p className="text-xs text-slate-400">{t('Oylik to‘lov ma’lumotlari mavjud emas.')}</p>}
+                  </div>
+                </section>
+                <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
+                    <LuWallet className="h-4 w-4 text-blue-600" />{t('To‘lovlar tarixi')}
+                    <span className="ml-auto text-[10px] font-bold text-slate-400">{t('Jami')}: {money(dashboard.payments?.totalPaid || 0)}</span>
+                  </h3>
+                  <div className="mt-3 space-y-2">
+                    {(dashboard.payments?.history || []).map((entry) => (
+                      <div key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-extrabold text-slate-700">{entry.groupName || entry.monthKey || t('To‘lov')}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-400">{formatDate(entry.paidAt, locale)} · {t(PAYMENT_METHODS[entry.method] || 'To‘lov')}</p>
+                          {entry.receiptNo && <p className="mt-0.5 font-mono text-[9px] font-bold text-slate-400">{entry.receiptNo}</p>}
+                        </div>
+                        <span className="shrink-0 text-sm font-black text-emerald-700">{money(entry.amount)}</span>
+                      </div>
+                    ))}
+                    {!(dashboard.payments?.history || []).length && <p className="text-xs text-slate-400">{t('To‘lovlar tarixi bo‘sh.')}</p>}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {tab === 'notifications' && (
+              <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
+                  <LuBell className="h-4 w-4 text-blue-600" />{t('Xabarlar')}
+                  <span className="ml-auto text-[10px] font-bold text-slate-400">{(dashboard.notifications || []).length}</span>
+                </h3>
+                <div className="mt-3 space-y-2">
+                  {(dashboard.notifications || []).map((entry) => (
+                    <div key={entry.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-extrabold text-slate-800">{t(entry.title)}</p>
+                        <span className="shrink-0 text-[9px] font-semibold text-slate-400">{formatDateTime(entry.createdAt, locale)}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-5 text-slate-500">{entry.text}</p>
+                    </div>
+                  ))}
+                  {!(dashboard.notifications || []).length && <p className="text-xs text-slate-400">{t('Hozircha xabarlar yo‘q.')}</p>}
+                </div>
+              </section>
             )}
 
             {tab === 'attendance' && (

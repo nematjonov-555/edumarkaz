@@ -24,10 +24,12 @@ import {
   generateBase32Secret,
   generateRecoveryCodes,
   hashRecoveryCode,
+  hashTwoFactorPassword,
   otpauthUrl,
   publicTwoFactorStatus,
+  twoFactorPasswordProblem,
   verifyTotp,
-  verifyUserTwoFactor
+  verifyUserTwoFactorAsync
 } from '../two-factor.js'
 import {
   findPasswordResetAccount,
@@ -108,7 +110,7 @@ function sessionRecord(tokenHash, userId, persistent = false) {
   }
 }
 
-function twoFactorError(message = "Ikki bosqichli tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.") {
+function twoFactorError(message = "Ikki bosqichli tasdiqlash kodi yoki paroli noto‘g‘ri yoki muddati tugagan.") {
   const error = new Error(message)
   error.status = 400
   return error
@@ -429,6 +431,7 @@ router.post('/login', async (req, res, next) => {
 
     if (user.twoFactor?.enabled) {
       const challengeId = crypto.randomBytes(24).toString('base64url')
+      const method = user.twoFactor.method === 'password' ? 'password' : 'totp'
       await mutateDatabase((db2) => {
         const liveOwner = db2.owner && db2.owner.id === user.id ? db2.owner : null
         const liveUser = liveOwner || db2.users.find((entry) => entry.id === user.id && !entry.deletedAt)
@@ -444,6 +447,7 @@ router.post('/login', async (req, res, next) => {
         db2.twoFactorChallenges.push({
           id: challengeId,
           userId: liveUser.id,
+          method,
           persistent: req.body?.persistent === true,
           attempts: 0,
           createdAt: new Date().toISOString(),
@@ -453,7 +457,10 @@ router.post('/login', async (req, res, next) => {
       return res.json({
         twoFactorRequired: true,
         challengeId,
-        message: 'Ikki bosqichli tasdiqlash kodini kiriting.'
+        method,
+        message: method === 'password'
+          ? '2FA parolini kiriting.'
+          : 'Ikki bosqichli tasdiqlash kodini kiriting.'
       })
     }
 
@@ -487,7 +494,7 @@ router.post('/login/2fa', async (req, res, next) => {
       throw twoFactorError()
     }
     const { token, tokenHash } = issueToken()
-    const outcome = await mutateDatabase((db) => {
+    const outcome = await mutateDatabase(async (db) => {
       const challenge = (db.twoFactorChallenges || []).find((entry) => entry.id === challengeId)
       if (!challenge || challenge.usedAt || new Date(challenge.expiresAt).getTime() <= Date.now() || challenge.attempts >= 5) {
         return { error: 'Tasdiqlash sessiyasi yaroqsiz yoki muddati tugagan. Qaytadan login qiling.' }
@@ -495,11 +502,11 @@ router.post('/login/2fa', async (req, res, next) => {
       const liveOwner = db.owner && db.owner.id === challenge.userId ? db.owner : null
       const liveUser = liveOwner || db.users.find((entry) => entry.id === challenge.userId && !entry.deletedAt)
       if (!liveUser) return { error: 'Hisob faol emas.' }
-      const verified = verifyUserTwoFactor(liveUser, code)
+      const verified = await verifyUserTwoFactorAsync(liveUser, code)
       if (!verified.ok) {
         challenge.attempts += 1
         if (challenge.attempts >= 5) challenge.usedAt = new Date().toISOString()
-        return { error: 'Ikki bosqichli tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.' }
+        return { error: 'Ikki bosqichli tasdiqlash kodi yoki paroli noto‘g‘ri.' }
       }
       if (verified.method === 'recovery' && Array.isArray(liveUser.twoFactor?.recoveryCodeHashes)) {
         liveUser.twoFactor.recoveryCodeHashes.splice(verified.recoveryIndex, 1)
@@ -590,6 +597,7 @@ router.post('/2fa/enable', authRequired, async (req, res, next) => {
       }
       target.twoFactor = {
         enabled: true,
+        method: 'totp',
         secret: livePending.secret,
         recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
         enabledAt: new Date().toISOString()
@@ -609,6 +617,54 @@ router.post('/2fa/enable', authRequired, async (req, res, next) => {
   }
 })
 
+router.post('/2fa/enable-password', authRequired, async (req, res, next) => {
+  try {
+    if (req.user.twoFactor?.enabled) {
+      return res.status(409).json({ error: '2FA allaqachon yoqilgan.' })
+    }
+    const password = String(req.body?.password || '')
+    const confirmPassword = String(req.body?.confirmPassword ?? req.body?.password ?? '')
+    const problem = twoFactorPasswordProblem(password, req.user.login || '')
+    if (problem) return res.status(400).json({ error: problem })
+    if (password !== confirmPassword) {
+      return res.status(400).json({ error: '2FA parollari mos kelmadi.' })
+    }
+    if (await bcrypt.compare(password, req.user.passwordHash)) {
+      return res.status(400).json({ error: '2FA paroli hisob parolidan farq qilishi kerak.' })
+    }
+    const passwordHash = await hashTwoFactorPassword(password)
+    const recoveryCodes = generateRecoveryCodes()
+    await mutateDatabase((db) => {
+      const target = req.user.role === 'owner'
+        ? db.owner
+        : db.users.find((entry) => entry.id === req.user.id && !entry.deletedAt)
+      if (!target) {
+        const error = new Error('Hisob topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.twoFactor = {
+        enabled: true,
+        method: 'password',
+        passwordHash,
+        recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode),
+        enabledAt: new Date().toISOString()
+      }
+      delete target.twoFactorPending
+      logActivity(db, target.id, target.role, 'two-factor-enabled', `${target.fullName} 2FA parolini yoqdi`)
+    })
+    const fresh = await readDatabase()
+    const account = fresh.owner?.id === req.user.id ? fresh.owner : fresh.users.find((entry) => entry.id === req.user.id)
+    res.json({
+      message: '2FA paroli yoqildi. Zaxira kodlarini xavfsiz joyda saqlang.',
+      recoveryCodes,
+      twoFactor: publicTwoFactorStatus(account)
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.post('/2fa/disable', authRequired, async (req, res, next) => {
   try {
     const password = String(req.body?.password || '')
@@ -616,9 +672,9 @@ router.post('/2fa/disable', authRequired, async (req, res, next) => {
     const passwordOk = await bcrypt.compare(password, req.user.passwordHash)
     if (!passwordOk) return res.status(400).json({ error: 'Joriy parol noto‘g‘ri.' })
     if (!req.user.twoFactor?.enabled) return res.status(409).json({ error: '2FA yoqilmagan.' })
-    if (!code.trim()) return res.status(400).json({ error: '2FA kodini yoki zaxira kodini kiriting.' })
-    const verified = verifyUserTwoFactor(req.user, code)
-    if (!verified.ok) return res.status(400).json({ error: 'Tasdiqlash kodi noto‘g‘ri.' })
+    if (!code.trim()) return res.status(400).json({ error: '2FA kodi, paroli yoki zaxira kodini kiriting.' })
+    const verified = await verifyUserTwoFactorAsync(req.user, code)
+    if (!verified.ok) return res.status(400).json({ error: '2FA kodi yoki paroli noto‘g‘ri.' })
     await mutateDatabase((db) => {
       const target = req.user.role === 'owner'
         ? db.owner

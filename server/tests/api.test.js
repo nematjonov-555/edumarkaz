@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import nodemailer from 'nodemailer'
 import express from 'express'
@@ -11,7 +14,7 @@ process.env.TELEGRAM_MINI_APP_URL = 'https://edunur.duckdns.org/uz'
 const { createMiniAppMenuButton, phoneDigits, telegramInitDataValid } = await import('../telegram.js')
 const { studentMiniAppUrl } = await import('../urls.js')
 const { setSecurityHeaders } = await import('../security-headers.js')
-const { queueStudentNotification } = await import('../student-notifications.js')
+const { isBirthdayOnDate, queueStudentNotification } = await import('../student-notifications.js')
 const {
   debtReminderText,
   formatDebtMonth,
@@ -37,7 +40,7 @@ const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../w
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
 const { createTeacherPlanCategory, deleteTeacherPlanCategory, listTeacherPlanCategories, prepareTeacherPlanTopics } = await import('../teacher-plan-service.js')
-const { queueParentSmsNotification } = await import('../notification-queue.js')
+const { queueParentNotification, queueParentSmsNotification } = await import('../notification-queue.js')
 const { buildWeeklyScheduleIcs } = await import('../../src/lib/calendar.js')
 const { sendEmail } = await import('../email.js')
 const {
@@ -73,12 +76,18 @@ const {
   generateBase32Secret,
   generateRecoveryCodes,
   hashRecoveryCode,
+  hashTwoFactorPassword,
   otpauthUrl,
   publicTwoFactorStatus,
   totpCode,
+  twoFactorPasswordProblem,
   verifyTotp,
-  verifyUserTwoFactor
+  verifyUserTwoFactor,
+  verifyUserTwoFactorAsync
 } = await import('../two-factor.js')
+const { parentDashboard } = await import('../routes/parent.js')
+const { buildOwnerReport, createDailyBackup } = await import('../daily-automation.js')
+const { tashkentMonthKey } = await import('../student-coins.js')
 const { createPaymentReceiptNo, monthlyPaymentReceiptText } = await import('../payment-receipts.js')
 const { publicUser } = await import('../db.js')
 const { logActivity } = await import('../utils.js')
@@ -1807,4 +1816,235 @@ test('activity log stores actor and company metadata for audit filtering', () =>
   logActivity(db, 'owner-1', 'owner', 'company-updated', 'Markaz yangilandi')
   assert.equal(db.activity[0].actorName, 'Egasi')
   assert.equal(db.activity[0].companyId, null)
+})
+
+test('2FA manual passwords reject simple values and verify hashed second factors', async () => {
+  assert.match(twoFactorPasswordProblem('12345'), /kamida 6 belgi/)
+  assert.ok(twoFactorPasswordProblem('123456'))
+  assert.ok(twoFactorPasswordProblem('abcdef'))
+  assert.ok(twoFactorPasswordProblem('abc123'))
+  assert.ok(twoFactorPasswordProblem('parol2026'))
+  assert.ok(twoFactorPasswordProblem('abcd9999'))
+  assert.ok(twoFactorPasswordProblem('Admin123', 'admin123'))
+  assert.equal(twoFactorPasswordProblem('Maktab2026', 'director'), null)
+
+  const passwordHash = await hashTwoFactorPassword('Maktab2026')
+  const recoveryCode = generateRecoveryCodes()[0]
+  const user = {
+    twoFactor: {
+      enabled: true,
+      method: 'password',
+      passwordHash,
+      recoveryCodeHashes: [hashRecoveryCode(recoveryCode)]
+    }
+  }
+  assert.deepEqual(await verifyUserTwoFactorAsync(user, 'Maktab2026'), { ok: true, method: 'password' })
+  assert.equal((await verifyUserTwoFactorAsync(user, 'Maktab2027')).ok, false)
+  assert.deepEqual(await verifyUserTwoFactorAsync(user, recoveryCode.toLowerCase()), { ok: true, method: 'recovery', recoveryIndex: 0 })
+  assert.equal(verifyUserTwoFactor(user, 'Maktab2026').ok, false)
+  assert.equal(verifyUserTwoFactor(user, recoveryCode).ok, true)
+  const status = publicTwoFactorStatus(user)
+  assert.equal(status.method, 'password')
+  assert.equal(JSON.stringify(status).includes(passwordHash), false)
+})
+
+test('parent dashboard exposes only own payments and notifications', () => {
+  const month = tashkentMonthKey()
+  const db = {
+    companies: [],
+    users: [],
+    grades: [],
+    attendance: [],
+    homeworkChecks: [],
+    testAssignments: [],
+    testAttempts: [],
+    studentAchievementAwards: [],
+    groups: [
+      {
+        id: 'g1',
+        companyId: 'c1',
+        name: 'IELTS',
+        teacherId: 't1',
+        days: ['Du'],
+        time: '10:00-11:30',
+        room: 'A1',
+        status: 'faol',
+        monthlyFee: 500000
+      }
+    ],
+    payments: [
+      {
+        id: 'p1',
+        companyId: 'c1',
+        studentId: 's1',
+        groupId: 'g1',
+        amount: 300000,
+        method: 'karta',
+        paidAt: `${month}-10`,
+        monthKey: month,
+        paymentType: 'monthly',
+        receiptNo: 'CHK-1',
+        note: 'Birinchi to‘lov'
+      },
+      {
+        id: 'p2',
+        companyId: 'c1',
+        studentId: 's2',
+        groupId: 'g1',
+        amount: 500000,
+        method: 'naqd',
+        paidAt: `${month}-11`,
+        monthKey: month,
+        paymentType: 'monthly',
+        receiptNo: 'CHK-2'
+      }
+    ],
+    parentNotifications: [
+      { id: 'n1', companyId: 'c1', studentId: 's1', type: 'parent-lesson-reminder', title: 'Eslatma', text: 'Dars', createdAt: '2026-12-24T10:00:00.000Z' },
+      { id: 'n2', companyId: 'c1', studentId: 's2', type: 'birthday', title: 'Boshqa', text: 'Boshqa', createdAt: '2026-12-24T11:00:00.000Z' }
+    ]
+  }
+  const company = {
+    id: 'c1',
+    name: 'Online IT',
+    status: 'active',
+    subscription: {
+      modules: { finance: true, receipts: true, studentPortal: true, achievements: true }
+    }
+  }
+  const student = {
+    id: 's1',
+    companyId: 'c1',
+    fullName: 'Ali Valiyev',
+    status: 'faol',
+    groupIds: ['g1'],
+    parentTelegramChatId: '100'
+  }
+  const dashboard = parentDashboard(db, company, student)
+  assert.equal(dashboard.month, month)
+  assert.equal(dashboard.payments.monthly.length, 1)
+  assert.equal(dashboard.payments.monthly[0].groupName, 'IELTS')
+  assert.equal(dashboard.payments.monthly[0].fee, 500000)
+  assert.equal(dashboard.payments.monthly[0].paid, 300000)
+  assert.equal(dashboard.payments.monthly[0].remaining, 200000)
+  assert.equal(dashboard.payments.history.length, 1)
+  assert.equal(dashboard.payments.history[0].receiptNo, 'CHK-1')
+  assert.equal(dashboard.payments.history[0].studentId, undefined)
+  assert.equal(dashboard.payments.totalPaid, 300000)
+  assert.equal(dashboard.notifications.length, 1)
+  assert.equal(dashboard.notifications[0].id, 'n1')
+  assert.equal(JSON.stringify(dashboard).includes('s2'), false)
+})
+
+test('parent notifications fall back to linked Telegram user id and deduplicate', () => {
+  const db = { parentNotifications: [] }
+  const student = { id: 's1', companyId: 'c1', parentTelegramUserId: '777' }
+  const notification = queueParentNotification(db, student, {
+    type: 'parent-attendance-alert',
+    title: 'Davomat',
+    text: 'Kelmadi',
+    dedupeKey: 'attendance:1'
+  })
+  assert.equal(notification.chatId, '777')
+  assert.equal(notification.status, 'queued')
+  assert.equal(queueParentNotification(db, student, {
+    type: 'parent-attendance-alert',
+    title: 'Davomat',
+    text: 'Kelmadi',
+    dedupeKey: 'attendance:1'
+  }), null)
+  assert.equal(db.parentNotifications.length, 1)
+})
+
+test('birthday greeting dates use Tashkent calendar month and day', () => {
+  const date = new Date('2026-12-24T10:00:00.000Z')
+  assert.equal(isBirthdayOnDate('2010-12-24', date), true)
+  assert.equal(isBirthdayOnDate('2010-12-25', date), false)
+  assert.equal(isBirthdayOnDate('', date), false)
+})
+
+test('daily database backups are idempotent and prune old copies', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'edunur-backup-'))
+  try {
+    const sourcePath = path.join(directory, 'database.json')
+    const backupDir = path.join(directory, 'backups')
+    await fs.writeFile(sourcePath, '{"ok":true}', 'utf8')
+    await fs.mkdir(backupDir, { recursive: true })
+    await fs.writeFile(path.join(backupDir, 'database-2026-01-01.json'), '{}', 'utf8')
+    await fs.writeFile(path.join(backupDir, 'database-2026-12-01.json'), '{}', 'utf8')
+
+    const first = await createDailyBackup({ sourcePath, backupDir, date: '2026-12-24', retentionDays: 30 })
+    assert.equal(first.created, true)
+    assert.equal(first.removed, 1)
+    assert.equal(await fs.readFile(path.join(backupDir, 'database-2026-12-24.json'), 'utf8'), '{"ok":true}')
+    assert.equal(await fs.readFile(path.join(backupDir, 'database-2026-12-01.json'), 'utf8'), '{}')
+    await assert.rejects(fs.access(path.join(backupDir, 'database-2026-01-01.json')))
+
+    const second = await createDailyBackup({ sourcePath, backupDir, date: '2026-12-24', retentionDays: 30 })
+    assert.equal(second.created, false)
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('daily and weekly owner reports summarize platform activity', () => {
+  const db = {
+    companies: [
+      {
+        id: 'c1',
+        status: 'active',
+        payments: [{ status: 'approved', amount: 200000, reviewedAt: '2026-12-24T09:00:00.000Z' }]
+      },
+      { id: 'c2', status: 'disabled', payments: [] }
+    ],
+    students: [
+      { id: 's1', companyId: 'c1', status: 'faol', balance: 150000, birthDate: '2010-12-24', createdAt: '2026-12-20T08:00:00.000Z' },
+      { id: 's2', companyId: 'c1', status: 'faol', balance: 50000, birthDate: '2010-05-01', createdAt: '2026-11-01T08:00:00.000Z' },
+      { id: 's3', companyId: 'c1', status: 'muzlatilgan', balance: 999999, createdAt: '2026-12-24T08:00:00.000Z' }
+    ],
+    payments: [
+      { companyId: 'c1', amount: 450000, paidAt: '2026-12-24' },
+      { companyId: 'c1', amount: 300000, paidAt: '2026-12-20' },
+      { companyId: 'c2', amount: 999000, paidAt: '2026-12-24' }
+    ],
+    attendance: [
+      {
+        companyId: 'c1',
+        date: '2026-12-24',
+        records: [
+          { studentId: 's1', status: 'present' },
+          { studentId: 's2', status: 'late' }
+        ]
+      },
+      {
+        companyId: 'c1',
+        date: '2026-12-20',
+        records: [{ studentId: 's2', status: 'absent' }]
+      }
+    ],
+    leads: [
+      { companyId: 'c1', status: 'yangi', createdAt: '2026-12-24T08:00:00.000Z' },
+      { companyId: 'c1', status: 'yangi', createdAt: '2026-11-01T08:00:00.000Z' }
+    ]
+  }
+  const daily = buildOwnerReport(db, { type: 'daily', fromDate: '2026-12-24', toDate: '2026-12-24' })
+  assert.equal(daily.stats.activeCompanies, 1)
+  assert.equal(daily.stats.activeStudents, 2)
+  assert.equal(daily.stats.newStudents, 1)
+  assert.equal(daily.stats.paymentsCount, 1)
+  assert.equal(daily.stats.revenue, 450000)
+  assert.equal(daily.stats.debt, 200000)
+  assert.equal(daily.stats.attendance.present, 1)
+  assert.equal(daily.stats.attendance.late, 1)
+  assert.equal(daily.stats.leads, 1)
+  assert.equal(daily.stats.birthdaysToday, 1)
+  assert.equal(daily.stats.billingRevenue, 200000)
+  assert.match(daily.text, /Kunlik hisobot \(2026-12-24\)/)
+  assert.match(daily.text, /Faol markazlar: 1/)
+
+  const weekly = buildOwnerReport(db, { type: 'weekly', fromDate: '2026-12-18', toDate: '2026-12-24' })
+  assert.equal(weekly.stats.paymentsCount, 2)
+  assert.equal(weekly.stats.revenue, 750000)
+  assert.equal(weekly.stats.attendance.absent, 1)
+  assert.match(weekly.text, /Haftalik hisobot \(2026-12-18 — 2026-12-24\)/)
 })

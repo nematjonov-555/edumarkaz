@@ -208,6 +208,15 @@ export async function stopOwnerTelegramAssistant(reason = 'stopped') {
   await stopActiveConnection(reason)
 }
 
+export async function sendOwnerTelegramMessage(text) {
+  const connection = activeConnection
+  if (!connection?.client || connection.client.disconnected) return false
+  const message = String(text || '').trim()
+  if (!message) return false
+  await connection.client.sendMessage('me', { message: message.slice(0, 3500) })
+  return true
+}
+
 export async function syncOwnerTelegramAssistant() {
   if (syncInProgress) return
   syncInProgress = true
