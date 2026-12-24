@@ -225,6 +225,7 @@ export function defaultDatabase() {
     testCategories: [],
     emailVerificationChallenges: [],
     passwordResetChallenges: [],
+    twoFactorChallenges: [],
     certificateTemplates: [],
     certificates: [],
     aiChatHistory: [],
@@ -423,7 +424,8 @@ export function publicUser(user) {
     profilePhoto: user.profilePhoto || '',
     companyId: user.companyId || null,
     createdAt: user.createdAt,
-    lastLoginAt: user.lastLoginAt || null
+    lastLoginAt: user.lastLoginAt || null,
+    twoFactorEnabled: Boolean(user.twoFactor?.enabled)
   }
 }
 

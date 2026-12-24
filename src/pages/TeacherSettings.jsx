@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 import { LuArrowLeft, LuKeyRound, LuSettings2 } from 'react-icons/lu'
 import AppDownloadPanel from '../components/AppDownloadPanel.jsx'
 import PasswordChangeModal from '../components/PasswordChangeModal.jsx'
+import TwoFactorCard from '../components/TwoFactorCard.jsx'
+import AppLockSettingsCard from '../components/AppLockSettingsCard.jsx'
+import AuditLogCard from '../components/AuditLogCard.jsx'
 import { PageHeader } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -35,7 +38,12 @@ export default function TeacherSettings() {
               <LuKeyRound className="h-4 w-4" />{t('Parolni almashtirish')}
             </button>
           </section>
+          <TwoFactorCard />
+          <AppLockSettingsCard />
           <AppDownloadPanel enabled={Boolean(account?.subscription?.modules?.appDownloads)} />
+        </div>
+        <div className="mt-4">
+          <AuditLogCard />
         </div>
       </div>
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />

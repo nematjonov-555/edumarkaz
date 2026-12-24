@@ -9,6 +9,7 @@ import { useAmountsHidden } from './lib/amountVisibility.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
 import AiAssistant from './components/AiAssistant.jsx'
+import AppLockGate from './components/AppLockGate.jsx'
 import LandingPage from './pages/LandingPage.jsx'
 import PricingPage from './pages/PricingPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
@@ -222,6 +223,7 @@ export default function App() {
           pageContext={location.pathname}
         />
       )}
+      <AppLockGate />
     </>
   )
 }

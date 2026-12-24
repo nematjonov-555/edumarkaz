@@ -68,6 +68,21 @@ const authRoutes = (await import('../routes/auth.js')).default
 const { isOwnerTelegramQuietTime, OWNER_TELEGRAM_QUIET_REPLY } = await import('../owner-telegram-assistant.js')
 const { publicOwnerTelegramAccount } = await import('../owner-telegram-account.js')
 const {
+  decryptTwoFactorSecret,
+  encryptTwoFactorSecret,
+  generateBase32Secret,
+  generateRecoveryCodes,
+  hashRecoveryCode,
+  otpauthUrl,
+  publicTwoFactorStatus,
+  totpCode,
+  verifyTotp,
+  verifyUserTwoFactor
+} = await import('../two-factor.js')
+const { createPaymentReceiptNo, monthlyPaymentReceiptText } = await import('../payment-receipts.js')
+const { publicUser } = await import('../db.js')
+const { logActivity } = await import('../utils.js')
+const {
   decryptTelegramSecret,
   encryptTelegramSecret,
   normalizeTelegramError,
@@ -1679,4 +1694,117 @@ test('owner Telegram status never exposes account secrets', () => {
   assert.equal(publicStatus.apiHash, undefined)
   assert.equal(publicStatus.session, undefined)
   assert.equal(JSON.stringify(publicStatus).includes('encrypted'), false)
+})
+
+
+test('TOTP codes verify inside the allowed time window and reject wrong codes', () => {
+  const secret = generateBase32Secret()
+  const now = 1793000000000
+  const code = totpCode(secret, now)
+  assert.match(code, /^\d{6}$/)
+  assert.equal(verifyTotp(secret, code, now), true)
+  assert.equal(verifyTotp(secret, code, now + 30000), true)
+  assert.equal(verifyTotp(secret, code, now + 120000), false)
+  assert.equal(verifyTotp(secret, '000000', now) && code !== '000000', false)
+  assert.equal(verifyTotp(secret, 'abcdef', now), false)
+  assert.match(otpauthUrl(secret, 'admin'), /^otpauth:\/\/totp\/EduNur:admin\?secret=/)
+  assert.match(otpauthUrl(secret, 'admin'), /issuer=EduNur/)
+})
+
+test('2FA secrets are encrypted at rest and recovery codes are single-use', () => {
+  const previousSecret = process.env.TELEGRAM_ACCOUNT_SECRET
+  process.env.TELEGRAM_ACCOUNT_SECRET = 'test-two-factor-account-secret-1234567890'
+  try {
+    const secret = generateBase32Secret()
+    const encrypted = encryptTwoFactorSecret(secret)
+    assert.notEqual(encrypted, secret)
+    assert.equal(decryptTwoFactorSecret(encrypted), secret)
+    assert.throws(() => decryptTwoFactorSecret('v1:bad'), /qaytadan sozlang|qaytadan yoq/)
+
+    const codes = generateRecoveryCodes()
+    assert.equal(codes.length, 8)
+    assert.ok(codes.every((entry) => /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(entry)))
+    const user = {
+      twoFactor: {
+        enabled: true,
+        secret: encrypted,
+        recoveryCodeHashes: [hashRecoveryCode(codes[0])]
+      }
+    }
+    const now = 1793000000000
+    assert.deepEqual(verifyUserTwoFactor(user, totpCode(secret, now), now), { ok: true, method: 'totp' })
+    assert.deepEqual(
+      verifyUserTwoFactor(user, codes[0].toLowerCase(), now),
+      { ok: true, method: 'recovery', recoveryIndex: 0 }
+    )
+    assert.equal(verifyUserTwoFactor(user, 'AAAA-BBBB', now).ok, false)
+    assert.equal(verifyUserTwoFactor({ twoFactor: { enabled: false } }, '123456', now).ok, false)
+    const status = publicTwoFactorStatus(user)
+    assert.equal(status.enabled, true)
+    assert.equal(status.recoveryCodesRemaining, 1)
+    assert.equal(JSON.stringify(status).includes(secret), false)
+    assert.equal(JSON.stringify(status).includes(encrypted), false)
+  } finally {
+    if (previousSecret === undefined) delete process.env.TELEGRAM_ACCOUNT_SECRET
+    else process.env.TELEGRAM_ACCOUNT_SECRET = previousSecret
+  }
+})
+
+test('public user payload exposes 2FA status without private factor data', () => {
+  const user = {
+    id: 'u1',
+    role: 'boshliq',
+    fullName: 'Rahbar',
+    login: 'rahbar',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    passwordHash: 'hash',
+    twoFactor: { enabled: true, secret: 'secret', recoveryCodeHashes: ['hash'] }
+  }
+  const payload = publicUser(user)
+  assert.equal(payload.twoFactorEnabled, true)
+  assert.equal(payload.twoFactor, undefined)
+  assert.equal(JSON.stringify(payload).includes('secret'), false)
+  assert.equal(publicUser({ ...user, twoFactor: { enabled: false } }).twoFactorEnabled, false)
+})
+
+test('monthly payment receipts include receipt number, payer details and confirmation text', () => {
+  const receiptNo = createPaymentReceiptNo(new Date('2026-12-24T10:00:00.000Z'))
+  assert.match(receiptNo, /^CHK-20261224-[A-F0-9]{6}$/)
+  const text = monthlyPaymentReceiptText({
+    companyName: 'Online IT',
+    receiptNo,
+    studentName: 'Ali Valiyev',
+    groupName: 'Ingliz tili A',
+    month: '2026-12',
+    amount: 450000,
+    method: 'karta',
+    paidAt: '2026-12-24',
+    remaining: 0,
+    note: 'Dekabr uchun'
+  })
+  assert.match(text, /OYLIK TO‘LOV KVITANSIYASI/)
+  assert.match(text, new RegExp(receiptNo))
+  assert.match(text, /Online IT/)
+  assert.match(text, /Ali Valiyev/)
+  assert.match(text, /Ingliz tili A/)
+  assert.match(text, /2026-yil dekabr oyi/)
+  assert.match(text, /450 000 so‘m/)
+  assert.match(text, /Plastik karta/)
+  assert.match(text, /Qolgan oylik qarz: 0 so‘m/)
+  assert.match(text, /Oylik to‘lov tasdiqlandi\./)
+})
+
+test('activity log stores actor and company metadata for audit filtering', () => {
+  const db = {
+    owner: { id: 'owner-1', role: 'owner', fullName: 'Egasi', login: 'owner' },
+    users: [{ id: 'u1', role: 'xodim', fullName: 'Ustoz Ali', login: 'ali', companyId: 'company-1' }],
+    activity: []
+  }
+  logActivity(db, 'u1', 'xodim', 'student-updated', 'O‘quvchi ma’lumoti yangilandi')
+  assert.equal(db.activity[0].companyId, 'company-1')
+  assert.equal(db.activity[0].actorName, 'Ustoz Ali')
+  assert.equal(db.activity[0].actorLogin, 'ali')
+  logActivity(db, 'owner-1', 'owner', 'company-updated', 'Markaz yangilandi')
+  assert.equal(db.activity[0].actorName, 'Egasi')
+  assert.equal(db.activity[0].companyId, null)
 })

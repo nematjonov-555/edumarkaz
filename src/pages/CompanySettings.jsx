@@ -9,6 +9,9 @@ import { money, dateUz, ROLE_LABELS } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, Field, Spinner, CopyButton } from '../components/ui.jsx'
 import AppDownloadPanel from '../components/AppDownloadPanel.jsx'
 import TelegramAccountCard from '../components/TelegramAccountCard.jsx'
+import TwoFactorCard from '../components/TwoFactorCard.jsx'
+import AppLockSettingsCard from '../components/AppLockSettingsCard.jsx'
+import AuditLogCard from '../components/AuditLogCard.jsx'
 import PasswordChangeModal from '../components/PasswordChangeModal.jsx'
 import {
   LuSettings, LuBuilding2, LuSave, LuCreditCard, LuPhone, LuMapPin, LuShieldCheck,
@@ -197,8 +200,13 @@ export default function CompanySettings() {
             <button type="button" onClick={() => setPasswordOpen(true)} className="btn-light mt-3 w-full justify-center"><LuKeyRound className="h-4 w-4" />{t('Parolni almashtirish')}</button>
             <p className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><LuCircleCheck className="h-3.5 w-3.5" />{t('Sessiyalar serverda xavfsiz saqlanadi')}</p>
           </div>
+          <TwoFactorCard />
+          <AppLockSettingsCard />
           {isBoss && <AppDownloadPanel enabled={Boolean(sub.modules?.appDownloads)} />}
         </div>
+      </div>
+      <div className="mt-4">
+        <AuditLogCard />
       </div>
       <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>

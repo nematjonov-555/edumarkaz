@@ -276,7 +276,7 @@ router.get('/dashboard', (req, res) => {
       : [],
     coinForecast,
     notifications: req.db.studentNotifications
-      .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && entry.status !== 'failed')
+      .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && (entry.status !== 'failed' || entry.type === 'payment-receipt'))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 30)
       .map(({ id, title, text, createdAt, type, status }) => ({ id, title, text, createdAt, type, status })),

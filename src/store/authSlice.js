@@ -1,5 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { api, setToken, getToken } from '../lib/api.js'
+import { markAppLockActive } from '../lib/appLock.js'
+import { isStandaloneApp } from '../lib/appEnvironment.js'
 
 export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
   let ownerExists = false
@@ -19,21 +21,37 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
   }
 })
 
-export const login = createAsyncThunk('auth/login', async ({ login, password }) => {
-  const data = await api('/auth/login', { method: 'POST', body: { login, password } })
+export const login = createAsyncThunk('auth/login', async ({ login, password, persistent }) => {
+  const data = await api('/auth/login', {
+    method: 'POST',
+    body: { login, password, persistent: persistent === undefined ? isStandaloneApp() : Boolean(persistent) }
+  })
+  if (data.twoFactorRequired) {
+    return { twoFactorRequired: true, challengeId: data.challengeId, account: null }
+  }
   setToken(data.token)
+  if (data.account?.user?.id) markAppLockActive(data.account.user.id)
+  return { twoFactorRequired: false, account: data.account }
+})
+
+export const verifyLoginTwoFactor = createAsyncThunk('auth/verifyLoginTwoFactor', async ({ challengeId, code }) => {
+  const data = await api('/auth/login/2fa', { method: 'POST', body: { challengeId, code } })
+  setToken(data.token)
+  if (data.account?.user?.id) markAppLockActive(data.account.user.id)
   return data.account
 })
 
 export const registerOwner = createAsyncThunk('auth/registerOwner', async (payload) => {
-  const data = await api('/auth/register-owner', { method: 'POST', body: payload })
+  const data = await api('/auth/register-owner', { method: 'POST', body: { ...payload, persistent: isStandaloneApp() } })
   setToken(data.token)
+  if (data.account?.user?.id) markAppLockActive(data.account.user.id)
   return data.account
 })
 
 export const registerFree = createAsyncThunk('auth/registerFree', async (payload) => {
-  const data = await api('/auth/register-free', { method: 'POST', body: payload })
+  const data = await api('/auth/register-free', { method: 'POST', body: { ...payload, persistent: isStandaloneApp() } })
   setToken(data.token)
+  if (data.account?.user?.id) markAppLockActive(data.account.user.id)
   return data.account
 })
 
@@ -94,10 +112,25 @@ const authSlice = createSlice({
       })
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false
+        if (action.payload?.account) {
+          state.account = action.payload.account
+          state.ownerExists = true
+        }
+      })
+      .addCase(login.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.error.message
+      })
+      .addCase(verifyLoginTwoFactor.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(verifyLoginTwoFactor.fulfilled, (state, action) => {
+        state.loading = false
         state.account = action.payload
         state.ownerExists = true
       })
-      .addCase(login.rejected, (state, action) => {
+      .addCase(verifyLoginTwoFactor.rejected, (state, action) => {
         state.loading = false
         state.error = action.error.message
       })

@@ -876,9 +876,59 @@ router.patch('/learning-center-inquiries/:id', async (req, res, next) => {
 })
 
 router.get('/activity', async (req, res) => {
-  const excludedActions = new Set(['login', 'logout', 'contact', 'owner-registered'])
-  const activity = req.db.activity.filter((item) => !excludedActions.has(item.action)).slice(0, 40)
-  res.json({ activity })
+  const action = cleanString(req.query.action, 80)
+  const actorId = cleanString(req.query.actorId, 80)
+  const from = cleanString(req.query.from, 10)
+  const to = cleanString(req.query.to, 10)
+  const query = cleanString(req.query.q, 120).toLocaleLowerCase()
+  if (from && !isValidISODate(from)) return res.status(400).json({ error: 'Boshlanish sanasi noto‘g‘ri.' })
+  if (to && !isValidISODate(to)) return res.status(400).json({ error: 'Tugash sanasi noto‘g‘ri.' })
+  if (from && to && from > to) return res.status(400).json({ error: 'Sana oralig‘i noto‘g‘ri.' })
+  const limitRaw = Number(req.query.limit)
+  const offsetRaw = Number(req.query.offset)
+  const limit = Number.isSafeInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 200) : 50
+  const offset = Number.isSafeInteger(offsetRaw) && offsetRaw >= 0 ? offsetRaw : 0
+  const users = new Map((req.db.users || []).map((user) => [user.id, user]))
+  const companies = new Map((req.db.companies || []).map((company) => [company.id, company]))
+  const owner = req.db.owner || null
+  const scoped = (req.db.activity || []).map((item) => {
+    const actor = item.actorId === owner?.id ? owner : users.get(item.actorId)
+    const companyId = item.companyId || actor?.companyId || ''
+    return {
+      ...item,
+      companyId: companyId || null,
+      companyName: companies.get(companyId)?.name || '',
+      actorName: item.actorName || actor?.fullName || (item.role === 'public' ? 'Tashrif buyuruvchi' : 'Tizim'),
+      actorLogin: item.actorLogin || actor?.login || ''
+    }
+  })
+  const actions = [...new Set(scoped.map((item) => item.action).filter(Boolean))].sort()
+  const actors = [...new Map(scoped
+    .filter((item) => item.actorId)
+    .map((item) => [item.actorId, { id: item.actorId, fullName: item.actorName, login: item.actorLogin }])
+  ).values()].sort((a, b) => a.fullName.localeCompare(b.fullName))
+  const filtered = scoped.filter((item) => {
+    if (action && item.action !== action) return false
+    if (actorId && item.actorId !== actorId) return false
+    const date = String(item.at || '').slice(0, 10)
+    if (from && date < from) return false
+    if (to && date > to) return false
+    if (query) {
+      const haystack = `${item.actorName} ${item.actorLogin} ${item.companyName} ${item.action} ${item.detail}`.toLocaleLowerCase()
+      if (!haystack.includes(query)) return false
+    }
+    return true
+  }).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+  res.json({
+    activity: filtered.slice(0, 40),
+    entries: filtered.slice(offset, offset + limit),
+    total: filtered.length,
+    offset,
+    limit,
+    actions,
+    actors,
+    scope: 'platform'
+  })
 })
 
 export default router

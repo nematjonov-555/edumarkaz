@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import { login, registerFree, registerOwner } from '../store/authSlice.js'
+import { login, registerFree, registerOwner, verifyLoginTwoFactor } from '../store/authSlice.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
 import { isStandaloneApp } from '../lib/appEnvironment.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
@@ -209,6 +209,8 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [resetOpen, setResetOpen] = useState(false)
+  const [challenge, setChallenge] = useState(null)
+  const [code, setCode] = useState('')
 
   useEffect(() => {
     if (account) navigate(accountHome(account), { replace: true })
@@ -220,13 +222,39 @@ export function LoginPage() {
     setError('')
     try {
       const result = await dispatch(login(form)).unwrap()
-      navigate(accountHome(result), { replace: true })
+      if (result?.twoFactorRequired) {
+        setChallenge({ challengeId: result.challengeId })
+        setCode('')
+        return
+      }
+      navigate(accountHome(result.account), { replace: true })
     } catch (err) {
       setError(t(err.message || 'Kirishda xatolik.'))
       toast.error(t(err.message || 'Kirishda xatolik.'))
     } finally {
       setLoading(false)
     }
+  }
+
+  const submitTwoFactor = async (event) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const result = await dispatch(verifyLoginTwoFactor({ challengeId: challenge.challengeId, code })).unwrap()
+      navigate(accountHome(result), { replace: true })
+    } catch (err) {
+      setError(t(err.message || 'Tasdiqlash kodi noto‘g‘ri.'))
+      toast.error(t(err.message || 'Tasdiqlash kodi noto‘g‘ri.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const cancelTwoFactor = () => {
+    setChallenge(null)
+    setCode('')
+    setError('')
   }
 
   return (
@@ -238,6 +266,40 @@ export function LoginPage() {
           <Link to="/royxatdan-otish" className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-white">{t('Egasi hisobini yaratish')} <LuArrowRight className="h-3 w-3" /></Link>
         </div>
       )}
+      {challenge ? (
+        <form onSubmit={submitTwoFactor} className="space-y-4">
+          <div className="rounded-2xl border border-sky/20 bg-sky/10 p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky/15 text-sky"><LuShieldCheck className="h-5 w-5" /></span>
+            <p className="mt-3 text-sm font-extrabold text-white">{t('Ikki bosqichli tasdiqlash')}</p>
+            <p className="mt-1 text-[11px] leading-5 text-white/45">{t('Autentifikator ilovangizdagi 6 xonali kodni yoki zaxira kodingizni kiriting.')}</p>
+          </div>
+          <label className="block">
+            <span className="label-dark">{t('Tasdiqlash kodi')}</span>
+            <div className="relative">
+              <LuKeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+              <input
+                className="input-dark pl-10 text-center font-mono text-base font-extrabold tracking-[0.28em]"
+                autoComplete="one-time-code"
+                inputMode="text"
+                autoFocus
+                maxLength={20}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="123456"
+                required
+              />
+            </div>
+          </label>
+          {error && <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs font-medium text-red-200">{error}</div>}
+          <button type="submit" disabled={loading} className="btn-primary h-11 w-full">
+            {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <LuShieldCheck className="h-4 w-4" />}
+            {loading ? t('Tekshirilmoqda...') : t('Tasdiqlash')}
+          </button>
+          <button type="button" onClick={cancelTwoFactor} disabled={loading} className="w-full py-1 text-[11px] font-bold text-white/40 hover:text-white">
+            {t('Login va parolga qaytish')}
+          </button>
+        </form>
+      ) : (
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="label-dark">{t('Login')}</span>
@@ -266,6 +328,7 @@ export function LoginPage() {
           {loading ? t('Kirilmoqda...') : t('Kirish')}
         </button>
       </form>
+      )}
       <div className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-white/35">
         {t('Hisobingiz yo‘qmi?')} {ownerExists ? t('Markaz hisobini platforma egasi yaratadi.') : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>}
       </div>

@@ -4,6 +4,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, dateUz } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import AuditLogCard from '../components/AuditLogCard.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import { LuChartNoAxesCombined, LuBuilding2, LuWallet, LuUsers, LuTrendingUp, LuCircleCheck, LuClock3, LuArrowRight } from 'react-icons/lu'
 
@@ -220,6 +221,9 @@ export default function OwnerReports() {
             <p className="mt-1 text-[10px] text-slate-400">{t('Joriy oy bo‘yicha')}</p>
           </div>
         </div>
+      </div>
+      <div className="mt-4">
+        <AuditLogCard endpoint="/owner/activity" title="Platforma audit jurnali" />
       </div>
     </div>
   )

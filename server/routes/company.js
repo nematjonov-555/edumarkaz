@@ -12,6 +12,7 @@ import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandl
 import { executeAiAction, listAiActions, undoAiAction } from '../ai-actions.js'
 import { companyFeatureForRequest, moduleEnabled } from '../features.js'
 import { recordMonthlyDebtReminders, validPaymentMonth } from '../payment-reminders.js'
+import { createPaymentReceiptNo, monthlyPaymentReceiptText } from '../payment-receipts.js'
 import { queueStudentNotification } from '../student-notifications.js'
 import { deliverTelegramNotifications, telegramBotReady } from '../telegram.js'
 import {
@@ -603,7 +604,7 @@ router.post('/ai/actions/:id/undo', async (req, res, next) => {
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')
-  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates', '/chat']
+  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates', '/chat', '/audit-log']
   const allowed = teacherRoutes.some((route) => req.path.startsWith(route)) || profileRoute
   if (req.user.role === 'xodim' && !allowed) {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
@@ -2293,7 +2294,7 @@ router.post('/payments', manageOnly, async (req, res, next) => {
       Number(monthKey.slice(5, 7)) < 1 ||
       Number(monthKey.slice(5, 7)) > 12
     )) return res.status(400).json({ error: 'Oylik to‘lov uchun guruh va oy tanlanishi kerak.' })
-    const payment = await mutateDatabase((db) => {
+    const result = await mutateDatabase((db) => {
       const student = db.students.find((s) => s.id === studentId && s.companyId === req.company.id && !s.deletedAt)
       if (!student) {
         const error = new Error("O'quvchi topilmadi.")
@@ -2325,7 +2326,7 @@ router.post('/payments', manageOnly, async (req, res, next) => {
         companyId: req.company.id,
         studentId,
         paymentType: monthlyPayment ? 'monthly' : 'other',
-        ...(monthlyPayment ? { groupId, monthKey } : {}),
+        ...(monthlyPayment ? { groupId, monthKey, receiptNo: createPaymentReceiptNo() } : {}),
         amount,
         method,
         paidAt,
@@ -2336,9 +2337,45 @@ router.post('/payments', manageOnly, async (req, res, next) => {
       db.payments.push(entry)
       student.balance = Math.max(0, Number(student.balance || 0) - amount)
       logActivity(db, req.user.id, req.user.role, 'student-payment', `${student.fullName} uchun ${amount} so'm${group ? ` (${group.name})` : ''} to'lov qabul qilindi`)
-      return entry
+      let receipt=null
+      if (monthlyPayment && group) {
+        const updated = monthlyPaymentInfo(db, req.company.id, student, group, monthKey)
+        const text = monthlyPaymentReceiptText({
+          companyName: req.company.name,
+          receiptNo: entry.receiptNo,
+          studentName: student.fullName,
+          groupName: group.name,
+          month: monthKey,
+          amount,
+          method,
+          paidAt,
+          remaining: updated.remaining,
+          note
+        })
+        const notification = queueStudentNotification(db, student, {
+          type: 'payment-receipt',
+          title: 'Oylik to‘lov tasdiqlandi',
+          text,
+          dedupeKey: `payment-receipt:${entry.id}`
+        })
+        const status = notification?.status || 'unlinked'
+        logActivity(
+          db,
+          req.user.id,
+          req.user.role,
+          'payment-receipt',
+          `${student.fullName} uchun ${entry.receiptNo} kvitansiyasi ${status === 'queued' ? 'Telegram botga' : 'o‘quvchi kabinetiga'} yuborildi`
+        )
+        receipt = { receiptNo: entry.receiptNo, notificationStatus: status, text }
+      }
+      return { entry, receipt }
     })
-    res.status(201).json({ message: "To'lov qabul qilindi.", payment })
+    if (receipt?.notificationStatus === 'queued') {
+      void deliverTelegramNotifications().catch((error) => {
+        console.error('[Telegram kvitansiya] Yuborish xatosi:', error.message)
+      })
+    }
+    res.status(201).json({ message: "To'lov qabul qilindi.", payment: result.entry, receipt: result.receipt })
   } catch (error) {
     next(error)
   }
@@ -2594,6 +2631,71 @@ router.delete('/users/:id', bossOnly, async (req, res, next) => {
       return true
     })
     res.json({ message: "Xodim hisobi o'chirildi. Login bo'shatildi." })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/audit-log', async (req, res, next) => {
+  try {
+    const role = req.user.role
+    const isTeacher = role === 'xodim'
+    const action = cleanString(req.query.action, 80)
+    const actorId = isTeacher ? req.user.id : cleanString(req.query.actorId, 80)
+    const from = cleanString(req.query.from, 10)
+    const to = cleanString(req.query.to, 10)
+    const query = cleanString(req.query.q, 120).toLocaleLowerCase()
+    if (from && !isValidISODate(from)) return res.status(400).json({ error: 'Boshlanish sanasi noto‘g‘ri.' })
+    if (to && !isValidISODate(to)) return res.status(400).json({ error: 'Tugash sanasi noto‘g‘ri.' })
+    if (from && to && from > to) return res.status(400).json({ error: 'Sana oralig‘i noto‘g‘ri.' })
+    const limitRaw = Number(req.query.limit)
+    const offsetRaw = Number(req.query.offset)
+    const limit = Number.isSafeInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 200) : 50
+    const offset = Number.isSafeInteger(offsetRaw) && offsetRaw >= 0 ? offsetRaw : 0
+    const users = new Map((req.db.users || []).map((user) => [user.id, user]))
+    const owner = req.db.owner || null
+    const companyId = req.company.id
+    const scoped = (req.db.activity || []).map((item) => {
+      const actor = item.actorId === owner?.id ? owner : users.get(item.actorId)
+      const entryCompanyId = item.companyId || actor?.companyId || ''
+      return {
+        id: item.id,
+        actorId: item.actorId || null,
+        actorName: item.actorName || actor?.fullName || (item.role === 'public' ? 'Tashrif buyuruvchi' : 'Tizim'),
+        actorLogin: item.actorLogin || actor?.login || '',
+        role: item.role || actor?.role || '',
+        action: item.action || '',
+        detail: item.detail || '',
+        at: item.at || '',
+        companyId: entryCompanyId
+      }
+    }).filter((item) => item.companyId === companyId)
+    const actions = [...new Set(scoped.map((item) => item.action).filter(Boolean))].sort()
+    const actors = [...new Map(scoped
+      .filter((item) => item.actorId)
+      .map((item) => [item.actorId, { id: item.actorId, fullName: item.actorName, login: item.actorLogin }])
+    ).values()].sort((a, b) => a.fullName.localeCompare(b.fullName))
+    const filtered = scoped.filter((item) => {
+      if (action && item.action !== action) return false
+      if (actorId && item.actorId !== actorId) return false
+      const date = String(item.at).slice(0, 10)
+      if (from && date < from) return false
+      if (to && date > to) return false
+      if (query) {
+        const haystack = `${item.actorName} ${item.actorLogin} ${item.action} ${item.detail}`.toLocaleLowerCase()
+        if (!haystack.includes(query)) return false
+      }
+      return true
+    }).sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    res.json({
+      entries: filtered.slice(offset, offset + limit),
+      total: filtered.length,
+      offset,
+      limit,
+      actions,
+      actors,
+      scope: isTeacher ? 'self' : 'company'
+    })
   } catch (error) {
     next(error)
   }

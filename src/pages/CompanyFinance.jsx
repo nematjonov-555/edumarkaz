@@ -78,7 +78,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
     const term = query.trim().toLowerCase()
     return payments.filter((payment) => {
       const matchMethod = method === 'all' || payment.method === method
-      const matchQuery = !term || [payment.studentName, payment.groupName, payment.note, payment.amount, payment.recordedByName]
+      const matchQuery = !term || [payment.studentName, payment.groupName, payment.receiptNo, payment.note, payment.amount, payment.recordedByName]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
       return matchMethod && matchQuery
@@ -136,7 +136,11 @@ export default function CompanyFinance({ monthlyOnly = false }) {
     setSaving(true)
     try {
       const data = await api('/company/payments', { method: 'POST', body: { ...form, amount: Number(form.amount) } })
-      toast.success(data.message)
+      if (data.receipt?.receiptNo) {
+        toast.success(`${data.message} Kvitansiya ${data.receipt.receiptNo} ${data.receipt.notificationStatus === 'queued' ? 'Telegram botga' : 'o‘quvchi kabinetiga'} yuborildi.`)
+      } else {
+        toast.success(data.message)
+      }
       setOpen(false)
       await load()
     } catch (err) {
@@ -161,8 +165,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   }
 
   const exportCsv = () => {
-    const rows = [['Sana', 'O‘quvchi', 'Guruh', 'Summa', 'Usul', 'Qabul qilgan', 'Izoh'].map(t)]
-    filtered.forEach((p) => rows.push([p.paidAt, p.studentName, p.groupName, p.amount, p.method, p.recordedByName, p.note || '']))
+    const rows = [['Sana', 'O‘quvchi', 'Guruh', 'Summa', 'Usul', 'Qabul qilgan', 'Kvitansiya raqami', 'Izoh'].map(t)]
+    filtered.forEach((p) => rows.push([p.paidAt, p.studentName, p.groupName, p.amount, p.method, p.recordedByName, p.receiptNo || '', p.note || '']))
     const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -323,6 +327,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
                       <td className="px-5 py-3.5">
                         <p className="font-bold text-slate-800">{payment.studentName}</p>
                         {payment.note && <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-400">{payment.note}</p>}
+                        {payment.receiptNo && <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wide text-slate-400">{payment.receiptNo}</p>}
                       </td>
                       <td className="px-5 py-3.5"><span className="badge bg-slate-100 text-slate-600">{payment.groupName}</span></td>
                       <td className="px-5 py-3.5">

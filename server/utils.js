@@ -163,13 +163,20 @@ export function maskLogin(login) {
 }
 
 export function logActivity(db, actorId, role, action, detail) {
+  const actor = actorId
+    ? (db.owner?.id === actorId ? db.owner : (db.users || []).find((user) => user.id === actorId)) || null
+    : null
+  if (!Array.isArray(db.activity)) db.activity = []
   db.activity.unshift({
     id: crypto.randomUUID(),
     actorId,
     role,
     action,
     detail,
-    at: new Date().toISOString()
+    at: new Date().toISOString(),
+    companyId: actor?.companyId || null,
+    actorName: actor?.fullName || '',
+    actorLogin: actor?.login || ''
   })
-  if (db.activity.length > 250) db.activity.length = 250
+  if (db.activity.length > 5000) db.activity.length = 5000
 }
