@@ -248,9 +248,9 @@ h1, h2 {
   --badge-icon: #fff;
   position: relative;
   display: inline-grid;
-  width: 44px;
+  width: 50px;
   height: 50px;
-  flex: 0 0 44px;
+  flex: 0 0 50px;
   place-items: center;
   isolation: isolate;
   filter: drop-shadow(0 5px 3px rgba(76, 29, 149, 0.16));
@@ -353,8 +353,8 @@ h1, h2 {
   --medal-ribbon: #ef4444;
   position: relative;
   display: inline-grid;
-  width: 36px;
-  height: 36px;
+  width: 36px !important;
+  height: 36px !important;
   flex: 0 0 36px;
   place-items: center;
   border: 3px solid var(--medal-edge);
