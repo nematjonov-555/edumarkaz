@@ -179,5 +179,27 @@ export function achievementCoins(item = {}) {
 export function AchievementIcon({ icon, id, className = '' }) {
   const meta = id ? ACHIEVEMENT_BY_ID.get(id) : null
   const Icon = ACHIEVEMENT_ICONS[icon] || ACHIEVEMENT_ICONS[meta?.icon] || LuAward
-  return <Icon className={className} />
+  const resolvedId = id || meta?.id || ''
+  const badgeKey = ({
+    'attendance-perfect': 'emerald',
+    excellent: 'blue',
+    perfect: 'violet',
+    'attendance-streak': 'orange',
+    'ten-streak': 'sky',
+    'group-champion': 'gold',
+    'most-growth': 'violet',
+    'top3-streak': 'gold',
+    'rank-first-streak': 'gold',
+    'iron-discipline': 'slate',
+    'knowledge-master': 'blue',
+    'homework-hero': 'gold',
+    'perfect-marathon': 'violet',
+    'growth-master': 'sky',
+    'top3-club': 'gold'
+  })[resolvedId] || 'slate'
+  return (
+    <span className={`achievement-badge achievement-badge--${badgeKey}`} aria-label={meta?.title || undefined}>
+      <Icon className={className || 'h-5 w-5'} aria-hidden="true" />
+    </span>
+  )
 }
