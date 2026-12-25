@@ -1,5 +1,5 @@
 import { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES, LEARNING_DAYS } from '../shared/learning-center-options.js'
-import { phoneProblem } from './utils.js'
+import { isValidISODate, phoneProblem } from './utils.js'
 
 export { CENTER_COURSE_LEVELS, CENTER_COURSE_TYPES, LEARNING_DAYS }
 
@@ -90,6 +90,7 @@ export function validateCenterInquiry(input, center, newId, now = new Date().toI
   const phone = String(input?.phone || '').trim()
   const courseId = String(input?.courseId || '')
   const groupId = String(input?.groupId || '')
+  const trialDate = String(input?.trialDate || '')
   const course = center?.profile?.courses?.find((entry) => entry.id === courseId)
   const group = groupId
     ? (center?.groups || []).find((entry) =>
@@ -105,14 +106,24 @@ export function validateCenterInquiry(input, center, newId, now = new Date().toI
   if (phoneError) return { error: phoneError }
   if (!course) return { error: 'Tanlangan yo‘nalish topilmadi.' }
   if (groupId && !group) return { error: 'Tanlangan guruh topilmadi yoki o‘qituvchiga biriktirilmagan.' }
+  if (!trialDate || !isValidISODate(trialDate) || trialDate < now.slice(0, 10)) {
+    return { error: 'Sinov darsi sanasini bugun yoki undan keyingi kun uchun tanlang.' }
+  }
   if (group) {
     days = [...new Set((group.days || []).map(String))]
     const range = groupTimeRange(group.time)
     if (!range) return { error: 'Tanlangan guruhning dars vaqti hali kiritilmagan.' }
     startTime = range.startTime
     endTime = range.endTime
+    if (trialDate === now.slice(0, 10) && startTime <= now.slice(11, 16)) {
+      return { error: 'Bugungi sinov darsi vaqti o‘tib ketgan.' }
+    }
   }
   if (!days.length || days.some((day) => !LEARNING_DAYS.includes(day))) return { error: 'Kamida bitta dars kunini tanlang.' }
+  if (group) {
+    const dayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date(`${trialDate}T12:00:00.000Z`).getUTCDay()]
+    if (!days.includes(dayCode)) return { error: 'Tanlangan sana guruhning dars kunlariga mos emas.' }
+  }
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/
   if (!timePattern.test(startTime) || !timePattern.test(endTime) || startTime >= endTime) {
     return { error: 'Dars vaqtining oralig‘ini to‘g‘ri tanlang.' }
@@ -131,6 +142,7 @@ export function validateCenterInquiry(input, center, newId, now = new Date().toI
       groupName: group?.name || '',
       fullName,
       phone,
+      trialDate,
       days,
       startTime,
       endTime,

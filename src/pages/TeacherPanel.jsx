@@ -1377,6 +1377,14 @@ export default function TeacherPanel() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Link
+                to={localizedPath('/oqituvchi/vazifalar', language)}
+                title={t('Menga biriktirilgan vazifalar')}
+                aria-label={t('Menga biriktirilgan vazifalar')}
+                className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-electric/30 hover:text-electric"
+              >
+                <LuClipboardList className="h-5 w-5" />
+              </Link>
               <button
                 type="button"
                 onClick={toggleAmountsHidden}

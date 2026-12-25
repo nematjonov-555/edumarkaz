@@ -255,9 +255,30 @@ router.post('/learning-center-inquiries', async (req, res, next) => {
     if (result.error) return res.status(400).json({ error: result.error })
     const saved = await mutateDatabase((current) => {
       current.learningCenterInquiries ||= []
-      current.learningCenterInquiries.unshift(result.inquiry)
-      logActivity(current, null, 'public', 'learning-center-inquiry', `${result.inquiry.fullName} ${company.name} markaziga yozilish so‘rovini yubordi`)
-      return result.inquiry
+      current.leads ||= []
+      const leadId = newId()
+      const assignedTo = (current.users || []).find((user) =>
+        user.companyId === company.id && !user.deletedAt && ['boshliq', 'menejer'].includes(user.role)
+      )?.id || ''
+      const inquiry = { ...result.inquiry, leadId }
+      const lead = {
+        id: leadId,
+        companyId: company.id,
+        fullName: inquiry.fullName,
+        phone: inquiry.phone,
+        source: 'sayt',
+        campaign: 'Xarita: sinov darsi',
+        trialDate: inquiry.trialDate,
+        status: 'sinov',
+        note: `${inquiry.courseType} · ${inquiry.groupName} · ${inquiry.trialDate}`,
+        assignedTo,
+        createdAt: inquiry.createdAt,
+        createdBy: null
+      }
+      current.learningCenterInquiries.unshift(inquiry)
+      current.leads.unshift(lead)
+      logActivity(current, null, 'public', 'learning-center-inquiry', `${inquiry.fullName} ${company.name} markaziga sinov darsi so‘rovini yubordi`)
+      return inquiry
     })
     res.status(201).json({ message: 'So‘rovingiz markazga yuborildi.', inquiry: saved })
   } catch (error) {

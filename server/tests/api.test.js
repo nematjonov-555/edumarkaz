@@ -30,7 +30,7 @@ const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, isValidGroupScheduleTime, subscriptionState } = await import('../utils.js')
 const { findPasswordResetAccount, isValidEmail, maskResetEmail, normalizeEmail, passwordResetCodeHash, passwordResetCodeMatches } = await import('../password-reset.js')
-const { attendanceRiskAlerts } = await import('../student-insights.js')
+const { attendanceRiskAlerts, retentionRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
@@ -367,6 +367,48 @@ test('attendance risk alerts flag active students with repeated recent absences'
   ])
 })
 
+test('retention alerts combine recent attendance, missed homework and outstanding balance', () => {
+  const students = [
+    { id: 'student-1', fullName: 'Ali', status: 'faol' },
+    { id: 'student-2', fullName: 'Vali', status: 'faol', balance: 500000 },
+    { id: 'student-3', fullName: 'Dilnoza', status: 'faol', balance: 100000 },
+    { id: 'student-4', fullName: 'Zarina', status: 'muzlatilgan', balance: 500000 }
+  ]
+  const attendance = [
+    { date: '2026-12-01', records: [{ studentId: 'student-1', status: 'absent' }] },
+    { date: '2026-11-25', records: [{ studentId: 'student-1', status: 'absent' }] },
+    { date: '2026-11-20', records: [{ studentId: 'student-1', status: 'absent' }] }
+  ]
+  const homework = [
+    { date: '2026-11-20', studentId: 'student-2', status: 'topshirilmadi' },
+    { date: '2026-11-27', studentId: 'student-2', status: 'topshirilmadi' },
+    { date: '2026-10-20', studentId: 'student-2', status: 'topshirilmadi' }
+  ]
+
+  assert.deepEqual(retentionRiskAlerts(students, attendance, homework, '2026-12-02'), [
+    {
+      id: 'student-2',
+      fullName: 'Vali',
+      absenceCount: 0,
+      missedHomeworkCount: 2,
+      hasDebt: true,
+      score: 3,
+      risk: 'high',
+      reasons: ['homework', 'debt']
+    },
+    {
+      id: 'student-1',
+      fullName: 'Ali',
+      absenceCount: 3,
+      missedHomeworkCount: 0,
+      hasDebt: false,
+      score: 2,
+      risk: 'medium',
+      reasons: ['davomat']
+    }
+  ])
+})
+
 test('student history returns all selected-month records without leaking other students or companies', () => {
   const db = {
     attendance: [
@@ -476,6 +518,7 @@ test('learning center enrollment requests require valid days, phone and increasi
       courses: [{
         id: 'course-12345678',
         type: 'ielts',
+        teacherId: 'teacher-1',
         teacherName: 'Teacher',
         qualification: '7.5'
       }]
@@ -485,6 +528,7 @@ test('learning center enrollment requests require valid days, phone and increasi
     fullName: 'Ali Valiyev',
     phone: '+998 90 123 45 67',
     courseId: 'course-12345678',
+    trialDate: '2026-12-05',
     days: ['Du', 'Ch'],
     startTime: '16:00',
     endTime: '18:00'
@@ -492,7 +536,24 @@ test('learning center enrollment requests require valid days, phone and increasi
   const result = validateCenterInquiry(input, center, () => 'inquiry-1', '2026-12-03T10:00:00.000Z')
   assert.equal(result.error, undefined)
   assert.equal(result.inquiry.companyId, 'company-1')
+  assert.equal(result.inquiry.trialDate, '2026-12-05')
   assert.deepEqual(result.inquiry.days, ['Du', 'Ch'])
+  assert.notEqual(validateCenterInquiry({ ...input, trialDate: '' }, center, () => 'inquiry-missing-date').error, undefined)
+  const scheduledCenter = {
+    ...center,
+    groups: [{ id: 'group-1', teacherId: 'teacher-1', name: 'IELTS evening', days: ['Du', 'Ch'], time: '16:00-17:00', status: 'faol' }]
+  }
+  assert.equal(validateCenterInquiry({ ...input, groupId: 'group-1', trialDate: '2026-12-07' }, scheduledCenter, () => 'inquiry-monday', '2026-12-03T10:00:00.000Z').error, undefined)
+  assert.notEqual(validateCenterInquiry({ ...input, groupId: 'group-1', trialDate: '2026-12-06' }, scheduledCenter, () => 'inquiry-sunday', '2026-12-03T10:00:00.000Z').error, undefined)
+  const sameDayCenter = {
+    ...center,
+    groups: [{ id: 'group-1', teacherId: 'teacher-1', name: 'IELTS evening', days: ['Pa'], time: '09:00-10:00', status: 'faol' }]
+  }
+  assert.match(
+    validateCenterInquiry({ ...input, groupId: 'group-1', trialDate: '2026-12-03' }, sameDayCenter, () => 'inquiry-past-time', '2026-12-03T10:00:00.000Z').error,
+    /vaqti o‘tib ketgan/
+  )
+  assert.equal(validateCenterInquiry({ ...input, trialDate: '2026-12-02' }, center, () => 'inquiry-2', '2026-12-03T10:00:00.000Z').error !== undefined, true)
   assert.equal(validateCenterInquiry({ ...input, startTime: '19:00' }, center, () => 'inquiry-2').error !== undefined, true)
   assert.equal(validateCenterInquiry({ ...input, days: [] }, center, () => 'inquiry-3').error !== undefined, true)
   assert.equal(validateCenterInquiry({ ...input, phone: 'bad' }, center, () => 'inquiry-4').error !== undefined, true)

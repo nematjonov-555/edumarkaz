@@ -359,8 +359,8 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
       {view === 'inquiries' && <section className="card p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold">{t('Xaritadan kelgan yozilish so‘rovlari')}</h2>
-            <p className="mt-1 text-[11px] text-slate-500">{t('Qiziqqanlar tanlagan kursi, kun va vaqti bilan shu yerda ko‘rinadi.')}</p>
+            <h2 className="text-sm font-extrabold">{t('Xaritadan kelgan sinov darsi so‘rovlari')}</h2>
+            <p className="mt-1 text-[11px] text-slate-500">{t('Sinov darsi so‘rovlari tanlangan kurs, sana va guruh vaqti bilan shu yerda ko‘rinadi.')}</p>
           </div>
           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">{inquiries.filter((entry) => entry.status === 'yangi').length} {t('yangi')}</span>
         </div>
@@ -369,7 +369,7 @@ export default function CompanyLearningCenterSettings({ view = 'map' }) {
             <div key={inquiry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
               <div>
                 <p className="text-xs font-extrabold">{inquiry.fullName} <span className="font-semibold text-slate-400">· {t({ russian: 'Rus tili', it: 'IT', english: 'Ingliz tili', ielts: 'IELTS' }[inquiry.courseType] || inquiry.courseType)} · {inquiry.qualification}</span></p>
-                <p className="mt-1 text-[11px] text-slate-500">{inquiry.days.map((day) => t(day)).join(', ')} · {inquiry.startTime}–{inquiry.endTime} · <a href={`tel:${inquiry.phone}`} className="font-bold text-blue-700">{inquiry.phone}</a></p>
+                <p className="mt-1 text-[11px] text-slate-500">{inquiry.trialDate ? `${t('Sinov darsi')}: ${inquiry.trialDate} · ` : ''}{inquiry.days.map((day) => t(day)).join(', ')} · {inquiry.startTime}–{inquiry.endTime} · <a href={`tel:${inquiry.phone}`} className="font-bold text-blue-700">{inquiry.phone}</a></p>
               </div>
               <button type="button" onClick={() => updateInquiry(inquiry)} className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${inquiry.status === 'javob berildi' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
                 {inquiry.status === 'javob berildi' && <LuCheck className="h-3 w-3" />}{t(inquiry.status === 'javob berildi' ? 'Javob berildi' : 'Yangi')}

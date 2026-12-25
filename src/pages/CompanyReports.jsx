@@ -7,8 +7,29 @@ import { money, compact, LEAD_STATUSES, STUDENT_STATUSES, todayInput } from '../
 import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
 import {
   LuChartNoAxesCombined, LuTrendingUp, LuUsers, LuCalendarCheck, LuTarget,
-  LuWallet, LuDownload, LuRefreshCcw, LuCircleAlert
+  LuWallet, LuDownload, LuRefreshCcw, LuCircleAlert, LuPrinter
 } from 'react-icons/lu'
+
+function LeadPerformance({ title, items = [], t }) {
+  return (
+    <section className="card p-4">
+      <h2 className="text-sm font-extrabold text-slate-800">{t(title)}</h2>
+      {items.length ? (
+        <div className="mt-3 divide-y divide-slate-100">
+          {items.slice(0, 8).map((item) => (
+            <div key={item.key} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-slate-700">{t(item.label)}</p>
+                <p className="mt-0.5 text-[10px] text-slate-400">{item.converted}/{item.total} {t('o‘quvchiga yozildi')}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-extrabold text-electric">{item.conversion}%</span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="mt-3 text-xs text-slate-400">{t('Tahlil uchun lidlar yetarli emas.')}</p>}
+    </section>
+  )
+}
 
 export default function CompanyReports() {
   const { t } = useLanguage()
@@ -16,6 +37,11 @@ export default function CompanyReports() {
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
+  const [studentId, setStudentId] = useState('')
+  const [reportMonth, setReportMonth] = useState(todayInput().slice(0, 7))
+  const [studentReport, setStudentReport] = useState(null)
+  const [studentReportLoading, setStudentReportLoading] = useState(false)
+  const [studentReportError, setStudentReportError] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -23,6 +49,11 @@ export default function CompanyReports() {
     try {
       const data = await api('/company/reports')
       setReports(data.reports)
+      setStudentId((current) =>
+        data.reports.studentOptions?.some((student) => student.id === current)
+          ? current
+          : data.reports.studentOptions?.[0]?.id || ''
+      )
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -33,6 +64,30 @@ export default function CompanyReports() {
   useEffect(() => {
     load()
   }, [])
+
+  useEffect(() => {
+    if (!studentId || !reportMonth) {
+      setStudentReport(null)
+      return
+    }
+    let active = true
+    setStudentReport(null)
+    setStudentReportLoading(true)
+    setStudentReportError('')
+    api(`/company/reports/student-progress?studentId=${encodeURIComponent(studentId)}&month=${encodeURIComponent(reportMonth)}`)
+      .then(({ report }) => {
+        if (active) setStudentReport(report)
+      })
+      .catch((requestError) => {
+        if (!active) return
+        setStudentReport(null)
+        setStudentReportError(handleError(requestError, false))
+      })
+      .finally(() => {
+        if (active) setStudentReportLoading(false)
+      })
+    return () => { active = false }
+  }, [studentId, reportMonth])
 
   const maxRevenue = Math.max(1, ...(reports?.revenueSeries || []).map((item) => item.total))
   const maxFunnel = Math.max(1, ...(reports?.leadFunnel || []).map((item) => item.count))
@@ -92,7 +147,7 @@ export default function CompanyReports() {
       <PageHeader
         eyebrow="Tahlil"
         title="Markaz hisobotlari"
-        description="Tushum, lidlar konversiyasi va guruhlar samaradorligi. CSV ko‘rinishida yuklab, buxgalteriya uchun ishlatishingiz mumkin."
+        description={t('Tushum, lid manbalari va kampaniyalari, o‘quvchi rivoji va guruhlar samaradorligi.')}
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
@@ -163,6 +218,64 @@ export default function CompanyReports() {
           </div>
         </div>
       </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <LeadPerformance title="Lidlar manba bo‘yicha" items={reports.leadSourcePerformance} t={t} />
+        <LeadPerformance title="Reklama kampaniyalari" items={reports.leadCampaignPerformance} t={t} />
+        <LeadPerformance title="Mas’ullar samaradorligi" items={reports.leadManagerPerformance} t={t} />
+      </div>
+
+      <section id="student-progress-report" className="card mt-4 p-5">
+        <style>{`@media print { body * { visibility: hidden !important; } #student-progress-report, #student-progress-report * { visibility: visible !important; } #student-progress-report { position: absolute; inset: 0; width: 100%; box-shadow: none; } .progress-report-controls { display: none !important; } }`}</style>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">{t('O‘quvchi rivojlanish hisoboti')}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t('Davomat, baholar va uy vazifalari bo‘yicha ota-onaga beriladigan oylik hisobot.')}</p>
+          </div>
+          <button type="button" onClick={() => window.print()} disabled={!studentReport} className="btn-light progress-report-controls"><LuPrinter className="h-4 w-4" />{t('Hisobotni chop etish')}</button>
+        </div>
+        <div className="progress-report-controls mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">{t('O‘quvchi')}</span>
+            <select className="input" value={studentId} onChange={(event) => setStudentId(event.target.value)} disabled={!reports.studentOptions?.length}>
+              {(reports.studentOptions || []).map((student) => <option key={student.id} value={student.id}>{student.fullName}{student.groupName ? ` · ${student.groupName}` : ''}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">{t('Hisobot oyi')}</span>
+            <input className="input" type="month" value={reportMonth} onChange={(event) => setReportMonth(event.target.value)} />
+          </label>
+        </div>
+        {studentReportLoading ? (
+          <p className="mt-4 text-xs font-semibold text-slate-500">{t('Hisobot tayyorlanmoqda...')}</p>
+        ) : studentReportError ? (
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{studentReportError}</p>
+        ) : studentReport ? (
+          <>
+            <div className="mt-4 border-b border-slate-200 pb-3">
+              <p className="text-lg font-extrabold text-slate-900">{studentReport.student.fullName}</p>
+              <p className="text-xs text-slate-500">{studentReport.student.groupName} · {studentReport.month}</p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('Davomat')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.attendance.rate === null ? '—' : `${studentReport.attendance.rate}%`}</p><p className="text-[10px] text-slate-500">{studentReport.attendance.attended}/{studentReport.attendance.total} {t('dars')}</p></div>
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('O‘rtacha baho')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.grades.average === null ? '—' : `${studentReport.grades.average}/10`}</p><p className="text-[10px] text-slate-500">{studentReport.grades.change === null ? t('Taqqoslash uchun oldingi oy ma’lumoti yo‘q.') : `${studentReport.grades.change > 0 ? '+' : ''}${studentReport.grades.change} ${t('oldingi oyga nisbatan')}`}</p></div>
+              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('Uy vazifalari')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.homework.completed}/{studentReport.homework.total}</p><p className="text-[10px] text-slate-500">{studentReport.homework.missed} {t('topshirilmagan')}</p></div>
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-2 text-xs font-extrabold text-slate-700">{t('O‘tilgan mavzular')}</h3>
+                {studentReport.topics.length ? <ul className="space-y-1">{studentReport.topics.slice(0, 8).map((topic, index) => <li key={`${topic.date}-${index}`} className="flex justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="min-w-0 truncate font-semibold text-slate-700">{topic.title || t('Mavzu nomi kiritilmagan')}</span><span className="shrink-0 text-slate-500">{topic.date} · {t(topic.status)}</span></li>)}</ul> : <p className="text-xs text-slate-400">{t('Bu oy uchun uy vazifasi yoki mavzu ma’lumoti yo‘q.')}</p>}
+              </div>
+              <div>
+                <h3 className="mb-2 text-xs font-extrabold text-slate-700">{t('So‘nggi baholar')}</h3>
+                {studentReport.recentGrades.length ? <ul className="space-y-1">{studentReport.recentGrades.slice(0, 8).map((grade, index) => <li key={`${grade.date}-${index}`} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="text-slate-500">{grade.date}{grade.note ? ` · ${grade.note}` : ''}</span><span className="font-extrabold text-slate-800">{grade.grade}/10</span></li>)}</ul> : <p className="text-xs text-slate-400">{t('Bu oy uchun baho kiritilmagan.')}</p>}
+              </div>
+            </div>
+          </>
+        ) : (
+          <EmptyState icon={LuUsers} title={t('O‘quvchi tanlanmagan')} description={t('Hisobot yaratish uchun avval o‘quvchi qo‘shing.')} />
+        )}
+      </section>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_.7fr]">
         <div className="card overflow-hidden">

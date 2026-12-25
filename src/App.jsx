@@ -31,6 +31,7 @@ import CompanyLeads from './pages/CompanyLeads.jsx'
 import CompanyFinance from './pages/CompanyFinance.jsx'
 import CompanyTeam from './pages/CompanyTeam.jsx'
 import CompanyReports from './pages/CompanyReports.jsx'
+import CompanyTasks from './pages/CompanyTasks.jsx'
 import CompanySettings from './pages/CompanySettings.jsx'
 import CompanyBranches from './pages/CompanyBranches.jsx'
 import CompanyAttendance from './pages/CompanyAttendance.jsx'
@@ -169,6 +170,7 @@ export default function App() {
         <Route element={<RequireRole kind="teacher" />}>
           <Route element={<RequireActiveSubscription />}>
             <Route path="oqituvchi" element={<TeacherPanel />} />
+            <Route path="oqituvchi/vazifalar" element={<CompanyTasks teacherView />} />
             <Route path="oqituvchi/sozlamalar" element={<TeacherSettings />} />
           </Route>
         </Route>
@@ -197,6 +199,7 @@ export default function App() {
               <Route path="panel/moliya" element={<CompanyFinance />} />
               <Route path="panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
               <Route path="panel/jamoa" element={<CompanyTeam />} />
+              <Route path="panel/vazifalar" element={<CompanyTasks />} />
               <Route path="panel/filiallar" element={<CompanyBranches />} />
               <Route path="panel/davomat" element={<CompanyAttendance />} />
               <Route path="panel/educoin-dokon" element={<CompanyStudentStore />} />

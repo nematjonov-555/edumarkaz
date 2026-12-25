@@ -85,21 +85,22 @@ export default function CompanyDashboard() {
         <StatCard icon={LuClock3} label={t('Qarzdorlik')} value={money(data.debt)} hint={t('O‘quvchilar balansi bo‘yicha')} tone="amber" />
       </div>
 
-      {data.attendanceRisks?.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5" aria-labelledby="attendance-risk-title">
+      {data.retentionRisks?.length > 0 && (
+        <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5" aria-labelledby="retention-risk-title">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700"><LuCircleAlert className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <h2 id="attendance-risk-title" className="text-sm font-extrabold text-amber-900">{t('Davomat bo‘yicha e’tibor kerak')}</h2>
-              <p className="mt-1 text-xs leading-5 text-amber-800">{t('So‘nggi 14 kunda kamida 3 marta kelmagan faol o‘quvchilar. Ularning holatini tekshirib, ota-onasi bilan bog‘laning.')}</p>
+              <h2 id="retention-risk-title" className="text-sm font-extrabold text-amber-900">{t('O‘quvchi holatiga e’tibor kerak')}</h2>
+              <p className="mt-1 text-xs leading-5 text-amber-800">{t('Davomat, uy vazifalari va qarzdorlik signallari bo‘yicha xavf ostidagi faol o‘quvchilar.')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {data.attendanceRisks.slice(0, 8).map((student) => (
-                  <Link key={student.id} to="/panel/oquvchilar" className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-900 transition hover:border-amber-400">
+                {data.retentionRisks.slice(0, 8).map((student) => (
+                  <Link key={student.id} to="/panel/oquvchilar" className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-900 transition hover:border-amber-400">
                     <span className="max-w-48 truncate">{student.fullName}</span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">{student.absenceCount} {t('marta')}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${student.risk === 'high' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>{t(student.risk === 'high' ? 'Yuqori xavf' : 'Kuzatish kerak')}</span>
+                    <span className="text-[10px] font-semibold text-amber-800">{student.reasons.map((reason) => t(reason === 'davomat' ? 'Davomat' : reason === 'homework' ? 'Uy vazifasi' : 'Qarzdorlik')).join(', ')}</span>
                   </Link>
                 ))}
-                {data.attendanceRisks.length > 8 && <span className="self-center text-xs font-semibold text-amber-800">{t('yana')} {data.attendanceRisks.length - 8}</span>}
+                {data.retentionRisks.length > 8 && <span className="self-center text-xs font-semibold text-amber-800">{t('yana')} {data.retentionRisks.length - 8}</span>}
               </div>
             </div>
           </div>

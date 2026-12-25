@@ -36,7 +36,8 @@ import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.
 import { buildCompanyExportWorkbook } from '../company-export.js'
 import { studentAchievements } from '../student-achievements.js'
 import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
-import { attendanceRiskAlerts } from '../student-insights.js'
+import { attendanceRiskAlerts, retentionRiskAlerts } from '../student-insights.js'
+import { studentHistoryForMonth } from '../student-history.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
@@ -968,6 +969,16 @@ router.get('/overview', async (req, res) => {
         ? attendanceRiskAlerts(
           students,
           db.attendance.filter((record) => record.companyId === companyId),
+          todayISO()
+        )
+        : [],
+      retentionRisks: studentsEnabled && attendanceEnabled
+        ? retentionRiskAlerts(
+          students.filter((student) => studentVisibleToUser(req, student)),
+          db.attendance.filter((record) => record.companyId === companyId),
+          moduleEnabled(req.company.subscription, 'homework')
+            ? db.homeworkChecks.filter((record) => record.companyId === companyId)
+            : [],
           todayISO()
         )
         : [],
@@ -2026,6 +2037,7 @@ router.post('/leads', async (req, res, next) => {
     const fullName = cleanString(req.body.fullName, 100)
     const phone = normalizePhone(req.body.phone)
     const source = cleanString(req.body.source, 50) || 'boshqa'
+    const campaign = cleanString(req.body.campaign, 100)
     const status = String(req.body.status || 'yangi')
     const note = cleanString(req.body.note, 800)
     const assignedTo = cleanString(req.body.assignedTo, 80)
@@ -2053,6 +2065,7 @@ router.post('/leads', async (req, res, next) => {
         fullName,
         phone,
         source,
+        campaign,
         status,
         note,
         assignedTo: assignedTo || req.user.id,
@@ -2074,6 +2087,7 @@ router.patch('/leads/:id', async (req, res, next) => {
     const fullName = cleanString(req.body.fullName, 100)
     const phone = normalizePhone(req.body.phone)
     const source = cleanString(req.body.source, 50)
+    const campaign = cleanString(req.body.campaign, 100)
     const status = String(req.body.status || '')
     const note = cleanString(req.body.note, 800)
     const assignedTo = cleanString(req.body.assignedTo, 80)
@@ -2108,6 +2122,7 @@ router.patch('/leads/:id', async (req, res, next) => {
       if (fullName) target.fullName = fullName
       if (phone) target.phone = phone
       if (source) target.source = source
+      if (req.body.campaign !== undefined) target.campaign = campaign
       if (status) target.status = status
       if (req.body.note !== undefined) target.note = note
       if (assignedTo) target.assignedTo = assignedTo
@@ -2420,6 +2435,22 @@ router.get('/reports', async (req, res) => {
     status,
     count: leads.filter((l) => l.status === status).length
   }))
+  const usersById = new Map(db.users
+    .filter((user) => user.companyId === companyId && !user.deletedAt)
+    .map((user) => [user.id, user.fullName || 'Xodim']))
+  const leadPerformance = (keyFor, labelFor) => {
+    const grouped = new Map()
+    for (const lead of leads) {
+      const key = keyFor(lead)
+      const item = grouped.get(key) || { key, label: labelFor(lead), total: 0, converted: 0 }
+      item.total += 1
+      if (lead.status === 'yozildi' || lead.convertedStudentId) item.converted += 1
+      grouped.set(key, item)
+    }
+    return [...grouped.values()]
+      .map((item) => ({ ...item, conversion: item.total ? Math.round((item.converted / item.total) * 100) : 0 }))
+      .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label))
+  }
   res.json({
     reports: {
       revenueSeries: dailyRevenueSeries(payments),
@@ -2433,9 +2464,200 @@ router.get('/reports', async (req, res) => {
       statusCounts,
       leadFunnel,
       conversion: leads.length ? Math.round((leads.filter((l) => l.status === 'yozildi').length / leads.length) * 100) : 0,
+      leadSourcePerformance: leadPerformance(
+        (lead) => lead.source || 'boshqa',
+        (lead) => lead.source || 'boshqa'
+      ),
+      leadCampaignPerformance: leadPerformance(
+        (lead) => lead.campaign || '',
+        (lead) => lead.campaign || 'Kampaniyasiz'
+      ),
+      leadManagerPerformance: leadPerformance(
+        (lead) => lead.assignedTo || '',
+        (lead) => usersById.get(lead.assignedTo) || 'Tayinlanmagan'
+      ),
+      studentOptions: students.filter((student) => studentVisibleToUser(req, student)).map((student) => ({
+        id: student.id,
+        fullName: student.fullName,
+        groupName: studentGroupIds(student).map((id) => groupMap.get(id)).filter(Boolean).join(', ')
+      })),
       groupMap: Object.fromEntries(groupMap)
     }
   })
+})
+
+router.get('/reports/student-progress', featureRequired('reports'), manageOnly, async (req, res) => {
+  const studentId = cleanString(req.query.studentId, 80)
+  const month = String(req.query.month || '').trim()
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({ error: 'Hisobot oyi noto‘g‘ri.' })
+  }
+  const student = req.db.students.find((entry) =>
+    entry.id === studentId && entry.companyId === req.company.id && !entry.deletedAt
+  )
+  if (!student || !studentVisibleToUser(req, student)) {
+    return res.status(404).json({ error: 'O‘quvchi topilmadi.' })
+  }
+  const history = studentHistoryForMonth(req.db, req.company.id, student.id, month)
+  const attended = history.attendance.filter((entry) => ['present', 'late'].includes(entry.status)).length
+  const average = (grades) => grades.length
+    ? Math.round((grades.reduce((sum, entry) => sum + Number(entry.grade || 0), 0) / grades.length) * 10) / 10
+    : null
+  const monthDate = new Date(`${month}-01T12:00:00.000Z`)
+  monthDate.setUTCMonth(monthDate.getUTCMonth() - 1)
+  const previousMonth = monthDate.toISOString().slice(0, 7)
+  const previousGrades = (req.db.grades || []).filter((entry) =>
+    entry.companyId === req.company.id && entry.studentId === student.id &&
+    String(entry.date || '').slice(0, 7) === previousMonth
+  )
+  const groupMap = new Map(activeGroups(req.db, req.company.id).map((group) => [group.id, group.name]))
+  const currentAverage = average(history.grades)
+  const previousAverage = average(previousGrades)
+  res.json({
+    report: {
+      student: {
+        id: student.id,
+        fullName: student.fullName,
+        groupName: studentGroupIds(student).map((id) => groupMap.get(id)).filter(Boolean).join(', ') || 'Guruhsiz'
+      },
+      month,
+      attendance: {
+        total: history.attendance.length,
+        attended,
+        rate: history.attendance.length ? Math.round((attended / history.attendance.length) * 100) : null
+      },
+      grades: {
+        count: history.grades.length,
+        average: currentAverage,
+        previousAverage,
+        change: currentAverage === null || previousAverage === null
+          ? null
+          : Math.round((currentAverage - previousAverage) * 10) / 10
+      },
+      homework: {
+        total: history.homework.length,
+        completed: history.homework.filter((entry) => ['topshirildi', 'kechikdi'].includes(entry.status)).length,
+        missed: history.homework.filter((entry) => entry.status === 'topshirilmadi').length
+      },
+      topics: history.homework.map((entry) => ({
+        date: entry.date,
+        title: entry.title,
+        status: entry.status
+      })),
+      recentGrades: history.grades.map((entry) => ({
+        date: entry.date,
+        grade: entry.grade,
+        note: entry.note || ''
+      }))
+    }
+  })
+})
+
+router.get('/tasks', featureRequired('team'), (req, res) => {
+  const branchId = userBranchId(req)
+  const users = (req.db.users || []).filter((user) =>
+    user.companyId === req.company.id && !user.deletedAt && ['menejer', 'xodim'].includes(user.role) &&
+    (!branchId || user.branchId === branchId)
+  )
+  const usersById = new Map(users.map((user) => [user.id, user.fullName || 'Xodim']))
+  const tasks = (req.db.staffTasks || [])
+    .filter((task) => task.companyId === req.company.id &&
+      (!branchId || task.branchId === branchId) &&
+      (canManage(req) || task.assignedTo === req.user.id))
+    .map((task) => ({ ...task, assignedName: usersById.get(task.assignedTo) || 'Xodim' }))
+    .sort((a, b) => {
+      if (a.status === 'bajarildi' && b.status !== 'bajarildi') return 1
+      if (a.status !== 'bajarildi' && b.status === 'bajarildi') return -1
+      return String(a.dueDate || '9999-12-31').localeCompare(String(b.dueDate || '9999-12-31')) ||
+        String(b.createdAt).localeCompare(String(a.createdAt))
+    })
+  res.json({ tasks, team: canManage(req) ? users : [] })
+})
+
+router.post('/tasks', featureRequired('team'), manageOnly, async (req, res, next) => {
+  try {
+    const title = cleanString(req.body.title, 120)
+    const description = cleanString(req.body.description, 500)
+    const assignedTo = cleanString(req.body.assignedTo, 80)
+    const dueDate = cleanString(req.body.dueDate, 10)
+    if (title.length < 3) return res.status(400).json({ error: 'Vazifa nomini kamida 3 ta belgida kiriting.' })
+    if (!assignedTo) return res.status(400).json({ error: 'Vazifaga xodim biriktiring.' })
+    if (dueDate && !isValidISODate(dueDate)) return res.status(400).json({ error: 'Vazifa muddati noto‘g‘ri.' })
+    const task = await mutateDatabase((db) => {
+      const assignee = (db.users || []).find((user) =>
+        user.id === assignedTo && user.companyId === req.company.id &&
+        !user.deletedAt && ['menejer', 'xodim'].includes(user.role)
+      )
+      if (!assignee) {
+        const error = new Error('Tanlangan xodim topilmadi.')
+        error.status = 400
+        throw error
+      }
+      if (userBranchId(req) && assignee.branchId !== userBranchId(req)) {
+        const error = new Error('Faqat o‘z filialingizdagi xodimga vazifa biriktirishingiz mumkin.')
+        error.status = 403
+        throw error
+      }
+      db.staffTasks ||= []
+      const entry = {
+        id: newId(),
+        companyId: req.company.id,
+        branchId: assignee.branchId || '',
+        title,
+        description,
+        assignedTo,
+        dueDate,
+        status: 'yangi',
+        createdBy: req.user.id,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }
+      db.staffTasks.unshift(entry)
+      logActivity(db, req.user.id, req.user.role, 'staff-task-created', `${assignee.fullName}: ${title}`)
+      return { ...entry, assignedName: assignee.fullName || 'Xodim' }
+    })
+    res.status(201).json({ message: 'Vazifa xodimga biriktirildi.', task })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/tasks/:id', featureRequired('team'), async (req, res, next) => {
+  try {
+    const status = String(req.body.status || '')
+    if (!['yangi', 'jarayonda', 'bajarildi'].includes(status)) {
+      return res.status(400).json({ error: 'Vazifa holati noto‘g‘ri.' })
+    }
+    const task = await mutateDatabase((db) => {
+      const entry = (db.staffTasks || []).find((item) =>
+        item.id === req.params.id && item.companyId === req.company.id
+      )
+      if (!entry) {
+        const error = new Error('Vazifa topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (!canManage(req) && entry.assignedTo !== req.user.id) {
+        const error = new Error('Bu vazifani yangilash huquqingiz yo‘q.')
+        error.status = 403
+        throw error
+      }
+      if (userBranchId(req) && entry.branchId !== userBranchId(req)) {
+        const error = new Error('Vazifa topilmadi.')
+        error.status = 404
+        throw error
+      }
+      entry.status = status
+      entry.completedAt = status === 'bajarildi' ? new Date().toISOString() : ''
+      entry.updatedAt = new Date().toISOString()
+      logActivity(db, req.user.id, req.user.role, 'staff-task-updated', `${entry.title}: ${status}`)
+      const assignee = (db.users || []).find((user) => user.id === entry.assignedTo)
+      return { ...entry, assignedName: assignee?.fullName || 'Xodim' }
+    })
+    res.json({ message: 'Vazifa holati yangilandi.', task })
+  } catch (error) {
+    next(error)
+  }
 })
 
 router.get('/users', async (req, res) => {

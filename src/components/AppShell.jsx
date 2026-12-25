@@ -14,7 +14,7 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff, LuClipboardList
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -32,6 +32,7 @@ const companyNav = [
   { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard, feature: 'finance' },
   { to: '/panel/moliya', label: 'Moliya', icon: LuWallet, feature: 'finance' },
   { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck, feature: 'team' },
+  { to: '/panel/vazifalar', label: 'Xodimlar vazifalari', icon: LuClipboardList, feature: 'team' },
   { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2, feature: 'branches' },
   { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined, feature: 'reports' },
   { to: '/panel/xarita', label: 'Xarita', icon: LuMapPin, feature: 'learningCenterMap' },

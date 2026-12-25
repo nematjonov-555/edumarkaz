@@ -205,6 +205,7 @@ export function defaultDatabase() {
     grades: [],
     teacherPlans: [],
     teacherPlanCategories: [],
+    staffTasks: [],
     leads: [],
     payments: [],
     contactMessages: [],

@@ -25,6 +25,7 @@ const emptyForm = {
   fullName: '',
   phone: '',
   source: 'instagram',
+  campaign: '',
   status: 'yangi',
   note: '',
   assignedTo: ''
@@ -79,7 +80,7 @@ export default function CompanyLeads() {
     const term = query.trim().toLowerCase()
     return leads.filter((lead) => {
       const matchStatus = status === 'all' || lead.status === status
-      const matchQuery = !term || [lead.fullName, lead.phone, lead.assignedName, lead.note]
+      const matchQuery = !term || [lead.fullName, lead.phone, lead.assignedName, lead.campaign, lead.note]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term))
       return matchStatus && matchQuery
@@ -105,6 +106,7 @@ export default function CompanyLeads() {
       fullName: lead.fullName || '',
       phone: lead.phone || '',
       source: lead.source || 'boshqa',
+      campaign: lead.campaign || '',
       status: lead.status || 'yangi',
       note: lead.note || '',
       assignedTo: lead.assignedTo || ''
@@ -255,6 +257,8 @@ export default function CompanyLeads() {
                 {lead.note && <p className="mt-3 line-clamp-2 rounded-lg bg-slate-50 p-2.5 text-[11px] leading-5 text-slate-500">{lead.note}</p>}
                 <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
                   <span>{t('Manba')}: {t(SOURCES.find((s) => s.value === lead.source)?.label || lead.source)}</span>
+                  {lead.campaign && <span>{t('Kampaniya')}: {lead.campaign}</span>}
+                  {lead.trialDate && <span>{t('Sinov darsi')}: {lead.trialDate}</span>}
                   <span>{t('Mas’ul')}: {lead.assignedName}</span>
                   <span>{dateTimeUz(lead.createdAt)}</span>
                 </div>
@@ -295,6 +299,9 @@ export default function CompanyLeads() {
           <Field label="Telefon *"><input className="input" placeholder="+998 90 000 00 00" value={form.phone} onChange={set('phone')} required /></Field>
           <Field label="Manba">
             <ButtonSelect value={form.source} onChange={set('source')} options={SOURCES} />
+          </Field>
+          <Field label="Reklama kampaniyasi">
+            <input className="input" maxLength={100} placeholder={t('Masalan: Yozgi IELTS kursi')} value={form.campaign} onChange={set('campaign')} />
           </Field>
           <Field label="Bosqich">
             <ButtonSelect value={form.status} onChange={set('status')} options={LEAD_STATUSES} />

@@ -7,7 +7,7 @@ import CenterMap from '../components/CenterMap.jsx'
 import { API_BASE, api } from '../lib/api.js'
 import { Modal, Spinner } from '../components/ui.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
-import { daysLabel } from '../lib/format.js'
+import { daysLabel, todayInput } from '../lib/format.js'
 import { getBestDevicePosition, positionPayload } from '../lib/deviceLocation.js'
 
 const COURSE_TYPES = {
@@ -23,7 +23,7 @@ const ROUTING_MODES = [
   { id: 'bicycle', endpoint: 'routed-bike', profile: 'bike', label: 'Velosiped' }
 ]
 
-const emptyInquiry = { fullName: '', phone: '' }
+const emptyInquiry = { fullName: '', phone: '', trialDate: todayInput() }
 
 function isCompactMapViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches
@@ -383,7 +383,7 @@ export default function LearningCenterMap() {
                               <p className="truncate text-[11px] font-extrabold text-slate-800">{group.name}</p>
                               <p className="text-[10px] text-slate-500">{daysLabel(group.days)} · {group.time}{group.room ? ` · ${group.room}` : ''}</p>
                             </div>
-                            <button type="button" onClick={() => openInquiry(entry, group)} className="btn-primary px-2.5 py-1.5 text-[10px]"><LuSend className="h-3 w-3" />{t('Yozilish')}</button>
+                            <button type="button" onClick={() => openInquiry(entry, group)} className="btn-primary px-2.5 py-1.5 text-[10px]"><LuSend className="h-3 w-3" />{t('Sinov darsiga yozilish')}</button>
                           </div>
                         ))}
                         {!(entry.groups || []).length && <p className="rounded-xl border border-dashed border-slate-200 px-2.5 py-2 text-[10px] text-slate-400">{t('Bu o‘qituvchiga hali faol guruh biriktirilmagan.')}</p>}
@@ -401,14 +401,14 @@ export default function LearningCenterMap() {
         <LanguageSelector />
       </div>
 
-      <Modal open={Boolean(course) && Boolean(selectedGroup)} onClose={closeForm} title={t('Darsga yozilish so‘rovi')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type] || course.type)} · ${course.teacherName}` : ''} size="md"
-        footer={<><button type="button" className="btn-light" onClick={closeForm}><LuX className="h-4 w-4" />{t('Bekor qilish')}</button><button type="submit" form="learning-center-inquiry" disabled={saving || !selectedGroup} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}{t('So‘rov yuborish')}</button></>}>
+      <Modal open={Boolean(course) && Boolean(selectedGroup)} onClose={closeForm} title={t('Sinov darsini bron qilish')} description={course ? `${selectedCenter?.name} · ${t(COURSE_TYPES[course.type] || course.type)} · ${course.teacherName}` : ''} size="md"
+        footer={<><button type="button" className="btn-light" onClick={closeForm}><LuX className="h-4 w-4" />{t('Bekor qilish')}</button><button type="submit" form="learning-center-inquiry" disabled={saving || !selectedGroup} className="btn-primary">{saving ? <Spinner className="h-4 w-4" /> : <LuSend className="h-4 w-4" />}{t('Sinov darsini so‘rash')}</button></>}>
         <form id="learning-center-inquiry" onSubmit={submitInquiry} className="space-y-4">
           <div className="rounded-2xl border border-blue-100 bg-blue-50 p-3">
-            <p className="text-[10px] font-extrabold uppercase tracking-wide text-blue-500">{t('Tanlangan guruh')}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-blue-500">{t('Sinov darsi uchun guruh')}</p>
             <p className="mt-1 text-sm font-extrabold text-blue-900">{selectedGroup?.name}</p>
             <p className="mt-1 text-xs font-semibold text-blue-700">{daysLabel(selectedGroup?.days || [])} · {selectedGroup?.time}{selectedGroup?.room ? ` · ${selectedGroup.room}` : ''}</p>
-            <p className="mt-2 text-[10px] leading-4 text-blue-600">{t('Dars kuni va vaqti guruh jadvalidan avtomatik olinadi. Siz vaqt tanlashingiz shart emas.')}</p>
+            <p className="mt-2 text-[10px] leading-4 text-blue-600">{t('Sanani guruhning dars kunlaridan tanlang. Markaz so‘rovni tasdiqlaydi.')}</p>
           </div>
           <div>
             <label className="label">{t('Ism familiya *')}</label>
@@ -417,6 +417,10 @@ export default function LearningCenterMap() {
           <div>
             <label className="label">{t('Aloqa uchun telefon raqam *')}</label>
             <input className="input" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" value={form.phone} onChange={setField('phone')} required />
+          </div>
+          <div>
+            <label className="label">{t('Sinov darsi sanasi *')}</label>
+            <input className="input" type="date" min={todayInput()} value={form.trialDate} onChange={setField('trialDate')} required />
           </div>
           <p className="rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-700">{t('So‘rovingiz tanlangan o‘quv markaziga yuboriladi. Markaz siz bilan telefon orqali bog‘lanadi.')}</p>
         </form>
