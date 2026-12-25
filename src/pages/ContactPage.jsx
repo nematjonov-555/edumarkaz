@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import PublicHeader from '../components/PublicHeader.jsx'
+import PublicFooter from '../components/PublicFooter.jsx'
 import { api } from '../lib/api.js'
 import { useLanguage } from '../lib/language.jsx'
 import {
@@ -126,6 +127,7 @@ export default function ContactPage() {
           </div>
         </div>
       </main>
+      <PublicFooter settings={settings} />
     </div>
   )
 }

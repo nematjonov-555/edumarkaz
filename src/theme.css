@@ -16,13 +16,15 @@ html[data-surface='public'][data-theme='dark'] .landing-bg {
 }
 
 html[data-surface='public'][data-theme='dark'] .clay-public-header {
-  margin: 10px 12px 0;
-  width: calc(100% - 24px);
   overflow: visible;
-  border: 2px solid rgba(255, 255, 255, 0.24) !important;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #44217e, #1f0d45) !important;
-  box-shadow: 0 7px 0 rgba(10, 3, 35, 0.28), 0 18px 34px rgba(10, 3, 35, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.2);
+  width: 100%;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html[data-surface='public'][data-theme='dark'] .landing-bg > header.fixed {
@@ -1226,12 +1228,6 @@ html[data-surface='public'][data-theme='dark'] .learning-map .leaflet-popup-tip 
     padding-right: 10px;
     padding-left: 10px;
   }
-
-  html[data-surface='public'][data-theme='dark'] .clay-public-header {
-    width: calc(100% - 16px);
-    margin: 8px 8px 0;
-    border-radius: 20px;
-  }
 }
 
 /* ======================== PUBLIC · LIGHT (Candy Clay) ======================== */
@@ -1261,9 +1257,12 @@ html[data-surface='public'][data-theme='light'] .clay-landing-navbar {
 }
 
 html[data-surface='public'][data-theme='light'] .clay-public-header {
-  border-color: #fff !important;
-  background: #fff !important;
-  box-shadow: 0 6px 0 rgba(109, 40, 217, 0.12), 0 16px 30px rgba(76, 29, 149, 0.12), inset 0 2px 0 #fff;
+  width: 100%;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -1275,12 +1274,6 @@ html[data-surface='public'][data-theme='light'] .clay-navbar-shell {
   box-shadow: 0 5px 0 rgba(109, 40, 217, 0.1), 0 12px 24px rgba(76, 29, 149, 0.12), inset 0 1px 0 #fff !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
-}
-
-html[data-surface='public'][data-theme='light'] .clay-public-header {
-  width: calc(100% - 24px);
-  margin: 10px 12px 0;
-  border-radius: 24px;
 }
 
 html[data-surface='public'][data-theme='light'] .clay-navbar-shell {
@@ -1466,12 +1459,6 @@ html[data-surface='public'][data-theme='light'] .grid-lines {
     margin-top: 8px;
     padding-right: 10px;
     padding-left: 10px;
-  }
-
-  html[data-surface='public'][data-theme='light'] .clay-public-header {
-    width: calc(100% - 16px);
-    margin: 8px 8px 0;
-    border-radius: 20px;
   }
 }
 
