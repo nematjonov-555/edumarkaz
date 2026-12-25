@@ -1986,6 +1986,25 @@ html[data-surface='app'][data-theme='dark'] .nur-popover [role='option'][aria-se
   padding: 0;
 }
 
+.page-bg .teacher-student-name {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #382357 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  padding: 0 !important;
+}
+
+.page-bg .teacher-student-name:hover,
+.page-bg .teacher-student-name:active,
+.page-bg .teacher-student-name:focus-visible {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
 .page-bg .teacher-back-groups {
   border: 0;
   border-radius: 10px;

@@ -1884,7 +1884,7 @@ export default function TeacherPanel() {
                           <div key={student.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-10 w-10" />
                             <div className="min-w-0">
-                              <button type="button" onClick={() => openStudentProfile(student)} className="truncate text-left text-sm font-bold text-slate-800 hover:text-electric hover:underline">
+                              <button type="button" onClick={() => openStudentProfile(student)} className="teacher-student-name truncate text-left text-sm font-bold hover:text-electric hover:underline">
                                 {student.fullName}
                               </button>
                               <p className="mt-0.5 text-xs text-slate-400">{student.phone || t('Telefon kiritilmagan')}{student.parentName ? ` · ${t('Ota-ona:')} ${student.parentName}` : ''}</p>
