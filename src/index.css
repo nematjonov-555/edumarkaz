@@ -254,7 +254,7 @@ h1, h2 {
   place-items: center;
   isolation: isolate;
   filter: drop-shadow(0 5px 3px rgba(76, 29, 149, 0.16));
-  color: var(--badge-icon);
+  color: #fff;
   animation: achievement-sparkle 3s ease-in-out infinite;
 }
 
@@ -281,6 +281,7 @@ h1, h2 {
 .achievement-badge svg {
   width: 20px;
   height: 20px;
+  color: #fff;
   stroke-width: 2.2;
   filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.18));
 }
