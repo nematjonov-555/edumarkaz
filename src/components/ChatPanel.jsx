@@ -56,7 +56,7 @@ function formatMessageTime(value, language) {
   return `${date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
 }
 
-export default function ChatPanel({ basePath = '/company/chat', headers, own }) {
+export default function ChatPanel({ basePath = '/company', headers, own }) {
   const { language, t } = useLanguage()
   const [contacts, setContacts] = useState([])
   const [contactsLoading, setContactsLoading] = useState(true)

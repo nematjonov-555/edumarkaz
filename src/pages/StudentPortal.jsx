@@ -1080,7 +1080,7 @@ function StudentPortal() {
 
         {tab === 'messages' && messagesView === 'chat' && (
           <ChatPanel
-            basePath="/student/chat"
+            basePath="/student"
             headers={headers}
             own={{ id: student.id, role: 'student', fullName: student.fullName, profilePhoto: student.profilePhoto || '' }}
           />

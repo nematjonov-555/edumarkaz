@@ -1807,7 +1807,7 @@ export default function TeacherPanel() {
             {!groupId && tab === 'chat' && (
               <div className="mt-5">
                 <ChatPanel
-                  basePath="/company/chat"
+                  basePath="/company"
                   own={{
                     id: account?.user?.id || '',
                     role: 'teacher',
