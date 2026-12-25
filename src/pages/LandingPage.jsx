@@ -19,7 +19,7 @@ import {
   LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
   LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle, LuNavigation,
   LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare, LuQrCode,
-  LuDoorOpen
+  LuDoorOpen, LuPause, LuPlay
 } from 'react-icons/lu'
 
 const NAV = [
@@ -350,61 +350,145 @@ function Hero({ settings }) {
 
 const LANDING_INFO_SLIDES = [
   {
-    title: 'CRM va o‘quvchilar',
+    title: 'CRM va lidlar',
     summary: 'Qabuldan o‘qishga qadar har bir murojaatni kuzating.',
-    detail: 'Yangi murojaatlarni bitta ro‘yxatda to‘plang, mas’ul xodim biriktiring, jarayon bosqichini kuzating. O‘quvchi profili va guruhdagi o‘rnini tez toping.',
-    points: ['Murojaatlarni kuzatish', 'Mas’ul xodimni biriktirish', 'O‘quvchi tarixini ko‘rish'],
+    detail: 'Yangi murojaatlarni bitta ro‘yxatda to‘plang, mas’ul xodim biriktiring va har bir lid qaysi bosqichda ekanini kuzating.',
+    points: ['Murojaatlarni kuzatish', 'Mas’ul xodimni biriktirish'],
     icon: LuUsers,
     tone: 'text-sky bg-electric/15'
+  },
+  {
+    title: 'O‘quvchilar va guruhlar',
+    summary: 'O‘quvchi profillari va guruh tarkibini tartibda saqlang.',
+    detail: 'O‘quvchilarni ro‘yxatga oling, guruhlarga biriktiring va ularning o‘qish jarayoniga oid ma’lumotlarini bir joyda boshqaring.',
+    points: ['O‘quvchi profillari', 'Guruh tarkibi va o‘qituvchilar'],
+    icon: LuUsersRound,
+    tone: 'text-violet-300 bg-violet-400/10'
   },
   {
     title: 'To‘lovlar va moliya',
     summary: 'To‘lovlar, qarzdorlik va tushumlarni aniq nazorat qiling.',
     detail: 'Har bir o‘quvchi to‘lovi va qarzdorligini kuzatib, kirim-chiqimlarni ko‘ring. To‘lov tarixi va hisobotlar qaror qilishni yengillashtiradi.',
-    points: ['Kirim-chiqimlar', 'Qarzdorlik va to‘lov tarixi', 'Moliya hisobotlari'],
+    points: ['Kirim-chiqimlar', 'Qarzdorlik va to‘lov tarixi'],
     icon: LuWallet,
     tone: 'text-emerald-300 bg-emerald-400/10'
   },
   {
-    title: 'Dars va davomat',
-    summary: 'Jadval, davomat va o‘quvchi natijalarini birga yuriting.',
-    detail: 'Jadval, guruhlar, davomat, baholash va uy vazifalarini o‘qituvchi panelidan yuriting. Ota-ona va o‘quvchi kerakli yangiliklarni o‘z kabinetida ko‘radi.',
-    points: ['Dars jadvali va guruhlar', 'Davomat va baholash', 'Ota-ona va o‘quvchi kabinetlari'],
+    title: 'Davomat va baholash',
+    summary: 'Har bir darsdagi qatnashuv va o‘zlashtirishni qayd eting.',
+    detail: 'O‘qituvchilar dars davomatini belgilab, baho va uy vazifalarini yuritadi. O‘quvchining o‘qish jarayoni muntazam qayd etiladi.',
+    points: ['Har dars bo‘yicha davomat', 'Baho va uy vazifalari'],
     icon: LuCalendarCheck,
     tone: 'text-amber-300 bg-amber-400/10'
   },
   {
-    title: 'Hisobot va nazorat',
+    title: 'O‘qituvchi paneli',
+    summary: 'O‘qituvchiga kerakli kundalik ishlar bitta panelda.',
+    detail: 'O‘qituvchi o‘z guruhlari, dars jadvali, o‘quvchilar, davomat, baholar va ish rejasini shaxsiy panelidan boshqaradi.',
+    points: ['Guruh va dars jadvali', 'Baholash va ish rejasi'],
+    icon: LuGraduationCap,
+    tone: 'text-sky bg-electric/15'
+  },
+  {
+    title: 'O‘quvchi va ota-ona kabinetlari',
+    summary: 'O‘qish jarayonidagi muhim ma’lumotlar o‘z kabinetida.',
+    detail: 'O‘quvchi va ota-ona kabinetlarida dars jadvali, davomat, baholar, uy vazifalari va to‘lovlarga oid ma’lumotlar ko‘rinadi.',
+    points: ['O‘quvchining shaxsiy kabineti', 'Ota-onaga farzandining holati'],
+    icon: LuMessageCircle,
+    tone: 'text-emerald-300 bg-emerald-400/10'
+  },
+  {
+    title: 'Hisobot va analitika',
     summary: 'Markaz holatini muhim ko‘rsatkichlar bilan ko‘ring.',
     detail: 'Faoliyatni hisobotlarda kuzating: guruhlar, o‘quvchilar, tushum va davomat. Rahbarlar muhim ko‘rsatkichlarni ko‘rib, keyingi ishni rejalashtiradi.',
     points: ['O‘quvchi va guruhlar soni', 'Davomat va tushum ko‘rsatkichlari', 'Filiallar bo‘yicha ko‘rinish'],
     icon: LuChartNoAxesCombined,
     tone: 'text-violet-300 bg-violet-400/10'
+  },
+  {
+    title: 'Telegram va xabarnomalar',
+    summary: 'Ota-ona va o‘quvchilarga muhim yangiliklarni yetkazing.',
+    detail: 'Telegram bot orqali ota-onalar farzandining davomat va o‘quv jarayoni haqidagi xabarlarni oladi. To‘lov eslatmalari ham vaqtida yetib boradi.',
+    points: ['Davomat bo‘yicha xabarlar', 'To‘lov eslatmalari'],
+    icon: LuBellRing,
+    tone: 'text-amber-300 bg-amber-400/10'
+  },
+  {
+    title: 'Jarayonlar avtomatizatsiyasi',
+    summary: 'Takroriy ishlarni tizimga topshirib, vaqtni tejang.',
+    detail: 'Telegram guruhlarni yangi o‘quv guruhlari bilan bog‘lang: guruh ochish, o‘qituvchini sozlash va o‘quvchilarga taklif yuborish ishlari avtomatlashtiriladi.',
+    points: ['Telegram guruhini sozlash', 'O‘quvchilarga taklif yuborish'],
+    icon: LuWorkflow,
+    tone: 'text-sky bg-electric/15'
+  },
+  {
+    title: 'Rollar va ruxsatlar',
+    summary: 'Har bir xodimga vazifasiga mos kirish huquqini bering.',
+    detail: 'Xodimlar rollarini belgilang va tizim bo‘limlariga kirish huquqlarini boshqaring. Har kim o‘z ishiga kerakli ma’lumot bilan ishlaydi.',
+    points: ['Xodim rollari', 'Bo‘limlar bo‘yicha ruxsatlar'],
+    icon: LuShieldCheck,
+    tone: 'text-emerald-300 bg-emerald-400/10'
   }
 ]
 
 function LandingInfoCarousel() {
   const { t } = useLanguage()
   const [activeIndex, setActiveIndex] = useState(0)
+  const [autoRotate, setAutoRotate] = useState(true)
+  const [pointerInside, setPointerInside] = useState(false)
+  const [focusWithin, setFocusWithin] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
+  const [pageVisible, setPageVisible] = useState(true)
   const slideRefs = useRef([])
   const activeSlide = LANDING_INFO_SLIDES[activeIndex]
   const ActiveIcon = activeSlide.icon
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMotionPreference = () => setReducedMotion(motionQuery.matches)
+    const updatePageVisibility = () => setPageVisible(!document.hidden)
+    updateMotionPreference()
+    updatePageVisibility()
+    motionQuery.addEventListener('change', updateMotionPreference)
+    document.addEventListener('visibilitychange', updatePageVisibility)
+    return () => {
+      motionQuery.removeEventListener('change', updateMotionPreference)
+      document.removeEventListener('visibilitychange', updatePageVisibility)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!autoRotate || pointerInside || focusWithin || reducedMotion || !pageVisible) return undefined
+    const timer = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % LANDING_INFO_SLIDES.length)
+    }, 6000)
+    return () => window.clearInterval(timer)
+  }, [autoRotate, focusWithin, pageVisible, pointerInside, reducedMotion])
+
+  useEffect(() => {
     slideRefs.current[activeIndex]?.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
       block: 'nearest',
       inline: 'nearest'
     })
-  }, [activeIndex])
+  }, [activeIndex, reducedMotion])
 
   const selectSlide = (index) => {
     setActiveIndex((index + LANDING_INFO_SLIDES.length) % LANDING_INFO_SLIDES.length)
   }
 
   return (
-    <section aria-labelledby="landing-info-title" aria-roledescription={t('Ma’lumotlar karuseli')} className="border-y border-white/[0.07] bg-white/[0.018] py-16 sm:py-20">
+    <section
+      aria-labelledby="landing-info-title"
+      aria-roledescription={t('Ma’lumotlar karuseli')}
+      onMouseEnter={() => setPointerInside(true)}
+      onMouseLeave={() => setPointerInside(false)}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false)
+      }}
+      className="border-y border-white/[0.07] bg-white/[0.018] py-16 sm:py-20"
+    >
       <div className="section">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
@@ -416,7 +500,12 @@ function LandingInfoCarousel() {
               {t('Bo‘limni tanlang — uning qanday ishlashi va nimalarga yordam berishini bilib oling.')}
             </p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setAutoRotate((value) => !value)} aria-pressed={!autoRotate}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
+              {autoRotate ? <LuPause className="h-4 w-4" aria-hidden="true" /> : <LuPlay className="h-4 w-4" aria-hidden="true" />}
+              {t(autoRotate ? 'Avtomatik aylanishni to‘xtatish' : 'Avtomatik aylanishni davom ettirish')}
+            </button>
             <button type="button" onClick={() => selectSlide(activeIndex - 1)} aria-label={t('Oldingi ma’lumot')}
               className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
               <LuArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />
@@ -452,7 +541,7 @@ function LandingInfoCarousel() {
           })}
         </div>
 
-        <div id="landing-info-detail" aria-live="polite" className="glass mt-4 grid gap-6 rounded-[24px] p-5 sm:p-7 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] md:items-center">
+        <div id="landing-info-detail" aria-live={autoRotate && !pointerInside && !focusWithin && !reducedMotion ? 'off' : 'polite'} className="glass mt-4 grid gap-6 rounded-[24px] p-5 sm:p-7 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] md:items-center">
           <div className="flex min-h-36 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-6">
             <div className={`grid h-24 w-24 place-items-center rounded-[28px] ${activeSlide.tone}`}>
               <ActiveIcon className="h-11 w-11" aria-hidden="true" />
