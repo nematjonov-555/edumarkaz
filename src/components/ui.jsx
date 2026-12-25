@@ -330,10 +330,10 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
     const updatePosition = () => {
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
-      const menuHeight = Math.min(256, options.length * 60 + 12)
+      const menuHeight = Math.min(256, options.length * 48 + 12)
       const spaceBelow = window.innerHeight - rect.bottom - 8
       const spaceAbove = rect.top - 8
-      const openAbove = spaceBelow < Math.min(menuHeight, 180) && spaceAbove > spaceBelow
+      const openAbove = spaceBelow < menuHeight && spaceAbove > spaceBelow
       const availableHeight = Math.max(80, openAbove ? spaceAbove : spaceBelow)
       const maxHeight = Math.min(menuHeight, availableHeight)
       const top = Math.max(8, Math.min(

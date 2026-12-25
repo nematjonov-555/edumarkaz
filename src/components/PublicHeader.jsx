@@ -31,9 +31,9 @@ export default function PublicHeader({ active = '' }) {
     <header className={`clay-public-header sticky top-0 z-50 border-b backdrop-blur-xl ${light ? 'border-slate-200/80 bg-white/90' : 'border-white/10 bg-[#0b1324]/90'}`}>
       <div className="section flex h-[68px] items-center justify-between gap-4">
         <Brand light />
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="site-nav-links hidden items-center gap-1 lg:flex">
           {navItems.map((item) => {
-            const className = `text-xs font-bold transition ${active === item.label ? 'text-white' : 'text-white/50 hover:text-white'}`
+            const className = `site-nav-link text-xs font-bold transition ${active === item.label ? 'is-active' : ''}`
             return item.to ? (
               <Link key={item.label} to={item.to} className={className}>{t(item.label)}</Link>
             ) : (
@@ -53,12 +53,12 @@ export default function PublicHeader({ active = '' }) {
         </div>
       </div>
       {menuOpen && (
-        <div className={`border-t px-5 py-4 sm:hidden ${light ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#0b1324]/95'}`}>
+        <div className={`clay-mobile-menu border-t px-5 py-4 sm:hidden ${light ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#0b1324]/95'}`}>
           <div className="space-y-1">
             {navItems.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className={`block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-white/5 hover:text-white ${active === item.label ? 'text-white' : 'text-white/60'}`}>{t(item.label)}</Link>
+              <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className={`site-nav-mobile-link block text-sm font-bold ${active === item.label ? 'is-active' : ''}`}>{t(item.label)}</Link>
             ) : (
-              <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
+              <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)} className="site-nav-mobile-link block text-sm font-bold">{t(item.label)}</a>
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api.js'
 import { dateTimeUz } from '../lib/format.js'
 import { useLanguage } from '../lib/language.jsx'
-import { Spinner } from './ui.jsx'
+import { ButtonSelect, Spinner } from './ui.jsx'
 import {
   LuChevronLeft, LuChevronRight, LuClock3, LuHistory, LuRefreshCw, LuSearch, LuShieldCheck, LuUsers
 } from 'react-icons/lu'
@@ -125,6 +125,17 @@ export default function AuditLogCard({ endpoint = '/company/audit-log', title = 
   }, [endpoint, filters, offset, reloadKey])
 
   const hasFilters = useMemo(() => Object.values(filters).some(Boolean), [filters])
+  const actionOptions = useMemo(() => [
+    { value: '', label: 'Barcha amallar' },
+    ...actions.map((action) => ({ value: action, label: actionLabel(action, t) }))
+  ], [actions, t])
+  const actorOptions = useMemo(() => [
+    { value: '', label: 'Barcha xodimlar' },
+    ...actors.map((actor) => ({
+      value: String(actor.id),
+      label: actor.fullName || actor.login || t('Xodim')
+    }))
+  ], [actors, t])
   const pageEnd = Math.min(offset + PAGE_SIZE, total)
 
   const updateFilter = (key, value) => {
@@ -177,15 +188,21 @@ export default function AuditLogCard({ endpoint = '/company/audit-log', title = 
               />
             </div>
           </form>
-          <select className="input py-2 text-xs lg:col-span-3" value={filters.action} onChange={(event) => updateFilter('action', event.target.value)} aria-label={t('Amal bo‘yicha filtr')}>
-            <option value="">{t('Barcha amallar')}</option>
-            {actions.map((action) => <option key={action} value={action}>{actionLabel(action, t)}</option>)}
-          </select>
+          <ButtonSelect
+            value={filters.action}
+            onChange={(event) => updateFilter('action', event.target.value)}
+            options={actionOptions}
+            className="lg:col-span-3"
+            ariaLabel={t('Amal bo‘yicha filtr')}
+          />
           {scope !== 'self' && actors.length > 0 && (
-            <select className="input py-2 text-xs lg:col-span-2" value={filters.actorId} onChange={(event) => updateFilter('actorId', event.target.value)} aria-label={t('Xodim bo‘yicha filtr')}>
-              <option value="">{t('Barcha xodimlar')}</option>
-              {actors.map((actor) => <option key={actor.id} value={actor.id}>{actor.fullName || actor.login || t('Xodim')}</option>)}
-            </select>
+            <ButtonSelect
+              value={filters.actorId}
+              onChange={(event) => updateFilter('actorId', event.target.value)}
+              options={actorOptions}
+              className="lg:col-span-2"
+              ariaLabel={t('Xodim bo‘yicha filtr')}
+            />
           )}
           <input type="date" className="input py-2 text-xs lg:col-span-1" value={filters.from} onChange={(event) => updateFilter('from', event.target.value)} aria-label={t('Boshlanish sanasi')} />
           <input type="date" className="input py-2 text-xs lg:col-span-1" value={filters.to} onChange={(event) => updateFilter('to', event.target.value)} aria-label={t('Tugash sanasi')} />

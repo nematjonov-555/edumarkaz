@@ -85,12 +85,12 @@ function MessageBubble({ message, onConfirm, onCancel, onUndo, onUpdateAction, m
   }
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[92%] whitespace-pre-wrap rounded-[18px] px-3.5 py-3 text-[12.5px] leading-5 shadow-sm ${
+    <div className={`ai-message max-w-[92%] whitespace-pre-wrap rounded-[18px] px-3.5 py-3 text-[12.5px] leading-5 shadow-sm ${
         isUser
-          ? 'rounded-br-md bg-gradient-to-r from-[#4278e8] to-[#615ce3] text-white'
+        ? 'ai-message-user rounded-br-md bg-gradient-to-r from-[#4278e8] to-[#615ce3] text-white'
           : message.error
-            ? 'rounded-bl-md border border-red-400/20 bg-red-500/10 text-red-200'
-            : 'rounded-bl-md border border-white/[0.06] bg-[#0e2a4f] text-slate-100'
+          ? 'ai-message-error rounded-bl-md border border-red-400/20 bg-red-500/10 text-red-200'
+          : 'ai-message-assistant rounded-bl-md border border-white/[0.06] bg-[#0e2a4f] text-slate-100'
       }`}>
         {message.attachmentName && (
           <p className={`mb-1 text-[10px] font-bold ${isUser ? 'text-blue-100' : 'text-slate-500'}`}>
@@ -920,7 +920,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           </header>
 
           {menuOpen && (
-            <div className="absolute inset-y-[61px] left-0 z-20 w-[min(300px,82vw)] border-r border-white/[0.08] bg-[#09182f]/98 px-3 py-3 shadow-2xl backdrop-blur-xl">
+            <div className="ai-history-menu absolute inset-y-[61px] left-0 z-20 w-[min(300px,82vw)] border-r border-white/[0.08] bg-[#09182f]/98 px-3 py-3 shadow-2xl backdrop-blur-xl">
               <button
                 type="button"
                 onClick={createNewChat}
@@ -972,7 +972,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           )}
 
           {journalOpen ? (
-            <div className="no-scrollbar flex-1 overflow-y-auto bg-[#09182f] p-3">
+            <div className="ai-journal no-scrollbar flex-1 overflow-y-auto bg-[#09182f] p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-extrabold text-slate-200">{t('AI amallar tarixi')}</p>
                 <button type="button" onClick={loadJournal} disabled={journalBusy} aria-label={t('Yangilash')} className="grid h-7 w-7 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.055] text-slate-300 transition hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-cyan-100 disabled:opacity-40">
@@ -1009,7 +1009,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
             </div>
           ) : (
             <>
-              <div ref={listRef} className="no-scrollbar relative flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(70,104,230,0.16),transparent_36%),linear-gradient(180deg,#09182f,#081426)] p-3">
+              <div ref={listRef} className="ai-chat-list no-scrollbar relative flex-1 space-y-3 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(70,104,230,0.16),transparent_36%),linear-gradient(180deg,#09182f,#081426)] p-3">
                 <MessageBubble message={{
                   role: 'assistant',
                   content: t('Salom! Men EduNur yordamchisiman. Saytdan foydalanishni tushuntiraman va o‘quv savollarida yordam beraman. Nima bilan yordam beray?')
@@ -1044,7 +1044,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                         key={suggestion}
                         type="button"
                         onClick={() => send(suggestion)}
-                        className="rounded-full border border-cyan-300/15 bg-white/[0.07] px-2.5 py-1.5 text-[10.5px] font-bold text-cyan-50 backdrop-blur-md transition hover:border-cyan-300/30 hover:bg-white/[0.12]"
+                        className="ai-suggestion rounded-full border border-cyan-300/15 bg-white/[0.07] px-2.5 py-1.5 text-[10.5px] font-bold text-cyan-50 backdrop-blur-md transition hover:border-cyan-300/30 hover:bg-white/[0.12]"
                       >
                         {suggestion}
                       </button>
@@ -1055,10 +1055,10 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
               <form
                 onSubmit={(event) => { event.preventDefault(); send() }}
-                className="border-t border-white/[0.07] bg-[#0a1931]/95 p-2.5 backdrop-blur-xl"
+                className="ai-composer border-t border-white/[0.07] bg-[#0a1931]/95 p-2.5 backdrop-blur-xl"
               >
                 {filteredCommands.length > 0 && (
-                  <div className="no-scrollbar mb-2 max-h-36 overflow-y-auto rounded-xl border border-cyan-300/15 bg-[#0d1f3b] p-1 shadow-xl">
+                  <div className="ai-command-list no-scrollbar mb-2 max-h-36 overflow-y-auto rounded-xl border border-cyan-300/15 bg-[#0d1f3b] p-1 shadow-xl">
                     {filteredCommands.map((command) => (
                       <button
                         key={command.value}

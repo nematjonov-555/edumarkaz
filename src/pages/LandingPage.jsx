@@ -2485,7 +2485,7 @@ export default function LandingPage() {
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
-        className="fixed inset-x-0 top-0 z-50"
+        className="clay-landing-navbar fixed inset-x-0 top-0 z-50"
         style={{
           backgroundColor: lightNav ? `rgba(255, 255, 255, ${0.92 * navP})` : `rgba(26, 11, 61, ${0.82 * navP})`,
           backdropFilter: `blur(${24 * navP}px)`,
@@ -2493,13 +2493,13 @@ export default function LandingPage() {
           borderBottom: `1px solid ${lightNav ? `rgba(15, 23, 42, ${0.08 * navP})` : `rgba(255, 255, 255, ${0.16 * navP})`}`
         }}
       >
-        <div className="section flex h-[68px] items-center justify-between gap-4">
+        <div className="clay-navbar-shell section flex h-[68px] items-center justify-between gap-2 sm:gap-4">
           <Brand light />
-          <nav className="hidden items-center gap-7 lg:flex">
+          <nav className="site-nav-links hidden items-center gap-1 lg:flex">
             {navItems.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</Link>
+              <Link key={item.label} to={item.to} className="site-nav-link text-xs font-bold transition">{t(item.label)}</Link>
             ) : (
-              <a key={item.href} href={item.href} className="text-xs font-bold text-white/50 transition hover:text-white link-underline">{t(item.label)}</a>
+              <a key={item.href} href={item.href} className="site-nav-link text-xs font-bold transition">{t(item.label)}</a>
             ))}
           </nav>
           <div className="hidden items-center gap-2 sm:flex">
@@ -2509,19 +2509,19 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-2 sm:hidden">
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
-            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs">{t('Kirish')}</Link>
+            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs max-[374px]:hidden">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
               {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
             </button>
           </div>
         </div>
         {menuOpen && (
-          <div className={`border-t px-5 py-4 backdrop-blur-2xl sm:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
+          <div className={`clay-mobile-menu border-t px-5 py-4 backdrop-blur-2xl sm:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
             <div className="space-y-1">
               {navItems.map((item) => item.to ? (
-                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</Link>
+                <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="site-nav-mobile-link block text-sm font-bold">{t(item.label)}</Link>
               ) : (
-                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-bold text-white/60 hover:bg-white/5 hover:text-white">{t(item.label)}</a>
+                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="site-nav-mobile-link block text-sm font-bold">{t(item.label)}</a>
               ))}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
