@@ -2496,20 +2496,20 @@ export default function LandingPage() {
       >
         <div className="clay-navbar-shell section flex h-[68px] items-center justify-between gap-2 sm:gap-4">
           <Brand light />
-          <nav className="site-nav-links hidden items-center gap-1 lg:flex">
+          <nav className="site-nav-links hidden items-center gap-1 xl:flex">
             {navItems.map((item) => item.to ? (
               <Link key={item.label} to={item.to} className="site-nav-link text-xs font-bold transition">{t(item.label)}</Link>
             ) : (
               <a key={item.href} href={item.href} className="site-nav-link text-xs font-bold transition">{t(item.label)}</a>
             ))}
           </nav>
-          <div className="hidden items-center gap-2 sm:flex">
+          <div className="hidden items-center gap-2 xl:flex">
             <ThemeToggle />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
             <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
-          <div className="flex items-center gap-2 sm:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs max-[374px]:hidden">{t('Kirish')}</Link>
@@ -2519,7 +2519,7 @@ export default function LandingPage() {
           </div>
         </div>
         {menuOpen && (
-          <div className={`clay-mobile-menu border-t px-5 py-4 backdrop-blur-2xl sm:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
+          <div className={`clay-mobile-menu border-t px-5 py-4 backdrop-blur-2xl xl:hidden ${lightNav ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#050914]/95'}`}>
             <div className="space-y-1">
               {navItems.map((item) => item.to ? (
                 <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className="site-nav-mobile-link block text-sm font-bold">{t(item.label)}</Link>

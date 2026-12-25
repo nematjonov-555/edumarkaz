@@ -32,7 +32,7 @@ export default function PublicHeader({ active = '' }) {
     <header className={`clay-public-header sticky top-0 z-50 border-b backdrop-blur-xl ${light ? 'border-slate-200/80 bg-white/90' : 'border-white/10 bg-[#0b1324]/90'}`}>
       <div className="section flex h-[68px] items-center justify-between gap-4">
         <Brand light />
-        <nav className="site-nav-links hidden items-center gap-1 lg:flex">
+        <nav className="site-nav-links hidden items-center gap-1 xl:flex">
           {navItems.map((item) => {
             const className = `site-nav-link text-xs font-bold transition ${active === item.label ? 'is-active' : ''}`
             return item.to ? (
@@ -42,20 +42,20 @@ export default function PublicHeader({ active = '' }) {
             )
           })}
         </nav>
-        <div className="hidden items-center gap-2 sm:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <ThemeToggle />
           <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
           <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
           <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Bepul demo' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
-        <div className="flex items-center gap-2 sm:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <button type="button" onClick={() => setMenuOpen((value) => !value)} aria-label={t('Menyu')} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
             {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {menuOpen && (
-        <div className={`clay-mobile-menu border-t px-5 py-4 sm:hidden ${light ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#0b1324]/95'}`}>
+        <div className={`clay-mobile-menu border-t px-5 py-4 xl:hidden ${light ? 'border-slate-200/80 bg-white/95' : 'border-white/10 bg-[#0b1324]/95'}`}>
           <div className="space-y-1">
             {navItems.map((item) => item.to ? (
               <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)} className={`site-nav-mobile-link block text-sm font-bold ${active === item.label ? 'is-active' : ''}`}>{t(item.label)}</Link>
