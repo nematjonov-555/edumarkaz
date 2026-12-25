@@ -250,7 +250,7 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onChat, onLive,
     <div className="flex h-full flex-col">
       <div className="px-5 pb-6 pt-5">
         <Brand light to="/oqituvchi" />
-        <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+        <div className="teacher-profile-card mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3">
           <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/30">{t("O‘qituvchi")}</p>
           <p className="mt-1 truncate text-sm font-extrabold text-white">{account?.user?.fullName}</p>
           <div className="mt-1.5 flex items-center gap-1.5">
@@ -1388,7 +1388,7 @@ export default function TeacherPanel() {
                 {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
               </button>
               <LanguageSelector />
-              <span className="hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
+              <span className="teacher-profile-name hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />
               <button type="button" onClick={() => photoInput.current?.click()} title={t('Profil rasmini o‘zgartirish')} disabled={uploadingPhoto} className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric">
                 <ProfileAvatar photo={account?.user?.profilePhoto} name={account?.user?.fullName} className="h-9 w-9" />
@@ -1849,7 +1849,7 @@ export default function TeacherPanel() {
               <section className="card mt-5 overflow-hidden">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div>
-                    <button type="button" onClick={() => setGroupId('')} className="mb-2 inline-flex items-center gap-1 text-[10px] font-bold text-electric"><LuArrowLeft className="h-3 w-3" />{t("Guruhlar")}</button>
+                    <button type="button" onClick={() => setGroupId('')} className="teacher-back-groups mb-2 inline-flex items-center gap-1 text-[10px] font-bold"><LuArrowLeft className="h-3 w-3" />{t("Guruhlar")}</button>
                     <h2 className="text-lg font-extrabold text-slate-900">{selectedGroup.name}</h2>
                     <p className="mt-1 text-xs text-slate-500">{selectedGroup.course}{' '}{t("·")}{' '}{selectedGroup.room || t('Xona belgilanmagan')}{' '}{t("·")}{' '}{data.students.length}{' '}{t("o‘quvchi")}</p>
                   </div>
@@ -1865,7 +1865,7 @@ export default function TeacherPanel() {
                       type="button"
                       key={item.id}
                       onClick={() => { setTab(item.id); setEditingStudentId('') }}
-                      className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-bold transition ${tab === item.id ? 'border-electric text-electric' : 'border-transparent text-slate-400 hover:text-slate-700'}`}
+                      className={`teacher-panel-tab flex shrink-0 items-center gap-2 px-3 py-2.5 text-xs font-bold transition ${tab === item.id ? 'is-active' : ''}`}
                     >
                       <item.icon className="h-4 w-4" />{t(item.label)}
                     </button>
@@ -1931,7 +1931,7 @@ export default function TeacherPanel() {
                                 {ATTENDANCE_BUTTONS.map(({ value, label, Icon, tone }) => (
                                   <button type="button" key={value} title={`${sessionDate}: ${t(label)}`} aria-label={`${student.fullName}, ${sessionDate}: ${t(label)}`} aria-pressed={status === value}
                                     onClick={() => changeAttendance(sessionDate, student.id, value)}
-                                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                    className={`teacher-status-button flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                     <Icon className="h-3.5 w-3.5" />{t(label)}
                                   </button>
                                 ))}
@@ -1983,15 +1983,15 @@ export default function TeacherPanel() {
                               <div className="flex flex-wrap gap-2">
                                 <button type="button" title={`${sessionDate}: bajarildi`} aria-label={`${student.fullName}, ${sessionDate}: bajarildi`} aria-pressed={status === 'topshirildi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'topshirildi')}
-                                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'topshirildi' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                  className={`teacher-status-button flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold ${status === 'topshirildi' ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                   <LuCheck className="h-3.5 w-3.5" />{t("Bajarildi")}</button>
                                 <button type="button" title={`${sessionDate}: bajarilmadi`} aria-label={`${student.fullName}, ${sessionDate}: bajarilmadi`} aria-pressed={status === 'topshirilmadi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'topshirilmadi')}
-                                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'topshirilmadi' ? 'border-red-500 bg-red-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                  className={`teacher-status-button flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold ${status === 'topshirilmadi' ? 'border-red-500 bg-red-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                   <LuCircleHelp className="h-3.5 w-3.5" />{t("Bajarilmadi")}</button>
                                 <button type="button" title={`${sessionDate}: kechikdi`} aria-label={`${student.fullName}, ${sessionDate}: kechikdi`} aria-pressed={status === 'kechikdi'}
                                   onClick={() => changeHomework(sessionDate, student.id, 'status', 'kechikdi')}
-                                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === 'kechikdi' ? 'border-amber-500 bg-amber-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                  className={`teacher-status-button flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold ${status === 'kechikdi' ? 'border-amber-500 bg-amber-500 text-white' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                   <LuClock3 className="h-3.5 w-3.5" />{t("Kechikdi")}</button>
                               </div>
                             )
@@ -2024,11 +2024,11 @@ export default function TeacherPanel() {
                               return <p className="text-xs font-semibold text-red-600">{t('O‘quvchi kelmagan, baho qo‘yilmaydi.')}</p>
                             }
                             return (
-                              <div className="grid w-fit grid-cols-5 gap-1.5">
+                              <div className="grid w-fit grid-cols-5 gap-2">
                                 {GRADE_VALUES.map((value) => (
                                   <button type="button" key={value} aria-label={`${student.fullName}, ${sessionDate}: ${value} baho`} aria-pressed={grade === value}
                                     onClick={() => assignGrade(sessionDate, student.id, value)}
-                                    className={`grid h-8 w-8 place-items-center rounded-lg border text-[11px] font-extrabold transition ${GRADE_BUTTON_COLORS[value - 1]} ${grade === value ? 'ring-2 ring-electric ring-offset-1' : ''}`}>
+                                    className={`teacher-grade-button grid h-9 w-9 place-items-center rounded-xl text-[12px] font-extrabold transition ${GRADE_BUTTON_COLORS[value - 1]} ${grade === value ? 'is-active' : ''}`}>
                                     {value}
                                   </button>
                                 ))}

@@ -1964,3 +1964,98 @@ html[data-surface='app'][data-theme='dark'] .nur-popover [role='option'][aria-se
   background-color: rgba(124, 58, 237, 0.3) !important;
   color: #e9d5ff !important;
 }
+
+/* Teacher panel Claymorphism controls */
+.page-bg .teacher-profile-card {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.page-bg .app-sidebar nav a[href*="/guruhlar"] {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.page-bg .teacher-profile-name {
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none;
+}
+
+.page-bg .teacher-back-groups {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #6d28d9;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.page-bg .teacher-back-groups:hover {
+  background: #f1e9ff;
+  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.1), inset 0 1px 0 #fff;
+}
+
+.page-bg .teacher-panel-tab {
+  min-height: 40px;
+  margin: 0 2px 2px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #927eae;
+  box-shadow: none;
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.page-bg .teacher-panel-tab:hover {
+  border-color: #ede7f7;
+  background: #f7f2ff;
+  color: #32156e;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.1), inset 0 1px 0 #fff;
+}
+
+.page-bg .teacher-panel-tab.is-active {
+  border-color: #fff;
+  background: linear-gradient(135deg, #ede9fe 0%, #f5edff 100%);
+  color: #6d28d9;
+  box-shadow: 0 4px 0 rgba(109, 40, 217, 0.14), 0 8px 16px rgba(76, 29, 149, 0.08), inset 0 2px 0 #fff;
+  transform: translateY(-1px);
+}
+
+.page-bg .teacher-status-button {
+  border: 2px solid #fff;
+  box-shadow: 0 4px 0 rgba(109, 40, 217, 0.12), 0 7px 14px rgba(76, 29, 149, 0.08), inset 0 2px 0 #fff;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.page-bg .teacher-status-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 rgba(109, 40, 217, 0.14), 0 9px 16px rgba(76, 29, 149, 0.1), inset 0 2px 0 #fff;
+}
+
+.page-bg .teacher-status-button:active,
+.page-bg .teacher-status-button.is-active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(76, 29, 149, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+}
+
+.page-bg .teacher-grade-button {
+  border: 2px solid #fff;
+  box-shadow: 0 5px 0 rgba(109, 40, 217, 0.14), 0 8px 14px rgba(76, 29, 149, 0.08), inset 0 2px 0 #fff;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.page-bg .teacher-grade-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 rgba(109, 40, 217, 0.16), 0 10px 18px rgba(76, 29, 149, 0.12), inset 0 2px 0 #fff;
+}
+
+.page-bg .teacher-grade-button:active,
+.page-bg .teacher-grade-button.is-active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(109, 40, 217, 0.16), 0 3px 8px rgba(76, 29, 149, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.78);
+}
