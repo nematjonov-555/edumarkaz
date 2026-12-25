@@ -2475,7 +2475,7 @@ export default function LandingPage() {
   const pricingEnabled = settings.pricingEnabled !== false
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   const navActionWidth = pricingEnabled ? 'w-[144px]' : 'w-[200px]'
-  const navLoginWidth = pricingEnabled ? 'w-[128px]' : 'w-[184px]'
+  const navLoginWidth = pricingEnabled ? 'w-[108px]' : 'w-[164px]'
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
