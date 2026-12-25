@@ -4,7 +4,7 @@ export default function Brand({ light = false, compact = false, to = '/' }) {
   return (
     <Link to={to} className="group inline-flex items-center gap-2.5">
       <img
-        src="/edunur-logo.png"
+        src="/edunur-logo.png?v=20261225"
         alt="EduNur"
         className="h-10 w-10 shrink-0 object-contain"
       />
