@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { createPortal } from 'react-dom'
 import Brand from '../components/Brand.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import { api, API_BASE } from '../lib/api.js'
@@ -19,7 +20,7 @@ import {
   LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
   LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle, LuNavigation,
   LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare, LuQrCode,
-  LuDoorOpen, LuPause, LuPlay
+  LuDoorOpen
 } from 'react-icons/lu'
 
 const NAV = [
@@ -433,15 +434,18 @@ const LANDING_INFO_SLIDES = [
 
 function LandingInfoCarousel() {
   const { t } = useLanguage()
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [autoRotate, setAutoRotate] = useState(true)
+  const [activeSlide, setActiveSlide] = useState(null)
   const [pointerInside, setPointerInside] = useState(false)
   const [focusWithin, setFocusWithin] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [pageVisible, setPageVisible] = useState(true)
   const slideRefs = useRef([])
-  const activeSlide = LANDING_INFO_SLIDES[activeIndex]
-  const ActiveIcon = activeSlide.icon
+  const marqueeRef = useRef(null)
+  const dialogRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const triggerRef = useRef(null)
+  const marqueePaused = pointerInside || focusWithin || reducedMotion || !pageVisible || Boolean(activeSlide)
+  const ActiveIcon = activeSlide?.icon
 
   useEffect(() => {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -458,23 +462,43 @@ function LandingInfoCarousel() {
   }, [])
 
   useEffect(() => {
-    if (!autoRotate || pointerInside || focusWithin || reducedMotion || !pageVisible) return undefined
-    const timer = window.setInterval(() => {
-      setActiveIndex((index) => (index + 1) % LANDING_INFO_SLIDES.length)
-    }, 6000)
-    return () => window.clearInterval(timer)
-  }, [autoRotate, focusWithin, pageVisible, pointerInside, reducedMotion])
+    if (!activeSlide) return undefined
+    const dialog = dialogRef.current
+    const trigger = triggerRef.current
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
 
-  useEffect(() => {
-    slideRefs.current[activeIndex]?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'nearest',
-      inline: 'nearest'
-    })
-  }, [activeIndex, reducedMotion])
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setActiveSlide(null)
+        return
+      }
+      if (event.key !== 'Tab' || !dialog) return
+      const focusable = [...dialog.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+      if (!focusable.length) {
+        event.preventDefault()
+        dialog.focus()
+      } else if (event.shiftKey && document.activeElement === focusable[0]) {
+        event.preventDefault()
+        focusable[focusable.length - 1].focus()
+      } else if (!event.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+        event.preventDefault()
+        focusable[0].focus()
+      }
+    }
 
-  const selectSlide = (index) => {
-    setActiveIndex((index + LANDING_INFO_SLIDES.length) % LANDING_INFO_SLIDES.length)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+      trigger?.focus()
+    }
+  }, [activeSlide])
+
+  const openDetails = (slide, index, duplicate) => {
+    triggerRef.current = duplicate ? marqueeRef.current : slideRefs.current[index] || marqueeRef.current
+    setActiveSlide(slide)
   }
 
   return (
@@ -500,70 +524,91 @@ function LandingInfoCarousel() {
               {t('Bo‘limni tanlang — uning qanday ishlashi va nimalarga yordam berishini bilib oling.')}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button type="button" onClick={() => setAutoRotate((value) => !value)} aria-pressed={!autoRotate}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
-              {autoRotate ? <LuPause className="h-4 w-4" aria-hidden="true" /> : <LuPlay className="h-4 w-4" aria-hidden="true" />}
-              {t(autoRotate ? 'Avtomatik aylanishni to‘xtatish' : 'Avtomatik aylanishni davom ettirish')}
-            </button>
-            <button type="button" onClick={() => selectSlide(activeIndex - 1)} aria-label={t('Oldingi ma’lumot')}
-              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
-              <LuArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />
-            </button>
-            <button type="button" onClick={() => selectSlide(activeIndex + 1)} aria-label={t('Keyingi ma’lumot')}
-              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
-              <LuArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
         </div>
 
-        <div role="group" aria-label={t('Platforma bo‘limlari')} className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto pb-3">
-          {LANDING_INFO_SLIDES.map((slide, index) => {
-            const Icon = slide.icon
-            const selected = activeIndex === index
-            return (
-              <button
-                key={slide.title}
-                ref={(element) => { slideRefs.current[index] = element }}
-                type="button"
-                aria-pressed={selected}
-                aria-controls="landing-info-detail"
-                onClick={() => selectSlide(index)}
-                className={`w-[min(78vw,270px)] shrink-0 snap-start rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky lg:w-auto lg:flex-1 ${selected ? 'border-sky/40 bg-electric/10' : 'border-white/10 bg-white/[0.035] hover:border-white/25 hover:bg-white/[0.07]'}`}
-              >
-                <span className={`grid h-10 w-10 place-items-center rounded-xl ${slide.tone}`}>
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="mt-4 block font-extrabold text-white">{t(slide.title)}</span>
-                <span className="mt-1.5 block text-sm leading-5 text-white/50">{t(slide.summary)}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div id="landing-info-detail" aria-live={autoRotate && !pointerInside && !focusWithin && !reducedMotion ? 'off' : 'polite'} className="glass mt-4 grid gap-6 rounded-[24px] p-5 sm:p-7 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] md:items-center">
-          <div className="flex min-h-36 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-6">
-            <div className={`grid h-24 w-24 place-items-center rounded-[28px] ${activeSlide.tone}`}>
-              <ActiveIcon className="h-11 w-11" aria-hidden="true" />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-xl font-extrabold text-white sm:text-2xl">{t(activeSlide.title)}</h3>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">{t(activeSlide.detail)}</p>
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {activeSlide.points.map((point) => (
-                <li key={point} className="flex items-center gap-2 text-xs font-semibold text-white/65">
-                  <LuCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                  {t(point)}
-                </li>
-              ))}
-            </ul>
-            <a href="#imkoniyatlar" className="btn-ghost mt-5 inline-flex min-h-11 items-center gap-2">
-              {t('Imkoniyatlarni ko‘rish')} <LuArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+        <div
+          ref={marqueeRef}
+          tabIndex={-1}
+          role="group"
+          aria-label={t('Platforma bo‘limlari')}
+          className={`landing-info-marquee no-scrollbar mt-8 ${marqueePaused ? 'is-paused' : ''} ${reducedMotion ? 'is-static' : ''}`}
+        >
+          <div className="landing-info-track">
+            {[false, true].map((duplicate) => (
+              <div key={duplicate ? 'duplicate' : 'primary'} className="landing-info-set" aria-hidden={duplicate}>
+                {LANDING_INFO_SLIDES.map((slide, index) => {
+                  const Icon = slide.icon
+                  return (
+                    <button
+                      key={slide.title}
+                      ref={duplicate ? undefined : (element) => { slideRefs.current[index] = element }}
+                      type="button"
+                      tabIndex={duplicate ? -1 : undefined}
+                      aria-haspopup="dialog"
+                      aria-label={`${t(slide.title)}. ${t(slide.summary)} ${t('Batafsil ma’lumotni ochish')}`}
+                      onClick={() => openDetails(slide, index, duplicate)}
+                      className="landing-info-card glass group flex shrink-0 flex-col rounded-2xl border border-white/10 p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-sky/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky"
+                    >
+                      <span className={`grid h-11 w-11 place-items-center rounded-xl ${slide.tone}`}>
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="mt-4 block font-extrabold text-white">{t(slide.title)}</span>
+                      <span className="mt-1.5 block flex-1 text-sm leading-5 text-white/50">{t(slide.summary)}</span>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-sky">
+                        {t('Batafsil ma’lumot')} <LuArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
           </div>
         </div>
       </div>
+      {activeSlide && createPortal(
+        <div className="fixed inset-0 z-[2000] grid place-items-center p-4 sm:p-6" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setActiveSlide(null)
+        }}>
+          <div className="nur-modal-scrim pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="landing-info-dialog-title"
+            aria-describedby="landing-info-dialog-description"
+            tabIndex={-1}
+            className="glass relative z-10 max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[28px] border border-white/20 p-5 shadow-2xl sm:p-8"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="landing-info-dialog-title" className="text-xl font-extrabold text-white sm:text-2xl">{t(activeSlide.title)}</h3>
+                <p id="landing-info-dialog-description" className="mt-2 text-sm leading-6 text-white/55">{t(activeSlide.summary)}</p>
+              </div>
+              <button ref={closeButtonRef} type="button" onClick={() => setActiveSlide(null)} aria-label={t('Yopish')}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
+                <LuX className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-6 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-start">
+              <div className={`grid h-16 w-16 place-items-center rounded-2xl ${activeSlide.tone}`}>
+                <ActiveIcon className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm leading-7 text-white/75">{t(activeSlide.detail)}</p>
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {activeSlide.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm font-semibold text-white/70">
+                      <LuCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                      {t(point)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </section>
   )
 }

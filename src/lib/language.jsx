@@ -2286,8 +2286,6 @@ const translations = {
     'EduNur platformasi': 'Платформа EduNur',
     'Markazingiz uchun kerakli ma’lumotlar bir joyda': 'Всё важное для вашего учебного центра — в одном месте',
     'Bo‘limni tanlang — uning qanday ishlashi va nimalarga yordam berishini bilib oling.': 'Выберите раздел, чтобы узнать, как он работает и чем может помочь.',
-    'Oldingi ma’lumot': 'Предыдущая информация',
-    'Keyingi ma’lumot': 'Следующая информация',
     'Platforma bo‘limlari': 'Разделы платформы',
     'CRM va o‘quvchilar': 'CRM и ученики',
     'Qabuldan o‘qishga qadar har bir murojaatni kuzating.': 'Отслеживайте каждое обращение — от заявки до обучения.',
@@ -2339,8 +2337,8 @@ const translations = {
     'Xodimlar rollarini belgilang va tizim bo‘limlariga kirish huquqlarini boshqaring. Har kim o‘z ishiga kerakli ma’lumot bilan ishlaydi.': 'Назначайте сотрудникам роли и управляйте доступом к разделам системы. Каждый работает только с нужной ему информацией.',
     'Xodim rollari': 'Роли сотрудников',
     'Bo‘limlar bo‘yicha ruxsatlar': 'Права доступа к разделам',
-    'Avtomatik aylanishni to‘xtatish': 'Остановить автоматическую прокрутку',
-    'Avtomatik aylanishni davom ettirish': 'Продолжить автоматическую прокрутку',
+    'Batafsil ma’lumot': 'Подробнее',
+    'Batafsil ma’lumotni ochish': 'Открыть подробную информацию',
   },
   en: {
     'Kunduzgi rejimga o‘tish': 'Switch to light mode',
@@ -4609,8 +4607,6 @@ const translations = {
     'EduNur platformasi': 'The EduNur platform',
     'Markazingiz uchun kerakli ma’lumotlar bir joyda': 'Everything your learning center needs in one place',
     'Bo‘limni tanlang — uning qanday ishlashi va nimalarga yordam berishini bilib oling.': 'Choose a section to see how it works and how it can help.',
-    'Oldingi ma’lumot': 'Previous information',
-    'Keyingi ma’lumot': 'Next information',
     'Platforma bo‘limlari': 'Platform sections',
     'CRM va o‘quvchilar': 'CRM and students',
     'Qabuldan o‘qishga qadar har bir murojaatni kuzating.': 'Track every inquiry from first contact through enrollment.',
@@ -4662,8 +4658,8 @@ const translations = {
     'Xodimlar rollarini belgilang va tizim bo‘limlariga kirish huquqlarini boshqaring. Har kim o‘z ishiga kerakli ma’lumot bilan ishlaydi.': 'Assign staff roles and control access to system sections. Each person works with the information they need.',
     'Xodim rollari': 'Staff roles',
     'Bo‘limlar bo‘yicha ruxsatlar': 'Section permissions',
-    'Avtomatik aylanishni to‘xtatish': 'Pause automatic rotation',
-    'Avtomatik aylanishni davom ettirish': 'Resume automatic rotation',
+    'Batafsil ma’lumot': 'More details',
+    'Batafsil ma’lumotni ochish': 'Open full details',
   }
 }
 

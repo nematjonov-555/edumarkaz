@@ -548,6 +548,52 @@ input[type='date']::-webkit-calendar-picker-indicator {
   --landing-reveal-y: 0px;
 }
 
+.landing-info-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.landing-info-marquee.is-paused,
+.landing-info-marquee.is-static {
+  overflow-x: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.landing-info-track {
+  display: flex;
+  width: max-content;
+  animation: landing-info-scroll 58s linear infinite;
+  will-change: transform;
+}
+
+.landing-info-marquee.is-paused .landing-info-track {
+  animation-play-state: paused;
+}
+
+.landing-info-marquee.is-static .landing-info-track {
+  animation: none;
+}
+
+.landing-info-set {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.landing-info-card {
+  width: min(78vw, 270px);
+  min-height: 190px;
+}
+
+@keyframes landing-info-scroll {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 .landing-preview-stage {
   --tilt-x: 0deg;
   --tilt-y: 0deg;
@@ -732,6 +778,7 @@ input[type='date']::-webkit-calendar-picker-indicator {
 
   .landing-preview-card,
   .animate-float,
+  .landing-info-track,
   .landing-orbit,
   .landing-orbit-reverse,
   .landing-demo-pop,
