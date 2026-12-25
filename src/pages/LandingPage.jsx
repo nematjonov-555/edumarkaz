@@ -552,9 +552,9 @@ function LandingInfoCarousel() {
                       <span className={`grid h-11 w-11 place-items-center rounded-xl ${slide.tone}`}>
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <span className="mt-4 block font-extrabold text-white">{t(slide.title)}</span>
-                      <span className="mt-1.5 block flex-1 text-sm leading-5 text-white/50">{t(slide.summary)}</span>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-sky">
+                      <span className="mt-4 block min-h-12 line-clamp-2 font-extrabold leading-6 text-white">{t(slide.title)}</span>
+                      <span className="mt-1.5 block min-h-10 flex-1 line-clamp-2 text-sm leading-5 text-white/50">{t(slide.summary)}</span>
+                      <span className="mt-auto inline-flex items-center gap-1.5 text-xs font-bold text-sky">
                         {t('Batafsil ma’lumot')} <LuArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </button>
