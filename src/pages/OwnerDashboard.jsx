@@ -72,7 +72,7 @@ export default function OwnerDashboard() {
       )}
 
       <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,.75fr)]">
-        <div className="card min-w-0 p-4 sm:p-5" data-winter-lights>
+        <div className="card min-w-0 p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">{t('Faol markazlar')}</h2>
@@ -149,7 +149,7 @@ export default function OwnerDashboard() {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <div className="card min-w-0 p-4 sm:p-5" data-winter-lights>
+          <div className="card min-w-0 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-slate-900">{t('To‘lovlar navbati')}</h2>
               <Link to="/owner/tolovlar" className="text-xs font-bold text-electric">{t('Ko‘rish')}</Link>
@@ -173,7 +173,7 @@ export default function OwnerDashboard() {
             </div>
           </div>
 
-          <div className="card min-w-0 p-4 sm:p-5" data-winter-lights>
+          <div className="card min-w-0 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-slate-900">{t('Tezkor amallar')}</h2>
               <LuActivity className="h-4 w-4 text-slate-300" />

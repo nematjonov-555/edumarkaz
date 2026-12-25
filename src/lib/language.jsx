@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { LuChevronDown } from 'react-icons/lu'
+import { useTheme } from './theme.jsx'
 
 const LANGUAGE_KEY = 'edumarkaz-language'
 
@@ -4622,14 +4623,16 @@ export function useLanguage() {
   return context
 }
 
-export function LanguageSelector({ dark = false, flagOnlyAtSmallWidth = false }) {
+export function LanguageSelector({ dark, flagOnlyAtSmallWidth = false }) {
   const { language, setLanguage } = useLanguage()
+  const { theme } = useTheme()
   const [open, setOpen] = useState(false)
   const selected = LANGUAGES.find((item) => item.code === language) || LANGUAGES[0]
   const labelVisibility = flagOnlyAtSmallWidth ? 'max-[425px]:hidden' : 'max-[374px]:hidden'
+  const darkTone = dark ?? theme === 'dark'
 
   return (
-    <div className="language-selector relative" data-tone={dark ? 'dark' : 'light'}>
+    <div className="language-selector relative" data-tone={darkTone ? 'dark' : 'light'}>
       <button type="button" aria-label={selected.label} title={selected.label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}
         className="language-trigger inline-flex h-11 items-center gap-2 px-2.5 text-xs font-extrabold focus-visible:outline-none">
         <span aria-hidden="true" className="text-base leading-none">{selected.flag}</span>
