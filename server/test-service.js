@@ -912,8 +912,6 @@ export async function deleteManualQuestionsByTopic({ companyId, teacherId, topic
 }
 
 export function getTeacherTestData(db, { companyId, teacherId }) {
-  const reviewWindowMs = 24 * 60 * 60 * 1000
-  const nowMs = Date.now()
   const questions = (db.testQuestions || []).filter((question) => question.companyId === companyId)
   const manual = questions.filter((question) => question.source === 'manual' && (!question.teacherId || question.teacherId === teacherId))
   const assignments = (db.testAssignments || [])
@@ -932,13 +930,9 @@ export function getTeacherTestData(db, { companyId, teacherId }) {
           .sort((a, b) => b.attemptNumber - a.attemptNumber)
           .map((attempt) => {
             const answers = attempt.answers || {}
-            const attemptEndsAtMs = new Date(attempt.endsAt || assignment.endsAt || '').getTime()
-            const reviewUntilMs = attemptEndsAtMs + reviewWindowMs
-            const reviewAvailable = attempt.status === 'submitted' &&
-              Number.isFinite(attemptEndsAtMs) &&
-              nowMs >= attemptEndsAtMs &&
-              nowMs < reviewUntilMs
-            const details = reviewAvailable
+            const submitted = attempt.status === 'submitted'
+            const reviewAvailable = submitted || attempt.status === 'disqualified'
+            const details = submitted
               ? (attempt.questionIds || []).map((questionId) => {
                 const question = questionMap.get(questionId)
                 if (!question) return null
@@ -961,14 +955,14 @@ export function getTeacherTestData(db, { companyId, teacherId }) {
               enteredAt: attempt.enteredAt || attempt.createdAt || '',
               submittedAt: attempt.submittedAt || '',
               reviewAvailable,
-              reviewUntil: reviewAvailable ? new Date(reviewUntilMs).toISOString() : '',
+              details,
+              wrongAnswers: details.filter((entry) => !entry.correct),
               correctCount: Number(attempt.correctCount || 0),
               total: Number(attempt.total || details.length || assignment.questionCount || 0),
               grade: Number(attempt.grade || 0),
               passed: attempt.passed ?? null,
               violations: Number(attempt.violations || 0),
-              disqualificationReason: attempt.disqualificationReason || '',
-              details
+              disqualificationReason: attempt.disqualificationReason || ''
             }
           })
         const active = own.find((attempt) => attempt.status === 'active') || null

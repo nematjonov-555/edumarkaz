@@ -1313,7 +1313,7 @@ test('only a failed first exam attempt can be retried', () => {
   assert.equal(canRetryAttempt({ type: 'raminka' }, failed), false)
 })
 
-test('teacher test monitoring opens full answers for 24 hours after each test attempt deadline', () => {
+test('teacher test monitoring shows submitted results regardless of deadline window', () => {
   const originalNow = Date.now
   const now = Date.parse('2026-12-17T12:00:00.000Z')
   Date.now = () => now
@@ -1326,54 +1326,90 @@ test('teacher test monitoring opens full answers for 24 hours after each test at
       groupNames: ['A1'],
       title: 'Test',
       type: 'raminka',
-      questionCount: 1,
-      questions: [{ id: 'q1', text: '1 + 1?', topic: 'Math', options: ['1', '2'], correctIndex: 1 }],
+      questionCount: 2,
+      questions: [
+        { id: 'q1', text: '1 + 1?', topic: 'Math', options: ['1', '2'], correctIndex: 1 },
+        { id: 'q2', text: '2 + 2?', topic: 'Math', options: ['3', '4'], correctIndex: 1 }
+      ],
       endsAt,
-      createdAt: now
+      createdAt: new Date(now).toISOString()
     })
     const assignments = [
-      assignment('within-window', new Date(now - 60 * 60 * 1000).toISOString()),
-      assignment('not-ended', new Date(now + 60 * 60 * 1000).toISOString()),
+      assignment('ended-recently', new Date(now - 60 * 60 * 1000).toISOString()),
+      assignment('before-deadline', new Date(now + 60 * 60 * 1000).toISOString()),
       assignment('window-expired', new Date(now - 25 * 60 * 60 * 1000).toISOString()),
-      assignment('retry-window', new Date(now - 48 * 60 * 60 * 1000).toISOString())
+      assignment('retry-ended', new Date(now - 48 * 60 * 60 * 1000).toISOString())
     ]
+    const submittedAttempt = (entry) => ({
+      id: `attempt-${entry.id}`,
+      assignmentId: entry.id,
+      companyId: 'c1',
+      studentId: 's1',
+      attemptNumber: 1,
+      status: 'submitted',
+      submittedAt: new Date(now - 30 * 60 * 60 * 1000).toISOString(),
+      questionIds: ['q1', 'q2'],
+      answers: { q1: 1, q2: 0 },
+      correctCount: 1,
+      total: 2,
+      grade: 5
+    })
     const db = {
       testQuestions: [],
       testAssignments: assignments,
-      testAttempts: assignments.map((entry) => ({
-        id: `attempt-${entry.id}`,
-        assignmentId: entry.id,
-        companyId: 'c1',
-        studentId: 's1',
-        attemptNumber: 1,
-        status: 'submitted',
-        submittedAt: new Date(now - 30 * 60 * 60 * 1000).toISOString(),
-        ...(entry.id === 'retry-window' ? { endsAt: new Date(now - 60 * 60 * 1000).toISOString() } : {}),
-        questionIds: ['q1'],
-        answers: { q1: 1 },
-        correctCount: 1,
-        total: 1,
-        grade: 10
-      })),
-      students: [{ id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1'] }]
+      testAttempts: [
+        ...assignments.map(submittedAttempt),
+        {
+          id: 'attempt-disqualified',
+          assignmentId: 'ended-recently',
+          companyId: 'c1',
+          studentId: 's2',
+          attemptNumber: 1,
+          status: 'disqualified',
+          questionIds: ['q1', 'q2'],
+          answers: { q1: 1 },
+          correctCount: 0,
+          total: 2,
+          grade: 0,
+          disqualificationReason: 'Test oynasidan chiqish'
+        },
+        {
+          id: 'attempt-active',
+          assignmentId: 'before-deadline',
+          companyId: 'c1',
+          studentId: 's2',
+          attemptNumber: 1,
+          status: 'active',
+          questionIds: ['q1', 'q2'],
+          answers: {}
+        }
+      ],
+      students: [
+        { id: 's1', companyId: 'c1', fullName: 'Ali', status: 'faol', groupIds: ['g1'] },
+        { id: 's2', companyId: 'c1', fullName: 'Vali', status: 'faol', groupIds: ['g1'] }
+      ]
     }
 
     const data = getTeacherTestData(db, { companyId: 'c1', teacherId: 't1' })
-    const available = data.assignments.find((entry) => entry.id === 'within-window').students[0].attempts[0]
-    assert.equal(available.reviewAvailable, true)
-    assert.equal(available.details[0].correctIndex, 1)
-    assert.equal(available.details[0].chosenIndex, 1)
-    assert.equal(available.reviewUntil, new Date(now + 23 * 60 * 60 * 1000).toISOString())
-
-    const retry = data.assignments.find((entry) => entry.id === 'retry-window').students[0].attempts[0]
-    assert.equal(retry.reviewAvailable, true)
-    assert.equal(retry.reviewUntil, new Date(now + 23 * 60 * 60 * 1000).toISOString())
-
-    for (const id of ['not-ended', 'window-expired']) {
-      const attempt = data.assignments.find((entry) => entry.id === id).students[0].attempts[0]
-      assert.equal(attempt.reviewAvailable, false)
-      assert.deepEqual(attempt.details, [])
+    for (const id of ['ended-recently', 'before-deadline', 'window-expired', 'retry-ended']) {
+      const attempt = data.assignments.find((entry) => entry.id === id).students.find((student) => student.id === 's1').attempts[0]
+      assert.equal(attempt.reviewAvailable, true)
+      assert.equal(attempt.details.length, 2)
+      assert.equal(attempt.wrongAnswers.length, 1)
+      assert.equal(attempt.wrongAnswers[0].id, 'q2')
+      assert.equal(attempt.wrongAnswers[0].chosenIndex, 0)
     }
+
+    const disqualified = data.assignments.find((entry) => entry.id === 'ended-recently').students.find((student) => student.id === 's2').attempts[0]
+    assert.equal(disqualified.status, 'disqualified')
+    assert.equal(disqualified.reviewAvailable, true)
+    assert.equal(disqualified.details.length, 0)
+    assert.equal(disqualified.grade, 0)
+
+    const active = data.assignments.find((entry) => entry.id === 'before-deadline').students.find((student) => student.id === 's2').attempts[0]
+    assert.equal(active.status, 'active')
+    assert.equal(active.reviewAvailable, false)
+    assert.deepEqual(active.details, [])
   } finally {
     Date.now = originalNow
   }
