@@ -2268,9 +2268,7 @@ export default function TeacherPanel() {
                     return (
                       <div key={item.id} className={`rounded-xl border p-3 ${item.unlocked ? 'border-amber-200 bg-amber-50' : 'border-slate-100 bg-slate-50'}`}>
                         <div className="flex items-start gap-2.5">
-                          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${item.unlocked ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}>
-                            <AchievementIcon icon={item.icon} id={item.id} className="h-4 w-4" />
-                          </span>
+                          <AchievementIcon icon={item.icon} id={item.id} className="h-4 w-4" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
                               <p className="truncate text-[11px] font-extrabold text-slate-800">{t(item.title)}</p>

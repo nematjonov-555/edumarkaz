@@ -255,6 +255,7 @@ h1, h2 {
   isolation: isolate;
   filter: drop-shadow(0 5px 3px rgba(76, 29, 149, 0.16));
   color: var(--badge-icon);
+  animation: achievement-sparkle 3s ease-in-out infinite;
 }
 
 .achievement-badge::before,
@@ -282,6 +283,24 @@ h1, h2 {
   height: 20px;
   stroke-width: 2.2;
   filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.18));
+}
+
+@keyframes achievement-sparkle {
+  0%, 76%, 100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 5px 3px rgba(76, 29, 149, 0.16));
+  }
+  82% {
+    transform: scale(1.08) rotate(-2deg);
+    filter: drop-shadow(0 7px 7px rgba(124, 58, 237, 0.34));
+  }
+  88% {
+    transform: scale(1) rotate(2deg);
+    filter: drop-shadow(0 5px 3px rgba(76, 29, 149, 0.16)) brightness(1.18);
+  }
+  94% {
+    transform: scale(1.05) rotate(-1deg);
+  }
 }
 
 .achievement-badge--emerald {
@@ -350,6 +369,31 @@ h1, h2 {
     0 4px 0 rgba(76, 29, 149, 0.14),
     inset 0 2px 1px rgba(255, 255, 255, 0.88),
     0 0 0 2px rgba(255, 255, 255, 0.9);
+  animation: medal-sparkle 3s ease-in-out infinite;
+}
+
+@keyframes medal-sparkle {
+  0%, 72%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 2px 2px rgba(76, 29, 149, 0.12));
+  }
+  78% {
+    transform: scale(1.1) rotate(-3deg);
+    filter: drop-shadow(0 7px 6px rgba(245, 158, 11, 0.36)) brightness(1.12);
+  }
+  86% {
+    transform: scale(1.04) rotate(2deg);
+  }
+  92% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-badge,
+  .rank-medal {
+    animation: none;
+  }
 }
 
 .rank-medal::before,

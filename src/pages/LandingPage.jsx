@@ -979,9 +979,7 @@ function EduCoinSection() {
               {featuredAchievements.map((item) => (
                 <div key={item.id} className={`rounded-2xl border bg-gradient-to-br p-4 ${item.tone}`}>
                   <div className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-                      <AchievementIcon id={item.id} icon={item.icon} className="h-5 w-5" />
-                    </span>
+                    <AchievementIcon id={item.id} icon={item.icon} className="h-5 w-5" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-extrabold text-white">{t(item.title)}</p>
                       <p className="mt-1 text-[10px] leading-5 text-white/40">{t(item.description)}</p>

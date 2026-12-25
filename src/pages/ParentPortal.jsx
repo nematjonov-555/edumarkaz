@@ -372,7 +372,7 @@ export default function ParentPortal() {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">{(dashboard.achievements || []).map((item) => (
                   <div key={item.id} className={`rounded-2xl border p-3 ${item.awarded ? 'border-amber-200 bg-amber-50' : item.unlocked ? 'border-blue-100 bg-blue-50/60' : 'border-slate-100 bg-slate-50'}`}>
                     <div className="flex items-start gap-2.5">
-                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${item.awarded ? 'bg-amber-100 text-amber-700' : 'bg-white text-slate-400'}`}><AchievementIcon id={item.id} icon={item.icon} className="h-4 w-4" /></span>
+                      <AchievementIcon id={item.id} icon={item.icon} className="h-4 w-4" />
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-extrabold text-slate-800">{t(item.title)}</p>
                         <p className="mt-0.5 text-[10px] leading-4 text-slate-400">{t(item.description)}</p>
