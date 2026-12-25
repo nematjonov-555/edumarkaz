@@ -6,6 +6,19 @@ import {
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 
+const MONTH_NAMES = {
+  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  ru: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+}
+
+function formatMonthLabel(value, language) {
+  const [year, month] = String(value).slice(0, 7).split('-').map(Number)
+  if (!year || month < 1 || month > 12) return String(value)
+  const code = language === 'ru' ? 'ru' : language === 'en' ? 'en' : 'uz'
+  return `${MONTH_NAMES[code][month - 1]} ${year}`
+}
+
 export function Spinner({ className = 'h-5 w-5' }) {
   return <LuLoaderCircle className={`animate-spin ${className}`} />
 }
@@ -16,8 +29,7 @@ export function MonthSelector({ value, language, onChange, t }) {
   const currentDate = `${currentMonth}-${String(today.getDate()).padStart(2, '0')}`
   const month = String(value).slice(0, 7)
   const includesDay = String(value).length > 7
-  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
-  const label = new Date(`${month}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+  const label = formatMonthLabel(month, language)
 
   const shiftMonth = (amount) => {
     const [year, monthNumber] = month.split('-').map(Number)
@@ -59,13 +71,12 @@ export function DatePicker({ value, onChange, min, max, disabled = false, requir
   const calendarRef = useRef(null)
   const triggerRef = useRef(null)
   const [calendarPosition, setCalendarPosition] = useState(null)
-  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
   const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? new Date(`${value}T00:00:00`) : null
   const [year, monthNumber] = visibleMonth.split('-').map(Number)
   const firstDay = new Date(year, monthNumber - 1, 1)
   const leadingDays = (firstDay.getDay() + 6) % 7
   const daysInMonth = new Date(year, monthNumber, 0).getDate()
-  const monthLabel = firstDay.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+  const monthLabel = formatMonthLabel(visibleMonth, language)
 
   useEffect(() => {
     if (!open) return undefined
