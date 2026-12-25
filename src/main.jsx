@@ -4,6 +4,7 @@ import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import App from './App.jsx'
+import WinterEffects from './components/WinterEffects.jsx'
 import { LanguageProvider } from './lib/language.jsx'
 import { ThemeProvider } from './lib/theme.jsx'
 import { store } from './store/index.js'
@@ -20,6 +21,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <LanguageProvider>
           <ThemeProvider>
             <App />
+            <WinterEffects />
           </ThemeProvider>
         </LanguageProvider>
         <Toaster

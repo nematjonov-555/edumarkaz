@@ -2440,13 +2440,6 @@ export default function LandingPage() {
   const lightNav = theme === 'light'
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [navScrolled, setNavScrolled] = useState(0)
-  useEffect(() => {
-    const onScroll = () => setNavScrolled(Math.min(1, window.scrollY / 80))
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
   useEffect(() => {
     api('/public/settings')
       .then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data.settings }))
@@ -2480,19 +2473,12 @@ export default function LandingPage() {
     targets.forEach((target) => observer.observe(target))
     return () => observer.disconnect()
   }, [])
-  const navP = menuOpen ? 1 : navScrolled
   const pricingEnabled = settings.pricingEnabled !== false
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
         className="clay-landing-navbar fixed inset-x-0 top-0 z-50"
-        style={{
-          backgroundColor: lightNav ? `rgba(255, 255, 255, ${0.92 * navP})` : `rgba(26, 11, 61, ${0.82 * navP})`,
-          backdropFilter: `blur(${24 * navP}px)`,
-          WebkitBackdropFilter: `blur(${24 * navP}px)`,
-          borderBottom: `1px solid ${lightNav ? `rgba(15, 23, 42, ${0.08 * navP})` : `rgba(255, 255, 255, ${0.16 * navP})`}`
-        }}
       >
         <div className="clay-navbar-shell section flex h-[68px] items-center justify-between gap-2 sm:gap-4">
           <Brand light />
