@@ -26,7 +26,7 @@ export function AppMobileBar({ kind }) {
   const { language, t } = useLanguage()
   const items = kind === 'owner' ? ownerItems : companyItems
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-50 hidden items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-2xl shadow-slate-900/15 backdrop-blur-2xl max-[767px]:flex">
+    <nav className="app-mobile-bar fixed inset-x-3 bottom-3 z-50 hidden items-center justify-between rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-2xl shadow-slate-900/15 backdrop-blur-2xl max-[767px]:flex">
       {items.map((item) => (
         <NavLink
           key={item.to}
@@ -34,7 +34,7 @@ export function AppMobileBar({ kind }) {
           end={item.end}
           className={({ isActive }) =>
             `flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold transition active:scale-95 ${
-              isActive ? 'bg-blue-50 text-electric' : 'text-slate-500 hover:bg-slate-50'
+              isActive ? 'mobile-tab-active' : 'text-slate-500 hover:bg-slate-50'
             }`
           }
         >

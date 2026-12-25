@@ -242,7 +242,7 @@ export default function LearningCenterMap() {
   }
 
   return (
-    <main className="relative h-[100dvh] min-h-[560px] overflow-hidden bg-slate-950 text-slate-900">
+    <main className="learning-map relative h-[100dvh] min-h-[560px] overflow-hidden bg-slate-950 text-slate-900">
       <CenterMap
         centers={visibleCenters}
         selectedCenterId={selectedCenter?.id || ''}

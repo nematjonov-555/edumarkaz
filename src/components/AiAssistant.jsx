@@ -855,8 +855,8 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t('AI yordamchi')}
-          className={`group fixed z-[80] flex cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-white/[0.32] bg-white/[0.10] px-6 py-3.5 text-sm font-semibold tracking-wide text-white backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-3px_8px_rgba(0,0,0,0.25),0_10px_30px_rgba(0,0,0,0.4),0_0_20px_rgba(56,189,248,0.28)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-cyan-300/60 hover:bg-white/[0.15] hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(0,0,0,0.2),0_14px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(56,189,248,0.5)] active:scale-95 md:text-base ${isPublic ? 'bottom-6 right-6' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6'}`}
-          style={{ WebkitBackdropFilter: 'blur(18px)', mixBlendMode: 'difference' }}
+          className={`group fixed z-[80] flex cursor-pointer items-center gap-3 overflow-hidden rounded-full border border-white/[0.32] bg-white/[0.10] px-6 py-3.5 text-sm font-semibold tracking-wide text-white backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-3px_8px_rgba(0,0,0,0.25),0_10px_30px_rgba(0,0,0,0.4),0_0_20px_rgba(56,189,248,0.28)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-cyan-300/60 hover:bg-white/[0.15] hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.85),inset_0_-3px_8px_rgba(0,0,0,0.2),0_14px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(56,189,248,0.5)] active:scale-95 md:text-base nur-ai-pill ${isPublic ? 'bottom-6 right-6' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6'}`}
+          style={{ WebkitBackdropFilter: 'blur(18px)' }}
         >
           <span className="pointer-events-none absolute inset-x-4 top-[2px] h-[45%] rounded-full bg-gradient-to-b from-white/[0.38] to-transparent blur-[1px]" />
           <LuSparkles className="relative z-10 h-5 w-5 text-cyan-200 drop-shadow-[0_0_8px_rgba(103,232,249,0.85)] transition-transform duration-300 group-hover:rotate-[15deg] group-hover:scale-110" />
@@ -866,7 +866,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       )}
 
       {open && (
-        <section className="fixed inset-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
+        <section className="nur-ai-panel fixed inset-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
           <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b1a33]/95 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-gradient-to-br from-blue-500/35 to-violet-500/30 shadow-[0_0_18px_rgba(56,189,248,0.18)]"><LuSparkles className="h-5 w-5 text-cyan-100" /></span>

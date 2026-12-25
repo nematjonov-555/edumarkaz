@@ -297,7 +297,7 @@ function Hero({ settings }) {
             </div>
             <h1 className="mt-6 text-[42px] font-extrabold leading-[1.05] tracking-[-0.04em] text-white sm:text-6xl lg:text-[68px]">
               {t('Markazingizni')}{' '}
-              <span className="bg-gradient-to-r from-sky via-[#9acbff] to-white bg-clip-text text-transparent">{t('bitta ekranda')}</span>{' '}
+              <span className="bg-gradient-to-r from-[#ff8ad8] via-[#ffd23f] to-[#c6f432] bg-clip-text text-transparent">{t('bitta ekranda')}</span>{' '}
               {t('boshqaring.')}
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-7 text-white/60 sm:text-lg sm:leading-8">
@@ -2487,10 +2487,10 @@ export default function LandingPage() {
       <header
         className="fixed inset-x-0 top-0 z-50"
         style={{
-          backgroundColor: lightNav ? `rgba(255, 255, 255, ${0.92 * navP})` : `rgba(5, 9, 20, ${0.78 * navP})`,
+          backgroundColor: lightNav ? `rgba(255, 255, 255, ${0.92 * navP})` : `rgba(26, 11, 61, ${0.82 * navP})`,
           backdropFilter: `blur(${24 * navP}px)`,
           WebkitBackdropFilter: `blur(${24 * navP}px)`,
-          borderBottom: `1px solid ${lightNav ? `rgba(15, 23, 42, ${0.08 * navP})` : `rgba(255, 255, 255, ${0.07 * navP})`}`
+          borderBottom: `1px solid ${lightNav ? `rgba(15, 23, 42, ${0.08 * navP})` : `rgba(255, 255, 255, ${0.16 * navP})`}`
         }}
       >
         <div className="section flex h-[68px] items-center justify-between gap-4">

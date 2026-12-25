@@ -28,7 +28,7 @@ export function ThemeProvider({ children }) {
     root.classList.toggle('dark', theme === 'dark')
     root.style.colorScheme = theme
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#050914' : '#f5f8ff')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#1a0b3d' : '#f7f2ff')
   }, [surface, theme])
 
   const value = useMemo(() => ({ theme, surface }), [surface, theme])

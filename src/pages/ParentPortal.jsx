@@ -161,7 +161,7 @@ export default function ParentPortal() {
   const groupText = useMemo(() => (dashboard?.groups || []).map((group) => `${group.name} · ${daysLabel(group.days)} ${group.time}`).join(' | '), [dashboard])
 
   return (
-    <main className="min-h-[100dvh] bg-[radial-gradient(circle_at_top,#eaf2ff,transparent_55%)] px-3 py-4 sm:px-6 sm:py-8">
+    <main className="parent-portal page-bg min-h-[100dvh] px-3 py-4 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-4xl">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -211,7 +211,7 @@ export default function ParentPortal() {
 
         {dashboard && (
           <div className="mt-5 space-y-4">
-            <section className="rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 p-5 text-white shadow-xl shadow-blue-600/15">
+            <section className="pp-hero rounded-3xl p-5 text-white shadow-xl">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[.18em] text-white/60">{t('Farzandingiz')}</p>

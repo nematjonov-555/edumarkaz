@@ -158,7 +158,7 @@ export function DatePicker({ value, onChange, min, max, disabled = false, requir
       </div>
       {open && calendarPosition && createPortal(
         <div ref={calendarRef} role="dialog" aria-label={t('Sana tanlash')} style={{ position: 'fixed', left: calendarPosition.left, top: calendarPosition.top, width: calendarPosition.width, maxHeight: calendarPosition.maxHeight }}
-          className="z-[2200] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+          className="nur-popover z-[2200] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <button type="button" onClick={() => canNavigate(-1) && setVisibleMonth(() => {
               const next = new Date(year, monthNumber - 2, 1)
@@ -254,7 +254,7 @@ export function PageHeader({ eyebrow, title, description, action }) {
     <div className="mb-7 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-electric">{t(eyebrow)}</p>}
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t(title)}</h1>
+        <h1 className="font-display text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{t(title)}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{t(description)}</p>}
       </div>
       {action && <div className="flex min-w-0 flex-wrap items-center gap-2 [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:gap-2">{action}</div>}
@@ -378,7 +378,7 @@ export function ButtonSelect({ value, onChange, options, className = '', placeho
           ref={menuRef}
           role="listbox"
           style={{ position: 'fixed', left: menuPosition.left, top: menuPosition.top, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}
-          className="z-[2200] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+          className="nur-popover z-[2200] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
         >
           {options.map((option) => {
             const active = String(option.value) === String(value)
@@ -433,13 +433,13 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
       <button
         type="button"
         aria-label={t('Yopish')}
-        className="absolute inset-0 bg-[#020817]/65 backdrop-blur-sm"
+        className="nur-modal-scrim absolute inset-0 bg-[#020817]/65 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-[#f8fbff] p-5 shadow-2xl sm:rounded-3xl sm:p-7 ${sizes[size] || sizes.md}`}
+        className={`nur-modal relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/70 bg-[#f8fbff] p-5 shadow-2xl sm:rounded-3xl sm:p-7 ${sizes[size] || sizes.md}`}
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>

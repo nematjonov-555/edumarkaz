@@ -28,7 +28,7 @@ export default function PublicHeader({ active = '' }) {
 
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   return (
-    <header className={`sticky top-0 z-50 border-b backdrop-blur-xl ${light ? 'border-slate-200/80 bg-white/90' : 'border-white/10 bg-[#0b1324]/90'}`}>
+    <header className={`clay-public-header sticky top-0 z-50 border-b backdrop-blur-xl ${light ? 'border-slate-200/80 bg-white/90' : 'border-white/10 bg-[#0b1324]/90'}`}>
       <div className="section flex h-[68px] items-center justify-between gap-4">
         <Brand light />
         <nav className="hidden items-center gap-7 lg:flex">

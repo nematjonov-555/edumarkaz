@@ -70,7 +70,7 @@ function SidebarNav({ kind, userRole, subscription, pendingInquiries = 0, onNavi
           className={({ isActive }) =>
             `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold transition-all duration-200 ${
               isActive
-                ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25'
+                ? 'nav-active'
                 : 'text-white/45 hover:bg-white/[0.06] hover:text-white'
             }`
           }
@@ -250,7 +250,7 @@ export default function AppShell({ kind = 'company' }) {
 
   return (
     <div className="page-bg min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[258px] overflow-hidden border-r border-white/10 bg-[#061022] lg:block">
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[258px] overflow-hidden border-r border-white/10 bg-[#061022] lg:block">
         <div className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-electric/20 blur-3xl" />
         <div className="relative h-full">
           <SidebarContent kind={kind} account={account} pendingInquiries={pendingInquiries} />
@@ -260,15 +260,15 @@ export default function AppShell({ kind = 'company' }) {
       {drawer && (
         <div className="fixed inset-0 z-[90] lg:hidden">
           <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
+          <div className="app-sidebar absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/70"><LuX className="h-4 w-4" /></button>
             <SidebarContent kind={kind} account={account} pendingInquiries={pendingInquiries} onNavigate={() => setDrawer(false)} />
           </div>
         </div>
       )}
 
-      <div className="lg:pl-[258px]">
-        <header className="sticky top-0 z-30 border-b border-white/70 bg-white/70 backdrop-blur-2xl">
+      <div className="lg:pl-[270px]">
+        <header className="app-topbar sticky top-0 z-30 border-b border-white/70 bg-white/70 backdrop-blur-2xl">
           <div className="flex h-[76px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" onClick={() => setDrawer(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden">

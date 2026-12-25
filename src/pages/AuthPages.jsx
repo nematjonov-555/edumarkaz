@@ -79,7 +79,7 @@ function ResetHelp({ open, onClose }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={close} />
-      <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0a1730] p-6 shadow-2xl">
+      <div className="clay-auth-card relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0a1730] p-6 shadow-2xl">
         <button type="button" onClick={close} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-white/50 hover:text-white"><LuX className="h-4 w-4" /></button>
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-electric/15 text-sky"><LuKeyRound className="h-5 w-5" /></span>
         <h3 className="mt-4 text-lg font-extrabold text-white">{t('Parolni xavfsiz tiklash')}</h3>
@@ -153,7 +153,7 @@ function AuthLayout({ children, title, subtitle }) {
               <span className="eyebrow"><LuSparkles className="h-3.5 w-3.5" />{t('Xavfsiz kirish')}</span>
               <h1 className="mt-5 text-5xl font-extrabold leading-[1.08] tracking-tight">
                 {t('Markazingiz boshqaruvi')}{' '}
-                <span className="bg-gradient-to-r from-sky to-white bg-clip-text text-transparent">{t('shu yerdan boshlanadi')}</span>
+                <span className="bg-gradient-to-r from-[#ff8ad8] via-[#ffd23f] to-[#c6f432] bg-clip-text text-transparent">{t('shu yerdan boshlanadi')}</span>
               </h1>
               <p className="mt-5 text-[15px] leading-7 text-white/50">
                 {t(subtitle || "CRM, moliya, davomat va hisobotlar — bitta himoyalangan platformada. Rolingizga mos panel avtomatik ochiladi.")}
@@ -177,7 +177,7 @@ function AuthLayout({ children, title, subtitle }) {
               <Brand light />
               {!standaloneApp && <Link to="/" className="text-xs font-bold text-white/40 hover:text-white">{t('Saytga qaytish')}</Link>}
             </div>
-            <div className="rounded-[26px] border border-white/15 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-2xl sm:p-8">
+            <div className="clay-auth-card rounded-[26px] border border-white/15 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-2xl sm:p-8">
               {!standaloneApp && (
                 <div className="mb-4 flex justify-end">
                   <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/45 transition hover:text-white">
