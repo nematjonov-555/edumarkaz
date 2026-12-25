@@ -174,7 +174,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
       </div>
     </div>
     {activeStudent && anchor && createPortal(
-      <div role="dialog" aria-label={`${t('Davomat belgilash')}: ${activeStudent.fullName}`} className="fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
+      <div role="dialog" aria-label={`${t('Davomat belgilash')}: ${activeStudent.fullName}`} className="nur-popover fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
         style={{ right: Math.max(12, window.innerWidth - anchor.right), top: Math.max(12, Math.min(anchor.top - 240, window.innerHeight - 260)) }}>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="truncate text-xs font-extrabold text-slate-800">{activeStudent.fullName}</p>

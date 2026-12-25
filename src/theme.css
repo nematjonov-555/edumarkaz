@@ -2060,11 +2060,29 @@ html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popov
   color: #a997c3;
 }
 
-html[data-surface='app'][data-theme='dark'] .page-bg .btn-light {
+html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal) .btn-light {
   border-color: rgba(255, 255, 255, 0.18) !important;
   background: linear-gradient(180deg, #35234f, #2a1b42) !important;
   color: #f5efff !important;
   box-shadow: 0 4px 0 rgba(5, 2, 15, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-surface='app'][data-theme='dark'] .nur-popover {
+  border: 2px solid rgba(255, 255, 255, 0.18) !important;
+  background: linear-gradient(180deg, #2c1d46 0%, #211633 100%) !important;
+  color: #f5efff !important;
+  box-shadow: 0 6px 0 rgba(5, 2, 15, 0.34), 0 18px 32px rgba(5, 2, 15, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-surface='app'][data-theme='dark'] .nur-modal {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: linear-gradient(180deg, #2c1d46 0%, #211633 100%) !important;
+  color: #f5efff !important;
+  box-shadow: 0 10px 0 rgba(5, 2, 15, 0.34), 0 30px 60px rgba(5, 2, 15, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-surface='app'][data-theme='dark'] .nur-modal .label {
+  color: #cbb9e5 !important;
 }
 
 html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popover) .input {
