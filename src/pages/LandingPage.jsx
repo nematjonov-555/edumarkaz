@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { money } from '../lib/format.js'
@@ -2476,6 +2475,7 @@ export default function LandingPage() {
   const pricingEnabled = settings.pricingEnabled !== false
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   const navActionWidth = pricingEnabled ? 'w-[144px]' : 'w-[200px]'
+  const navLoginWidth = pricingEnabled ? 'w-[128px]' : 'w-[184px]'
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
@@ -2491,13 +2491,11 @@ export default function LandingPage() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 xl:flex">
-            <ThemeToggle />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
-            <Link to="/kirish" className={`btn-ghost ${navActionWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t('Kirish')}</Link>
+            <Link to="/kirish" className={`btn-ghost ${navLoginWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t('Kirish')}</Link>
             <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className={`btn-primary ${navActionWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="flex items-center gap-2 xl:hidden">
-            <ThemeToggle />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
             <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs max-[374px]:hidden">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">

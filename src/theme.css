@@ -384,7 +384,7 @@ html[data-surface='app'][data-theme='light'] .page-bg {
   color: #271444;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar {
+.app-sidebar {
   top: 12px;
   bottom: 12px;
   left: 12px;
@@ -396,46 +396,46 @@ html[data-surface='app'][data-theme='dark'] .app-sidebar {
   box-shadow: 0 7px 0 rgba(10, 3, 35, 0.38), 0 20px 38px rgba(10, 3, 35, 0.32), inset 0 3px 0 rgba(255, 255, 255, 0.17), inset 0 -8px 18px rgba(10, 3, 35, 0.22);
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar .brand-nur {
+.app-sidebar .brand-nur {
   color: #c6f432 !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar .brand-word {
+.app-sidebar .brand-word {
   color: #fbf8ff !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar [class*='bg-electric/'] {
+.app-sidebar [class*='bg-electric/'] {
   background-color: rgba(236, 72, 153, 0.24) !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar :is([class~='text-white/45'], [class~='text-white/40'], [class~='text-white/50']) {
+.app-sidebar :is([class~='text-white/45'], [class~='text-white/40'], [class~='text-white/50']) {
   color: rgba(246, 240, 255, 0.72) !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar :is([class~='text-white/20'], [class~='text-white/30'], [class~='text-white/35']) {
+.app-sidebar :is([class~='text-white/20'], [class~='text-white/30'], [class~='text-white/35']) {
   color: rgba(246, 240, 255, 0.52) !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar [class~='border-white/10'] {
+.app-sidebar [class~='border-white/10'] {
   border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar nav a {
+.app-sidebar nav a {
   min-height: 44px;
   border: 2px solid transparent;
   border-radius: 15px;
   color: rgba(246, 240, 255, 0.82);
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar nav a:not(.nav-active):hover {
+.app-sidebar nav a:not(.nav-active):hover {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.1) !important;
   color: #fff !important;
   box-shadow: 0 3px 0 rgba(10, 3, 35, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar .nav-active,
-html[data-surface='app'][data-theme='dark'] .app-sidebar [class*='from-electric'] {
+.app-sidebar .nav-active,
+.app-sidebar [class*='from-electric'] {
   border: 2px solid rgba(255, 255, 255, 0.58);
   border-radius: 15px;
   background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 52%, #c026d3 100%) !important;
@@ -443,11 +443,11 @@ html[data-surface='app'][data-theme='dark'] .app-sidebar [class*='from-electric'
   box-shadow: 0 5px 0 #170735, 0 10px 18px rgba(10, 3, 35, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.36) !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar :is(.nav-active, [class*='from-electric']) * {
+.app-sidebar :is(.nav-active, [class*='from-electric']) * {
   color: #fff !important;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar div.border-t a {
+.app-sidebar div.border-t a {
   min-height: 40px;
   border: 2px solid transparent;
   border-radius: 14px;
@@ -455,103 +455,15 @@ html[data-surface='app'][data-theme='dark'] .app-sidebar div.border-t a {
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar div.border-t a:hover {
+.app-sidebar div.border-t a:hover {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: 0 3px 0 rgba(10, 3, 35, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-html[data-surface='app'][data-theme='dark'] .app-sidebar :is(nav a, div.border-t a):focus-visible {
+.app-sidebar :is(nav a, div.border-t a):focus-visible {
   outline: 3px solid #ffd23f;
   outline-offset: 2px;
-}
-
-/* app sidebar */
-html[data-surface='app'][data-theme='light'] .app-sidebar {
-  top: 12px;
-  bottom: 12px;
-  left: 12px;
-  width: 246px;
-  height: auto;
-  border: 3px solid rgba(255, 255, 255, 0.96);
-  border-radius: 30px;
-  background: linear-gradient(165deg, #fff 0%, #fbf8ff 48%, #f0e8ff 100%) !important;
-  box-shadow: 0 7px 0 rgba(109, 40, 217, 0.12), 0 20px 38px rgba(76, 29, 149, 0.14), inset 0 3px 0 #fff, inset 0 -8px 18px rgba(109, 40, 217, 0.04);
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar .brand-nur {
-  color: #7c3aed !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar .brand-word {
-  color: #32156e !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar [class*='bg-electric/'] {
-  background-color: rgba(192, 38, 211, 0.12) !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar [class~='text-white'] {
-  color: #32156e !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar [class~='text-sky'] {
-  color: #6d28d9 !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar :is([class~='text-white/45'], [class~='text-white/40'], [class~='text-white/50']) {
-  color: #725d91 !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar :is([class~='text-white/60'], [class~='text-white/65'], [class~='text-white/70']) {
-  color: #5c477d !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar :is([class~='text-white/20'], [class~='text-white/30'], [class~='text-white/35']) {
-  color: #927eae !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar [class~='border-white/10'] {
-  border-color: #e4d9f7 !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar :is([class~='bg-white/[0.04]'], [class~='bg-white/5'], [class~='bg-white/[0.06]']) {
-  background-color: #f4edff !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar nav a {
-  min-height: 44px;
-  border: 2px solid transparent;
-  border-radius: 15px;
-  color: #5c477d !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar nav a:not(.nav-active):hover {
-  border-color: #fff;
-  background: #f1e9ff !important;
-  color: #32156e !important;
-  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.09), inset 0 1px 0 #fff;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar nav a:not(.nav-active) :is(svg, span:not([aria-label])) {
-  color: #816b9f !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar nav a:not(.nav-active):hover :is(svg, span:not([aria-label])) {
-  color: #6d28d9 !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar .nav-active,
-html[data-surface='app'][data-theme='light'] .app-sidebar [class*='from-electric'] {
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  border-radius: 15px;
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 52%, #c026d3 100%) !important;
-  color: #fff !important;
-  box-shadow: 0 5px 0 #4c1d95, 0 10px 18px rgba(76, 29, 149, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.4) !important;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar :is(.nav-active, [class*='from-electric']) * {
-  color: #fff !important;
 }
 
 /* app topbar */
@@ -1323,46 +1235,6 @@ html[data-surface='public'][data-theme='dark'] .learning-map .leaflet-popup-tip 
 }
 
 /* ======================== PUBLIC · LIGHT (Candy Clay) ======================== */
-.theme-toggle {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 2px solid transparent;
-  border-radius: 14px;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-html[data-theme='dark'] .theme-toggle {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffd23f;
-  box-shadow: 0 3px 0 rgba(10, 3, 35, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-html[data-theme='dark'] .theme-toggle:hover {
-  border-color: rgba(255, 210, 63, 0.55);
-  background: rgba(255, 255, 255, 0.16);
-}
-
-html[data-theme='light'] .theme-toggle {
-  border-color: #e4d9f7;
-  background: #fff;
-  color: #6d28d9;
-  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.1), inset 0 1px 0 #fff;
-}
-
-html[data-theme='light'] .theme-toggle:hover {
-  border-color: #cbb4f2;
-  background: #f4edff;
-}
-
 html[data-surface='public'][data-theme='light'],
 html[data-surface='public'][data-theme='light'] body {
   background: #f7f2ff;
@@ -1623,56 +1495,31 @@ html[data-surface='app'][data-theme='light'] .app-sidebar nav [aria-label] {
   color: #fff !important;
 }
 
-html[data-surface='app'][data-theme='light'] .app-sidebar div.border-t a {
-  min-height: 40px;
-  border: 2px solid transparent;
-  border-radius: 14px;
-  padding: 0 10px;
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar div.border-t a:hover {
-  border-color: #fff;
-  background: #f1e9ff;
-  color: #32156e !important;
-  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.09), inset 0 1px 0 #fff;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar div.border-t a:focus-visible {
-  outline: 3px solid #8b5cf6;
-  outline-offset: 2px;
-}
-
-html[data-surface='app'][data-theme='light'] .app-sidebar nav a:focus-visible {
-  outline: 3px solid #8b5cf6;
-  outline-offset: 2px;
-}
-
-html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']),
+html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']),
 html[data-surface='app'][data-theme='light'] .page-bg > div a[class*='bg-']:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([class~='rounded-full']),
-html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']) {
+html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']) {
   border: 2px solid rgba(255, 255, 255, 0.94);
   box-shadow: 0 4px 0 rgba(109, 40, 217, 0.12), 0 9px 18px rgba(76, 29, 149, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
-html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):hover,
+html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):hover,
 html[data-surface='app'][data-theme='light'] .page-bg > div a[class*='bg-']:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([class~='rounded-full']):hover,
-html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):hover {
+html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):hover {
   transform: translateY(-1px);
   box-shadow: 0 5px 0 rgba(109, 40, 217, 0.14), 0 12px 20px rgba(76, 29, 149, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):active,
+html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):active,
 html[data-surface='app'][data-theme='light'] .page-bg > div a[class*='bg-']:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([class~='rounded-full']):active,
-html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):active {
+html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not([role='tab']):not([role='option']):not([role='switch']):not([class~='rounded-full']):not(:disabled):active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(109, 40, 217, 0.14), 0 3px 8px rgba(76, 29, 149, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
-html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):focus-visible,
+html[data-surface='app'][data-theme='light'] .page-bg > div button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):focus-visible,
 html[data-surface='app'][data-theme='light'] .page-bg > div a[class*='bg-']:focus-visible,
-html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):not(.theme-toggle):focus-visible {
+html[data-surface='app'][data-theme='light'] .nur-modal button:not(.btn):not(.btn-primary):not(.btn-dark):not(.btn-light):not(.btn-ghost):focus-visible {
   outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }

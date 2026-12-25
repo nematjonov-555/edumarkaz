@@ -5,7 +5,6 @@ import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { daysLabel, money } from '../lib/format.js'
 import { AchievementIcon } from '../lib/achievements.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import {
   LuArrowLeft, LuAward, LuBell, LuBookOpen, LuCalendarCheck, LuChevronRight, LuClipboardList,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuPhone, LuRefreshCw, LuStar, LuUsers, LuWallet
@@ -173,7 +172,6 @@ export default function ParentPortal() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <LanguageSelector />
           </div>
         </header>

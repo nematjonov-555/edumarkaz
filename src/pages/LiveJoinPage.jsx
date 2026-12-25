@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Brand from '../components/Brand.jsx'
 import LiveLessonRoom from '../components/LiveLessonRoom.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import { LuArrowLeft, LuVideo, LuCircleAlert, LuUsers, LuScreenShare, LuMic } from 'react-icons/lu'
 
@@ -43,7 +42,6 @@ export default function LiveJoinPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Brand light to="/" />
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <div className="flex items-center gap-2 rounded-full border border-red-300/20 bg-red-500/10 px-3 py-1.5">
               <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-300">{t('Jonli efir')}</span>

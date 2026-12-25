@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import { api, apiBlob } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { ATTENDANCE_STATUSES, dateUz, daysLabel, money, todayInput } from '../lib/format.js'
@@ -1388,7 +1387,6 @@ export default function TeacherPanel() {
               >
                 {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
               </button>
-              <ThemeToggle />
               <LanguageSelector />
               <span className="hidden text-xs font-semibold text-slate-500 sm:block">{account?.user?.fullName}</span>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={uploadProfilePhoto} />

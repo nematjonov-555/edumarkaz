@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Brand from '../components/Brand.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import { api } from '../lib/api.js'
 import { LuArrowLeft, LuFileText, LuShieldCheck, LuMail, LuPhone, LuCalendarDays } from 'react-icons/lu'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
@@ -118,7 +117,6 @@ export default function LegalPage({ type = 'oferta' }) {
         <div className="section flex h-20 items-center justify-between">
           <Brand light />
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <LanguageSelector dark />
             <Link to="/" className="btn-ghost h-10"><LuArrowLeft className="h-4 w-4" />{t('Bosh sahifa')}</Link>
           </div>

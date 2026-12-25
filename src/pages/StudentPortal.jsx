@@ -5,7 +5,6 @@ import { Modal, MonthSelector } from '../components/ui.jsx'
 import EduCoinIcon from '../components/EduCoinIcon.jsx'
 import RankMedal from '../components/RankMedal.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
-import ThemeToggle from '../components/ThemeToggle.jsx'
 import ChatPanel from '../components/ChatPanel.jsx'
 import { buildWeeklyScheduleIcs } from '../lib/calendar.js'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -778,7 +777,6 @@ function StudentPortal() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <LanguageSelector />
             <button type="button" onClick={refresh} aria-label={t('Yangilash')} title={t('Yangilash')} className="sp-icon-button"><LuRefreshCw className="h-4 w-4" /></button>
           </div>
