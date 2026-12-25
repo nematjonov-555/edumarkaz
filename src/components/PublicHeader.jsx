@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight, LuMenu, LuX } from 'react-icons/lu'
 import Brand from './Brand.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import { api } from '../lib/api.js'
@@ -42,6 +43,7 @@ export default function PublicHeader({ active = '' }) {
           })}
         </nav>
         <div className="hidden items-center gap-2 sm:flex">
+          <ThemeToggle />
           <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
           <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
           <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Bepul demo' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
@@ -62,7 +64,10 @@ export default function PublicHeader({ active = '' }) {
             ))}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
+            </div>
             <Link to={pricingEnabled ? '/kirish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary">{t(pricingEnabled ? 'Kirish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
           </div>
         </div>

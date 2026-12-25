@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#1a0b3d" />
     <meta name="description" content="EduNur — o'quv markazlari uchun CRM, ERP, davomat, moliya va o'quvchilar boshqaruvi platformasi." />
     <link rel="icon" type="image/png" href="/edunur-app-icon.png" />
+    <link rel="apple-touch-icon" href="/edunur-app-icon-192.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,11 +19,12 @@
           if (['uz', 'ru', 'en'].indexOf(parts[1]) >= 0) parts.shift()
           var first = parts[1] || ''
           var isApp = ['panel', 'owner', 'oqituvchi', 'oquvchi', 'ota-ona', 'tolov'].indexOf(first) >= 0
-          var stored = window.localStorage.getItem('edunur-theme')
+          var surface = isApp ? 'app' : 'public'
+          var stored = window.localStorage.getItem('edumarkaz-theme-' + surface)
           var theme = stored === 'light' || stored === 'dark' ? stored : isApp ? 'light' : 'dark'
           var root = document.documentElement
           root.dataset.theme = theme
-          root.dataset.surface = isApp ? 'app' : 'public'
+          root.dataset.surface = surface
           root.style.colorScheme = theme
           if (theme === 'dark') root.classList.add('dark')
         } catch (error) {

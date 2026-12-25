@@ -3,8 +3,8 @@
   "short_name": "EduNur",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#050914",
-  "theme_color": "#050914",
+  "background_color": "#1a0b3d",
+  "theme_color": "#1a0b3d",
   "icons": [
     {
       "src": "/edunur-app-icon.png",

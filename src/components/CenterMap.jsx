@@ -88,6 +88,12 @@ export default function CenterMap({
   }, [])
 
   useEffect(() => {
+    const container = mapRef.current?.getContainer()
+    container?.querySelector('.leaflet-control-zoom-in')?.setAttribute('aria-label', t('Kattalashtirish'))
+    container?.querySelector('.leaflet-control-zoom-out')?.setAttribute('aria-label', t('Kichraytirish'))
+  }, [t])
+
+  useEffect(() => {
     const map = mapRef.current
     const selectedLayer = baseLayer === 'satellite' ? satelliteLayerRef.current : streetLayerRef.current
     const hiddenLayer = baseLayer === 'satellite' ? streetLayerRef.current : satelliteLayerRef.current
@@ -184,12 +190,12 @@ export default function CenterMap({
     }
   }, [centers, focusOffset, focusOffsetY, location?.latitude, location?.longitude, location?.label, onSelectCenter, route, selectedCenterId, t])
 
-  const layerButtonClass = (active) => `rounded-lg px-2.5 py-2 text-[10px] font-extrabold shadow-sm transition ${active ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-700 hover:bg-white'}`
+  const layerButtonClass = (active) => `map-layer-button rounded-xl px-3 py-2 text-[10px] font-extrabold shadow-sm transition ${active ? 'is-active bg-slate-900 text-white' : 'bg-white/95 text-slate-700 hover:bg-white'}`
 
   return (
     <div className={`relative h-full min-h-[300px] w-full ${className}`}>
-      <div ref={containerRef} className="absolute inset-0" />
-      <div className="absolute right-3 top-20 z-[1000] flex flex-wrap gap-1 rounded-xl bg-white/90 p-1 shadow-lg backdrop-blur">
+      <div ref={containerRef} role="region" aria-label={t('O‘quv markazlari xaritasi')} className="absolute inset-0" />
+      <div role="group" aria-label={t('Xarita turi')} className="map-layer-switcher absolute right-3 top-20 z-[1000] flex flex-wrap gap-1 rounded-2xl border-2 border-white/90 bg-white/90 p-1.5 shadow-lg backdrop-blur">
         <button type="button" aria-pressed={baseLayer === 'satellite'} onClick={() => setBaseLayer('satellite')} className={layerButtonClass(baseLayer === 'satellite')}>{t('Sun’iy yo‘ldosh')}</button>
         <button type="button" aria-pressed={baseLayer === 'streets'} onClick={() => setBaseLayer('streets')} className={layerButtonClass(baseLayer === 'streets')}>{t('Ko‘cha xaritasi')}</button>
         {baseLayer === 'satellite' && <button type="button" aria-pressed={roadsVisible} onClick={() => setRoadsVisible((visible) => !visible)} className={layerButtonClass(roadsVisible)}>{t('Yo‘llar')}</button>}

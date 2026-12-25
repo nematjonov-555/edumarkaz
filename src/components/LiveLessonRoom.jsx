@@ -123,7 +123,7 @@ function GroupPicker({ groups = [], value, onChange, t }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15"
+        className="live-picker-trigger inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15"
       >
         <LuUsers className="h-3.5 w-3.5" />
         <span className="max-w-[140px] truncate">{value || t('Guruh tanlash')}</span>
@@ -132,7 +132,7 @@ function GroupPicker({ groups = [], value, onChange, t }) {
       {open && (
         <>
           <button type="button" aria-label={t('Yopish')} className="fixed inset-0 z-[150] cursor-default" onClick={() => setOpen(false)} />
-          <div role="listbox" className="absolute right-0 top-full z-[151] mt-1 max-h-56 w-56 overflow-y-auto rounded-xl border border-white/10 bg-[#0d1a2e] p-1 shadow-2xl">
+          <div role="listbox" className="absolute right-0 top-full z-[151] mt-1 max-h-56 w-56 overflow-y-auto rounded-2xl border border-white/10 bg-[#33136e] p-1.5 shadow-2xl">
             <button type="button" role="option" aria-selected={!value} onClick={() => { onChange(''); setOpen(false) }} className={`block w-full rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${!value ? 'bg-sky-500/20 text-sky-200' : 'text-white/70 hover:bg-white/10'}`}>{t('Guruhsiz')}</button>
             {groups.map((group) => (
               <button key={group.id} type="button" role="option" aria-selected={value === group.name} onClick={() => { onChange(group.name); setOpen(false) }} className={`block w-full rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${value === group.name ? 'bg-sky-500/20 text-sky-200' : 'text-white/70 hover:bg-white/10'}`}>
@@ -158,7 +158,7 @@ function BackgroundPicker({ value, onChange, t }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15"
+        className="live-picker-trigger inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15"
       >
         {value === 'blur' ? <LuBlend className="h-3.5 w-3.5" /> : <LuImage className="h-3.5 w-3.5" />}
         <span className="max-w-[110px] truncate">{label}</span>
@@ -167,7 +167,7 @@ function BackgroundPicker({ value, onChange, t }) {
       {open && (
         <>
           <button type="button" aria-label={t('Yopish')} className="fixed inset-0 z-[150] cursor-default" onClick={() => setOpen(false)} />
-          <div role="dialog" className="absolute right-0 top-full z-[151] mt-1 w-64 rounded-xl border border-white/10 bg-[#0d1a2e] p-2 shadow-2xl">
+          <div role="dialog" className="absolute right-0 top-full z-[151] mt-1 w-64 rounded-2xl border border-white/10 bg-[#33136e] p-2.5 shadow-2xl">
             <p className="px-1 pb-2 text-[10px] font-extrabold uppercase tracking-wide text-white/40">{t('Orqa fon')}</p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => { onChange(''); setOpen(false) }} className={`rounded-lg border p-2 text-left text-[11px] font-bold transition ${!value ? 'border-sky-400/60 bg-sky-500/20 text-sky-100' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'}`}>{t('Oddiy')}</button>
@@ -191,15 +191,15 @@ function BackgroundPicker({ value, onChange, t }) {
 function WaitingList({ students, onApprove, onReject, t }) {
   if (!students?.length) return null
   return (
-    <div className="rounded-xl border border-amber-300/25 bg-amber-400/10 p-3">
+    <div className="live-waiting-list rounded-2xl border border-amber-300/25 bg-amber-400/10 p-3">
       <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-200"><LuUsers className="h-3.5 w-3.5" />{t('Kutish xonasi')} · {students.length}</p>
       <div className="mt-2 space-y-1.5">
         {students.map((student) => (
-          <div key={student.id} className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5">
+          <div key={student.id} className="live-waiting-row flex items-center gap-2 rounded-xl bg-black/20 px-2 py-1.5">
             <Avatar name={student.name} role="student" size="h-7 w-7 text-[10px]" />
             <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-white">{student.name}</span>
-            <button type="button" onClick={() => onApprove(student.id)} title={t('Kiritish')} className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-500 text-white transition hover:bg-emerald-600"><LuUserCheck className="h-3.5 w-3.5" /></button>
-            <button type="button" onClick={() => onReject(student.id)} title={t('Rad qilish')} className="grid h-7 w-7 place-items-center rounded-lg bg-white/10 text-white/70 transition hover:bg-red-500 hover:text-white"><LuUserX className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => onApprove(student.id)} title={t('Kiritish')} aria-label={t('Kiritish')} className="live-waiting-approve grid h-11 w-11 place-items-center rounded-xl bg-emerald-500 text-white transition hover:bg-emerald-600"><LuUserCheck className="h-4 w-4" /></button>
+            <button type="button" onClick={() => onReject(student.id)} title={t('Rad qilish')} aria-label={t('Rad qilish')} className="live-waiting-reject grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white/70 transition hover:bg-red-500 hover:text-white"><LuUserX className="h-4 w-4" /></button>
           </div>
         ))}
       </div>
@@ -213,13 +213,13 @@ function ParticipantTile({ name, role, stream, cameraOn, screenOn, isSelf, onCli
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`group relative overflow-hidden rounded-xl border border-white/10 bg-[#0d1a2e] text-left transition ${speaking ? 'live-speaker-border' : ''} ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
+      className={`live-participant-tile group relative overflow-hidden rounded-2xl border border-white/10 bg-[#271052] text-left transition ${speaking ? 'live-speaker-border' : ''} ${onClick ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default'}`}
       style={{ aspectRatio: '16 / 10' }}
     >
       {stream ? (
         <VideoStream stream={stream} className="h-full w-full object-cover" mirror={isSelf && cameraOn && !screenOn} />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#12203a] to-[#0a1526]">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#3b1a72] to-[#271052]">
           <Avatar name={name} role={role} />
         </div>
       )}
@@ -283,7 +283,7 @@ export default function LiveLessonRoom({
   const {
     status, error, participants, selfId, approved, waitingStudents, approveParticipant, rejectParticipant,
     cameraOn, micOn, screenOn, localCamera, localMic, localScreen,
-    startCamera, stopCamera, toggleMic, startScreen, stopScreen,
+    startCamera, stopCamera, startMic, toggleMic, startScreen, stopScreen,
     leave, reconnect
   } = useLiveRoom({
     roomCode: code,
@@ -388,7 +388,7 @@ export default function LiveLessonRoom({
 
   if (active && !isHost && !approved) {
     return (
-      <div className="fixed inset-0 z-[120] grid place-items-center bg-[#070d17] p-5 text-center text-white">
+      <div className="live-room fixed inset-0 z-[120] grid place-items-center bg-[#070d17] p-5 text-center text-white">
         <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b1324] p-6 shadow-2xl">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-400/15 text-amber-300"><LuLoader className="h-7 w-7 animate-spin" /></span>
           <h2 className="mt-4 text-lg font-extrabold">{t('Ustoz tasdiqlashini kuting')}</h2>
@@ -402,29 +402,29 @@ export default function LiveLessonRoom({
 
   if (!active) {
     return (
-      <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-[#0b1324] shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+      <div className="live-setup-shell mt-5 overflow-hidden rounded-[28px] border border-slate-200 bg-[#0b1324] shadow-xl">
+        <div className="live-setup-header flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">
             <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-red-500/15 text-red-300">
               <LuVideo className="h-5 w-5" />
               <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-red-500 ring-2 ring-[#0b1324]" />
             </span>
             <div>
-              <p className="text-sm font-extrabold text-white">{t('Jonli efir xonasi')}</p>
-              <p className="text-[11px] font-semibold text-white/40">{companyName || t('Onlayn dars')}{groupName ? ` · ${groupName}` : ''}</p>
+              <p className="live-setup-title text-sm font-extrabold text-white">{t('Jonli efir xonasi')}</p>
+              <p className="live-setup-subtitle text-[11px] font-semibold text-white/40">{companyName || t('Onlayn dars')}{groupName ? ` · ${groupName}` : ''}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs font-bold tracking-widest text-sky">{code}</span>
+            <span className="live-room-code rounded-xl border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs font-bold tracking-widest text-sky">{code}</span>
             {isHost && <GroupPicker groups={groups} value={groupName} onChange={setGroupName} t={t} />}
             <BackgroundPicker value={background} onChange={setBackground} t={t} />
-            <button type="button" onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15">
+            <button type="button" onClick={copyLink} className="live-setup-action inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-white/15">
               {copied ? <LuCheck className="h-3.5 w-3.5 text-emerald-300" /> : <LuCopy className="h-3.5 w-3.5" />}{copied ? t('Nusxalandi') : t('Havola')}
             </button>
           </div>
         </div>
         <div className="grid gap-0 lg:grid-cols-[1.5fr_.9fr]">
-          <div className="relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden bg-[#070d1a] p-4">
+          <div className="live-preview-stage relative flex min-h-[320px] flex-col items-center justify-center overflow-hidden bg-[#070d1a] p-4">
             <StageBackdrop stream={selfPreview} mode={background} />
             {selfPreview ? (
               <VideoStream stream={selfPreview} className="relative z-10 h-[300px] w-full rounded-2xl bg-black object-cover sm:h-[380px]" mirror={Boolean(localCamera)} />
@@ -437,34 +437,34 @@ export default function LiveLessonRoom({
                 </div>
               </div>
             )}
-            <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
-              <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
+            <div className="live-control-dock absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
+              <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} aria-label={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
                 {cameraOn ? <LuVideo className="h-5 w-5" /> : <LuVideoOff className="h-5 w-5" />}
               </button>
-              <button type="button" onClick={toggleMic} title={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${micOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
+              <button type="button" onClick={toggleMic} title={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} aria-label={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${micOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
                 {micOn ? <LuMic className="h-5 w-5" /> : <LuMicOff className="h-5 w-5" />}
               </button>
-              <button type="button" onClick={screenOn ? stopScreen : startScreen} title={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${screenOn ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-white/15 text-white hover:bg-white/20'}`}>
+              <button type="button" onClick={screenOn ? stopScreen : startScreen} title={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} aria-label={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} className={`grid h-11 w-11 place-items-center rounded-full transition ${screenOn ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-white/15 text-white hover:bg-white/20'}`}>
                 {screenOn ? <LuMonitorUp className="h-5 w-5" /> : <LuScreenShare className="h-5 w-5" />}
               </button>
-              <button type="button" onClick={handleStart} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-500 px-5 text-xs font-extrabold text-white transition hover:bg-emerald-600">
-                <LuVideo className="h-4 w-4" />{t('Efirni boshlash')}
+              <button type="button" onClick={handleStart} className="live-start-button ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-500 px-5 text-xs font-extrabold text-white transition hover:bg-emerald-600">
+                <LuVideo className="h-4 w-4" /><span className="max-[400px]:hidden">{t('Efirni boshlash')}</span>
               </button>
             </div>
           </div>
-          <div className="border-t border-white/10 p-4 sm:p-5 lg:border-l lg:border-t-0">
-            <h3 className="text-sm font-extrabold text-white">{t('Dars sozlamalari')}</h3>
-            <p className="mt-1 text-[11px] leading-5 text-white/40">{t('O‘quvchilar havolani ochib, ustoz tasdiqlagandan keyin darsga qo‘shiladi.')}</p>
+          <div className="live-setup-sidebar border-t border-white/10 p-4 sm:p-5 lg:border-l lg:border-t-0">
+            <h3 className="live-setup-title text-sm font-extrabold text-white">{t('Dars sozlamalari')}</h3>
+            <p className="live-setup-subtitle mt-1 text-[11px] leading-5 text-white/40">{t('O‘quvchilar havolani ochib, ustoz tasdiqlagandan keyin darsga qo‘shiladi.')}</p>
             <div className="mt-3">
               <WaitingList students={waitingStudents} onApprove={approveParticipant} onReject={rejectParticipant} t={t} />
             </div>
             {error && <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/20 bg-amber-400/10 p-3 text-[11px] leading-5 text-amber-200"><LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
-            <div className="mt-4 rounded-xl border border-dashed border-white/15 p-3">
+            <div className="live-setup-link-card mt-4 rounded-2xl border border-dashed border-white/15 p-3">
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-white/30"><LuLink className="h-3 w-3" />{t('O‘quvchi havolasi')}</p>
               <p className="mt-1 break-all text-[10px] font-semibold text-sky">{studentUrl(code)}</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" onClick={copyLink} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2 py-2 text-[10px] font-bold text-white hover:bg-white/15"><LuCopy className="h-3 w-3" />{t('Nusxalash')}</button>
-                <button type="button" onClick={handleNewRoom} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2 py-2 text-[10px] font-bold text-white hover:bg-white/15"><LuRefreshCcw className="h-3 w-3" />{t('Yangi xona')}</button>
+                <button type="button" onClick={copyLink} className="live-setup-action inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-[10px] font-bold text-white hover:bg-white/15"><LuCopy className="h-3 w-3" />{t('Nusxalash')}</button>
+                <button type="button" onClick={handleNewRoom} className="live-setup-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-[10px] font-bold text-white hover:bg-white/15"><LuRefreshCcw className="h-3 w-3" />{t('Yangi xona')}</button>
               </div>
             </div>
           </div>
@@ -474,8 +474,8 @@ export default function LiveLessonRoom({
   }
 
   return (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-[#070d17] text-white">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2 sm:px-4">
+    <div className="live-room fixed inset-0 z-[120] flex flex-col bg-[#1a0b3d] text-white">
+      <header className="live-room-header flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-500/15 text-red-300">
             <LuVideo className="h-4 w-4" />
@@ -490,19 +490,19 @@ export default function LiveLessonRoom({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="hidden rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-widest text-sky sm:inline">{code}</span>
+          <span className="live-room-code hidden rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-widest text-sky sm:inline">{code}</span>
           {isHost && <GroupPicker groups={groups} value={groupName} onChange={setGroupName} t={t} />}
           <BackgroundPicker value={background} onChange={setBackground} t={t} />
           <button type="button" onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-white/15">
             {copied ? <LuCheck className="h-3.5 w-3.5 text-emerald-300" /> : <LuCopy className="h-3.5 w-3.5" />}<span className="hidden sm:inline">{copied ? t('Nusxalandi') : t('Havola')}</span>
           </button>
-          {isHost && <button type="button" onClick={handleNewRoom} title={t('Yangi xona')} className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/15"><LuRefreshCcw className="h-3.5 w-3.5" /></button>}
+          {isHost && <button type="button" onClick={handleNewRoom} title={t('Yangi xona')} aria-label={t('Yangi xona')} className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white transition hover:bg-white/15"><LuRefreshCcw className="h-4 w-4" /></button>}
           <button type="button" onClick={handleLeave} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-2.5 py-1.5 text-[10px] font-extrabold text-white transition hover:bg-red-600"><LuPhoneOff className="h-3.5 w-3.5" />{t('Chiqish')}</button>
         </div>
       </header>
 
       {(error || status === 'closed' || status === 'error') && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/20 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200 sm:px-4">
+        <div className="live-room-alert flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/20 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200 sm:px-4">
           <span className="flex items-center gap-1.5"><LuCircleAlert className="h-3.5 w-3.5" />{error || t('Ulanish uzildi. Qayta ulanishingiz mumkin.')}</span>
           <button type="button" onClick={reconnect} className="inline-flex items-center gap-1 rounded-md bg-amber-400/20 px-2 py-1 text-[10px] font-bold text-amber-100 hover:bg-amber-400/30"><LuLoader className="h-3 w-3" />{t('Qayta ulanish')}</button>
         </div>
@@ -514,7 +514,7 @@ export default function LiveLessonRoom({
       })}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/60 p-2 sm:p-3">
+        <section className="live-main-stage relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black/60 p-2 sm:p-3">
           {main ? (
             <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-transparent bg-black ${main.speaking ? 'live-speaker-border' : ''}`}>
               <StageBackdrop stream={main.stream} mode={background} />
@@ -537,23 +537,23 @@ export default function LiveLessonRoom({
             </div>
           )}
 
-          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
-            <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
+          <div className="live-control-dock absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1324]/90 p-2 backdrop-blur">
+            <button type="button" onClick={cameraOn ? stopCamera : startCamera} title={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} aria-label={t(cameraOn ? 'Kamerani o‘chirish' : 'Kamerani yoqish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${cameraOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
               {cameraOn ? <LuVideo className="h-4 w-4 sm:h-5 sm:w-5" /> : <LuVideoOff className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
-            <button type="button" onClick={toggleMic} title={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${micOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
+            <button type="button" onClick={toggleMic} title={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} aria-label={t(micOn ? 'Mikrofonni o‘chirish' : 'Mikrofonni yoqish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${micOn ? 'bg-white/15 text-white hover:bg-white/20' : 'bg-red-500 text-white hover:bg-red-600'}`}>
               {micOn ? <LuMic className="h-4 w-4 sm:h-5 sm:w-5" /> : <LuMicOff className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
-            <button type="button" onClick={screenOn ? stopScreen : startScreen} title={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${screenOn ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-white/15 text-white hover:bg-white/20'}`}>
+            <button type="button" onClick={screenOn ? stopScreen : startScreen} title={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} aria-label={t(screenOn ? 'Ekran ulashishni to‘xtatish' : 'Ekranni ulashish')} className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${screenOn ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-white/15 text-white hover:bg-white/20'}`}>
               {screenOn ? <LuMonitorUp className="h-4 w-4 sm:h-5 sm:w-5" /> : <LuScreenShare className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
-            <button type="button" onClick={handleLeave} title={t('Efirdan chiqish')} className="grid h-10 w-10 place-items-center rounded-full bg-red-500 text-white transition hover:bg-red-600 sm:h-11 sm:w-11">
+            <button type="button" onClick={handleLeave} title={t('Efirdan chiqish')} aria-label={t('Efirdan chiqish')} className="grid h-10 w-10 place-items-center rounded-full bg-red-500 text-white transition hover:bg-red-600 sm:h-11 sm:w-11">
               <LuPhoneOff className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
           </div>
         </section>
 
-        <aside className="flex h-[34vh] min-h-[180px] shrink-0 flex-col border-t border-white/10 bg-[#0a1424] max-lg:landscape:h-[42vh] lg:h-auto lg:w-[25%] lg:min-w-[280px] lg:max-w-[380px] lg:border-l lg:border-t-0">
+        <aside className="live-participants-panel flex h-[34vh] min-h-[180px] shrink-0 flex-col border-t border-white/10 bg-[#2a125c] max-lg:landscape:h-[42vh] lg:h-auto lg:w-[25%] lg:min-w-[280px] lg:max-w-[380px] lg:border-l lg:border-t-0">
           <div className="shrink-0 border-b border-white/10 p-2">
             <WaitingList students={waitingStudents} onApprove={approveParticipant} onReject={rejectParticipant} t={t} />
           </div>
@@ -602,10 +602,10 @@ export default function LiveLessonRoom({
       </div>
 
       {focusData && (
-        <div className="fixed inset-0 z-[140] flex flex-col bg-black">
+        <div className="live-room-focus fixed inset-0 z-[140] flex flex-col bg-black">
           <div className="flex items-center justify-between gap-3 bg-black/70 px-3 py-2 text-white sm:px-4">
             <p className="truncate text-xs font-extrabold">{focusData.label}</p>
-            <button type="button" onClick={() => setFocus(null)} className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"><LuX className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setFocus(null)} aria-label={t('Yopish')} className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"><LuX className="h-4 w-4" /></button>
           </div>
           <button type="button" onClick={() => setFocus(null)} className="flex min-h-0 flex-1 items-center justify-center bg-black p-0">
             <VideoStream stream={focusData.stream} className="h-full w-full object-contain" />

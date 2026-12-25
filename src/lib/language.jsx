@@ -12,6 +12,11 @@ export const LANGUAGES = [
 
 const translations = {
   ru: {
+    'Kunduzgi rejimga o‘tish': 'Переключить на дневной режим',
+    'Tungi rejimga o‘tish': 'Переключить на ночной режим',
+    'Xarita turi': 'Тип карты',
+    Kattalashtirish: 'Увеличить',
+    Kichraytirish: 'Уменьшить',
     'Bosh sahifa': 'Главная',
     Imkoniyatlar: 'Возможности',
     Narxlar: 'Цены',
@@ -2278,6 +2283,11 @@ const translations = {
     'Ulangan akkauntga kelgan barcha shaxsiy chatlarga AI javob beradi. Guruh xabarlariga javob berilmaydi. Tungi 23:00–08:00 oralig‘ida “hozir bandman yoki uxlayapman” degan javob yuboriladi.': 'На подключённый аккаунт ИИ отвечает во всех личных чатах. В группах ответы не отправляются. В ночное время с 23:00 до 08:00 отправляется ответ «сейчас занят или сплю».',
   },
   en: {
+    'Kunduzgi rejimga o‘tish': 'Switch to light mode',
+    'Tungi rejimga o‘tish': 'Switch to dark mode',
+    'Xarita turi': 'Map type',
+    Kattalashtirish: 'Zoom in',
+    Kichraytirish: 'Zoom out',
     'Bosh sahifa': 'Home',
     Imkoniyatlar: 'Features',
     Narxlar: 'Pricing',

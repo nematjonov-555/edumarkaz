@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { LuArrowLeft, LuBookOpen, LuGraduationCap, LuMapPin, LuNavigation, LuSearch, LuSend, LuX } from 'react-icons/lu'
 import Brand from '../components/Brand.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 import CenterMap from '../components/CenterMap.jsx'
 import { API_BASE, api } from '../lib/api.js'
 import { Modal, Spinner } from '../components/ui.jsx'
@@ -397,7 +398,8 @@ export default function LearningCenterMap() {
         </section>
       )}
 
-      <div className="absolute right-3 top-3 z-[1200] rounded-xl bg-white/95 shadow-lg backdrop-blur">
+      <div className="absolute right-3 top-3 z-[1200] flex items-center gap-2 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-lg backdrop-blur">
+        <ThemeToggle />
         <LanguageSelector />
       </div>
 
