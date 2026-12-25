@@ -2085,6 +2085,21 @@ html[data-surface='app'][data-theme='dark'] .nur-modal .label {
   color: #cbb9e5 !important;
 }
 
+html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popover) :is(
+  [class~='hover:bg-slate-50'],
+  [class~='hover:bg-slate-100']
+):hover {
+  background-color: #3b2b52 !important;
+}
+
+html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popover) [class~='hover:bg-blue-50']:hover {
+  background-color: rgba(124, 58, 237, 0.32) !important;
+}
+
+html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popover) [class~='hover:text-slate-900']:hover {
+  color: #f5efff !important;
+}
+
 html[data-surface='app'][data-theme='dark'] :is(.page-bg, .nur-modal, .nur-popover) .input {
   border-color: rgba(255, 255, 255, 0.18) !important;
   background: #211532 !important;
