@@ -1979,24 +1979,25 @@ html[data-surface='app'][data-theme='dark'] .nur-popover [role='option'][aria-se
 }
 
 .page-bg .teacher-profile-name {
-  border: 0;
+  border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   text-shadow: none;
+  padding: 0;
 }
 
 .page-bg .teacher-back-groups {
   border: 0;
   border-radius: 10px;
-  background: transparent;
+  background: transparent !important;
   color: #6d28d9;
   text-decoration: none;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .page-bg .teacher-back-groups:hover {
-  background: #f1e9ff;
-  box-shadow: 0 3px 0 rgba(109, 40, 217, 0.1), inset 0 1px 0 #fff;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .page-bg .teacher-panel-tab {
