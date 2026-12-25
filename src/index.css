@@ -549,7 +549,15 @@ input[type='date']::-webkit-calendar-picker-indicator {
 }
 
 .landing-info-marquee {
+  position: relative;
   overflow: hidden;
+  padding: 10px 0 14px;
+  border-radius: 18px;
+  box-shadow:
+    inset 14px 0 18px -16px rgba(105, 183, 255, 0.48),
+    inset -14px 0 18px -16px rgba(105, 183, 255, 0.48),
+    inset 0 10px 14px -12px rgba(105, 183, 255, 0.3),
+    inset 0 -10px 14px -12px rgba(105, 183, 255, 0.3);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
@@ -557,8 +565,6 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .landing-info-marquee.is-paused,
 .landing-info-marquee.is-static {
   overflow-x: auto;
-  -webkit-mask-image: none;
-  mask-image: none;
 }
 
 .landing-info-track {
