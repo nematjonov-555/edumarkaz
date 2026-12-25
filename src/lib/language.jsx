@@ -4619,19 +4619,19 @@ export function LanguageSelector({ dark = false, flagOnlyAtSmallWidth = false })
   const labelVisibility = flagOnlyAtSmallWidth ? 'max-[425px]:hidden' : 'max-[374px]:hidden'
 
   return (
-    <div className="relative">
+    <div className="language-selector relative" data-tone={dark ? 'dark' : 'light'}>
       <button type="button" aria-label={selected.label} title={selected.label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${dark ? 'border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.08]' : 'border-slate-200 bg-white text-slate-600 hover:border-electric/40'}`}>
+        className="language-trigger inline-flex h-11 items-center gap-2 px-2.5 text-xs font-extrabold focus-visible:outline-none">
         <span aria-hidden="true" className="text-base leading-none">{selected.flag}</span>
         <span className={labelVisibility}>{selected.label}</span>
         <LuChevronDown className={`h-3.5 w-3.5 transition-transform ${labelVisibility} ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div role="menu" className={`absolute right-0 top-full z-[100] mt-2 min-w-40 overflow-hidden rounded-xl border p-1 shadow-xl ${dark ? 'border-white/10 bg-[#0b1425]' : 'border-slate-200 bg-white'}`}>
+        <div role="menu" className="language-menu absolute right-0 top-full z-[100] mt-2">
           {LANGUAGES.map((item) => (
             <button type="button" role="menuitemradio" aria-checked={language === item.code} key={item.code}
               onClick={() => { setLanguage(item.code); setOpen(false) }}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${language === item.code ? dark ? 'bg-white/10 text-white' : 'bg-blue-50 text-electric' : dark ? 'text-white/70 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-50'}`}>
+              className={`language-option flex w-full items-center gap-2.5 px-3 text-left text-xs font-bold transition ${language === item.code ? 'is-selected' : ''}`}>
               <span aria-hidden="true" className="text-base leading-none">{item.flag}</span>
               <span>{item.label}</span>
               {language === item.code && <span className="ml-auto text-[10px]">✓</span>}
