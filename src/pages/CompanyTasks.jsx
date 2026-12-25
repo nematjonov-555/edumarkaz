@@ -6,7 +6,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { dateUz } from '../lib/format.js'
 import { useLanguage, localizedPath } from '../lib/language.jsx'
-import { EmptyState, ErrorState, Field, PageHeader, PageLoader } from '../components/ui.jsx'
+import { ButtonSelect, EmptyState, ErrorState, Field, PageHeader, PageLoader } from '../components/ui.jsx'
 import { LuArrowLeft, LuCalendarClock, LuCheck, LuClipboardList, LuPlus, LuRefreshCcw } from 'react-icons/lu'
 
 const emptyForm = { title: '', description: '', assignedTo: '', dueDate: '' }
@@ -53,6 +53,7 @@ export default function CompanyTasks({ teacherView = false }) {
 
   const createTask = async (event) => {
     event.preventDefault()
+    if (!form.assignedTo) return toast.error(t('Xodimni tanlang'))
     setSaving(true)
     try {
       const result = await api('/company/tasks', { method: 'POST', body: form })
@@ -117,10 +118,14 @@ export default function CompanyTasks({ teacherView = false }) {
             <input className="input" minLength={3} maxLength={120} value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required />
           </Field>
           <Field label="Mas’ul xodim *">
-            <select className="input" value={form.assignedTo} onChange={(event) => setForm((current) => ({ ...current, assignedTo: event.target.value }))} required>
-              <option value="">{t('Xodimni tanlang')}</option>
-              {team.map((member) => <option key={member.id} value={member.id}>{member.fullName}</option>)}
-            </select>
+            <ButtonSelect
+              value={form.assignedTo}
+              ariaLabel={t('Mas’ul xodim *')}
+              placeholder="Xodimni tanlang"
+              disabled={!team.length}
+              onChange={(event) => setForm((current) => ({ ...current, assignedTo: event.target.value }))}
+              options={[{ value: '', label: 'Xodimni tanlang' }, ...team.map((member) => ({ value: member.id, label: member.fullName }))]}
+            />
           </Field>
           <Field label="Bajarish muddati">
             <input className="input" type="date" value={form.dueDate} onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value }))} />
