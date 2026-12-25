@@ -123,13 +123,14 @@ export default function OwnerPayments() {
 
       <div className="card mt-4 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="no-scrollbar flex overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <div className="owner-payment-filters no-scrollbar flex gap-[5px] overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1">
             {TABS.map((item) => (
               <button
                 key={item.value}
                 type="button"
                 onClick={() => setTab(item.value)}
-                className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-bold transition ${tab === item.value ? 'bg-white text-electric shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                aria-pressed={tab === item.value}
+                className={`owner-payment-filter shrink-0 px-3 py-2 text-[11px] font-bold transition ${tab === item.value ? 'is-active bg-white text-electric shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
               >
                 {t(item.label)} <span className="ml-1 text-[9px] text-slate-400">{counts[item.value]}</span>
               </button>

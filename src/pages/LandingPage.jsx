@@ -2475,6 +2475,7 @@ export default function LandingPage() {
   }, [])
   const pricingEnabled = settings.pricingEnabled !== false
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
+  const navActionWidth = pricingEnabled ? 'w-[144px]' : 'w-[200px]'
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
@@ -2492,8 +2493,8 @@ export default function LandingPage() {
           <div className="hidden items-center gap-2 xl:flex">
             <ThemeToggle />
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
-            <Link to="/kirish" className="btn-ghost h-9 px-4 text-xs">{t('Kirish')}</Link>
-            <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-9 px-4 text-xs">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/kirish" className={`btn-ghost ${navActionWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t('Kirish')}</Link>
+            <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className={`btn-primary ${navActionWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
@@ -2514,8 +2515,8 @@ export default function LandingPage() {
               ))}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link to="/kirish" className="btn-ghost">{t('Kirish')}</Link>
-              <Link to={pricingEnabled ? '/boglanish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
+              <Link to="/kirish" className="btn-ghost h-11 w-full justify-center rounded-2xl">{t('Kirish')}</Link>
+              <Link to={pricingEnabled ? '/boglanish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary h-11 w-full justify-center rounded-2xl">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
             </div>
           </div>
         )}
