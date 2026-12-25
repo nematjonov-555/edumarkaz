@@ -348,6 +348,137 @@ function Hero({ settings }) {
   )
 }
 
+const LANDING_INFO_SLIDES = [
+  {
+    title: 'CRM va o‘quvchilar',
+    summary: 'Qabuldan o‘qishga qadar har bir murojaatni kuzating.',
+    detail: 'Yangi murojaatlarni bitta ro‘yxatda to‘plang, mas’ul xodim biriktiring, jarayon bosqichini kuzating. O‘quvchi profili va guruhdagi o‘rnini tez toping.',
+    points: ['Murojaatlarni kuzatish', 'Mas’ul xodimni biriktirish', 'O‘quvchi tarixini ko‘rish'],
+    icon: LuUsers,
+    tone: 'text-sky bg-electric/15'
+  },
+  {
+    title: 'To‘lovlar va moliya',
+    summary: 'To‘lovlar, qarzdorlik va tushumlarni aniq nazorat qiling.',
+    detail: 'Har bir o‘quvchi to‘lovi va qarzdorligini kuzatib, kirim-chiqimlarni ko‘ring. To‘lov tarixi va hisobotlar qaror qilishni yengillashtiradi.',
+    points: ['Kirim-chiqimlar', 'Qarzdorlik va to‘lov tarixi', 'Moliya hisobotlari'],
+    icon: LuWallet,
+    tone: 'text-emerald-300 bg-emerald-400/10'
+  },
+  {
+    title: 'Dars va davomat',
+    summary: 'Jadval, davomat va o‘quvchi natijalarini birga yuriting.',
+    detail: 'Jadval, guruhlar, davomat, baholash va uy vazifalarini o‘qituvchi panelidan yuriting. Ota-ona va o‘quvchi kerakli yangiliklarni o‘z kabinetida ko‘radi.',
+    points: ['Dars jadvali va guruhlar', 'Davomat va baholash', 'Ota-ona va o‘quvchi kabinetlari'],
+    icon: LuCalendarCheck,
+    tone: 'text-amber-300 bg-amber-400/10'
+  },
+  {
+    title: 'Hisobot va nazorat',
+    summary: 'Markaz holatini muhim ko‘rsatkichlar bilan ko‘ring.',
+    detail: 'Faoliyatni hisobotlarda kuzating: guruhlar, o‘quvchilar, tushum va davomat. Rahbarlar muhim ko‘rsatkichlarni ko‘rib, keyingi ishni rejalashtiradi.',
+    points: ['O‘quvchi va guruhlar soni', 'Davomat va tushum ko‘rsatkichlari', 'Filiallar bo‘yicha ko‘rinish'],
+    icon: LuChartNoAxesCombined,
+    tone: 'text-violet-300 bg-violet-400/10'
+  }
+]
+
+function LandingInfoCarousel() {
+  const { t } = useLanguage()
+  const [activeIndex, setActiveIndex] = useState(0)
+  const slideRefs = useRef([])
+  const activeSlide = LANDING_INFO_SLIDES[activeIndex]
+  const ActiveIcon = activeSlide.icon
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    slideRefs.current[activeIndex]?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'nearest'
+    })
+  }, [activeIndex])
+
+  const selectSlide = (index) => {
+    setActiveIndex((index + LANDING_INFO_SLIDES.length) % LANDING_INFO_SLIDES.length)
+  }
+
+  return (
+    <section aria-labelledby="landing-info-title" aria-roledescription={t('Ma’lumotlar karuseli')} className="border-y border-white/[0.07] bg-white/[0.018] py-16 sm:py-20">
+      <div className="section">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <span className="eyebrow"><LuLayers className="h-3.5 w-3.5" />{t('EduNur platformasi')}</span>
+            <h2 id="landing-info-title" className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+              {t('Markazingiz uchun kerakli ma’lumotlar bir joyda')}
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-white/55 sm:text-base">
+              {t('Bo‘limni tanlang — uning qanday ishlashi va nimalarga yordam berishini bilib oling.')}
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={() => selectSlide(activeIndex - 1)} aria-label={t('Oldingi ma’lumot')}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
+              <LuArrowRight className="h-4 w-4 rotate-180" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => selectSlide(activeIndex + 1)} aria-label={t('Keyingi ma’lumot')}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70 transition hover:border-sky/40 hover:text-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky">
+              <LuArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div role="group" aria-label={t('Platforma bo‘limlari')} className="no-scrollbar mt-8 flex snap-x gap-3 overflow-x-auto pb-3">
+          {LANDING_INFO_SLIDES.map((slide, index) => {
+            const Icon = slide.icon
+            const selected = activeIndex === index
+            return (
+              <button
+                key={slide.title}
+                ref={(element) => { slideRefs.current[index] = element }}
+                type="button"
+                aria-pressed={selected}
+                aria-controls="landing-info-detail"
+                onClick={() => selectSlide(index)}
+                className={`w-[min(78vw,270px)] shrink-0 snap-start rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky lg:w-auto lg:flex-1 ${selected ? 'border-sky/40 bg-electric/10' : 'border-white/10 bg-white/[0.035] hover:border-white/25 hover:bg-white/[0.07]'}`}
+              >
+                <span className={`grid h-10 w-10 place-items-center rounded-xl ${slide.tone}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="mt-4 block font-extrabold text-white">{t(slide.title)}</span>
+                <span className="mt-1.5 block text-sm leading-5 text-white/50">{t(slide.summary)}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div id="landing-info-detail" aria-live="polite" className="glass mt-4 grid gap-6 rounded-[24px] p-5 sm:p-7 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] md:items-center">
+          <div className="flex min-h-36 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-6">
+            <div className={`grid h-24 w-24 place-items-center rounded-[28px] ${activeSlide.tone}`}>
+              <ActiveIcon className="h-11 w-11" aria-hidden="true" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-extrabold text-white sm:text-2xl">{t(activeSlide.title)}</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">{t(activeSlide.detail)}</p>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {activeSlide.points.map((point) => (
+                <li key={point} className="flex items-center gap-2 text-xs font-semibold text-white/65">
+                  <LuCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                  {t(point)}
+                </li>
+              ))}
+            </ul>
+            <a href="#imkoniyatlar" className="btn-ghost mt-5 inline-flex min-h-11 items-center gap-2">
+              {t('Imkoniyatlarni ko‘rish')} <LuArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function OverviewSection() {
   const { t } = useLanguage()
   return (
@@ -2519,6 +2650,7 @@ export default function LandingPage() {
       </header>
 
       <Hero settings={settings} />
+      <LandingInfoCarousel />
       <EcosystemSection />
       <OverviewSection />
       <LivePanelSection />
