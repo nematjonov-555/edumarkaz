@@ -35,6 +35,7 @@ import {
 import { isValidSupportTelegramLink } from '../support-link.js'
 import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
 import { isValidEmail, normalizeEmail } from '../password-reset.js'
+import { uniqueTenantSlug } from '../tenant-host.js'
 import {
   disconnectOwnerTelegramAccount,
   publicOwnerTelegramAccount,
@@ -223,6 +224,7 @@ router.post('/companies', async (req, res, next) => {
       const company = {
         id: newId(),
         name: companyName,
+        tenantSlug: uniqueTenantSlug(db.companies, companyName),
         label: label || 'markaz',
         phone: bossPhone,
         email: bossEmail,

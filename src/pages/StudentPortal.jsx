@@ -7,12 +7,14 @@ import RankMedal from '../components/RankMedal.jsx'
 import AiAssistant from '../components/AiAssistant.jsx'
 import ChatPanel from '../components/ChatPanel.jsx'
 import { buildWeeklyScheduleIcs } from '../lib/calendar.js'
+import { money } from '../lib/format.js'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuArrowRight, LuAward, LuBookOpen, LuCalendarDays, LuCheck, LuChevronLeft, LuChevronRight, LuClock3,
   LuGraduationCap, LuHouse, LuLoaderCircle, LuMapPin, LuMessageCircle, LuQrCode,
   LuRefreshCw, LuShoppingBag, LuSparkles, LuStar, LuUserRound, LuWallet, LuClipboardList,
-  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuCalendarPlus, LuMessagesSquare
+  LuPlay, LuCircleCheck, LuCircleX, LuTimer, LuShieldAlert, LuMaximize2, LuTriangleAlert, LuFlame, LuCalendarPlus, LuMessagesSquare,
+  LuCamera, LuDownload, LuFileText, LuPhone
 } from 'react-icons/lu'
 import { AchievementIcon, achievementCoins } from '../lib/achievements.jsx'
 import './student-portal.css'
@@ -28,6 +30,7 @@ const BOTTOM_TABS = [
 const GROUP_SECTION_TABS = [
   { id: 'group', title: 'Guruh', icon: LuGraduationCap },
   { id: 'homework', title: 'Vazifalar', icon: LuBookOpen },
+  { id: 'materials', title: 'Materiallar', icon: LuFileText },
   { id: 'calendar', title: 'Davomat', icon: LuCalendarDays },
   { id: 'grades', title: 'Baholar', icon: LuStar }
 ]
@@ -36,6 +39,7 @@ const TAB_TITLES = {
   home: 'Bosh sahifa',
   group: 'Guruh',
   homework: 'Vazifalar',
+  materials: 'Materiallar',
   tests: 'Testlar',
   calendar: 'Davomat',
   grades: 'Baholar',
@@ -43,6 +47,9 @@ const TAB_TITLES = {
   qr: 'QR karta',
   store: 'EduCoin',
   messages: 'Chat',
+  profile: 'Profil',
+  payments: 'To‘lovlar',
+  certificates: 'Sertifikatlar',
   settings: 'Sozlamalar'
 }
 
@@ -52,7 +59,8 @@ const PREFERENCE_LABELS = {
   reminders: 'Darsdan 1 soat oldingi eslatma',
   lessonSummary: 'Dars tugagandagi xulosa',
   achievements: 'Yangi yutuq va nishonlar',
-  store: 'Do‘kon va EduCoin xabarlari'
+  store: 'Do‘kon va EduCoin xabarlari',
+  materials: 'Yangi o‘quv materiallari'
 }
 const TELEGRAM_BOT_USERNAME = 'edunuruzbot'
 const STUDENT_ID_KEY = 'edunur-student-id'
@@ -71,6 +79,22 @@ function rememberStudentId(value) {
   } catch {
     /* storage mavjud bo‘lmasa ham panel ishlashda davom etadi. */
   }
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('Fayl o‘qilmadi.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function formatFileSize(bytes) {
+  const value = Number(bytes || 0)
+  if (!value) return ''
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(value / 1024))} KB`
 }
 
 const MONTH_NAMES = {
@@ -198,6 +222,20 @@ function StudentPortal() {
   const [photoUrl, setPhotoUrl] = useState('')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
+  const [homeworkDrafts, setHomeworkDrafts] = useState({})
+  const [homeworkBusy, setHomeworkBusy] = useState('')
+  const [materials, setMaterials] = useState(null)
+  const [materialsLoading, setMaterialsLoading] = useState(false)
+  const [certificates, setCertificates] = useState(null)
+  const [certificatesLoading, setCertificatesLoading] = useState(false)
+  const [payments, setPayments] = useState(null)
+  const [paymentsLoading, setPaymentsLoading] = useState(false)
+  const [testHistory, setTestHistory] = useState(null)
+  const [testHistoryLoading, setTestHistoryLoading] = useState(false)
+  const [expandedAttempt, setExpandedAttempt] = useState('')
+  const [profilePhone, setProfilePhone] = useState('')
+  const [profileSaving, setProfileSaving] = useState('')
+  const [profilePhotoBusy, setProfilePhotoBusy] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [activeTest, setActiveTest] = useState(null)
   const [testAnswers, setTestAnswers] = useState({})
@@ -215,6 +253,7 @@ function StudentPortal() {
   const pendingTestRef = useRef(new URLSearchParams(window.location.search).get('test') || '')
   const qrRef = useRef(null)
   const photoUrlRef = useRef('')
+  const profilePhotoInputRef = useRef(null)
   const headers = useMemo(() => ({
     'x-telegram-init-data': initData,
     'x-student-id': studentId
@@ -304,6 +343,11 @@ function StudentPortal() {
       if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (!dashboard) return
+    setProfilePhone(dashboard.student?.phone || '')
+  }, [dashboard?.student?.phone])
 
   useEffect(() => {
     if (!dashboard || !initData || !studentId) return undefined
@@ -495,6 +539,163 @@ function StudentPortal() {
     }).catch(() => {})
     return () => { disposed = true }
   }, [tab, dashboard?.subscription?.educoin, headers])
+
+  useEffect(() => {
+    if (tab !== 'materials' || !dashboard || !initData || !studentId) return undefined
+    let disposed = false
+    setMaterialsLoading(true)
+    api('/student/materials', { headers })
+      .then((data) => { if (!disposed) setMaterials(data.materials || []) })
+      .catch((requestError) => { if (!disposed) setMessage(t(requestError.message || 'Materiallarni yuklab bo‘lmadi.')) })
+      .finally(() => { if (!disposed) setMaterialsLoading(false) })
+    return () => { disposed = true }
+  }, [tab, dashboard, headers, initData, studentId, t])
+
+  useEffect(() => {
+    if (tab !== 'certificates' || !dashboard || !initData || !studentId) return undefined
+    let disposed = false
+    setCertificatesLoading(true)
+    api('/student/certificates', { headers })
+      .then((data) => { if (!disposed) setCertificates(data) })
+      .catch((requestError) => { if (!disposed) setMessage(t(requestError.message || 'Sertifikatlarni yuklab bo‘lmadi.')) })
+      .finally(() => { if (!disposed) setCertificatesLoading(false) })
+    return () => { disposed = true }
+  }, [tab, dashboard, headers, initData, studentId, t])
+
+  useEffect(() => {
+    if (tab !== 'payments' || !dashboard || !initData || !studentId) return undefined
+    let disposed = false
+    setPaymentsLoading(true)
+    api('/student/payments', { headers })
+      .then((data) => { if (!disposed) setPayments(data) })
+      .catch((requestError) => { if (!disposed) setMessage(t(requestError.message || 'To‘lov ma’lumotlarini yuklab bo‘lmadi.')) })
+      .finally(() => { if (!disposed) setPaymentsLoading(false) })
+    return () => { disposed = true }
+  }, [tab, dashboard, headers, initData, studentId, t])
+
+  useEffect(() => {
+    if (tab !== 'tests' || !dashboard || !initData || !studentId) return undefined
+    let disposed = false
+    setTestHistoryLoading(true)
+    api('/student/test-history', { headers })
+      .then((data) => { if (!disposed) setTestHistory(data.history || []) })
+      .catch(() => { if (!disposed) setTestHistory([]) })
+      .finally(() => { if (!disposed) setTestHistoryLoading(false) })
+    return () => { disposed = true }
+  }, [tab, dashboard, headers, initData, studentId])
+
+  const openAuthenticatedFile = async (path, filename = '') => {
+    setMessage('')
+    try {
+      const response = await fetch(`${API_BASE}${path}`, { headers })
+      if (!response.ok) throw new Error('Faylni ochib bo‘lmadi.')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      if (String(blob.type || '').startsWith('image/')) {
+        const win = window.open(url, '_blank', 'noopener,noreferrer')
+        if (!win) {
+          const link = document.createElement('a')
+          link.href = url
+          link.download = filename || 'rasm'
+          link.click()
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+        return
+      }
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename || 'fayl'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (requestError) {
+      setMessage(t(requestError.message || 'Faylni ochib bo‘lmadi.'))
+    }
+  }
+
+  const pickHomeworkFile = async (event, homeworkId) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > 6 * 1024 * 1024) {
+      setMessage(t('Fayl hajmi 6 MB dan oshmasligi kerak.'))
+      return
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file)
+      setHomeworkDrafts((current) => ({
+        ...current,
+        [homeworkId]: { ...(current[homeworkId] || {}), file: dataUrl, fileName: file.name }
+      }))
+    } catch (requestError) {
+      setMessage(t(requestError.message || 'Faylni o‘qib bo‘lmadi.'))
+    }
+  }
+
+  const submitHomework = async (homeworkId) => {
+    const draft = homeworkDrafts[homeworkId] || {}
+    const note = String(draft.note || '').trim()
+    if (!note && !draft.file) {
+      setMessage(t('Fayl yoki izoh yuboring.'))
+      return
+    }
+    setHomeworkBusy(homeworkId)
+    setMessage('')
+    try {
+      const result = await api(`/student/homework/${encodeURIComponent(homeworkId)}/submit`, {
+        method: 'POST',
+        headers,
+        body: { note, file: draft.file || '' }
+      })
+      setMessage(t(result.message || 'Uyga vazifa yuborildi.'))
+      setHomeworkDrafts((current) => {
+        const next = { ...current }
+        delete next[homeworkId]
+        return next
+      })
+      await refresh()
+    } catch (requestError) {
+      setMessage(t(requestError.message || 'Vazifani yuborib bo‘lmadi.'))
+    } finally {
+      setHomeworkBusy('')
+    }
+  }
+
+  const uploadProfilePhoto = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > 3 * 1024 * 1024) {
+      setMessage(t('Rasm hajmi 3 MB dan oshmasligi kerak.'))
+      return
+    }
+    setProfilePhotoBusy(true)
+    setMessage('')
+    try {
+      const dataUrl = await readFileAsDataUrl(file)
+      const result = await api('/student/profile/photo', { method: 'POST', headers, body: { dataUrl } })
+      setMessage(t(result.message || 'Profil rasmi yangilandi.'))
+      await refresh()
+    } catch (requestError) {
+      setMessage(t(requestError.message || 'Rasmni yuklab bo‘lmadi.'))
+    } finally {
+      setProfilePhotoBusy(false)
+    }
+  }
+
+  const saveProfile = async (event) => {
+    event.preventDefault()
+    setProfileSaving('profile')
+    setMessage('')
+    try {
+      const result = await api('/student/profile', { method: 'PATCH', headers, body: { phone: profilePhone } })
+      setMessage(t(result.message || 'Profil saqlandi.'))
+      await refresh()
+    } catch (requestError) {
+      setMessage(t(requestError.message || 'Profilni saqlab bo‘lmadi.'))
+    } finally {
+      setProfileSaving('')
+    }
+  }
 
   const buyProduct = async (product) => {
     setBusy(product.id)
@@ -762,6 +963,56 @@ function StudentPortal() {
   }
   const enrollmentUrl = localizedPath('/xarita', language)
   const hasScheduleCalendar = (dashboard.groups || []).some((group) => group.days?.length && group.time)
+
+  const renderHomeworkItem = (item) => {
+    const draft = homeworkDrafts[item.id] || {}
+    const canSubmit = item.status !== 'topshirildi'
+    const submitted = item.submissionFile
+    const imageSubmission = Boolean(submitted && /\.(png|jpe?g|webp)$/i.test(submitted))
+    return (
+      <div key={item.id} className="sp-soft-tile p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold">{t(item.title || 'Uyga vazifa')}</p>
+            <p className="mt-1 text-[11px] text-slate-500">{formatDate(item.date, language)}{item.note ? ` · ${item.note}` : ''}</p>
+          </div>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${item.status === 'topshirildi' ? 'bg-emerald-100 text-emerald-700' : item.status === 'yuborildi' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{t(item.status)}</span>
+        </div>
+        {item.imageFile && <AuthImage path={`/student/homework-image/${encodeURIComponent(item.imageFile)}`} headers={headers} alt={t('Vazifa rasmi')} className="mt-3 max-h-64 rounded-xl border border-slate-100 object-contain" />}
+        {submitted && (
+          <div className="mt-3 rounded-2xl bg-white/70 p-3">
+            <p className="text-[11px] font-extrabold text-slate-600">{t('Siz yuborgan ish')}{item.submittedAt ? ` · ${formatDateTime(item.submittedAt, language)}` : ''}</p>
+            {item.submissionNote && <p className="mt-1 text-xs text-slate-600">{item.submissionNote}</p>}
+            {imageSubmission
+              ? <AuthImage path={`/student/homework-submission/${encodeURIComponent(submitted)}`} headers={headers} alt={t('Topshirilgan ish')} className="mt-2 max-h-56 rounded-xl border border-slate-100 object-contain" />
+              : <button type="button" onClick={() => openAuthenticatedFile(`/student/homework-submission/${encodeURIComponent(submitted)}`, submitted)} className="sp-btn sp-btn--compact sp-btn--soft mt-2"><LuDownload className="h-4 w-4" />{t('Topshirilgan faylni yuklab olish')}</button>}
+          </div>
+        )}
+        {item.teacherFeedback && (
+          <div className="mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3">
+            <p className="text-[11px] font-extrabold text-emerald-700">{t('O‘qituvchi izohi')}{item.feedbackAt ? ` · ${formatDateTime(item.feedbackAt, language)}` : ''}</p>
+            <p className="mt-1 text-xs leading-5 text-emerald-900">{item.teacherFeedback}</p>
+          </div>
+        )}
+        {canSubmit && (
+          <div className="mt-3 space-y-2 rounded-2xl border border-slate-200/70 bg-white/70 p-3">
+            <textarea className="input min-h-[70px] w-full resize-y text-xs" value={draft.note || ''} onChange={(event) => setHomeworkDrafts((current) => ({ ...current, [item.id]: { ...(current[item.id] || {}), note: event.target.value } }))} placeholder={t('Izoh yozing (ixtiyoriy)')} />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sp-btn sp-btn--compact sp-btn--soft cursor-pointer">
+                <LuFileText className="h-4 w-4" />{t('Fayl tanlash')}
+                <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" className="hidden" onChange={(event) => pickHomeworkFile(event, item.id)} />
+              </label>
+              {draft.fileName && <span className="max-w-[160px] truncate text-[11px] font-bold text-slate-500">{draft.fileName}</span>}
+              {draft.file && <button type="button" onClick={() => setHomeworkDrafts((current) => ({ ...current, [item.id]: { ...(current[item.id] || {}), file: '', fileName: '' } }))} className="text-[11px] font-bold text-red-600">{t('O‘chirish')}</button>}
+              <button type="button" disabled={homeworkBusy === item.id} onClick={() => submitHomework(item.id)} className="sp-btn sp-btn--compact ml-auto disabled:opacity-50">
+                {homeworkBusy === item.id ? t('Yuborilmoqda...') : t('Vazifani topshirish')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <main className="student-clay min-h-screen pb-40 text-slate-900 md:pb-28">

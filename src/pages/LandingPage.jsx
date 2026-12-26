@@ -307,9 +307,6 @@ function Hero({ settings }) {
               <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-12 px-6 text-[15px]">
                 {t(pricingEnabled ? 'Bepul demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/kirish" className="btn-ghost h-12 px-6 text-[15px]">
-                {t('Tizimga kirish')} <LuArrowUpRight className="h-4 w-4" />
-              </Link>
             </div>
             <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-white/45">
               {['14 kun bepul sinov', 'Karta talab qilinmaydi', 'O‘zbek tilida qo‘llab-quvvatlash'].map((item) => (
@@ -2872,7 +2869,6 @@ function CtaSection() {
           <p className="relative mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55">{t("14 kunlik bepul sinov. Karta talab qilinmaydi. O‘rnatishga yordam beramiz.")}</p>
           <div className="relative mt-7 flex flex-wrap justify-center gap-3">
             <a href="#boglanish" className="btn-primary h-12 px-7">{t("Bepul demo")}{' '}<LuArrowRight className="h-4 w-4" /></a>
-            <Link to="/kirish" className="btn-ghost h-12 px-7">{t("Tizimga kirish")}</Link>
           </div>
         </div>
       </div>
@@ -2912,7 +2908,6 @@ function Footer({ settings }) {
             <div className="mt-4 space-y-2.5">
               <Link to="/oferta" className="block text-xs text-white/35 transition hover:text-white">{t("Ommaviy oferta")}</Link>
               <Link to="/maxfiylik" className="block text-xs text-white/35 transition hover:text-white">{t("Maxfiylik siyosati")}</Link>
-              <Link to="/kirish" className="block text-xs text-white/35 transition hover:text-white">{t("Tizimga kirish")}</Link>
               <Link to="/royxatdan-otish" className="block text-xs text-white/35 transition hover:text-white">{t("Ro‘yxatdan o‘tish")}</Link>
               <a href="#boglanish" className="block text-xs text-white/35 transition hover:text-white">{t("Yordam markazi")}</a>
               <a href="#tekshiruv" className="block text-xs text-white/35 transition hover:text-white">{t("Tekshiruv")}</a>
@@ -2984,7 +2979,6 @@ export default function LandingPage() {
   const pricingEnabled = settings.pricingEnabled !== false
   const navItems = pricingEnabled ? NAV : NAV.filter((item) => item.label !== 'Narxlar')
   const navActionWidth = pricingEnabled ? 'w-[144px]' : 'w-[200px]'
-  const navLoginWidth = pricingEnabled ? 'w-[108px]' : 'w-[164px]'
   return (
     <div className="landing-bg min-h-screen overflow-x-hidden text-white">
       <header
@@ -3001,12 +2995,10 @@ export default function LandingPage() {
           </nav>
           <div className="hidden items-center gap-2 xl:flex">
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
-            <Link to="/kirish" className={`btn-ghost ${navLoginWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t('Kirish')}</Link>
             <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className={`btn-primary ${navActionWidth} h-11 justify-center rounded-2xl px-3 text-xs`}>{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="flex items-center gap-2 xl:hidden">
             <LanguageSelector dark={!lightNav} flagOnlyAtSmallWidth />
-            <Link to="/kirish" className="btn-ghost h-9 px-3 text-xs max-[374px]:hidden">{t('Kirish')}</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/70">
               {menuOpen ? <LuX className="h-5 w-5" /> : <LuMenu className="h-5 w-5" />}
             </button>
@@ -3021,8 +3013,7 @@ export default function LandingPage() {
                 <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="site-nav-mobile-link block text-sm font-bold">{t(item.label)}</a>
               ))}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link to="/kirish" className="btn-ghost h-11 w-full justify-center rounded-2xl">{t('Kirish')}</Link>
+            <div className="mt-3 grid grid-cols-1 gap-2">
               <Link to={pricingEnabled ? '/boglanish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary h-11 w-full justify-center rounded-2xl">{t(pricingEnabled ? 'Demo olish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
             </div>
           </div>

@@ -5,7 +5,17 @@ import bcrypt from 'bcryptjs'
 import multer from 'multer'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { mutateDatabase, newId, publicUser, companySummary, PROFILE_IMAGE_DIR, PRODUCT_IMAGE_DIR, HOMEWORK_IMAGE_DIR } from '../db.js'
+import {
+  mutateDatabase,
+  newId,
+  publicUser,
+  companySummary,
+  PROFILE_IMAGE_DIR,
+  PRODUCT_IMAGE_DIR,
+  HOMEWORK_IMAGE_DIR,
+  HOMEWORK_SUBMISSION_DIR,
+  MATERIAL_DIR
+} from '../db.js'
 import { authRequired, companyOnly, featureRequired, subscriptionActive } from '../auth.js'
 import { buildAssistantContext } from '../ai-assistant.js'
 import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
@@ -32,6 +42,8 @@ import {
   telegramPhoneProblem
 } from '../telegram-account.js'
 import { isHomeworkImageFilename, removeHomeworkImage, saveHomeworkImage } from '../homework-image.js'
+import { homeworkSubmissionContentType, isHomeworkSubmissionFilename } from '../homework-submission.js'
+import { isMaterialFilename, materialContentType, normalizeMaterialLink, removeMaterialFile, saveMaterialFile } from '../lesson-material.js'
 import { buildImportTemplateBuffer, parseImportWorkbook } from '../excel-import.js'
 import { buildCompanyExportWorkbook } from '../company-export.js'
 import { studentAchievements } from '../student-achievements.js'
@@ -3079,6 +3091,24 @@ function teacherGroup(db, req, groupId) {
   return teacherGroups(db, req).find((g) => g.id === groupId) || null
 }
 
+function publicTeacherMaterial(material) {
+  return {
+    id: material.id,
+    groupId: material.groupId,
+    title: material.title || '',
+    description: material.description || '',
+    kind: material.kind === 'file' ? 'file' : 'link',
+    url: material.url || '',
+    originalName: material.originalName || '',
+    mime: material.mime || '',
+    size: Number(material.size || 0),
+    createdAt: material.createdAt || '',
+    fileUrl: material.kind === 'file' && material.fileName
+      ? `/api/company/teacher/materials/${encodeURIComponent(material.id)}/file`
+      : ''
+  }
+}
+
 function teacherPlanEntries(db, req) {
   const categories = new Map((db.teacherPlanCategories || [])
     .filter((category) => category.companyId === req.company.id && category.teacherId === req.user.id)
@@ -3266,7 +3296,16 @@ router.get('/teacher/groups/:id/month', teacherOnly, (req, res) => {
     if (!homeworkByDate.has(entry.date)) homeworkByDate.set(entry.date, { date: entry.date, title: entry.title || '', records: [] })
     const day = homeworkByDate.get(entry.date)
     if (!day.title && entry.title) day.title = entry.title
-    day.records.push({ studentId: entry.studentId, status: entry.status, note: entry.note || '' })
+    day.records.push({
+      studentId: entry.studentId,
+      status: entry.status,
+      note: entry.note || '',
+      submissionFile: entry.submissionFile || '',
+      submissionNote: entry.submissionNote || '',
+      submittedAt: entry.submittedAt || '',
+      teacherFeedback: entry.teacherFeedback || '',
+      feedbackAt: entry.feedbackAt || ''
+    })
     if (entry.imageFile && !day.imageFile) day.imageFile = entry.imageFile
   }
   const gradesByDate = new Map()
@@ -3484,7 +3523,16 @@ router.get('/teacher/groups/:id', teacherOnly, (req, res) => {
     homework: homeworkEnabled ? {
       title: homework[0]?.title || '',
       imageFile: homework.find((h) => h.imageFile)?.imageFile || '',
-      records: homework.map((h) => ({ studentId: h.studentId, status: h.status, note: h.note || '' })),
+      records: homework.map((h) => ({
+        studentId: h.studentId,
+        status: h.status,
+        note: h.note || '',
+        submissionFile: h.submissionFile || '',
+        submissionNote: h.submissionNote || '',
+        submittedAt: h.submittedAt || '',
+        teacherFeedback: h.teacherFeedback || '',
+        feedbackAt: h.feedbackAt || ''
+      })),
       updatedAt: homework.reduce((latest, h) => String(h.updatedAt || '') > latest ? String(h.updatedAt) : latest, '') || null
     } : { title: '', imageFile: '', records: [], updatedAt: null },
     grades: gradesEnabled ? {
@@ -3514,7 +3562,17 @@ router.get('/teacher/students/:id', teacherOnly, (req, res) => {
   const homework = moduleEnabled(req.company.subscription, 'homework')
     ? (req.db.homeworkChecks || [])
       .filter((entry) => entry.companyId === req.company.id && entry.studentId === student.id && groupIds.includes(entry.groupId))
-      .map((entry) => ({ date: entry.date, title: entry.title || '', status: entry.status, note: entry.note || '' }))
+      .map((entry) => ({
+        date: entry.date,
+        title: entry.title || '',
+        status: entry.status,
+        note: entry.note || '',
+        submissionFile: entry.submissionFile || '',
+        submissionNote: entry.submissionNote || '',
+        submittedAt: entry.submittedAt || '',
+        teacherFeedback: entry.teacherFeedback || '',
+        feedbackAt: entry.feedbackAt || ''
+      }))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     : []
   const grades = moduleEnabled(req.company.subscription, 'grades')
@@ -3639,6 +3697,7 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
       const keptImage = imageFile || (req.body.removeImage ? '' : previous.find((entry) => entry.imageFile)?.imageFile || '')
       const oldImages = [...new Set(previous.map((entry) => entry.imageFile).filter(Boolean))]
         .filter((file) => file !== keptImage)
+      const previousByStudent = new Map(previous.map((entry) => [entry.studentId, entry]))
       const at = new Date().toISOString()
       const entries = records
         .filter((record) => record.studentId)
@@ -3653,8 +3712,9 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
             error.status = 400
             throw error
           }
+          const existing = previousByStudent.get(record.studentId)
           return {
-            id: newId(),
+            id: existing?.id || newId(),
             companyId: req.company.id,
             groupId,
             studentId: record.studentId,
@@ -3663,6 +3723,12 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
             status: record.status,
             note: cleanString(record.note, 200),
             imageFile: keptImage,
+            submissionFile: existing?.submissionFile || '',
+            submissionNote: existing?.submissionNote || '',
+            submittedAt: existing?.submittedAt || '',
+            teacherFeedback: existing?.teacherFeedback || '',
+            feedbackAt: existing?.feedbackAt || '',
+            feedbackBy: existing?.feedbackBy || '',
             checkedBy: req.user.id,
             checkedAt: at,
             updatedAt: at
@@ -3694,6 +3760,227 @@ router.post('/teacher/groups/:id/homework', teacherOnly, async (req, res, next) 
   } catch (error) {
     next(error)
   }
+})
+
+router.post('/teacher/groups/:id/homework/:homeworkId/feedback', teacherOnly, async (req, res, next) => {
+  try {
+    const groupId = String(req.params.id)
+    const status = String(req.body?.status || '')
+    if (!['yuborildi', 'topshirildi', 'kechikdi', 'topshirilmadi'].includes(status)) {
+      return res.status(400).json({ error: 'Vazifa holati noto‘g‘ri.' })
+    }
+    const feedback = cleanString(req.body?.feedback, 500)
+    const entry = await mutateDatabase((db) => {
+      const group = teacherGroup(db, req, groupId)
+      if (!group) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      const record = (db.homeworkChecks || []).find((item) =>
+        item.id === req.params.homeworkId && item.companyId === req.company.id && item.groupId === groupId
+      )
+      if (!record) {
+        const error = new Error('Uyga vazifa topilmadi.')
+        error.status = 404
+        throw error
+      }
+      const at = new Date().toISOString()
+      record.status = status
+      record.teacherFeedback = feedback
+      record.feedbackAt = at
+      record.feedbackBy = req.user.id
+      record.checkedBy = req.user.id
+      record.checkedAt = at
+      record.updatedAt = at
+      const student = db.students.find((item) =>
+        item.id === record.studentId && item.companyId === req.company.id && !item.deletedAt
+      )
+      if (student) {
+        queueStudentNotification(db, student, {
+          type: 'homework',
+          title: status === 'topshirildi' ? 'Vazifa qabul qilindi' : 'Uyga vazifa javobi',
+          text: `${record.title || 'Uyga vazifa'}${feedback ? `\n${feedback}` : ''}`,
+          dedupeKey: `homework-feedback:${record.id}:${at}`
+        })
+      }
+      logActivity(db, req.user.id, req.user.role, 'homework-feedback', `${group.name} — ${record.title || 'uyga vazifa'} javobi saqlandi`)
+      return record
+    })
+    void deliverTelegramNotifications().catch((error) => {
+      console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
+    })
+    res.json({
+      message: feedback ? 'Vazifa javobi saqlandi.' : 'Vazifa holati saqlandi.',
+      record: {
+        studentId: entry.studentId,
+        status: entry.status,
+        note: entry.note || '',
+        submissionFile: entry.submissionFile || '',
+        submissionNote: entry.submissionNote || '',
+        submittedAt: entry.submittedAt || '',
+        teacherFeedback: entry.teacherFeedback || '',
+        feedbackAt: entry.feedbackAt || ''
+      }
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/teacher/homework-submission/:filename', teacherOnly, (req, res) => {
+  const filename = String(req.params.filename || '')
+  if (!isHomeworkSubmissionFilename(filename)) {
+    return res.status(404).json({ error: 'Fayl topilmadi.' })
+  }
+  const groupIds = new Set(teacherGroups(req.db, req).map((group) => group.id))
+  const owned = (req.db.homeworkChecks || []).some((entry) =>
+    entry.companyId === req.company.id && groupIds.has(entry.groupId) && entry.submissionFile === filename
+  )
+  if (!owned) return res.status(404).json({ error: 'Fayl topilmadi.' })
+  res.setHeader('Content-Type', homeworkSubmissionContentType(filename))
+  res.setHeader('Content-Disposition', `inline; filename="${filename}"`)
+  res.sendFile(path.resolve(HOMEWORK_SUBMISSION_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Fayl topilmadi.' })
+  })
+})
+
+router.get('/teacher/groups/:id/materials', teacherOnly, (req, res) => {
+  const group = teacherGroup(req.db, req, String(req.params.id))
+  if (!group) return res.status(404).json({ error: 'Guruh topilmadi yoki sizga biriktirilmagan.' })
+  const materials = (req.db.lessonMaterials || [])
+    .filter((material) => material.companyId === req.company.id && material.groupId === group.id)
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .map(publicTeacherMaterial)
+  res.json({ materials })
+})
+
+router.post('/teacher/groups/:id/materials', teacherOnly, async (req, res, next) => {
+  let savedFile = null
+  try {
+    const groupId = String(req.params.id)
+    const group = teacherGroup(req.db, req, groupId)
+    if (!group) return res.status(404).json({ error: 'Guruh topilmadi yoki sizga biriktirilmagan.' })
+    const title = cleanString(req.body?.title, 120)
+    const description = cleanString(req.body?.description, 500)
+    const kind = req.body?.kind === 'file' ? 'file' : 'link'
+    if (title.length < 2) return res.status(400).json({ error: 'Material nomini kiriting.' })
+    let url = ''
+    let originalName = ''
+    let mime = ''
+    let size = 0
+    let fileName = ''
+    if (kind === 'link') {
+      try {
+        url = normalizeMaterialLink(req.body?.url)
+      } catch (error) {
+        return res.status(400).json({ error: error.message })
+      }
+    } else {
+      const dataUrl = String(req.body?.dataUrl || '')
+      if (!dataUrl) return res.status(400).json({ error: 'Material faylini tanlang.' })
+      try {
+        savedFile = await saveMaterialFile(dataUrl)
+      } catch (error) {
+        return res.status(400).json({ error: error.message })
+      }
+      fileName = savedFile.filename
+      mime = savedFile.mime
+      size = savedFile.size
+      originalName = cleanString(req.body?.fileName, 160) || fileName
+    }
+    const material = await mutateDatabase((db) => {
+      const liveGroup = teacherGroup(db, req, groupId)
+      if (!liveGroup) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      db.lessonMaterials = db.lessonMaterials || []
+      const at = new Date().toISOString()
+      const record = {
+        id: newId(),
+        companyId: req.company.id,
+        groupId,
+        teacherId: req.user.id,
+        title,
+        description,
+        kind,
+        url,
+        fileName,
+        originalName,
+        mime,
+        size,
+        createdBy: req.user.id,
+        createdAt: at,
+        updatedAt: at
+      }
+      db.lessonMaterials.push(record)
+      for (const student of teacherStudents(db, req, groupId)) {
+        const liveStudent = db.students.find((item) => item.id === student.id)
+        if (!liveStudent) continue
+        queueStudentNotification(db, liveStudent, {
+          type: 'material',
+          title: `Yangi material: ${title}`,
+          text: `${liveGroup.name}${description ? `\n${description}` : ''}`,
+          dedupeKey: `material:${record.id}:${liveStudent.id}`
+        })
+      }
+      logActivity(db, req.user.id, req.user.role, 'material-added', `${liveGroup.name} — ${title}`)
+      return record
+    })
+    void deliverTelegramNotifications().catch((error) => {
+      console.error('[Telegram bildirishnomalari] Yetkazib berish xatosi:', error)
+    })
+    res.status(201).json({ message: 'Material qo‘shildi.', material: publicTeacherMaterial(material) })
+  } catch (error) {
+    if (savedFile?.filename) await removeMaterialFile(savedFile.filename).catch(() => {})
+    next(error)
+  }
+})
+
+router.delete('/teacher/groups/:id/materials/:materialId', teacherOnly, async (req, res, next) => {
+  try {
+    const groupId = String(req.params.id)
+    const removed = await mutateDatabase((db) => {
+      const group = teacherGroup(db, req, groupId)
+      if (!group) {
+        const error = new Error('Guruh topilmadi yoki sizga biriktirilmagan.')
+        error.status = 404
+        throw error
+      }
+      const materials = db.lessonMaterials || []
+      const index = materials.findIndex((item) =>
+        item.id === req.params.materialId && item.companyId === req.company.id && item.groupId === groupId
+      )
+      if (index < 0) {
+        const error = new Error('Material topilmadi.')
+        error.status = 404
+        throw error
+      }
+      const [record] = materials.splice(index, 1)
+      logActivity(db, req.user.id, req.user.role, 'material-deleted', `${group.name} — ${record.title || 'material'} o‘chirildi`)
+      return record
+    })
+    if (removed.fileName) await removeMaterialFile(removed.fileName)
+    res.json({ message: 'Material o‘chirildi.' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/teacher/materials/:id/file', teacherOnly, (req, res) => {
+  const material = (req.db.lessonMaterials || []).find((item) =>
+    item.id === req.params.id && item.companyId === req.company.id
+  )
+  if (!material || material.kind !== 'file' || !isMaterialFilename(material.fileName) || !teacherGroup(req.db, req, material.groupId)) {
+    return res.status(404).json({ error: 'Material fayli topilmadi.' })
+  }
+  res.setHeader('Content-Type', material.mime || materialContentType(material.fileName))
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(material.originalName || material.fileName)}`)
+  res.sendFile(path.resolve(MATERIAL_DIR, material.fileName), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Material fayli topilmadi.' })
+  })
 })
 
 router.get('/teacher/homework-image/:filename', teacherOnly, (req, res) => {
@@ -3927,6 +4214,19 @@ router.get('/certificates', certificateAccess, async (req, res, next) => {
   }
 })
 
+router.get('/certificates/students', certificateAccess, (req, res) => {
+  const students = (req.db.students || [])
+    .filter((student) => student.companyId === req.company.id && !student.deletedAt)
+    .map((student) => ({
+      id: student.id,
+      fullName: student.fullName || [student.firstName, student.lastName].filter(Boolean).join(' '),
+      phone: student.phone || '',
+      status: student.status || ''
+    }))
+    .sort((a, b) => String(a.fullName).localeCompare(String(b.fullName)))
+  res.json({ students })
+})
+
 router.get('/certificates/template', certificateAccess, async (req, res, next) => {
   try {
     res.json(await getCertificateTemplate({ companyId: req.company.id }))
@@ -3952,6 +4252,7 @@ router.post('/certificates', certificateAccess, async (req, res, next) => {
   try {
     res.status(201).json(await createCertificate({
       companyId: req.company.id,
+      studentId: req.body.studentId,
       studentName: req.body.studentName,
       direction: req.body.direction,
       createdBy: req.user.id

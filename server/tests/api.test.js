@@ -30,6 +30,7 @@ const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
 const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, isValidGroupScheduleTime, subscriptionState } = await import('../utils.js')
 const { findPasswordResetAccount, isValidEmail, maskResetEmail, normalizeEmail, passwordResetCodeHash, passwordResetCodeMatches } = await import('../password-reset.js')
+const { TENANT_BASE_DOMAIN, isValidTenantSlug, tenantLoginUrl, tenantRequestHost, tenantSlugFromName, uniqueTenantSlug } = await import('../tenant-host.js')
 const { attendanceRiskAlerts, retentionRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
 const { isValidSupportTelegramLink } = await import('../support-link.js')
@@ -91,6 +92,24 @@ const { tashkentMonthKey } = await import('../student-coins.js')
 const { createPaymentReceiptNo, monthlyPaymentReceiptText } = await import('../payment-receipts.js')
 const { publicUser } = await import('../db.js')
 const { logActivity } = await import('../utils.js')
+
+test('tenant hosts and slugs are normalized and isolated', () => {
+  assert.equal(tenantSlugFromName('Bilim Markazi'), 'bilim-markazi')
+  assert.equal(uniqueTenantSlug([{ tenantSlug: 'bilim-markazi' }], 'Bilim Markazi'), 'bilim-markazi-2')
+  assert.equal(isValidTenantSlug('bilim-markazi'), true)
+  assert.equal(isValidTenantSlug('console'), false)
+  assert.deepEqual(tenantRequestHost({ headers: { host: TENANT_BASE_DOMAIN } }), {
+    kind: 'root',
+    hostname: TENANT_BASE_DOMAIN
+  })
+  assert.deepEqual(tenantRequestHost({ headers: { host: `bilim.${TENANT_BASE_DOMAIN}` } }), {
+    kind: 'tenant',
+    hostname: `bilim.${TENANT_BASE_DOMAIN}`,
+    slug: 'bilim'
+  })
+  assert.equal(tenantRequestHost({ headers: { host: 'untrusted.example' } }).kind, 'unknown')
+  assert.equal(tenantLoginUrl('bilim'), `https://bilim.${TENANT_BASE_DOMAIN}/kirish`)
+})
 const {
   decryptTelegramSecret,
   encryptTelegramSecret,

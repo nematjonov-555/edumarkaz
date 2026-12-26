@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from '../components/Brand.jsx'
-import { login, registerFree, registerOwner, verifyLoginTwoFactor } from '../store/authSlice.js'
+import { login, logout, registerFree, registerOwner, verifyLoginTwoFactor } from '../store/authSlice.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
-import { isStandaloneApp } from '../lib/appEnvironment.js'
+import { isConsoleHost, isStandaloneApp, tenantLoginUrl } from '../lib/appEnvironment.js'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import {
@@ -13,9 +13,10 @@ import {
   LuSparkles, LuUserRound, LuPhone, LuCircleHelp, LuX, LuGraduationCap, LuArrowLeft, LuBuilding2
 } from 'react-icons/lu'
 
-function accountHome(account) {
-  if (!account) return '/'
-  if (account.kind === 'owner') return '/owner'
+function accountHome(account, consoleHost = false) {
+  if (!account) return consoleHost ? '/kirish' : '/'
+  if (account.kind === 'owner' || account.user?.role === 'owner') return '/owner'
+  if (consoleHost) return '/kirish'
   if (account.user?.role === 'xodim') return '/oqituvchi'
   if (!account.subscription?.active) return '/tolov'
   return '/panel'
@@ -203,6 +204,8 @@ export function LoginPage() {
   const supportLink = useSupportTelegramLink()
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const consoleHost = isConsoleHost()
+  const centerJustCreated = new URLSearchParams(window.location.search).get('registered') === '1'
   const { account, ownerExists } = useSelector((state) => state.auth)
   const [form, setForm] = useState({ login: '', password: '' })
   const [show, setShow] = useState(false)
@@ -213,8 +216,13 @@ export function LoginPage() {
   const [code, setCode] = useState('')
 
   useEffect(() => {
-    if (account) navigate(accountHome(account), { replace: true })
-  }, [account, navigate])
+    if (!account) return
+    if (consoleHost && account.user?.role !== 'owner' && account.kind !== 'owner') {
+      dispatch(logout())
+      return
+    }
+    navigate(accountHome(account, consoleHost), { replace: true })
+  }, [account, consoleHost, dispatch, navigate])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -227,7 +235,7 @@ export function LoginPage() {
         setCode('')
         return
       }
-      navigate(accountHome(result.account), { replace: true })
+      navigate(accountHome(result.account, consoleHost), { replace: true })
     } catch (err) {
       setError(t(err.message || 'Kirishda xatolik.'))
       toast.error(t(err.message || 'Kirishda xatolik.'))
@@ -242,7 +250,7 @@ export function LoginPage() {
     setError('')
     try {
       const result = await dispatch(verifyLoginTwoFactor({ challengeId: challenge.challengeId, code })).unwrap()
-      navigate(accountHome(result), { replace: true })
+      navigate(accountHome(result, consoleHost), { replace: true })
     } catch (err) {
       setError(t(err.message || 'Tasdiqlash kodi noto‘g‘ri.'))
       toast.error(t(err.message || 'Tasdiqlash kodi noto‘g‘ri.'))
@@ -258,7 +266,17 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Tizimga kirish" subtitle="Hisobingizga kirib, markazingiz boshqaruv paneliga o‘ting.">
+    <AuthLayout
+      title={consoleHost ? 'Platforma egasi kirishi' : 'Tizimga kirish'}
+      subtitle={consoleHost
+        ? t('Bu manzil faqat platforma egasi uchun. Markaz hisoblari o‘z domenidan kiradi.')
+        : t('Hisobingizga kirib, markazingiz boshqaruv paneliga o‘ting.')}
+    >
+      {centerJustCreated && (
+        <div className="mb-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-4 text-xs leading-5 text-emerald-100">
+          {t('Markaz yaratildi. Shu sahifada yangi markaz login va parolingiz bilan tizimga kiring.')}
+        </div>
+      )}
       {!ownerExists && (
         <div className="mb-5 rounded-xl border border-sky/20 bg-sky/10 p-4">
           <p className="text-xs font-extrabold text-sky">{t('Platforma hali sozlanmagan')}</p>
@@ -335,7 +353,11 @@ export function LoginPage() {
       </form>
       )}
       <div className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-white/35">
-        {t('Hisobingiz yo‘qmi?')} {ownerExists ? t('Markaz hisobini platforma egasi yaratadi.') : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>}
+        {consoleHost
+          ? (ownerExists
+            ? t('Bu manzilga faqat platforma egasi kira oladi.')
+            : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>)
+          : <>{t('Hisobingiz yo‘qmi?')} {ownerExists ? t('Markaz hisobini platforma egasi yaratadi.') : <Link to="/royxatdan-otish" className="font-bold text-sky hover:text-white">{t('Platforma egasi bo‘lish')}</Link>}</>}
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/20">
         <LuCircleHelp className="h-3.5 w-3.5" /> {t('Yordam kerakmi?')} <a href={supportLink} target="_blank" rel="noreferrer" className="text-white/40 hover:text-sky">{t('Qo‘llab-quvvatlash')}</a>
@@ -459,7 +481,12 @@ export function FreeSignupPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (account) navigate(accountHome(account), { replace: true })
+    if (!account) return
+    if (account.company?.tenantSlug) {
+      window.location.replace(`${tenantLoginUrl(account.company.tenantSlug)}?registered=1`)
+      return
+    }
+    navigate(accountHome(account), { replace: true })
   }, [account, navigate])
 
   const requestEmailCode = async (event) => {
@@ -535,6 +562,10 @@ export function FreeSignupPage() {
         password: form.password
       })).unwrap()
       toast.success(t('Bepul tarifda hisobingiz yaratildi.'))
+      if (result.company?.tenantSlug) {
+        window.location.replace(`${tenantLoginUrl(result.company.tenantSlug)}?registered=1`)
+        return
+      }
       navigate(accountHome(result), { replace: true })
     } catch (err) {
       setError(t(err.message || 'Ro‘yxatdan o‘tishda xatolik.'))

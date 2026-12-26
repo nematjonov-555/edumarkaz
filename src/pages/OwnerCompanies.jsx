@@ -5,6 +5,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, initials } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, CredentialModal, CopyButton, DatePicker } from '../components/ui.jsx'
+import { tenantLoginUrl } from '../lib/appEnvironment.js'
 import { useLanguage } from '../lib/language.jsx'
 import {
   LuBuilding2, LuPlus, LuSearch, LuArrowRight, LuUsers, LuCalendarCheck, LuWallet,
@@ -128,7 +129,7 @@ export default function OwnerCompanies() {
     try {
       const data = await api('/owner/companies', { method: 'POST', body: form })
       toast.success(t('Markaz va rahbar hisobi yaratildi.'))
-      setCredentials(data.credentials)
+      setCredentials({ ...data.credentials, tenantSlug: data.company.tenantSlug })
       setCreateOpen(false)
       setForm({ ...emptyForm, paidThrough: nextPeriod() })
       if (searchParams.get('create')) {
@@ -208,6 +209,13 @@ export default function OwnerCompanies() {
               </div>
 
               <div className="mt-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">{t('Kirish manzili')}</span>
+                  <a className="max-w-[220px] truncate font-bold text-electric hover:underline" href={tenantLoginUrl(company.tenantSlug)} target="_blank" rel="noreferrer">
+                    {tenantLoginUrl(company.tenantSlug).replace(/^https:\/\//, '')}
+                  </a>
+                  <CopyButton value={tenantLoginUrl(company.tenantSlug)} />
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">{t('Rahbar')}</span>
                   <span className="max-w-[160px] truncate font-bold text-slate-700">{company.boss?.fullName || '—'}</span>

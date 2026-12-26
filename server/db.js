@@ -3,6 +3,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { planModules, replaceLegacyCoinName, subscriptionModules } from './features.js'
+import { isValidTenantSlug, uniqueTenantSlug } from './tenant-host.js'
 import { addMonths, todayISO } from './utils.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -12,6 +13,8 @@ export const RECEIPT_DIR = path.join(__dirname, 'uploads', 'receipts')
 export const PROFILE_IMAGE_DIR = path.join(__dirname, 'uploads', 'profiles')
 export const PRODUCT_IMAGE_DIR = path.join(__dirname, 'uploads', 'products')
 export const HOMEWORK_IMAGE_DIR = path.join(__dirname, 'uploads', 'homework')
+export const HOMEWORK_SUBMISSION_DIR = path.join(__dirname, 'uploads', 'homework-submissions')
+export const MATERIAL_DIR = path.join(__dirname, 'uploads', 'materials')
 export const CERTIFICATE_TEMPLATE_DIR = path.join(__dirname, 'uploads', 'certificate-templates')
 export const CERTIFICATE_IMAGE_DIR = path.join(__dirname, 'uploads', 'certificates')
 
@@ -202,6 +205,7 @@ export function defaultDatabase() {
     branches: [],
     attendance: [],
     homeworkChecks: [],
+    lessonMaterials: [],
     grades: [],
     teacherPlans: [],
     teacherPlanCategories: [],
@@ -245,6 +249,8 @@ export async function initDatabase() {
   await fs.mkdir(PROFILE_IMAGE_DIR, { recursive: true })
   await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
   await fs.mkdir(HOMEWORK_IMAGE_DIR, { recursive: true })
+  await fs.mkdir(HOMEWORK_SUBMISSION_DIR, { recursive: true })
+  await fs.mkdir(MATERIAL_DIR, { recursive: true })
   await fs.mkdir(CERTIFICATE_TEMPLATE_DIR, { recursive: true })
   await fs.mkdir(CERTIFICATE_IMAGE_DIR, { recursive: true })
   let exists = true
@@ -353,7 +359,16 @@ export async function initDatabase() {
     }
   }
   const activePlans = new Map((db.settings.pricingPlans || []).map((plan) => [plan.id, plan]))
+  const assignedTenantSlugs = new Set()
+  const assignedTenantCompanies = []
   for (const company of db.companies) {
+    const slug = String(company.tenantSlug || '').trim().toLowerCase()
+    if (!isValidTenantSlug(slug) || assignedTenantSlugs.has(slug)) {
+      company.tenantSlug = uniqueTenantSlug(assignedTenantCompanies, company.name)
+      changed = true
+    }
+    assignedTenantSlugs.add(company.tenantSlug)
+    assignedTenantCompanies.push({ tenantSlug: company.tenantSlug })
     if (!company.subscription) continue
     const plan = activePlans.get(company.subscription.planId)
     const free = company.subscription.planId === 'free'
@@ -443,6 +458,7 @@ export function companySummary(db, company) {
   return {
     id: company.id,
     name: company.name,
+    tenantSlug: company.tenantSlug || '',
     label: company.label || 'markaz',
     phone: company.phone || '',
     email: company.email || '',

@@ -1,16 +1,34 @@
 import express from 'express'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { mutateDatabase, newId, PROFILE_IMAGE_DIR, HOMEWORK_IMAGE_DIR, readDatabase } from '../db.js'
-import { subscriptionState } from '../utils.js'
+import {
+  mutateDatabase,
+  newId,
+  PROFILE_IMAGE_DIR,
+  HOMEWORK_IMAGE_DIR,
+  HOMEWORK_SUBMISSION_DIR,
+  MATERIAL_DIR,
+  readDatabase
+} from '../db.js'
+import { cleanString, normalizePhone, phoneProblem, subscriptionState } from '../utils.js'
 import { sendTelegramPhoto, telegramBotReady, telegramInitDataValid } from '../telegram.js'
 import { calculateMonthReward, studentGroupIds, tashkentMonthKey } from '../student-coins.js'
 import { studentAchievements } from '../student-achievements.js'
 import { moduleEnabled } from '../features.js'
 import { isHomeworkImageFilename } from '../homework-image.js'
+import {
+  homeworkSubmissionContentType,
+  isHomeworkSubmissionFilename,
+  removeHomeworkSubmission,
+  saveHomeworkSubmission
+} from '../homework-submission.js'
+import { isProfileImageFilename, removeProfileImage, saveProfileImage } from '../profile-image.js'
+import { isMaterialFilename, materialContentType } from '../lesson-material.js'
 import { defaultNotificationPreferences } from '../notification-queue.js'
 import { studentHistoryForMonth } from '../student-history.js'
-import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment } from '../test-service.js'
+import { studentDailyGoals, studentReminders } from '../student-goals.js'
+import { monthlyPaymentInfo } from '../student-payment.js'
+import { createRetryAttempt, getStudentTests, recordViolation, startAssignment, submitAssignment, testHistoryForStudent } from '../test-service.js'
 import { buildStudentAssistantContext } from '../ai-assistant.js'
 import { aiBriefingHandler, aiChatHandler, aiHistoryClearHandler, aiHistoryHandler, aiReportHandler } from '../ai-http.js'
 import {
@@ -28,6 +46,58 @@ const router = express.Router()
 
 function studentGroups(student) {
   return [...new Set(studentGroupIds(student))]
+}
+
+function publicHomework(entry) {
+  return {
+    id: entry.id,
+    groupId: entry.groupId,
+    date: entry.date,
+    title: entry.title || '',
+    status: entry.status,
+    note: entry.note || '',
+    imageFile: entry.imageFile || '',
+    submissionFile: entry.submissionFile || '',
+    submissionNote: entry.submissionNote || '',
+    submittedAt: entry.submittedAt || '',
+    teacherFeedback: entry.teacherFeedback || '',
+    feedbackAt: entry.feedbackAt || ''
+  }
+}
+
+function publicMaterial(material, groupName = '') {
+  return {
+    id: material.id,
+    groupId: material.groupId,
+    groupName,
+    title: material.title || '',
+    description: material.description || '',
+    kind: material.kind === 'file' ? 'file' : 'link',
+    url: material.url || '',
+    originalName: material.originalName || '',
+    mime: material.mime || '',
+    size: Number(material.size || 0),
+    createdAt: material.createdAt || '',
+    fileUrl: material.kind === 'file' && material.fileName
+      ? `/api/student/materials/${encodeURIComponent(material.id)}/file`
+      : ''
+  }
+}
+
+function normalizeStudentName(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`']/g, '')
+    .replace(/\s+/g, ' ')
+}
+
+function activeRawGroups(db, companyId, student) {
+  return studentGroups(student)
+    .map((id) => db.groups.find((entry) =>
+      entry.id === id && entry.companyId === companyId && !entry.deletedAt && entry.status === 'faol'
+    ))
+    .filter(Boolean)
 }
 
 function featureAllowed(company, feature = 'studentPortal') {
@@ -134,14 +204,7 @@ function groupData(db, student, company, group) {
     })),
     grades: grades.slice(0, 100),
     attendance: attendance.slice(0, 100),
-    homework: homework.slice(0, 100).map((entry) => ({
-      id: entry.id,
-      date: entry.date,
-      title: entry.title || '',
-      status: entry.status,
-      note: entry.note || '',
-      imageFile: entry.imageFile || ''
-    })),
+    homework: homework.slice(0, 100).map(publicHomework),
     plans: plans.slice(-100).reverse()
   }
 }
@@ -210,17 +273,23 @@ router.get('/history', (req, res) => {
   res.json({
     attendance: moduleEnabled(req.company.subscription, 'attendance') ? history.attendance : [],
     grades: moduleEnabled(req.company.subscription, 'grades') ? history.grades : [],
-    homework: moduleEnabled(req.company.subscription, 'homework') ? history.homework : []
+    homework: moduleEnabled(req.company.subscription, 'homework')
+      ? history.homework.map((entry) => ({
+        ...entry,
+        submissionFile: entry.submissionFile || '',
+        submissionNote: entry.submissionNote || '',
+        submittedAt: entry.submittedAt || '',
+        teacherFeedback: entry.teacherFeedback || '',
+        feedbackAt: entry.feedbackAt || ''
+      }))
+      : []
   })
 })
 
 router.get('/dashboard', (req, res) => {
-  const groups = studentGroups(req.student)
-    .map((id) => req.db.groups.find((entry) =>
-      entry.id === id && entry.companyId === req.company.id && !entry.deletedAt && entry.status === 'faol'
-    ))
-    .filter(Boolean)
-    .map((group) => groupData(req.db, req.student, req.company, group))
+  const rawGroups = activeRawGroups(req.db, req.company.id, req.student)
+  const groups = rawGroups.map((group) => groupData(req.db, req.student, req.company, group))
+  const tests = getStudentTests(req.db, req.student)
   const gradeHistory = req.db.grades
     .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
@@ -261,20 +330,14 @@ router.get('/dashboard', (req, res) => {
     groups,
     grades: moduleEnabled(req.company.subscription, 'grades') ? gradeHistory : [],
     attendance: moduleEnabled(req.company.subscription, 'attendance') ? attendance : [],
-    homework: moduleEnabled(req.company.subscription, 'homework') ? homework.map((entry) => ({
-      id: entry.id,
-      groupId: entry.groupId,
-      date: entry.date,
-      title: entry.title || '',
-      status: entry.status,
-      note: entry.note || '',
-      imageFile: entry.imageFile || ''
-    })) : [],
-    tests: getStudentTests(req.db, req.student),
+    homework: moduleEnabled(req.company.subscription, 'homework') ? homework.slice(0, 30).map(publicHomework) : [],
+    tests,
     achievements: moduleEnabled(req.company.subscription, 'achievements')
       ? studentAchievements(req.db, req.company, req.student, awardedIds)
       : [],
     coinForecast,
+    dailyGoals: studentDailyGoals(req.db, req.company, req.student, rawGroups, tests),
+    reminders: studentReminders(req.db, req.company, req.student, rawGroups),
     notifications: req.db.studentNotifications
       .filter((entry) => entry.companyId === req.company.id && entry.studentId === req.student.id && (entry.status !== 'failed' || entry.type === 'payment-receipt'))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -283,8 +346,229 @@ router.get('/dashboard', (req, res) => {
     preferences: { ...defaultNotificationPreferences(), ...(req.student.notificationPreferences || {}) },
     subscription: {
       studentPortal: Boolean(req.company.subscription?.studentPortal),
-      educoin: Boolean(req.company.subscription?.educoin)
+      educoin: Boolean(req.company.subscription?.educoin),
+      certificates: moduleEnabled(req.company.subscription, 'certificates'),
+      payments: moduleEnabled(req.company.subscription, 'finance') || moduleEnabled(req.company.subscription, 'receipts')
     }
+  })
+})
+
+router.post('/homework/:id/submit', async (req, res, next) => {
+  let savedFile = ''
+  try {
+    const note = cleanString(req.body?.note, 500)
+    const dataUrl = String(req.body?.file || '')
+    if (!note && !dataUrl) {
+      return res.status(400).json({ error: 'Fayl yoki izoh yuboring.' })
+    }
+    if (dataUrl) {
+      try {
+        savedFile = await saveHomeworkSubmission(dataUrl)
+      } catch (error) {
+        return res.status(400).json({ error: error.message })
+      }
+    }
+    let previousFile = ''
+    const homework = await mutateDatabase((db) => {
+      const entry = (db.homeworkChecks || []).find((item) =>
+        item.id === req.params.id && item.companyId === req.company.id && item.studentId === req.student.id
+      )
+      if (!entry) {
+        const error = new Error('Uyga vazifa topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (entry.status === 'topshirildi') {
+        const error = new Error('Bu vazifa allaqachon qabul qilingan.')
+        error.status = 409
+        throw error
+      }
+      const student = db.students.find((item) => item.id === req.student.id && item.companyId === req.company.id && !item.deletedAt)
+      if (!student) {
+        const error = new Error('O‘quvchi profili topilmadi.')
+        error.status = 404
+        throw error
+      }
+      previousFile = savedFile ? (entry.submissionFile || '') : ''
+      const at = new Date().toISOString()
+      entry.status = 'yuborildi'
+      if (savedFile) entry.submissionFile = savedFile
+      entry.submissionNote = note || entry.submissionNote || ''
+      entry.submittedAt = at
+      entry.updatedAt = at
+      entry.teacherFeedback = ''
+      entry.feedbackAt = ''
+      entry.feedbackBy = ''
+      return publicHomework(entry)
+    })
+    if (previousFile && previousFile !== savedFile) await removeHomeworkSubmission(previousFile)
+    res.json({ message: 'Uyga vazifa yuborildi. O‘qituvchi tekshiradi.', homework })
+  } catch (error) {
+    if (savedFile) await removeHomeworkSubmission(savedFile).catch(() => {})
+    next(error)
+  }
+})
+
+router.get('/homework-submission/:filename', (req, res) => {
+  const filename = String(req.params.filename || '')
+  if (!isHomeworkSubmissionFilename(filename)) return res.status(404).json({ error: 'Fayl topilmadi.' })
+  const owned = (req.db.homeworkChecks || []).some((entry) =>
+    entry.companyId === req.company.id && entry.studentId === req.student.id && entry.submissionFile === filename
+  )
+  if (!owned) return res.status(404).json({ error: 'Fayl topilmadi.' })
+  res.setHeader('Content-Type', homeworkSubmissionContentType(filename))
+  res.setHeader('Content-Disposition', `inline; filename="${filename}"`)
+  res.sendFile(path.resolve(HOMEWORK_SUBMISSION_DIR, filename), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Fayl topilmadi.' })
+  })
+})
+
+router.get('/test-history', (req, res) => {
+  res.json({ history: testHistoryForStudent(req.db, req.student) })
+})
+
+router.get('/certificates', (req, res) => {
+  if (!featureAllowed(req.company, 'certificates')) {
+    return res.json({ enabled: false, certificates: [] })
+  }
+  const ownName = normalizeStudentName(req.student.fullName || [req.student.firstName, req.student.lastName].filter(Boolean).join(' '))
+  const certificates = (req.db.certificates || [])
+    .filter((certificate) => {
+      if (certificate.companyId !== req.company.id) return false
+      if (certificate.studentId) return certificate.studentId === req.student.id
+      return Boolean(ownName) && normalizeStudentName(certificate.studentName) === ownName
+    })
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((certificate) => ({
+      id: certificate.id,
+      number: certificate.number,
+      studentName: certificate.studentName,
+      direction: certificate.direction,
+      imageUrl: certificate.imageFile
+        ? `/api/public/certificates/image/${encodeURIComponent(certificate.number)}/${certificate.imageFile}`
+        : '',
+      createdAt: certificate.createdAt
+    }))
+  res.json({ enabled: true, certificates })
+})
+
+router.get('/payments', (req, res) => {
+  const paymentsEnabled = moduleEnabled(req.company.subscription, 'finance') || moduleEnabled(req.company.subscription, 'receipts')
+  const month = tashkentMonthKey()
+  if (!paymentsEnabled) {
+    return res.json({ enabled: false, month, monthly: [], history: [], totalPaid: 0 })
+  }
+  const rawGroups = activeRawGroups(req.db, req.company.id, req.student)
+  const groupName = new Map(rawGroups.map((group) => [group.id, group.name]))
+  const monthly = rawGroups.map((group) => ({
+    groupId: group.id,
+    groupName: group.name,
+    ...monthlyPaymentInfo(req.db, req.company.id, req.student, group, month)
+  }))
+  const studentPayments = (req.db.payments || [])
+    .filter((payment) => payment.companyId === req.company.id && payment.studentId === req.student.id)
+    .sort((a, b) => String(b.paidAt || b.createdAt || '').localeCompare(String(a.paidAt || a.createdAt || '')))
+  const history = studentPayments.slice(0, 100).map((payment) => ({
+    id: payment.id,
+    amount: Number(payment.amount || 0),
+    method: payment.method || '',
+    paidAt: payment.paidAt || payment.createdAt || '',
+    monthKey: payment.monthKey || '',
+    receiptNo: payment.receiptNo || '',
+    note: payment.note || '',
+    paymentType: payment.paymentType || 'other',
+    groupName: groupName.get(payment.groupId) || ''
+  }))
+  res.json({
+    enabled: true,
+    month,
+    monthly,
+    history,
+    totalPaid: studentPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+  })
+})
+
+router.patch('/profile', async (req, res, next) => {
+  try {
+    const phone = normalizePhone(req.body?.phone)
+    const problem = phoneProblem(phone)
+    if (problem) return res.status(400).json({ error: problem })
+    const student = await mutateDatabase((db) => {
+      const target = db.students.find((entry) =>
+        entry.id === req.student.id && entry.companyId === req.company.id && !entry.deletedAt
+      )
+      if (!target) {
+        const error = new Error('O‘quvchi profili topilmadi.')
+        error.status = 404
+        throw error
+      }
+      target.phone = phone
+      target.updatedAt = new Date().toISOString()
+      return {
+        id: target.id,
+        fullName: target.fullName || [target.firstName, target.lastName].filter(Boolean).join(' '),
+        phone: target.phone
+      }
+    })
+    res.json({ message: 'Profil ma’lumotlari saqlandi.', student })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/profile/photo', async (req, res, next) => {
+  let filename = ''
+  try {
+    try {
+      filename = await saveProfileImage(req.body?.dataUrl)
+    } catch (error) {
+      return res.status(400).json({ error: error.message })
+    }
+    let previous = ''
+    const result = await mutateDatabase((db) => {
+      const student = db.students.find((entry) =>
+        entry.id === req.student.id && entry.companyId === req.company.id && !entry.deletedAt
+      )
+      if (!student) {
+        const error = new Error('O‘quvchi profili topilmadi.')
+        error.status = 404
+        throw error
+      }
+      previous = student.profilePhoto || ''
+      student.profilePhoto = filename
+      student.profilePhotoUpdatedAt = new Date().toISOString()
+      return { id: student.id, profilePhoto: filename }
+    })
+    if (previous && previous !== filename && isProfileImageFilename(previous)) await removeProfileImage(previous)
+    res.json({ message: 'Profil rasmi yangilandi.', profilePhoto: result.profilePhoto })
+  } catch (error) {
+    if (filename) await removeProfileImage(filename).catch(() => {})
+    next(error)
+  }
+})
+
+router.get('/materials', (req, res) => {
+  const rawGroups = activeRawGroups(req.db, req.company.id, req.student)
+  const groupIds = new Set(rawGroups.map((group) => group.id))
+  const groupName = new Map(rawGroups.map((group) => [group.id, group.name]))
+  const materials = (req.db.lessonMaterials || [])
+    .filter((material) => material.companyId === req.company.id && groupIds.has(material.groupId))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .map((material) => publicMaterial(material, groupName.get(material.groupId) || ''))
+  res.json({ materials })
+})
+
+router.get('/materials/:id/file', (req, res) => {
+  const material = (req.db.lessonMaterials || []).find((entry) =>
+    entry.id === req.params.id && entry.companyId === req.company.id && studentGroups(req.student).includes(entry.groupId)
+  )
+  if (!material || material.kind !== 'file' || !isMaterialFilename(material.fileName)) {
+    return res.status(404).json({ error: 'Material fayli topilmadi.' })
+  }
+  res.setHeader('Content-Type', material.mime || materialContentType(material.fileName))
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(material.originalName || material.fileName)}`)
+  res.sendFile(path.resolve(MATERIAL_DIR, material.fileName), (error) => {
+    if (error && !res.headersSent) res.status(404).json({ error: 'Material fayli topilmadi.' })
   })
 })
 
@@ -537,7 +821,7 @@ router.post('/tests/:id/retry', async (req, res, next) => {
 
 router.patch('/settings', async (req, res, next) => {
   try {
-    const allowed = ['homework', 'tests', 'reminders', 'lessonSummary', 'achievements', 'store']
+    const allowed = ['homework', 'tests', 'reminders', 'lessonSummary', 'achievements', 'store', 'materials']
     const entries = req.body && typeof req.body === 'object'
       ? Object.entries(req.body).filter(([key]) => allowed.includes(key))
       : []

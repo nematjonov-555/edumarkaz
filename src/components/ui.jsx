@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   LuX, LuCopy, LuCheck, LuTriangleAlert, LuLoaderCircle, LuChevronLeft, LuChevronRight, LuCalendarDays
 } from 'react-icons/lu'
+import { tenantLoginUrl } from '../lib/appEnvironment.js'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 
@@ -546,6 +547,22 @@ export function CredentialModal({ open, onClose, credentials, title = "Yangi his
             <code className="text-base font-bold text-blue-950">{credentials.password}</code>
             <CopyButton value={credentials.password} />
           </div>
+          {credentials.tenantSlug && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-sky-600">{t('Markazga kirish manzili')}</p>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <a
+                  className="truncate text-sm font-bold text-sky-900 hover:underline"
+                  href={tenantLoginUrl(credentials.tenantSlug)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {tenantLoginUrl(credentials.tenantSlug).replace(/^https:\/\//, '')}
+                </a>
+                <CopyButton value={tenantLoginUrl(credentials.tenantSlug)} />
+              </div>
+            </div>
+          )}
         </div>
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium leading-5 text-amber-800">
           <LuTriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />

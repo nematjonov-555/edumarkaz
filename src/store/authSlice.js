@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { api, setToken, getToken } from '../lib/api.js'
 import { markAppLockActive } from '../lib/appLock.js'
-import { isStandaloneApp } from '../lib/appEnvironment.js'
 
 export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
   let ownerExists = false
@@ -24,7 +23,7 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
 export const login = createAsyncThunk('auth/login', async ({ login, password, persistent }) => {
   const data = await api('/auth/login', {
     method: 'POST',
-    body: { login, password, persistent: persistent === undefined ? isStandaloneApp() : Boolean(persistent) }
+    body: { login, password, persistent: persistent === undefined ? true : Boolean(persistent) }
   })
   if (data.twoFactorRequired) {
     return {
@@ -47,14 +46,14 @@ export const verifyLoginTwoFactor = createAsyncThunk('auth/verifyLoginTwoFactor'
 })
 
 export const registerOwner = createAsyncThunk('auth/registerOwner', async (payload) => {
-  const data = await api('/auth/register-owner', { method: 'POST', body: { ...payload, persistent: isStandaloneApp() } })
+  const data = await api('/auth/register-owner', { method: 'POST', body: { ...payload, persistent: true } })
   setToken(data.token)
   if (data.account?.user?.id) markAppLockActive(data.account.user.id)
   return data.account
 })
 
 export const registerFree = createAsyncThunk('auth/registerFree', async (payload) => {
-  const data = await api('/auth/register-free', { method: 'POST', body: { ...payload, persistent: isStandaloneApp() } })
+  const data = await api('/auth/register-free', { method: 'POST', body: { ...payload, persistent: true } })
   setToken(data.token)
   if (data.account?.user?.id) markAppLockActive(data.account.user.id)
   return data.account
