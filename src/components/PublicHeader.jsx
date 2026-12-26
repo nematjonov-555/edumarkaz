@@ -43,6 +43,7 @@ export default function PublicHeader({ active = '' }) {
         </nav>
         <div className="hidden items-center gap-2 xl:flex">
           <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
+          <Link to="/kirish" className="btn-ghost h-10 w-[108px] justify-center px-3 text-xs">{t('Kirish')}</Link>
           <Link to={pricingEnabled ? '/boglanish' : '/bepul'} className="btn-primary h-10 px-4 text-xs">{t(pricingEnabled ? 'Bepul demo' : 'Bepul ro‘yxatdan o‘tish')} <LuArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         <div className="flex items-center gap-2 xl:hidden">
@@ -64,7 +65,7 @@ export default function PublicHeader({ active = '' }) {
             <div className="flex items-center gap-2">
               <LanguageSelector dark={!light} flagOnlyAtSmallWidth />
             </div>
-            <Link to={pricingEnabled ? '/boglanish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary">{t(pricingEnabled ? 'Bepul demo' : 'Bepul ro‘yxatdan o‘tish')}</Link>
+            <Link to={pricingEnabled ? '/kirish' : '/bepul'} onClick={() => setMenuOpen(false)} className="btn-primary">{t(pricingEnabled ? 'Kirish' : 'Bepul ro‘yxatdan o‘tish')}</Link>
           </div>
         </div>
       )}

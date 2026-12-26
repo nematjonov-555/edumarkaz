@@ -9,8 +9,7 @@ export const NOTIFICATION_PREFERENCE_MAP = {
   'lesson-summary': 'lessonSummary',
   achievement: 'achievements',
   birthday: 'reminders',
-  store: 'store',
-  material: 'materials'
+  store: 'store'
 }
 
 export function defaultNotificationPreferences() {
@@ -20,8 +19,7 @@ export function defaultNotificationPreferences() {
     reminders: true,
     lessonSummary: true,
     achievements: true,
-    store: true,
-    materials: true
+    store: true
   }
 }
 

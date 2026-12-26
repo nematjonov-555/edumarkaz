@@ -46,7 +46,6 @@ function publicCertificate(certificate) {
   return {
     id: certificate.id,
     number: certificate.number,
-    studentId: certificate.studentId || '',
     studentName: certificate.studentName,
     direction: certificate.direction,
     imageFile: certificate.imageFile || '',
@@ -118,18 +117,13 @@ function nextNumber(db) {
   return `${prefix}${String(sequence).padStart(6, '0')}`
 }
 
-export async function createCertificate({ companyId, studentId, studentName, direction, createdBy }) {
-  const requestedStudentId = cleanString(studentId, 80)
+export async function createCertificate({ companyId, studentName, direction, createdBy }) {
+  const fullName = cleanString(studentName, 120)
   const course = cleanString(direction, 120)
+  if (fullName.length < 3) fail('O‘quvchining to‘liq ismini kiriting.')
   if (course.length < 2) fail('Bitirgan yo‘nalishini kiriting.')
 
   const db = await readDatabase()
-  const student = requestedStudentId
-    ? (db.students || []).find((entry) => entry.id === requestedStudentId && entry.companyId === companyId && !entry.deletedAt)
-    : null
-  if (requestedStudentId && !student) fail('O‘quvchi topilmadi.', 404)
-  const fullName = cleanString(studentName, 120) || cleanString(student?.fullName || [student?.firstName, student?.lastName].filter(Boolean).join(' '), 120)
-  if (fullName.length < 3) fail('O‘quvchining to‘liq ismini kiriting.')
   const template = companyTemplates(db, companyId).slice(-1)[0]
   if (!template) fail('Avval sertifikat shablonini yuklang.', 404)
   const templateBuffer = await readCertificateTemplate(template.fileName)
@@ -140,7 +134,6 @@ export async function createCertificate({ companyId, studentId, studentName, dir
       id: newId(),
       companyId,
       number: nextNumber(db),
-      studentId: student?.id || '',
       studentName: fullName,
       direction: course,
       templateId: template.id,
@@ -215,7 +208,6 @@ export async function getPublicCertificate(number) {
   return {
     certificate: {
       number: certificate.number,
-      studentId: certificate.studentId || '',
       studentName: certificate.studentName,
       direction: certificate.direction,
       companyName: company?.name || 'EduNur',

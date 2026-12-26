@@ -485,64 +485,6 @@ export function getStudentTests(db, student) {
     })
 }
 
-export function testHistoryForStudent(db, student) {
-  const assignments = new Map((db.testAssignments || [])
-    .filter((assignment) => assignment.companyId === student.companyId && !assignment.deletedAt)
-    .map((assignment) => [assignment.id, assignment]))
-  return (db.testAttempts || [])
-    .filter((attempt) =>
-      attempt.companyId === student.companyId &&
-      attempt.studentId === student.id &&
-      (attempt.status === 'submitted' || attempt.status === 'disqualified' || attempt.submittedAt)
-    )
-    .sort((a, b) => String(b.submittedAt || b.updatedAt || b.createdAt || '').localeCompare(String(a.submittedAt || a.updatedAt || a.createdAt || '')))
-    .slice(0, 100)
-    .map((attempt) => {
-      const assignment = assignments.get(attempt.assignmentId)
-      const questionMap = new Map((assignment?.questions || []).map((question) => [question.id, question]))
-      const questionIds = Array.isArray(attempt.questionIds) && attempt.questionIds.length
-        ? attempt.questionIds
-        : Object.keys(attempt.answers || {})
-      const details = questionIds.map((questionId) => {
-        const question = questionMap.get(questionId)
-        if (!question) return null
-        const chosen = attempt.answers?.[questionId]
-        const correctIndex = Number(question.correctIndex)
-        const chosenIndex = Number.isInteger(chosen) ? chosen : null
-        return {
-          id: question.id,
-          topic: question.topic,
-          text: question.text,
-          options: question.options || [],
-          correctIndex,
-          chosenIndex,
-          correct: answerIsCorrect(chosen, correctIndex)
-        }
-      }).filter(Boolean)
-      const correctCount = Number.isInteger(attempt.correctCount)
-        ? attempt.correctCount
-        : details.filter((entry) => entry.correct).length
-      const total = Number.isInteger(attempt.total) ? attempt.total : details.length
-      return {
-        id: attempt.id,
-        assignmentId: attempt.assignmentId,
-        title: assignment?.title || 'Test',
-        type: assignment?.type === 'imtihon' ? 'imtihon' : 'raminka',
-        attemptNumber: Number(attempt.attemptNumber || 1),
-        status: attempt.status || 'submitted',
-        correctCount,
-        total,
-        grade: Number(attempt.grade || 0),
-        passed: attempt.passed ?? null,
-        submittedAt: attempt.submittedAt || attempt.updatedAt || attempt.createdAt || '',
-        disqualifiedAt: attempt.disqualifiedAt || '',
-        disqualificationReason: attempt.disqualificationReason || '',
-        details,
-        wrongAnswers: details.filter((entry) => !entry.correct)
-      }
-    })
-}
-
 function getQuestionMap(assignment) {
   return new Map((assignment.questions || []).map((question) => [question.id, question]))
 }

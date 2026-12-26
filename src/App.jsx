@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { bootstrapAuth, logout } from './store/authSlice.js'
+import { bootstrapAuth } from './store/authSlice.js'
 import { Spinner } from './components/ui.jsx'
 import { useLanguage } from './lib/language.jsx'
-import { consoleUrl, isConsoleHost, isRootHost, isStandaloneApp, isTenantHost } from './lib/appEnvironment.js'
+import { isStandaloneApp } from './lib/appEnvironment.js'
 import { useAmountsHidden } from './lib/amountVisibility.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
@@ -72,13 +72,6 @@ function PortalLoading() {
   )
 }
 
-function ExternalRedirect({ to }) {
-  useEffect(() => {
-    window.location.replace(to)
-  }, [to])
-  return <BootScreen />
-}
-
 function withoutLocale(pathname) {
   return pathname.replace(/^\/(uz|ru|en)(?=\/|$)/, '') || '/'
 }
@@ -133,48 +126,21 @@ export default function App() {
   const dispatch = useDispatch()
   const location = useLocation()
   const standaloneApp = isStandaloneApp()
-  const consoleHost = isConsoleHost()
-  const rootHost = isRootHost()
-  const tenantHost = isTenantHost()
   useAmountsHidden()
 
   useEffect(() => {
     dispatch(bootstrapAuth())
   }, [dispatch])
 
-  useEffect(() => {
-    if (consoleHost && booted && account && account.user?.role !== 'owner') {
-      dispatch(logout())
-    }
-  }, [consoleHost, booted, account, dispatch])
-
   const telegramInitData = window.Telegram?.WebApp?.initData
   const studentPortalPath = withoutLocale(location.pathname)
-  const ownerPath = studentPortalPath === '/owner' || studentPortalPath.startsWith('/owner/')
-  const ownerAuthPath = ['/kirish', '/royxatdan-otish'].includes(studentPortalPath)
-  if (rootHost && (ownerPath || ownerAuthPath)) {
-    return <ExternalRedirect to={consoleUrl(studentPortalPath)} />
-  }
-  if (tenantHost && ownerPath) {
-    if (account?.user?.role === 'owner') {
-      return <ExternalRedirect to={consoleUrl(studentPortalPath)} />
-    }
-    return <Navigate to={account ? (account.user?.role === 'xodim' ? '/oqituvchi' : '/panel') : '/kirish'} replace />
-  }
-  if (!consoleHost && telegramInitData && studentPortalPath !== '/oquvchi') {
+  if (telegramInitData && studentPortalPath !== '/oquvchi') {
     const locale = location.pathname.match(/^\/(uz|ru|en)(?=\/|$)/)?.[1]
     return <Navigate to={`${locale ? `/${locale}` : ''}/oquvchi${location.search}`} replace />
   }
 
   const skipBoot = ['/oquvchi', '/ota-ona'].includes(studentPortalPath)
   if (!booted && !skipBoot) return <BootScreen />
-
-  if (consoleHost) {
-    const allowed = studentPortalPath === '/kirish' || studentPortalPath === '/royxatdan-otish' || studentPortalPath === '/owner' || studentPortalPath.startsWith('/owner/')
-    if (!allowed) {
-      return <Navigate to={account?.user?.role === 'owner' ? '/owner' : '/kirish'} replace />
-    }
-  }
 
   const dedicatedPortalAssistant = ['/oquvchi', '/ota-ona'].includes(studentPortalPath)
   const assistantEndpoint = account?.user?.role === 'owner'

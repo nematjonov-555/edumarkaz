@@ -1,7 +1,6 @@
 import { readDatabase, publicUser, companySummary } from './db.js'
 import { moduleEnabled } from './features.js'
 import { hashToken, subscriptionState } from './utils.js'
-import { tenantRequestHost } from './tenant-host.js'
 
 export const COMPANY_ROLES = ['boshliq', 'menejer', 'xodim']
 
@@ -24,22 +23,6 @@ export async function authRequired(req, res, next) {
     if (user.role !== 'owner') {
       company = db.companies.find((c) => c.id === user.companyId && !c.deletedAt)
       if (!company) return res.status(401).json({ error: 'Markaz topilmadi.' })
-    }
-    const host = tenantRequestHost(req)
-    if (host.kind === 'console' && user.role !== 'owner') {
-      return res.status(403).json({ error: 'Bu manzil faqat platforma egasi uchun.' })
-    }
-    if (host.kind === 'tenant' && (user.role === 'owner' || company?.tenantSlug !== host.slug)) {
-      return res.status(403).json({ error: 'Bu sessiya ushbu o‘quv markazi uchun emas. Markazingiz manzilidan kiring.' })
-    }
-    if (host.kind === 'root' && user.role !== 'owner') {
-      return res.status(403).json({ error: 'Markaz paneliga markazning shaxsiy domenidan kiring.' })
-    }
-    if (host.kind === 'root' && user.role === 'owner') {
-      return res.status(403).json({ error: 'Platforma boshqaruviga console domeni orqali kiring.' })
-    }
-    if (host.kind === 'unknown') {
-      return res.status(404).json({ error: 'O‘quv markazi domeni topilmadi.' })
     }
     req.db = db
     req.user = user

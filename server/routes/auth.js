@@ -15,7 +15,6 @@ import {
   addMonths,
   todayISO
 } from '../utils.js'
-import { tenantRequestHost, uniqueTenantSlug } from '../tenant-host.js'
 import { authRequired } from '../auth.js'
 import { applyPlanToSubscription } from '../features.js'
 import { sendEmail } from '../email.js'
@@ -96,23 +95,6 @@ function activeLoginTaken(db, login) {
   )
 }
 
-function hostAccountProblem(req, user, company) {
-  const host = tenantRequestHost(req)
-  if (host.kind === 'console' && user.role !== 'owner') {
-    return 'Bu manzilga faqat platforma egasi kira oladi.'
-  }
-  if (host.kind === 'tenant' && (user.role === 'owner' || company?.tenantSlug !== host.slug)) {
-    return 'Bu login ushbu markazga tegishli emas. Markazingiz domenidan kiring.'
-  }
-  if (host.kind === 'root') {
-    return user.role === 'owner'
-      ? 'Platforma egasi console.edunur.duckdns.org manzilidan kiradi.'
-      : 'Markaz paneliga markaz-nomi.edunur.duckdns.org manzilidan kiring.'
-  }
-  if (host.kind === 'unknown') return 'O‘quv markazi domeni topilmadi.'
-  return ''
-}
-
 function issueToken() {
   const token = crypto.randomBytes(32).toString('hex')
   return { token, tokenHash: hashToken(token) }
@@ -153,10 +135,6 @@ function accountPayload(db, user) {
 
 router.post('/register-owner', async (req, res, next) => {
   try {
-    const host = tenantRequestHost(req)
-    if (host.kind !== 'local' && host.kind !== 'console') {
-      return res.status(403).json({ error: 'Platforma egasi hisobini console.edunur.duckdns.org manzilida yarating.' })
-    }
     const fullName = cleanString(req.body.fullName, 100)
     const login = normalizeLogin(req.body.login)
     const password = String(req.body.password || '')
@@ -211,9 +189,6 @@ router.post('/register-owner', async (req, res, next) => {
 
 router.post('/register-free', async (req, res, next) => {
   try {
-    if (['console', 'tenant', 'unknown'].includes(tenantRequestHost(req).kind)) {
-      return res.status(403).json({ error: 'Bu manzilda ro‘yxatdan o‘tish yopilgan.' })
-    }
     if (req.body?.legalConsentAccepted !== true) {
       return res.status(400).json({ error: 'Markaz yaratish uchun ommaviy oferta va maxfiylik siyosatiga rozilik bering.' })
     }
@@ -303,7 +278,6 @@ router.post('/register-free', async (req, res, next) => {
       const company = {
         id: companyId,
         name: companyName,
-        tenantSlug: uniqueTenantSlug(db.companies, companyName),
         label: cleanString(db.settings?.companyLabel || 'markaz', 30),
         phone,
         email,
@@ -354,9 +328,6 @@ router.post('/register-free', async (req, res, next) => {
 
 router.post('/register-free/email-code/request', async (req, res, next) => {
   try {
-    if (['console', 'tenant', 'unknown'].includes(tenantRequestHost(req).kind)) {
-      return res.status(403).json({ error: 'Bu manzilda ro‘yxatdan o‘tish yopilgan.' })
-    }
     const email = normalizeEmail(req.body?.email)
     if (!isValidEmail(email)) return res.status(400).json({ error: 'Email manzilini to‘g‘ri kiriting.' })
 
@@ -397,9 +368,6 @@ router.post('/register-free/email-code/request', async (req, res, next) => {
 
 router.post('/register-free/email-code/verify', async (req, res, next) => {
   try {
-    if (['console', 'tenant', 'unknown'].includes(tenantRequestHost(req).kind)) {
-      return res.status(403).json({ error: 'Bu manzilda ro‘yxatdan o‘tish yopilgan.' })
-    }
     const challengeId = String(req.body?.challengeId || '')
     const code = String(req.body?.code || '')
     if (!/^[A-Za-z0-9_-]{32}$/.test(challengeId) || !/^\d{6}$/.test(code)) {
@@ -445,8 +413,6 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({ error: 'Hisob faol emas.' })
     }
     const company = user.role !== 'owner' ? db.companies.find((c) => c.id === user.companyId && !c.deletedAt) : null
-    const hostProblem = hostAccountProblem(req, user, company)
-    if (hostProblem) return res.status(403).json({ error: hostProblem })
     if (user.role !== 'owner' && !company) {
       return res.status(403).json({ error: "Markaz hisobi topilmadi yoki o'chirilgan." })
     }
@@ -536,15 +502,6 @@ router.post('/login/2fa', async (req, res, next) => {
       const liveOwner = db.owner && db.owner.id === challenge.userId ? db.owner : null
       const liveUser = liveOwner || db.users.find((entry) => entry.id === challenge.userId && !entry.deletedAt)
       if (!liveUser) return { error: 'Hisob faol emas.' }
-      const company = liveUser.role === 'owner'
-        ? null
-        : db.companies.find((entry) => entry.id === liveUser.companyId && !entry.deletedAt)
-      const hostProblem = hostAccountProblem(req, liveUser, company)
-      if (hostProblem) {
-        const error = new Error(hostProblem)
-        error.status = 403
-        throw error
-      }
       const verified = await verifyUserTwoFactorAsync(liveUser, code)
       if (!verified.ok) {
         challenge.attempts += 1
