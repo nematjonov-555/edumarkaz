@@ -605,7 +605,7 @@ router.post('/ai/actions/:id/undo', async (req, res, next) => {
 
 router.use((req, res, next) => {
   const profileRoute = req.path === '/profile/photo' || req.path.startsWith('/profile/photos/')
-  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates', '/chat', '/audit-log']
+  const teacherRoutes = ['/teacher', '/attendance', '/test-categories', '/certificates', '/chat', '/audit-log', '/tasks']
   const allowed = teacherRoutes.some((route) => req.path.startsWith(route)) || profileRoute
   if (req.user.role === 'xodim' && !allowed) {
     return res.status(403).json({ error: 'O‘qituvchi faqat o‘ziga biriktirilgan guruhlarni ko‘ra oladi.' })
