@@ -9,6 +9,7 @@ import { ThemeProvider } from './lib/theme.jsx'
 import { store } from './store/index.js'
 import './index.css'
 import './theme.css'
+import './panel-design.css'
 
 window.Telegram?.WebApp?.ready()
 window.Telegram?.WebApp?.expand()

@@ -1,0 +1,188 @@
+html[data-surface='app']:has(aside) {
+  --panel-bg: #f3f5f4;
+  --panel-surface: #fff;
+  --panel-ink: #171b19;
+  --panel-muted: #737b77;
+  --panel-line: #e8ebe9;
+  --panel-green: #39d9a3;
+  --panel-green-soft: #e4faf1;
+  --panel-green-deep: #075c45;
+  --panel-shadow: 0 2px 10px rgba(27, 41, 34, 0.045);
+}
+
+html[data-surface='app']:has(aside) body {
+  background: var(--panel-bg);
+  color: var(--panel-ink);
+}
+
+html[data-surface='app']:has(aside) .page-bg,
+html[data-surface='app']:has(aside) [class*='bg-[#f5f'],
+html[data-surface='app']:has(aside) [class*='bg-[#f7f'],
+html[data-surface='app']:has(aside) [class*='bg-[#f8f'] {
+  background-color: var(--panel-bg);
+  background-image: none;
+}
+
+html[data-surface='app']:has(aside) aside {
+  border-color: var(--panel-line);
+  background: var(--panel-surface);
+  box-shadow: none;
+}
+
+html[data-surface='app']:has(aside) aside :is(a, button) {
+  border-radius: 11px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+html[data-surface='app']:has(aside) aside :is(a, button):hover {
+  background-color: #f2f5f3;
+  color: var(--panel-ink);
+}
+
+html[data-surface='app']:has(aside) aside nav a[aria-current='page'],
+html[data-surface='app']:has(aside) aside nav a[aria-current='location'],
+html[data-surface='app']:has(aside) aside nav a.active {
+  background: #171b19;
+  color: #fff;
+}
+
+html[data-surface='app']:has(aside) header {
+  border-color: var(--panel-line);
+  background-color: rgba(255, 255, 255, 0.94);
+}
+
+html[data-surface='app']:has(aside) main {
+  min-width: 0;
+  color: var(--panel-ink);
+}
+
+html[data-surface='app']:has(aside) .card,
+html[data-surface='app']:has(aside) .glass,
+html[data-surface='app']:has(aside) .glass-strong,
+html[data-surface='app']:has(aside) .glass-light {
+  border: 1px solid var(--panel-line);
+  border-radius: 17px;
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+}
+
+html[data-surface='app']:has(aside) .btn {
+  min-height: 38px;
+  border-radius: 11px;
+  box-shadow: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-surface='app']:has(aside) .btn:hover {
+  transform: none;
+}
+
+html[data-surface='app']:has(aside) .btn-primary {
+  border-color: #171b19;
+  background: #171b19;
+  color: #fff;
+  box-shadow: none;
+}
+
+html[data-surface='app']:has(aside) .btn-primary:hover {
+  border-color: #303a34;
+  background: #303a34;
+  color: #fff;
+}
+
+html[data-surface='app']:has(aside) .btn-ghost,
+html[data-surface='app']:has(aside) .btn-light {
+  border: 1px solid var(--panel-line);
+  background: #fff;
+  color: var(--panel-ink);
+}
+
+html[data-surface='app']:has(aside) :is(input, select, textarea, .input) {
+  border-color: #dfe5e1;
+  border-radius: 10px;
+  background-color: #fff;
+  box-shadow: none;
+}
+
+html[data-surface='app']:has(aside) :is(input, select, textarea, .input):focus {
+  border-color: #45c997;
+  outline-color: rgba(57, 217, 163, 0.28);
+  box-shadow: 0 0 0 3px rgba(57, 217, 163, 0.14);
+}
+
+html[data-surface='app']:has(aside) :is(h1, h2, h3, h4) {
+  color: var(--panel-ink);
+  letter-spacing: -0.025em;
+}
+
+html[data-surface='app']:has(aside) [class~='text-violet-500'],
+html[data-surface='app']:has(aside) [class~='text-violet-600'],
+html[data-surface='app']:has(aside) [class~='text-violet-700'],
+html[data-surface='app']:has(aside) [class~='text-electric'] {
+  color: var(--panel-green-deep);
+}
+
+html[data-surface='app']:has(aside) [class~='bg-violet-50'],
+html[data-surface='app']:has(aside) [class~='bg-violet-100'],
+html[data-surface='app']:has(aside) [class~='bg-emerald-50'],
+html[data-surface='app']:has(aside) [class~='bg-emerald-100'] {
+  background-color: var(--panel-green-soft);
+}
+
+html[data-surface='app']:has(aside) [class~='border-violet-100'],
+html[data-surface='app']:has(aside) [class~='border-violet-200'],
+html[data-surface='app']:has(aside) [class~='border-emerald-100'],
+html[data-surface='app']:has(aside) [class~='border-emerald-200'] {
+  border-color: #c7f1df;
+}
+
+html[data-surface='app']:has(aside) table {
+  border-color: var(--panel-line);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+html[data-surface='app']:has(aside) :is(th, td) {
+  border-color: var(--panel-line);
+}
+
+html[data-surface='app']:has(aside) th {
+  background: #f8faf9;
+  color: #68726c;
+  font-weight: 700;
+}
+
+html[data-surface='app']:has(aside) [role='dialog'] {
+  border: 1px solid var(--panel-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(24, 39, 31, 0.18);
+}
+
+@media (max-width: 768px) {
+  html[data-surface='app']:has(aside) main {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  html[data-surface='app']:has(aside) :is(.card, .glass, .glass-strong, .glass-light) {
+    border-radius: 14px;
+  }
+
+  html[data-surface='app']:has(aside) table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-surface='app']:has(aside) *,
+  html[data-surface='app']:has(aside) *::before,
+  html[data-surface='app']:has(aside) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
