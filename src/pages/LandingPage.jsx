@@ -19,7 +19,7 @@ import {
   LuUsersRound, LuFileCheck2, LuClipboardCheck, LuRocket, LuHeartHandshake, LuAward,
   LuGlobe, LuWorkflow, LuPlug, LuGauge, LuUserCheck, LuFileText, LuLoaderCircle, LuNavigation,
   LuMinus, LuPlus, LuNotebookTabs, LuChartPie, LuReceiptText, LuMessagesSquare, LuQrCode,
-  LuDoorOpen
+  LuDoorOpen, LuChevronLeft, LuChevronRight, LuPause, LuPlay
 } from 'react-icons/lu'
 
 const NAV = [
@@ -345,6 +345,517 @@ function Hero({ settings }) {
         </div>
       </div>
     </section>
+  )
+}
+
+function CarouselVisual({ kind, t }) {
+  const shell = 'relative mx-auto w-full min-w-0 max-w-[420px]'
+  if (kind === 'overview') {
+    return (
+      <div className={shell}>
+        <div className="carousel-clay-halo absolute -inset-4" aria-hidden="true" />
+        <div className="carousel-clay-visual p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{t("Bugungi ko‘rsatkichlar")}</p>
+              <p className="mt-1 text-base font-extrabold text-white sm:text-lg">{t("Markaz holati")}</p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />{t("Real vaqtda")}
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {[
+              { icon: LuUsers, label: 'O‘quvchilar', value: '248' },
+              { icon: LuCalendarCheck, label: 'Davomat', value: '94%' },
+              { icon: LuWallet, label: 'Tushum', value: '28.4 mln' }
+            ].map((item) => (
+              <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.04] p-2.5 sm:p-3">
+                <item.icon className="h-4 w-4 text-sky" aria-hidden="true" />
+                <p className="mt-2 text-sm font-extrabold text-white sm:text-base">{t(item.value)}</p>
+                <p className="mt-0.5 text-[9px] font-semibold text-white/35">{t(item.label)}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+            <div className="flex items-center justify-between text-[10px] font-bold text-white/40">
+              <span>{t("Haftalik o‘sish")}</span><span className="text-sky">+12%</span>
+            </div>
+            <div className="mt-3 flex h-20 items-end gap-1.5 sm:h-24" aria-hidden="true">
+              {[38, 52, 47, 65, 60, 78, 72, 92].map((height, index) => (
+                <span key={index} className={`flex-1 rounded-t-md ${index === 7 ? 'bg-gradient-to-t from-electric to-sky' : 'bg-white/15'}`} style={{ height: `${height}%` }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'parents') {
+    return (
+      <div className={shell}>
+        <div className="carousel-clay-halo absolute -inset-4" aria-hidden="true" />
+        <div className="carousel-clay-visual p-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-electric/15 text-sky"><LuSend className="h-4 w-4" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-white">{t("Telegram xabarlari")}</p>
+              <p className="mt-0.5 text-[10px] font-semibold leading-4 text-white/35">{t("Ota-onalar uchun avtomatik xabarlar")}</p>
+            </div>
+            <span className="ml-auto shrink-0 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-extrabold text-emerald-300">{t("Avtomatik")}</span>
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {[
+              { icon: LuCalendarCheck, title: 'Davomat', text: 'Aziza bugun darsga kirdi', time: '09:02', tone: 'bg-electric/15 text-sky' },
+              { icon: LuWallet, title: 'To‘lov eslatmasi', text: 'Sentabr to‘lovi qabul qilindi — 850 000 so‘m', time: '09:05', tone: 'bg-emerald-400/10 text-emerald-300' }
+            ].map((message) => (
+              <div key={message.time} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${message.tone}`}><message.icon className="h-4 w-4" aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wide text-white/40">{t(message.title)}</p>
+                    <span className="shrink-0 text-[9px] font-bold text-white/30">{message.time}</span>
+                  </div>
+                  <p className="mt-1 text-xs font-bold leading-5 text-white/75">{t(message.text)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/10 px-3 py-2.5 text-[10px] font-bold text-emerald-300">
+            <LuCheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("Ota-ona xabarni darhol oladi")}
+            <span className="ml-auto rounded-md bg-white/10 px-2 py-0.5 text-white">24/7</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'finance') {
+    return (
+      <div className={shell}>
+        <div className="carousel-clay-halo absolute -inset-4" aria-hidden="true" />
+        <div className="carousel-clay-visual p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{t("Sentabr moliyasi")}</p>
+              <p className="mt-2 text-2xl font-extrabold text-white">{t("28.4 mln")} <span className="text-xs font-bold text-white/35">{t("so‘m")}</span></p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300">
+              <LuTrendingUp className="h-3 w-3" aria-hidden="true" />{t("+18% o‘sish")}
+            </span>
+          </div>
+          <div className="mt-4 flex h-28 items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 pb-3 pt-4" aria-hidden="true">
+            {[34, 48, 42, 61, 56, 74, 88].map((height, index) => (
+              <span key={index} className={`flex-1 rounded-t-lg ${index === 6 ? 'bg-gradient-to-t from-amber-400 to-amber-300' : 'bg-white/15'}`} style={{ height: `${height}%` }} />
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-white/35">{t("Qarzdorlik")}</p>
+              <p className="mt-1 text-lg font-extrabold text-emerald-300">-18%</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-white/35">{t("To‘langan")}</p>
+              <p className="mt-1 text-lg font-extrabold text-sky">86%</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'education') {
+    return (
+      <div className={shell}>
+        <div className="carousel-clay-halo absolute -inset-4" aria-hidden="true" />
+        <div className="carousel-clay-visual p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-electric/15 text-sm font-black text-sky">AK</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-white">Aziza Karimova</p>
+              <p className="mt-0.5 truncate text-[10px] font-semibold text-white/35">{t("Frontend kursi · 2-guruh")}</p>
+            </div>
+            <span className="ml-auto shrink-0 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-extrabold text-emerald-300">{t("Faol")}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-white/35">{t("Test natijasi")}</p>
+              <p className="mt-1 text-2xl font-extrabold text-white">9/10</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-white/45">{t("JavaScript asoslari")}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-white/35">EduCoin</p>
+              <p className="mt-1 flex items-center gap-1.5 text-2xl font-extrabold text-amber-300"><LuSparkles className="h-4 w-4" aria-hidden="true" />340</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-white/45">{t("+120 bu hafta")}</p>
+            </div>
+          </div>
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+            <div className="flex items-center justify-between text-[10px] font-bold text-white/45">
+              <span>{t("Kurs davomiyligi")}</span><span className="text-sky">78%</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              <div className="h-full w-[78%] rounded-full bg-gradient-to-r from-electric to-sky" />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className={shell}>
+      <div className="carousel-clay-halo absolute -inset-4" aria-hidden="true" />
+      <div className="carousel-clay-visual p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300"><LuShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-white">{t("Tizim himoyasi")}</p>
+            <p className="mt-0.5 truncate text-[10px] font-semibold text-white/35">{t("Ma’lumotlar xavfsiz saqlanadi")}</p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-[9px] font-extrabold text-emerald-300">{t("Faol")}</span>
+        </div>
+        <div className="mt-4 space-y-2">
+          {['2FA yoqilgan', '7 ta rol uchun ruxsatlar', 'Har kuni zaxira nusxa'].map((item) => (
+            <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-xs font-bold text-white/70">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-400/10 text-emerald-300"><LuCheck className="h-3.5 w-3.5" aria-hidden="true" /></span>
+              {t(item)}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-sky/20 bg-sky/[0.06] px-3 py-2.5 text-[10px] font-bold text-sky">
+          <span>{t("Oxirgi tekshiruv: hozir")}</span>
+          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />{t("Barqaror")}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const CAROUSEL_AUTOPLAY_MS = 6500
+
+function InfoCarouselSection({ pricingEnabled = true }) {
+  const { t } = useLanguage()
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [direction, setDirection] = useState('next')
+  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focusPaused, setFocusPaused] = useState(false)
+  const [inView, setInView] = useState(true)
+  const [pageVisible, setPageVisible] = useState(true)
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const carouselRef = useRef(null)
+  const pointerStartRef = useRef(null)
+  const slides = [
+    {
+      icon: LuLayers,
+      visual: 'overview',
+      category: 'Boshqaruv',
+      title: 'Butun markaz bitta ekranda',
+      text: 'Lidlar, o‘quvchilar, guruhlar, davomat, to‘lovlar va hisobotlar bir-biriga bog‘langan yagona tizimda.',
+      points: ['CRM va ERP bir platformada', 'Har bir rol uchun alohida panel', 'Ma’lumotlar real vaqtda yangilanadi'],
+      stat: { value: '7 ta rol', label: 'bitta tizimda' },
+      cta: { label: 'Imkoniyatlarni ko‘rish', href: '#imkoniyatlar' },
+      accent: { icon: 'bg-electric/15 text-sky', pill: 'border-sky/30 bg-sky/10 text-sky' }
+    },
+    {
+      icon: LuMessageCircle,
+      visual: 'parents',
+      category: 'Ota-onalar',
+      title: 'Ota-onalar Telegramda xabardor',
+      text: 'Davomat, baho va to‘lov eslatmalari ota-onaga avtomatik yuboriladi — qo‘ng‘iroq va daftar kerak emas.',
+      points: ['Darsga kirish darhol xabar bo‘ladi', 'To‘lov eslatmalari avtomatik yuboriladi', 'Ota-ona portali barcha qurilmada ishlaydi'],
+      stat: { value: '3x tezroq', label: 'ota-ona bilan aloqa' },
+      cta: { label: 'Ekotizimni ko‘rish', href: '#ecosystem' },
+      accent: { icon: 'bg-emerald-400/10 text-emerald-300', pill: 'border-emerald-300/20 bg-emerald-400/10 text-emerald-300' }
+    },
+    {
+      icon: LuWallet,
+      visual: 'finance',
+      category: 'Moliya',
+      title: 'Har bir so‘m nazoratda',
+      text: 'To‘lovlar, qarzdorlik, xarajatlar va oylik hisobotlar avtomatik shakllanadi. Kassa va filiallar bo‘yicha aniq ko‘rinish.',
+      points: ['Naqd, karta va onlayn to‘lovlar', 'Qarzdorlar ro‘yxati avtomatik shakllanadi', 'Chek va QR orqali tekshiruv'],
+      stat: { value: '100%', label: 'shaffof moliya' },
+      cta: { label: 'Panelni jonli ko‘rish', href: '#jonli-panel' },
+      accent: { icon: 'bg-amber-400/10 text-amber-300', pill: 'border-amber-300/20 bg-amber-400/10 text-amber-300' }
+    },
+    {
+      icon: LuGraduationCap,
+      visual: 'education',
+      category: 'Ta’lim',
+      title: 'O‘qish natijalari o‘sadi',
+      text: 'O‘qituvchilar davomat va baholarni tez kiritadi, o‘quvchilar testlar, jadval va EduCoin orqali motivatsiya oladi.',
+      points: ['Onlayn testlar va avtomatik baholash', 'EduCoin va yutuqlar tizimi', 'O‘quvchi portali va qulay jadval'],
+      stat: { value: '+24%', label: 'davomat o‘sishi' },
+      cta: { label: 'EduCoin haqida', href: '#educoin' },
+      accent: { icon: 'bg-violet-400/10 text-violet-300', pill: 'border-violet-300/20 bg-violet-400/10 text-violet-300' }
+    },
+    {
+      icon: LuShieldCheck,
+      visual: 'security',
+      category: 'Ishonch',
+      title: 'Xavfsiz va tez ishga tushadi',
+      text: 'Ma’lumotlar himoyalangan, rollar aniq ajratilgan. 14 kunlik bepul sinov va 1 kunda ishga tushirish yordami bilan boshlang.',
+      points: ['2FA va rollarga asoslangan ruxsatlar', 'Har bir amal tarixi audit jurnalida', 'Bepul sinov — karta talab qilinmaydi'],
+      stat: { value: '99.9%', label: 'tizim ishonchliligi' },
+      cta: { label: 'Bepul demo olish', href: '#boglanish' },
+      accent: { icon: 'bg-emerald-400/10 text-emerald-300', pill: 'border-emerald-300/20 bg-emerald-400/10 text-emerald-300' }
+    }
+  ]
+  const total = slides.length
+  const activeSlide = slides[activeIndex]
+  const SlideIcon = activeSlide.icon
+  const isLastSlide = activeIndex === total - 1
+  const ctaLabel = isLastSlide
+    ? (pricingEnabled ? 'Bepul demo olish' : 'Bepul ro‘yxatdan o‘tish')
+    : activeSlide.cta.label
+  const ctaHref = isLastSlide ? (pricingEnabled ? '/boglanish' : '/bepul') : activeSlide.cta.href
+  const autoPaused = paused || hovered || focusPaused || !inView || !pageVisible || reduceMotion
+  const isRotating = !autoPaused
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReduceMotion(media.matches)
+    update()
+    media.addEventListener?.('change', update)
+    return () => media.removeEventListener?.('change', update)
+  }, [])
+
+  useEffect(() => {
+    const onVisibilityChange = () => setPageVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
+
+  useEffect(() => {
+    const node = carouselRef.current
+    if (!node || !('IntersectionObserver' in window)) return undefined
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.2 })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (autoPaused) return undefined
+    const timer = window.setTimeout(() => {
+      setDirection('next')
+      setActiveIndex((current) => (current + 1) % total)
+    }, CAROUSEL_AUTOPLAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [activeIndex, autoPaused, total])
+
+  const goTo = (index) => {
+    if (index === activeIndex) return
+    setDirection(index > activeIndex ? 'next' : 'prev')
+    setActiveIndex(index)
+  }
+  const showNext = () => {
+    setDirection('next')
+    setActiveIndex((current) => (current + 1) % total)
+  }
+  const showPrev = () => {
+    setDirection('prev')
+    setActiveIndex((current) => (current - 1 + total) % total)
+  }
+  const handleKeyDown = (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      showPrev()
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      showNext()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      goTo(0)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      goTo(total - 1)
+    }
+  }
+  const handleFocus = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocusPaused(true)
+  }
+  const handleBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setFocusPaused(false)
+  }
+  const handlePointerDown = (event) => {
+    if (event.target.closest?.('a, button')) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    pointerStartRef.current = { x: event.clientX, y: event.clientY }
+  }
+  const handlePointerUp = (event) => {
+    const start = pointerStartRef.current
+    pointerStartRef.current = null
+    if (!start || event.target.closest?.('a, button')) return
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return
+    setPaused(true)
+    if (dx < 0) showNext()
+    else showPrev()
+  }
+  const toggleRotation = () => {
+    if (isRotating) {
+      setPaused(true)
+      return
+    }
+    setPaused(false)
+    setFocusPaused(false)
+    setHovered(false)
+  }
+  const slideClass = reduceMotion ? '' : direction === 'prev' ? 'landing-carousel-slide-prev' : 'landing-carousel-slide-next'
+
+  return (
+    <Section id="bir-qarashda" className="scroll-mt-[68px]">
+      <div className="section">
+        <div
+          ref={carouselRef}
+          role="region"
+          aria-roledescription={t('Karusel')}
+          aria-label={t('EduNur haqida foydali ma’lumotlar karuseli')}
+          onKeyDown={handleKeyDown}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          className="carousel-clay relative overflow-hidden p-5 sm:p-7 lg:p-10"
+        >
+          <div className="carousel-clay-blob carousel-clay-blob-a" aria-hidden="true" />
+          <div className="carousel-clay-blob carousel-clay-blob-b" aria-hidden="true" />
+
+          <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <SectionHead
+              eyebrow="Bir qarashda"
+              title="EduNur bir qarashda"
+              text="Platforma, ota-onalar, moliya va ta’lim jarayoni haqida eng muhim ma’lumotlar — bitta karuselda."
+              className="max-w-2xl"
+            />
+            <span className="carousel-clay-pill self-start lg:self-end" aria-hidden="true">
+              <span className="carousel-clay-pill-dot" aria-hidden="true" />
+              {t('5 ta bo‘lim')}
+            </span>
+          </div>
+
+          <div
+            className="relative mt-8 touch-pan-y"
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => { pointerStartRef.current = null }}
+          >
+            <div
+              key={`${activeIndex}-${direction}`}
+              id="landing-carousel-slide"
+              role="group"
+              aria-roledescription={t('Slayd')}
+              aria-label={`${activeIndex + 1} / ${total}: ${t(activeSlide.title)}`}
+              className={`grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)] ${slideClass}`}
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`carousel-clay-chip ${activeSlide.accent.pill}`}>
+                    <SlideIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t(activeSlide.category)}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">{t('EduNur bir qarashda')}</span>
+                </div>
+                <h3 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-[34px]">{t(activeSlide.title)}</h3>
+                <p className="mt-4 max-w-xl text-sm leading-7 text-white/55 sm:text-[15px]">{t(activeSlide.text)}</p>
+                <ul className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                  {activeSlide.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-xs font-semibold leading-5 text-white/70 sm:text-[13px]">
+                      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${activeSlide.accent.icon}`}>
+                        <LuCheck className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      <span>{t(point)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-7 flex flex-wrap items-center gap-4">
+                  {isLastSlide ? (
+                    <Link to={ctaHref} className="btn-primary h-11 gap-2 rounded-2xl px-5 text-xs font-extrabold">
+                      {t(ctaLabel)} <LuArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <a href={ctaHref} className="btn-primary h-11 gap-2 rounded-2xl px-5 text-xs font-extrabold">
+                      {t(ctaLabel)} <LuArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                  <div className="border-l border-white/10 pl-4">
+                    <p className="text-xl font-extrabold leading-none text-white sm:text-2xl">{t(activeSlide.stat.value)}</p>
+                    <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wide text-white/35">{t(activeSlide.stat.label)}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="min-w-0" aria-hidden="true">
+                <CarouselVisual kind={activeSlide.visual} t={t} />
+              </div>
+            </div>
+          </div>
+
+          <p className="sr-only" aria-live={autoPaused ? 'polite' : 'off'} aria-atomic="true">
+            {t('Slayd')} {activeIndex + 1} / {total}: {t(activeSlide.title)}
+          </p>
+
+          <div className="relative mt-8 border-t border-white/10 pt-5">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('Slaydlar')}>
+                {slides.map((slide, index) => {
+                  const active = activeIndex === index
+                  return (
+                    <button
+                      key={slide.category}
+                      type="button"
+                      onClick={() => goTo(index)}
+                      aria-label={`${t('Slayd')} ${index + 1}: ${t(slide.category)}`}
+                      aria-pressed={active}
+                      aria-controls="landing-carousel-slide"
+                      className={`carousel-clay-tab ${active ? 'is-active' : ''}`}
+                    >
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      <span className="hidden sm:inline">{t(slide.category)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <span className="carousel-clay-counter mr-1 sm:mr-2" aria-hidden="true">
+                  {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  onClick={showPrev}
+                  aria-label={t('Oldingi slayd')}
+                  className="carousel-clay-icon-btn"
+                >
+                  <LuChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleRotation}
+                  disabled={reduceMotion}
+                  aria-label={reduceMotion ? t('Harakatni kamaytirish yoqilgan') : isRotating ? t('Aylanishni to‘xtatish') : t('Aylanishni davom ettirish')}
+                  title={reduceMotion ? t('Harakatni kamaytirish yoqilgan') : t(isRotating ? 'Aylanishni to‘xtatish' : 'Aylanishni davom ettirish')}
+                  className="carousel-clay-icon-btn is-accent"
+                >
+                  {isRotating ? <LuPause className="h-4 w-4" aria-hidden="true" /> : <LuPlay className="h-4 w-4" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={showNext}
+                  aria-label={t('Keyingi slayd')}
+                  className="carousel-clay-icon-btn"
+                >
+                  <LuChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="carousel-clay-progress mt-4" aria-hidden="true">
+              <div
+                className="carousel-clay-progress-fill"
+                style={{ width: `${((activeIndex + 1) / total) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
   )
 }
 
@@ -2519,6 +3030,7 @@ export default function LandingPage() {
       </header>
 
       <Hero settings={settings} />
+      <InfoCarouselSection pricingEnabled={pricingEnabled} />
       <EcosystemSection />
       <OverviewSection />
       <LivePanelSection />

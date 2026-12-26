@@ -3098,7 +3098,9 @@ function teacherStudents(db, req, groupId) {
       profilePhoto: s.profilePhoto || '',
       phone: s.phone,
       parentName: s.parentName,
-      parentPhone: s.parentPhone
+      parentPhone: s.parentPhone,
+      telegramLinked: Boolean(s.telegramChatId || s.telegramUserId),
+      parentTelegramLinked: Boolean(s.parentTelegramChatId || s.parentTelegramUserId)
     }))
 }
 

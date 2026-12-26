@@ -193,6 +193,25 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
   )
 }
 
+function TelegramLinkBadge({ label, linked }) {
+  const { t } = useLanguage()
+  const status = linked ? t('Telegramga ulangan') : t('Telegramga ulanmagan')
+  return (
+    <span
+      title={`${t(label)}: ${status}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-extrabold leading-none ${
+        linked
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+          : 'border-red-200 bg-red-50 text-red-600'
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${linked ? 'bg-emerald-500' : 'bg-red-500'}`} aria-hidden="true" />
+      {t(label)}
+      <span className="sr-only">: {status}</span>
+    </span>
+  )
+}
+
 function TeacherFinance({ payroll, loading }) {
   const { t } = useLanguage()
   if (loading) return <p className="rounded-xl border border-slate-100 p-6 text-center text-sm text-slate-500">{t("Moliya hisoboti yuklanmoqda...")}</p>
@@ -1889,17 +1908,23 @@ export default function TeacherPanel() {
                     {tab === 'students' && (
                       <div className="divide-y divide-slate-100">
                         {data.students.map((student) => (
-                          <div key={student.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                            <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-10 w-10" />
-                            <div className="min-w-0">
-                              <button type="button" onClick={() => openStudentProfile(student)} className="teacher-student-name truncate text-left text-sm font-bold hover:text-electric hover:underline">
-                                {student.fullName}
-                              </button>
-                              <p className="mt-0.5 text-xs text-slate-400">{student.phone || t('Telefon kiritilmagan')}{student.parentName ? ` · ${t('Ota-ona:')} ${student.parentName}` : ''}</p>
+                          <div key={student.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                            <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-10 w-10 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                  <TelegramLinkBadge label="Ota-ona" linked={Boolean(student.parentTelegramLinked)} />
+                                  <TelegramLinkBadge label="O‘quvchi" linked={Boolean(student.telegramLinked)} />
+                                </span>
+                                <button type="button" onClick={() => openStudentProfile(student)} className="teacher-student-name min-w-0 max-w-full truncate text-left text-sm font-bold hover:text-electric hover:underline">
+                                  {student.fullName}
+                                </button>
+                              </div>
+                              <p className="mt-1 text-xs text-slate-400">{student.phone || t('Telefon kiritilmagan')}{student.parentName ? ` · ${t('Ota-ona:')} ${student.parentName}` : ''}</p>
                               {student.monthlyPayment && <p className="mt-1 text-[10px] font-semibold text-slate-500">{t("Oylik summa:")}{' '}                              {student.monthlyPayment.fee > 0 ? money(student.monthlyPayment.fee) : t('belgilanmagan')}
                               </p>}
                             </div>
-                            <div className="ml-auto flex shrink-0 items-center gap-2">
+                            <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto sm:justify-start">
                               {student.monthlyPayment && (
                                 <span className={`inline-flex rounded-full px-2 py-1 text-[9px] font-bold ${
                                   student.monthlyPayment.status === 'paid' ? 'bg-emerald-50 text-emerald-700'
