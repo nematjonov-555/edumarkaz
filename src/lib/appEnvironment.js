@@ -17,14 +17,7 @@ export const TENANT_BASE_DOMAIN = String(import.meta.env.VITE_TENANT_BASE_DOMAIN
 
 export function isRootHost() {
   if (typeof window === 'undefined') return false
-  const hostname = String(window.location.hostname || '').toLowerCase()
-  return hostname === TENANT_BASE_DOMAIN || isLocalHost()
-}
-
-export function isLocalHost() {
-  if (typeof window === 'undefined') return false
-  const hostname = String(window.location.hostname || '').toLowerCase()
-  return hostname === 'localhost' || hostname === '::1' || /^127(?:\.\d{1,3}){3}$/.test(hostname)
+  return String(window.location.hostname || '').toLowerCase() === TENANT_BASE_DOMAIN
 }
 
 export function isTenantHost() {

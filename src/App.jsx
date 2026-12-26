@@ -4,7 +4,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router
 import { bootstrapAuth, logout } from './store/authSlice.js'
 import { Spinner } from './components/ui.jsx'
 import { useLanguage } from './lib/language.jsx'
-import { consoleUrl, isConsoleHost, isLocalHost, isRootHost, isStandaloneApp, isTenantHost } from './lib/appEnvironment.js'
+import { consoleUrl, isConsoleHost, isRootHost, isStandaloneApp, isTenantHost } from './lib/appEnvironment.js'
 import { useAmountsHidden } from './lib/amountVisibility.js'
 import Brand from './components/Brand.jsx'
 import AppShell from './components/AppShell.jsx'
@@ -154,7 +154,7 @@ export default function App() {
   if (rootHost && (ownerPath || studentPortalPath === '/kirish')) {
     return <Navigate to="/" replace />
   }
-  if (rootHost && !isLocalHost() && studentPortalPath === '/royxatdan-otish') {
+  if (rootHost && studentPortalPath === '/royxatdan-otish') {
     return <ExternalRedirect to={consoleUrl(studentPortalPath)} />
   }
   if (tenantHost && ownerPath) {
