@@ -151,10 +151,8 @@ export default function App() {
   const telegramInitData = window.Telegram?.WebApp?.initData
   const studentPortalPath = withoutLocale(location.pathname)
   const ownerPath = studentPortalPath === '/owner' || studentPortalPath.startsWith('/owner/')
-  if (rootHost && (ownerPath || studentPortalPath === '/kirish')) {
-    return <Navigate to="/" replace />
-  }
-  if (rootHost && studentPortalPath === '/royxatdan-otish') {
+  const ownerAuthPath = ['/kirish', '/royxatdan-otish'].includes(studentPortalPath)
+  if (rootHost && (ownerPath || ownerAuthPath)) {
     return <ExternalRedirect to={consoleUrl(studentPortalPath)} />
   }
   if (tenantHost && ownerPath) {
