@@ -28,6 +28,7 @@ const BOTTOM_TABS = [
 const GROUP_SECTION_TABS = [
   { id: 'group', title: 'Guruh', icon: LuGraduationCap },
   { id: 'homework', title: 'Vazifalar', icon: LuBookOpen },
+  { id: 'materials', title: 'Materiallar', icon: LuFileText },
   { id: 'calendar', title: 'Davomat', icon: LuCalendarDays },
   { id: 'grades', title: 'Baholar', icon: LuStar }
 ]
@@ -36,6 +37,7 @@ const TAB_TITLES = {
   home: 'Bosh sahifa',
   group: 'Guruh',
   homework: 'Vazifalar',
+  materials: 'Materiallar',
   tests: 'Testlar',
   calendar: 'Davomat',
   grades: 'Baholar',
@@ -43,6 +45,9 @@ const TAB_TITLES = {
   qr: 'QR karta',
   store: 'EduCoin',
   messages: 'Chat',
+  profile: 'Profil',
+  payments: 'To‘lovlar',
+  certificates: 'Sertifikatlar',
   settings: 'Sozlamalar'
 }
 
@@ -52,7 +57,8 @@ const PREFERENCE_LABELS = {
   reminders: 'Darsdan 1 soat oldingi eslatma',
   lessonSummary: 'Dars tugagandagi xulosa',
   achievements: 'Yangi yutuq va nishonlar',
-  store: 'Do‘kon va EduCoin xabarlari'
+  store: 'Do‘kon va EduCoin xabarlari',
+  materials: 'Yangi o‘quv materiallari'
 }
 const TELEGRAM_BOT_USERNAME = 'edunuruzbot'
 const STUDENT_ID_KEY = 'edunur-student-id'
@@ -884,6 +890,40 @@ function StudentPortal() {
                 </div>
               </div>
             </Card>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Card className="sp-tone-sky">
+                <div className="p-4 text-center">
+                  <LuUserRound className="h-6 w-6 mx-auto mb-3 text-emerald-400" />
+                  <h3 className="sp-heading text-base font-black text-slate-900">Profil</h3>
+                  <p className="text-sm text-slate-500">{t('Ma’lumotlaringizni tahrirlang')}</p>
+                  <button type="button" onClick={() => navTo('profile')} className="sp-btn sp-btn--compact mt-2">{t('Open')}</button>
+                </div>
+              </Card>
+              <Card className="sp-tone-pink">
+                <div className="p-4 text-center">
+                  <LuWallet className="h-6 w-6 mx-auto mb-3 text-red-400" />
+                  <h3 className="sp-heading text-base font-black text-slate-900">To‘lvlar</h3>
+                  <p className="text-sm text-slate-500">{t('To‘lov tarixini ko‘ring')}</p>
+                  <button type="button" onClick={() => navTo('payments')} className="sp-btn sp-btn--compact mt-2">{t('Open')}</button>
+                </div>
+              </Card>
+              <Card className="sp-tone-purple">
+                <div className="p-4 text-center">
+                  <LuAward className="h-6 w-6 mx-auto mb-3 text-purple-400" />
+                  <h3 className="sp-heading text-base font-black text-slate-900">Sertifikatlar</h3>
+                  <p className="text-sm text-slate-500">{t('Sertifikatlaringizni boshqaring')}</p>
+                  <button type="button" onClick={() => navTo('certificates')} className="sp-btn sp-btn--compact mt-2">{t('Open')}</button>
+                </div>
+              </Card>
+              <Card className="sp-tone-orange">
+                <div className="p-4 text-center">
+                  <LuPlay className="h-6 w-6 mx-auto mb-3 text-orange-400" />
+                  <h3 className="sp-heading text-base font-black text-slate-900">Testlar</h3>
+                  <p className="text-sm text-slate-500">{t('Testlarni yakunlang')}</p>
+                  <button type="button" onClick={() => navTo('tests')} className="sp-btn sp-btn--compact mt-2">{t('Open')}</button>
+                </div>
+              </Card>
+            </div>
             {(dashboard.tests || []).length > 0 && (
               <Card className="sp-tone-sky">
                 <div className="flex flex-wrap items-center justify-between gap-3">

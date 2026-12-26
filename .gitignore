@@ -18,3 +18,4 @@ server/uploads/products/*
 server/uploads/homework/*
 !server/uploads/homework/.gitkeep
 server/uploads/backups/
+.opencode/
