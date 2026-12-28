@@ -24,7 +24,12 @@ export function studentHistoryForMonth(db, companyId, studentId, month) {
       title: entry.title || '',
       status: entry.status,
       note: entry.note || '',
-      imageFile: entry.imageFile || ''
+      imageFile: entry.imageFile || '',
+      ...(entry.submissionFile ? { submissionFile: entry.submissionFile } : {}),
+      ...(entry.submissionNote ? { submissionNote: entry.submissionNote } : {}),
+      ...(entry.submittedAt ? { submittedAt: entry.submittedAt } : {}),
+      ...(entry.teacherFeedback ? { teacherFeedback: entry.teacherFeedback } : {}),
+      ...(entry.feedbackAt ? { feedbackAt: entry.feedbackAt } : {})
     }))
 
   return { attendance, grades, homework }

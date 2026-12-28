@@ -12,6 +12,8 @@ export const RECEIPT_DIR = path.join(__dirname, 'uploads', 'receipts')
 export const PROFILE_IMAGE_DIR = path.join(__dirname, 'uploads', 'profiles')
 export const PRODUCT_IMAGE_DIR = path.join(__dirname, 'uploads', 'products')
 export const HOMEWORK_IMAGE_DIR = path.join(__dirname, 'uploads', 'homework')
+export const HOMEWORK_SUBMISSION_DIR = path.join(__dirname, 'uploads', 'homework-submissions')
+export const MATERIAL_DIR = path.join(__dirname, 'uploads', 'materials')
 export const CERTIFICATE_TEMPLATE_DIR = path.join(__dirname, 'uploads', 'certificate-templates')
 export const CERTIFICATE_IMAGE_DIR = path.join(__dirname, 'uploads', 'certificates')
 
@@ -202,6 +204,7 @@ export function defaultDatabase() {
     branches: [],
     attendance: [],
     homeworkChecks: [],
+    lessonMaterials: [],
     grades: [],
     teacherPlans: [],
     teacherPlanCategories: [],
@@ -245,6 +248,8 @@ export async function initDatabase() {
   await fs.mkdir(PROFILE_IMAGE_DIR, { recursive: true })
   await fs.mkdir(PRODUCT_IMAGE_DIR, { recursive: true })
   await fs.mkdir(HOMEWORK_IMAGE_DIR, { recursive: true })
+  await fs.mkdir(HOMEWORK_SUBMISSION_DIR, { recursive: true })
+  await fs.mkdir(MATERIAL_DIR, { recursive: true })
   await fs.mkdir(CERTIFICATE_TEMPLATE_DIR, { recursive: true })
   await fs.mkdir(CERTIFICATE_IMAGE_DIR, { recursive: true })
   let exists = true

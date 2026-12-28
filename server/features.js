@@ -143,7 +143,11 @@ export function companyFeatureForRequest(path, method, query = {}) {
     if (/^\/teacher\/groups\/[^/]+\/grades$/.test(path)) return 'grades'
     if (/^\/teacher\/groups\/[^/]+\/progress$/.test(path)) return 'lessonPlans'
     if (/^\/teacher\/groups\/[^/]+\/telegram-link$/.test(path)) return 'telegramGroups'
+    if (/^\/teacher\/groups\/[^/]+\/materials(?:\/[^/]+)?$/.test(path)) return 'studentPortal'
     return 'students'
+  }
+  if (path === '/teacher/materials' || path.startsWith('/teacher/materials/')) {
+    return 'studentPortal'
   }
   if (path === '/teacher/tests' || path.startsWith('/teacher/tests/') || path === '/test-categories' || path.startsWith('/test-categories/')) {
     return 'studentPortal'
