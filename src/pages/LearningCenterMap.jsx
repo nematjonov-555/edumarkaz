@@ -249,11 +249,11 @@ export default function LearningCenterMap() {
         onSelectCenter={selectCenter}
         onChooseLocation={chooseOriginOnMap}
         route={visibleRoute}
-        location={routeOrigin ? {
+        location={directionsOpen && routeOrigin ? {
           latitude: routeOrigin.latitude,
           longitude: routeOrigin.longitude,
           label: t(routeOrigin.source === 'device' ? 'Sizning joylashuvingiz' : 'Tanlangan boshlanish nuqtasi')
-        } : myLocation ? {
+        } : directionsOpen && myLocation ? {
           ...myLocation,
           label: t('Sizning joylashuvingiz')
         } : null}

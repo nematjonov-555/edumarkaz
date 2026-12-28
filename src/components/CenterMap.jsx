@@ -59,10 +59,9 @@ export default function CenterMap({
       attribution: 'Imagery &copy; Esri, World Imagery Wayback (2026-05-28); imagery acquisition dates vary by location',
       maxZoom: 23
     }).addTo(map)
-    const streetLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-      attribution: '&copy; Google',
-      maxZoom: 20
+    const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri',
+      maxZoom: 23
     })
     const roadsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Roads &copy; Esri, HERE, Garmin, and OpenStreetMap contributors',
@@ -106,7 +105,7 @@ export default function CenterMap({
     const map = mapRef.current
     const roadsLayer = roadsLayerRef.current
     if (!map || !roadsLayer) return
-    const shouldShow = roadsVisible && baseLayer === 'satellite'
+    const shouldShow = baseLayer === 'satellite' ? roadsVisible : true
     if (shouldShow && !map.hasLayer(roadsLayer)) map.addLayer(roadsLayer)
     if (!shouldShow && map.hasLayer(roadsLayer)) map.removeLayer(roadsLayer)
   }, [baseLayer, roadsVisible])
