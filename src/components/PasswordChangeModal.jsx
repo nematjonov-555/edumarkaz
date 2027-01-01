@@ -57,7 +57,14 @@ export default function PasswordChangeModal({ open, onClose }) {
           <span className="label">{t('Yangi parol')}</span>
           <div className="relative">
             <input type={show ? 'text' : 'password'} className="input pr-11" value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} required />
-            <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+            <button
+              type="button"
+              onClick={() => setShow(!show)}
+              title={t(show ? 'Parolni yashirish' : 'Parolni ko‘rsatish')}
+              aria-label={t(show ? 'Parolni yashirish' : 'Parolni ko‘rsatish')}
+              aria-pressed={show}
+              className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate-500 transition hover:bg-violet-100 hover:text-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"
+            >
               {show ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}
             </button>
           </div>
