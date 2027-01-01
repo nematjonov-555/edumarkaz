@@ -225,7 +225,9 @@ export default function CompanySchedule() {
     interactionRef.current = {
       group,
       dayIndex,
-      dayWidths: [...dayColumnWidths],
+      dayWidths: Array.from(boardRef.current?.children || [])
+        .slice(1)
+        .map((column) => column.getBoundingClientRect().width),
       days: [...(group.days || [])],
       time: parseScheduleTime(group.time),
       mode,
@@ -310,9 +312,7 @@ export default function CompanySchedule() {
     return room === selectedRoom
   }), [positionedGroups, selectedRoom, t])
   const eventsByDay = useMemo(() => arrangeByDay(visibleGroups), [visibleGroups])
-  const dayColumnWidths = DAYS.map(({ code }) => Math.max(MIN_DAY_WIDTH, eventsByDay[code].laneCount * EVENT_LANE_WIDTH))
-  const boardWidth = Math.max(1040, 56 + dayColumnWidths.reduce((sum, width) => sum + width, 0))
-  const scheduleGridColumns = `56px ${dayColumnWidths.map((width) => `${width}px`).join(' ')}`
+  const scheduleGridColumns = `56px ${DAYS.map(({ code }) => `minmax(${eventsByDay[code].laneCount * EVENT_LANE_WIDTH}px, ${eventsByDay[code].laneCount}fr)`).join(' ')}`
   const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
 
@@ -401,7 +401,7 @@ export default function CompanySchedule() {
                 <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-[1040px]" style={{ width: `${boardWidth}px` }}>
+                <div className="min-w-[1040px] w-full">
                   <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
                     <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
                     {DAYS.map((day) => (
@@ -451,8 +451,8 @@ export default function CompanySchedule() {
                                   '--schedule-group-accent': colors.accent,
                                   '--schedule-group-hover': colors.hover,
                                   top: `${top + 2}px`,
-                                  left: `calc(${(lane / laneCount) * 100}% + 3px)`,
-                                  width: `calc(${100 / laneCount}% - 6px)`,
+                                  left: `${lane * EVENT_LANE_WIDTH + 3}px`,
+                                  width: `${EVENT_LANE_WIDTH - 6}px`,
                                   height: `${height}px`,
                                   touchAction: 'none'
                                 }}
