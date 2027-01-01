@@ -14,7 +14,7 @@ import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
   LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
-  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff, LuClipboardList
+  LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff, LuClipboardList, LuCalendarDays
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
@@ -25,6 +25,7 @@ const companyNav = [
   { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
   { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers, feature: 'students' },
   { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck, feature: 'students' },
+  { to: '/panel/jadval', label: 'Haftalik jadval', icon: LuCalendarDays, feature: 'students', bossOnly: true },
   { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace, feature: 'attendance' },
   { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
   { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' },
@@ -59,7 +60,8 @@ function SidebarNav({ kind, userRole, subscription, pendingInquiries = 0, onNavi
     : userRole === 'xodim' || !subscription?.active
       ? companyNav.filter((item) => item.to === '/tolov')
       : companyNav.filter((item) => (!item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature])) &&
-        (item.feature !== 'learningCenterMap' || userRole === 'boshliq'))
+        (item.feature !== 'learningCenterMap' || userRole === 'boshliq') &&
+        (!item.bossOnly || userRole === 'boshliq'))
   return (
     <nav className="space-y-1">
       {items.map((item) => (

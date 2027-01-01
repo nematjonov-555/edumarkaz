@@ -1,78 +1,68 @@
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) {
+  background-color: #f1f3f5;
+  background-image: none;
+}
+
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .card {
-  border: 2px solid rgba(255, 255, 255, 0.96);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(198, 244, 50, 0.09), transparent 34%),
-    linear-gradient(145deg, #fff 0%, #fcf9ff 72%, #f7f1ff 100%);
-  box-shadow:
-    0 5px 0 rgba(109, 40, 217, 0.13),
-    0 16px 30px rgba(76, 29, 149, 0.12),
-    inset 0 2px 0 #fff,
-    inset 0 -4px 8px rgba(109, 40, 217, 0.045);
+  border: 1px solid #e5e9ec;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(19, 34, 45, 0.045);
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card {
   position: relative;
   display: flex;
-  min-height: 154px;
+  min-height: 126px;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  border-radius: 23px;
-  padding: 16px;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  border-radius: 18px;
+  padding: 15px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card::after {
-  position: absolute;
-  right: -24px;
-  bottom: -34px;
-  width: 100px;
-  height: 100px;
-  border: 14px solid rgba(124, 58, 237, 0.055);
-  border-radius: 50%;
-  content: '';
-  pointer-events: none;
+  content: none;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-label {
-  color: #594479;
+  color: #64717b;
   line-height: 1.35;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-icon {
-  border: 2px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 3px 0 rgba(109, 40, 217, 0.12),
-    0 7px 14px rgba(76, 29, 149, 0.1),
-    inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  border: 0;
+  background: #e5faf3;
+  color: #07875f;
+  box-shadow: none;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-reading {
   position: relative;
   z-index: 1;
-  border-color: rgba(109, 40, 217, 0.09);
+  border-color: #edf0f2;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-value {
-  color: #24133d;
+  color: #17212b;
   line-height: 1.15;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-hint {
-  color: #766b84;
+  color: #66737d;
   line-height: 1.4;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) :is(a, button):focus-visible {
-  outline: 3px solid #6d28d9;
+  outline: 3px solid #159b75;
   outline-offset: 3px;
 }
 
 @media (max-width: 639px) {
   html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card {
-    min-height: 140px;
-    padding: 14px;
+    min-height: 112px;
+    padding: 13px;
   }
 }
 

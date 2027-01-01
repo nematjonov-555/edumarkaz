@@ -116,7 +116,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
   const [anchor, setAnchor] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
   const [selectedDate, setSelectedDate] = useState(autoDate)
-  const columns = `190px repeat(${dates.length}, 68px)`
+  const columns = `184px repeat(${dates.length}, 52px)`
   const activeStudent = students.find((student) => student.id === editingStudentId)
   const activeDate = isMobile ? currentDate : autoDate
 
@@ -151,12 +151,25 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
 
   return (
     <>
-    <div className="overflow-x-auto rounded-xl border border-slate-100">
-      <div className="divide-y divide-slate-100 md:min-w-max">
+    <div className="overflow-x-auto rounded-xl border border-slate-200">
+      <div className="md:min-w-max">
+        <div className="sticky top-0 z-20 hidden border-b border-slate-200 bg-slate-50 text-center md:grid" style={{ gridTemplateColumns: columns }}>
+          <div className="sticky left-0 z-30 flex items-center px-3 text-left text-[10px] font-bold text-slate-500">{t('O‘quvchi')}</div>
+          {dates.map((sessionDate) => {
+            const weekday = WEEKDAY_CODES[new Date(`${sessionDate}T12:00:00`).getDay()]
+            return (
+              <div key={sessionDate} className={`grid min-h-11 content-center gap-0.5 border-l border-slate-100 text-[9px] ${sessionDate === today ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}>
+                <span className="font-semibold">{t(weekday)}</span>
+                <span className="font-extrabold">{sessionDate.slice(8, 10)}</span>
+              </div>
+            )
+          })}
+        </div>
+        <div className="divide-y divide-slate-100">
         {students.map((student) => {
           const mobileDate = activeDate
           return (
-          <div key={student.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-2 pl-2 pr-[8px] first:pt-2 md:grid-cols-[var(--calendar-columns)]" style={{ '--calendar-columns': columns }}>
+          <div key={student.id} className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-1.5 pl-2 pr-[8px] md:grid-cols-[var(--calendar-columns)]" style={{ '--calendar-columns': columns }}>
             <div className="sticky left-0 z-10 flex min-w-0 items-center bg-white px-2">
               <p className="truncate text-xs font-bold text-slate-800" title={student.fullName}>{student.fullName}</p>
             </div>
@@ -170,6 +183,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
             ))}
           </div>
         )})}
+        </div>
       </div>
     </div>
     {activeStudent && anchor && createPortal(
@@ -1954,10 +1968,10 @@ export default function TeacherPanel() {
 
                     {tab === 'attendance' && (
                       <div>
-                        <p className="mb-3 text-xs font-semibold text-slate-500">{date.slice(0, 7)}{' '}{t("·")}{' '}{lessonDates.length}{' '}{t("ta dars kuni. Kerakli sana katagini bosib davomatni belgilang yoki tahrirlang.")}</p>
-                        <div className="mb-4 flex flex-wrap gap-2">
+                        <div className="mb-3 flex flex-wrap items-center gap-2">
+                          <span className="mr-1 text-[11px] font-semibold text-slate-500">{date.slice(0, 7)} · {lessonDates.length} {t('dars kuni')}</span>
                           {ATTENDANCE_STATUSES.map((status) => (
-                            <span key={status.value} className={`badge ${status.soft}`}>{t(status.label)}{t(":")}{' '}{attendanceTotals[status.value]}</span>
+                            <span key={status.value} className={`badge !rounded-full ${status.soft}`}>{t(status.label)} {attendanceTotals[status.value]}</span>
                           ))}
                         </div>
                         <MatrixRows students={data.students} dates={gradeDates} currentDate={date} editingStudentId={editingStudentId} onToggleEditing={toggleStudentEditing} onSelectDate={selectExtraDate}
@@ -1978,17 +1992,15 @@ export default function TeacherPanel() {
                           renderCell={(student, sessionDate) => {
                             const status = attendance[sessionDate]?.[student.id]
                             const StatusIcon = ATTENDANCE_BUTTONS.find((item) => item.value === status)?.Icon
-                            const tone = { present: 'border-emerald-200 bg-emerald-50', absent: 'border-red-200 bg-red-50', late: 'border-amber-200 bg-amber-50', excused: 'border-slate-200 bg-slate-100' }[status] || 'border-slate-200 bg-white'
+                            const tone = { present: 'border-emerald-100 bg-emerald-50 text-emerald-700', absent: 'border-red-100 bg-red-50 text-red-600', late: 'border-amber-100 bg-amber-50 text-amber-700', excused: 'border-slate-200 bg-slate-100 text-slate-600' }[status] || 'border-slate-200 bg-white text-slate-300'
                             return (
-                              <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`}>
-                                <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
-                                <div className="grid flex-1 place-items-center">
-                                  {StatusIcon && <StatusIcon className={`h-5 w-5 ${status === 'present' ? 'text-emerald-600' : status === 'absent' ? 'text-red-600' : status === 'late' ? 'text-amber-600' : 'text-slate-600'}`} />}
-                                </div>
-                              </div>
+                              <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${tone}`}>
+                                {StatusIcon ? <StatusIcon className="h-4 w-4" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                                <span className="sr-only">{t(ATTENDANCE_BUTTONS.find((item) => item.value === status)?.label || 'Belgilanmagan')}</span>
+                              </span>
                             )
                           }} />
-                        <p className="mt-4 text-xs font-semibold text-slate-500">{t(saving === 'attendance' ? 'Davomat saqlanmoqda...' : 'Belgilash bilan avtomatik saqlanadi (barcha o‘quvchilar belgilanganda).')}</p>
+                        <p role="status" aria-live="polite" className="mt-3 text-[11px] font-semibold text-slate-500">{t(saving === 'attendance' ? 'Davomat saqlanmoqda...' : 'O‘zgarishlar avtomatik saqlanadi.')}</p>
                       </div>
                     )}
 

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api, API_BASE } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
-import { todayInput, dateUz, ATTENDANCE_STATUSES, initials } from '../lib/format.js'
+import { todayInput, dateUz, ATTENDANCE_STATUSES } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, ButtonSelect, DatePicker } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import {
@@ -566,15 +566,13 @@ export default function CompanyAttendance() {
   return (
     <div>
       <PageHeader
-      eyebrow={t('Davomat')}
-      title={t('Kunlik davomat')}
-      description={t('Guruh va sanani tanlang. Davomat har bir belgilashda avtomatik saqlanadi.')}
+        title={t('Davomat')}
         action={
           <button type="button" onClick={loadAttendance} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
         }
       />
 
-      <div className="card p-4">
+      <div className="card p-3 sm:p-4">
         <div className="grid gap-3 lg:grid-cols-[1.2fr_.8fr]">
           <div className="min-w-0">
             <span className="label">{t('Guruh')}</span>
@@ -594,7 +592,7 @@ export default function CompanyAttendance() {
           </div>
         </div>
         {group && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-400">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
             <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{group.studentCount} {t('o‘quvchi')}</span>
             <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || t('Vaqt kiritilmagan')}</span>
             <span>{group.teacherName}</span>
@@ -604,10 +602,10 @@ export default function CompanyAttendance() {
       </div>
 
       {qrAttendanceEnabled ? (
-        <div className="card mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="card mt-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="flex items-center gap-2 text-sm font-extrabold text-slate-800"><LuQrCode className="h-4 w-4 text-electric" />{t('QR karta orqali davomat')}</p>
-            <p className="mt-1 text-[11px] text-slate-500">{qrStatus || t('O‘quvchining QR kartasini kamera yoki skaner bilan o‘qing.')}</p>
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><LuQrCode className="h-4 w-4 text-emerald-600" />{t('QR davomat')}</p>
+            {qrStatus && <p role="status" className="mt-1 text-[11px] text-slate-500">{qrStatus}</p>}
           </div>
           <div className="flex gap-2">
             <input className="input min-w-0 sm:w-56" value={qrCode} onChange={(event) => setQrCode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && markQrAttendance(qrCode)} placeholder={t('QR skaner kodini kiriting')} />
@@ -617,7 +615,7 @@ export default function CompanyAttendance() {
           {qrOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4"><div className="w-full max-w-sm rounded-3xl bg-white p-4"><div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">{t('QR kodni skaner qiling')}</p><button type="button" onClick={stopQrCamera} className="text-xs font-bold text-red-600">{t('Yopish')}</button></div><video ref={qrVideoRef} muted playsInline className="aspect-video w-full rounded-2xl bg-slate-900 object-cover" /><p className="mt-2 text-xs text-slate-500">{qrStatus}</p></div></div>}
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-500">{t('QR davomat ushbu tarifda mavjud emas.')}</div>
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3 text-xs text-slate-500">{t('QR davomat ushbu tarifda mavjud emas.')}</div>
       )}
 
       {loading ? (
@@ -630,55 +628,72 @@ export default function CompanyAttendance() {
         <div className="mt-4"><EmptyState icon={LuUsers} title={t('Guruhda o‘quvchi yo‘q')} description={t('O‘quvchilar bo‘limidan faol o‘quvchilarni shu guruhga biriktiring.')} /></div>
       ) : (
         <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="card mt-4 grid grid-cols-2 divide-y divide-slate-100 overflow-hidden sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             {[
-              { label: t('Keldi'), value: counts.present, icon: LuCheck, tone: 'bg-emerald-50 text-emerald-600' },
-              { label: t('Kechikdi'), value: counts.late, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
-              { label: t('Kelmadi'), value: counts.absent, icon: LuX, tone: 'bg-red-50 text-red-600' },
-              { label: t('Sababli'), value: counts.excused, icon: LuShieldCheck, tone: 'bg-slate-100 text-slate-600' }
+              { label: t('Keldi'), value: counts.present, tone: 'bg-emerald-500' },
+              { label: t('Kechikdi'), value: counts.late, tone: 'bg-amber-500' },
+              { label: t('Kelmadi'), value: counts.absent, tone: 'bg-red-500' },
+              { label: t('Sababli'), value: counts.excused, tone: 'bg-slate-400' }
             ].map((item) => (
-              <div key={item.label} className="card flex items-center justify-between p-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</p>
-                  <p className="mt-1 text-xl font-extrabold text-slate-900">{item.value}</p>
-                </div>
-                <span className={`grid h-10 w-10 place-items-center rounded-xl ${item.tone}`}><item.icon className="h-5 w-5" /></span>
+              <div key={item.label} className="flex items-center justify-between gap-2 px-4 py-3">
+                <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className={`h-2 w-2 rounded-full ${item.tone}`} />{item.label}</span>
+                <strong className="text-base text-slate-900">{item.value}</strong>
               </div>
             ))}
           </div>
 
           <div className="card mt-4 overflow-hidden">
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">{t('O‘quvchilar ro‘yxati')}</h2>
-                <p className="mt-0.5 text-[10px] text-slate-400">{counts.total} {t('o‘quvchi')} · {saving ? t('Avtomatik saqlanmoqda...') : updatedAt ? `${t('Oxirgi saqlash')}: ${dateUz(updatedAt)}` : t('Belgilash avtomatik saqlanadi')}</p>
+                <h2 className="text-sm font-bold text-slate-900">{t('O‘quvchilar')} <span className="ml-1 text-xs font-medium text-slate-400">{counts.total}</span></h2>
+                <p role="status" aria-live="polite" className="mt-0.5 text-[10px] text-slate-500">{saving ? t('Saqlanmoqda...') : updatedAt ? `${t('Saqlangan')}: ${dateUz(updatedAt)}` : t('Avtomatik saqlanadi')}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => markAll('present')} className="btn-light text-[11px]"><LuCheck className="h-3.5 w-3.5" />{t('Hammasi keldi')}</button>
                 <button type="button" onClick={() => markAll('absent')} className="btn-light text-[11px]"><LuX className="h-3.5 w-3.5" />{t('Hammasi kelmadi')}</button>
               </div>
             </div>
+            <div className="hidden grid-cols-[minmax(0,1fr)_auto] items-center border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[10px] font-bold text-slate-500 sm:grid">
+              <span>{t('O‘quvchi')}</span>
+              <span>{t('Davomat holati')}</span>
+            </div>
             <div className="divide-y divide-slate-100">
               {students.map((student) => (
-                <div key={student.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div key={student.id} className="flex flex-col gap-2.5 px-3 py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-4">
                   <div className="flex items-center gap-3">
-                    <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
+                    <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-emerald-100 text-emerald-700" />
                     <div>
                       <p className="text-xs font-bold text-slate-800">{student.fullName}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-400">{student.phone}{student.profilePhoto ? ` · ${t('rasm bor')}` : ` · ${t('rasm yo‘q')}`}</p>
+                      <p className="mt-0.5 text-[10px] text-slate-500">{student.phone}</p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5 sm:flex">
+                  <div className="flex flex-wrap gap-1.5 sm:justify-end">
                     {ATTENDANCE_STATUSES.map((status) => {
                       const active = (marks[student.id] || 'present') === status.value
+                      const StatusIcon = {
+                        present: LuCheck,
+                        absent: LuX,
+                        late: LuClock3,
+                        excused: LuShieldCheck
+                      }[status.value] || LuCheck
+                      const activeTone = {
+                        present: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+                        absent: 'border-red-200 bg-red-50 text-red-700',
+                        late: 'border-amber-200 bg-amber-50 text-amber-700',
+                        excused: 'border-slate-200 bg-slate-100 text-slate-700'
+                      }[status.value]
                       return (
                         <button
                           key={status.value}
                           type="button"
                           onClick={() => changeMark(student.id, status.value)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${active ? status.color : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
+                          aria-label={`${student.fullName}: ${t(status.label)}`}
+                          aria-pressed={active}
+                          title={t(status.label)}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-semibold transition-colors ${active ? activeTone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
                         >
-                          {t(status.label)}
+                          <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t(status.label)}</span>
                         </button>
                       )
                     })}
@@ -686,15 +701,12 @@ export default function CompanyAttendance() {
                 </div>
               ))}
             </div>
-            <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/50 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="relative grid h-12 w-12 place-items-center rounded-full" style={{ background: `conic-gradient(#1d6bff ${rate * 3.6}deg, #e2e8f0 0deg)` }}>
+                <div className="relative grid h-12 w-12 place-items-center rounded-full" style={{ background: `conic-gradient(#0b9f74 ${rate * 3.6}deg, #e2e8f0 0deg)` }}>
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-white text-[10px] font-extrabold text-slate-900">{rate}%</div>
                 </div>
-                <div>
-                  <p className="text-xs font-extrabold text-slate-800">{t('Bugungi davomat darajasi')}</p>
-                  <p className="text-[10px] text-slate-400">{t('Keldi va kechikdi hisobga olinadi')}</p>
-                </div>
+                <p className="text-xs font-bold text-slate-700">{t('Davomat')}</p>
               </div>
             </div>
           </div>

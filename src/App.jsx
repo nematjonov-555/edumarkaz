@@ -35,6 +35,7 @@ import CompanyTasks from './pages/CompanyTasks.jsx'
 import CompanySettings from './pages/CompanySettings.jsx'
 import CompanyBranches from './pages/CompanyBranches.jsx'
 import CompanyAttendance from './pages/CompanyAttendance.jsx'
+import CompanySchedule from './pages/CompanySchedule.jsx'
 import CompanyStudentStore from './pages/CompanyStudentStore.jsx'
 import CompanyCertificates from './pages/CompanyCertificates.jsx'
 import TeacherPanel from './pages/TeacherPanel.jsx'
@@ -207,6 +208,7 @@ export default function App() {
               <Route path="panel/hisobotlar" element={<CompanyReports />} />
               <Route path="panel/sozlamalar" element={<CompanySettings />} />
               <Route element={<RequireCompanyBoss />}>
+                <Route path="panel/jadval" element={<CompanySchedule />} />
                 <Route path="panel/xarita" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="map" /></Suspense>} />
                 <Route path="panel/xarita-arizalar" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="inquiries" /></Suspense>} />
               </Route>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
@@ -125,6 +125,7 @@ export default function CompanyGroups() {
   const [branches, setBranches] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [branchFilter, setBranchFilter] = useState('all')
@@ -221,6 +222,16 @@ export default function CompanyGroups() {
     })
     setFormOpen(true)
   }
+
+  useEffect(() => {
+    if (loading) return
+    const editId = searchParams.get('edit')
+    if (!editId) return
+    const group = groups.find((item) => String(item.id) === editId)
+    if (!group) return
+    openEdit(group)
+    setSearchParams({}, { replace: true })
+  }, [groups, loading, searchParams, setSearchParams])
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
 
@@ -359,9 +370,7 @@ export default function CompanyGroups() {
   return (
     <div>
       <PageHeader
-        eyebrow="O‘quv jarayoni"
         title="Guruhlar"
-        description="Kurs yo‘nalishlari, o‘qituvchilar, jadval va bandlikni boshqaring. Guruhga o‘quvchilar o‘quvchilar bo‘limidan biriktiriladi."
         action={
           <div className="flex gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
@@ -482,7 +491,6 @@ export default function CompanyGroups() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editing ? 'Guruhni tahrirlash' : 'Yangi guruh yaratish'}
-        description="O‘qituvchi ixtiyoriy. Agar guruhda o‘quvchi bo‘lsa, uni o‘chirishdan oldin ularni boshqa guruhga o‘tkazing."
         size="lg"
         footer={
           <>

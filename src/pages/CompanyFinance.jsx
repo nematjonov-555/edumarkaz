@@ -6,7 +6,7 @@ import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector } from '../components/ui.jsx'
 import {
   LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
   LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck, LuSend
@@ -33,7 +33,6 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   const canManage = ['boshliq', 'menejer'].includes(account?.user?.role)
 
   const [payments, setPayments] = useState([])
-  const [students, setStudents] = useState([])
   const [monthlyGroups, setMonthlyGroups] = useState([])
   const [month, setMonth] = useState(todayInput().slice(0, 7))
   const [monthlyQuery, setMonthlyQuery] = useState('')
@@ -53,7 +52,6 @@ export default function CompanyFinance({ monthlyOnly = false }) {
     try {
       const data = await api(`/company/payments?month=${encodeURIComponent(month)}`)
       setPayments(data.payments)
-      setStudents(data.students)
       setMonthlyGroups(data.monthlyGroups || [])
     } catch (err) {
       setError(handleError(err, false))
@@ -70,9 +68,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   const stats = useMemo(() => ({
     month: payments.filter((p) => String(p.paidAt || '').slice(0, 7) === monthKey).reduce((sum, p) => sum + Number(p.amount || 0), 0),
     total: payments.reduce((sum, p) => sum + Number(p.amount || 0), 0),
-    count: payments.length,
-    debt: students.reduce((sum, s) => sum + Math.max(0, Number(s.balance || 0)), 0)
-  }), [payments, students, monthKey])
+    count: payments.length
+  }), [payments, monthKey])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -181,9 +178,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   return (
     <div>
       <PageHeader
-        eyebrow="Moliya"
-        title={monthlyOnly ? 'Oylik to‘lovlar' : 'To‘lovlar va balans'}
-        description={monthlyOnly ? 'O‘quvchi ism-familiyasini qidiring, uning guruhlarini tanlab oylik to‘lovni qayd eting.' : 'O‘quvchilardan qabul qilingan to‘lovlar, qarzdorlik va kassa harakati. Oylik to‘lovlar «Oylik to‘lov» bo‘limidan qabul qilinadi.'}
+        title={monthlyOnly ? 'Oylik to‘lovlar' : 'To‘lovlar'}
         action={
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={load} className="btn-light"><LuRefreshCcw className="h-4 w-4" />{t('Yangilash')}</button>
@@ -192,19 +187,18 @@ export default function CompanyFinance({ monthlyOnly = false }) {
         }
       />
 
-      {!monthlyOnly && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {!monthlyOnly && <div className="card mt-1 grid grid-cols-1 divide-y divide-slate-100 overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {[
-          { label: t('Joriy oy tushumi'), value: money(stats.month), icon: LuTrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: t('Umumiy tushum'), value: money(stats.total), icon: LuWallet, tone: 'bg-blue-50 text-electric' },
-          { label: t('To‘lovlar soni'), value: stats.count, icon: LuReceipt, tone: 'bg-violet-50 text-violet-600' },
-          { label: t('Qarzdorlik'), value: money(stats.debt), icon: LuCircleAlert, tone: 'bg-red-50 text-red-600' }
+          { label: t('Joriy oy tushumi'), value: money(stats.month), icon: LuTrendingUp },
+          { label: t('Tranzaksiyalar'), value: stats.count, icon: LuReceipt },
+          { label: t('O‘rtacha to‘lov'), value: money(stats.count ? Math.round(stats.total / stats.count) : 0), icon: LuWallet }
         ].map((item) => (
-          <div key={item.label} className="card flex items-center justify-between p-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{item.label}</p>
-              <p className="mt-1 text-lg font-extrabold text-slate-900">{item.value}</p>
+          <div key={item.label} className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold text-slate-500">{item.label}</p>
+              <p className="mt-1 truncate text-base font-extrabold text-slate-900">{item.value}</p>
             </div>
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ${item.tone}`}><item.icon className="h-5 w-5" /></span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><item.icon className="h-4 w-4" aria-hidden="true" /></span>
           </div>
         ))}
       </div>}
@@ -212,8 +206,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       {monthlyOnly && <section className="card mt-4 overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900">{t('Oylik to‘lovni qabul qilish')}</h2>
-            <p className="mt-1 text-xs text-slate-500">{t('O‘quvchi ism-familiyasini yozing — u a’zo bo‘lgan guruhlar chiqadi. Kerakli guruhni tanlab to‘lovni qayd eting.')}</p>
+            <h2 className="text-sm font-bold text-slate-900">{t('Oylik to‘lov')}</h2>
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <div className="space-y-1">
@@ -285,15 +278,13 @@ export default function CompanyFinance({ monthlyOnly = false }) {
       </section>}
 
       {!monthlyOnly && <>
-      <div className="card mt-4 flex flex-col gap-2 p-4 sm:flex-row">
+      <div className="card mt-4 grid gap-2 p-3 md:grid-cols-[minmax(0,1.4fr)_minmax(170px,.8fr)_minmax(170px,.8fr)]">
         <div className="relative flex-1">
           <LuSearch className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input className="input pl-10" placeholder={t('O‘quvchi, guruh yoki izoh...')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <ButtonSelect className="sm:max-w-[190px]" value={method} onChange={(event) => setMethod(event.target.value)} options={[{ value: 'all', label: 'Barcha usullar' }, ...PAYMENT_METHODS]} />
-        <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[11px] font-bold text-slate-500 sm:flex">
-          <LuUsers className="h-3.5 w-3.5" />{students.length} {t('o‘quvchi')}
-        </div>
+        <MonthSelector value={month} language={language} onChange={setMonth} t={t} />
       </div>
 
       {loading ? (
@@ -309,32 +300,32 @@ export default function CompanyFinance({ monthlyOnly = false }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left">
               <thead className="border-b border-slate-100 bg-slate-50/70">
-                <tr className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-3.5">{t('Sana')}</th>
-                  <th className="px-5 py-3.5">{t('O‘quvchi')}</th>
-                  <th className="px-5 py-3.5">{t('Guruh')}</th>
-                  <th className="px-5 py-3.5">{t('Usul')}</th>
-                  <th className="px-5 py-3.5">{t('Qabul qilgan')}</th>
-                  <th className="px-5 py-3.5 text-right">{t('Summa')}</th>
+                <tr className="text-[10px] font-bold text-slate-500">
+                  <th className="px-4 py-3">{t('Sana')}</th>
+                  <th className="px-4 py-3">{t('O‘quvchi')}</th>
+                  <th className="px-4 py-3">{t('Guruh')}</th>
+                  <th className="px-4 py-3">{t('Usul')}</th>
+                  <th className="px-4 py-3">{t('Qabul qilgan')}</th>
+                  <th className="px-4 py-3 text-right">{t('Summa')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((payment) => {
                   const Icon = METHOD_ICONS[payment.method] || LuReceipt
                   return (
-                    <tr key={payment.id} className="text-xs transition hover:bg-blue-50/30">
-                      <td className="px-5 py-3.5 font-semibold text-slate-500">{dateUz(payment.paidAt)}</td>
-                      <td className="px-5 py-3.5">
+                    <tr key={payment.id} className="text-xs transition-colors hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-500">{dateUz(payment.paidAt)}</td>
+                      <td className="px-4 py-3">
                         <p className="font-bold text-slate-800">{payment.studentName}</p>
                         {payment.note && <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-400">{payment.note}</p>}
                         {payment.receiptNo && <p className="mt-0.5 font-mono text-[9px] font-bold tracking-wide text-slate-400">{payment.receiptNo}</p>}
                       </td>
-                      <td className="px-5 py-3.5"><span className="badge bg-slate-100 text-slate-600">{payment.groupName}</span></td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-3"><span className="badge bg-slate-100 text-slate-600">{payment.groupName}</span></td>
+                      <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600"><Icon className="h-3.5 w-3.5 text-slate-400" />{t(PAYMENT_METHODS.find((m) => m.value === payment.method)?.label || payment.method)}</span>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-500">{payment.recordedByName}</td>
-                      <td className="px-5 py-3.5 text-right font-extrabold text-emerald-600">+{money(payment.amount)}</td>
+                      <td className="px-4 py-3 text-slate-500">{payment.recordedByName}</td>
+                      <td className="px-4 py-3 text-right font-extrabold text-emerald-700">+{money(payment.amount)}</td>
                     </tr>
                   )
                 })}
