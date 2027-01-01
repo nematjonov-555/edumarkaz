@@ -77,11 +77,11 @@ function hslHex(hue, saturation, lightness) {
 
 function groupColor(hue) {
   return {
-    bg: hslHex(hue, 52, 83),
-    border: hslHex(hue, 58, 60),
+    bg: hslHex(hue, 52, 79),
+    border: hslHex(hue, 58, 56),
     text: '#17212b',
     accent: '#263943',
-    hover: hslHex(hue, 52, 79)
+    hover: hslHex(hue, 52, 75)
   }
 }
 
