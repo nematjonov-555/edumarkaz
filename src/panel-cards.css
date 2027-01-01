@@ -176,6 +176,11 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   color: var(--schedule-group-accent);
 }
 
+.schedule-group-course,
+.schedule-group-chip svg {
+  color: rgba(23, 33, 43, 0.75) !important;
+}
+
 .schedule-group-resize:hover {
   background-color: var(--schedule-group-hover);
 }

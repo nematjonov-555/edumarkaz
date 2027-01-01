@@ -21,16 +21,6 @@ const HOUR_HEIGHT = 64
 const BOARD_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT
 const MIN_DAY_WIDTH = 146
 const EVENT_LANE_WIDTH = 146
-const GROUP_COLORS = [
-  { bg: '#eff6ff', border: '#bfdbfe', text: '#1e3a8a', accent: '#2563eb', hover: '#dbeafe' },
-  { bg: '#f5f3ff', border: '#ddd6fe', text: '#4c1d95', accent: '#7c3aed', hover: '#ede9fe' },
-  { bg: '#fff1f2', border: '#fecdd3', text: '#9f1239', accent: '#e11d48', hover: '#ffe4e6' },
-  { bg: '#fffbeb', border: '#fde68a', text: '#92400e', accent: '#d97706', hover: '#fef3c7' },
-  { bg: '#ecfeff', border: '#a5f3fc', text: '#155e75', accent: '#0891b2', hover: '#cffafe' },
-  { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', accent: '#059669', hover: '#d1fae5' },
-  { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412', accent: '#ea580c', hover: '#ffedd5' },
-  { bg: '#eef2ff', border: '#c7d2fe', text: '#3730a3', accent: '#4f46e5', hover: '#e0e7ff' }
-]
 
 function parseScheduleTime(value) {
   const times = [...String(value || '').matchAll(/(?:^|[^\d])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/g)]
@@ -61,11 +51,38 @@ function shiftedDays(days, shift) {
     .sort((a, b) => DAYS.findIndex((day) => day.code === a) - DAYS.findIndex((day) => day.code === b))
 }
 
-function groupColorIndex(group) {
+function groupHue(group) {
   const key = String(group.id || group.name || '')
   let hash = 0
   for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
-  return hash % GROUP_COLORS.length
+  return hash % 360
+}
+
+function hslHex(hue, saturation, lightness) {
+  const normalizedHue = ((hue % 360) + 360) % 360
+  const s = saturation / 100
+  const l = lightness / 100
+  const chroma = (1 - Math.abs(2 * l - 1)) * s
+  const x = chroma * (1 - Math.abs((normalizedHue / 60) % 2 - 1))
+  const segment = Math.floor(normalizedHue / 60)
+  const rgb = segment === 0 ? [chroma, x, 0]
+    : segment === 1 ? [x, chroma, 0]
+      : segment === 2 ? [0, chroma, x]
+        : segment === 3 ? [0, x, chroma]
+          : segment === 4 ? [x, 0, chroma]
+            : [chroma, 0, x]
+  const match = l - chroma / 2
+  return `#${rgb.map((value) => Math.round((value + match) * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
+function groupColor(hue) {
+  return {
+    bg: hslHex(hue, 70, 74),
+    border: hslHex(hue, 70, 57),
+    text: '#17212b',
+    accent: '#243640',
+    hover: hslHex(hue, 70, 70)
+  }
 }
 
 function arrangeByDay(groups) {
@@ -103,14 +120,23 @@ export default function CompanySchedule() {
   const [scheduleForm, setScheduleForm] = useState({ days: [], start: '', end: '', room: '', teacherId: '' })
   const groupColors = useMemo(() => {
     const assigned = new Map()
-    const used = new Set()
+    const assignedHues = []
+    const minimumHueGap = Math.min(18, 270 / Math.max(groups.length, 1))
     for (const group of [...groups].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
-      let index = groupColorIndex(group)
-      if (used.size < GROUP_COLORS.length) {
-        while (used.has(index)) index = (index + 1) % GROUP_COLORS.length
-        used.add(index)
+      let hue = groupHue(group)
+      let attempts = 0
+      while (
+        attempts < 360 &&
+        assignedHues.some((existingHue) => {
+          const distance = Math.abs(existingHue - hue)
+          return Math.min(distance, 360 - distance) < minimumHueGap
+        })
+      ) {
+        hue = (hue + 137.508) % 360
+        attempts += 1
       }
-      assigned.set(group.id, GROUP_COLORS[index])
+      assignedHues.push(hue)
+      assigned.set(group.id, groupColor(hue))
     }
     return assigned
   }, [groups])
@@ -411,7 +437,7 @@ export default function CompanySchedule() {
                           {events.map(({ group, time, lane }) => {
                             const top = ((time.start - START_HOUR * 60) / 60) * HOUR_HEIGHT
                             const height = Math.max(56, ((time.end - time.start) / 60) * HOUR_HEIGHT - 4)
-                            const colors = groupColors.get(group.id) || GROUP_COLORS[groupColorIndex(group)]
+                            const colors = groupColors.get(group.id) || groupColor(groupHue(group))
                             return (
                               <div
                                 key={`${group.id}-${day.code}`}
@@ -445,7 +471,7 @@ export default function CompanySchedule() {
                                     <LuPencil className="h-3 w-3 shrink-0" aria-hidden="true" />
                                   </span>
                                   <span className="schedule-group-time mt-1 flex items-center gap-1 text-[9px] font-medium"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
-                                  {height >= 76 && <span className="mt-1 block truncate text-[9px] text-slate-600">{group.course}</span>}
+                                  {height >= 76 && <span className="schedule-group-course mt-1 block truncate text-[9px]">{group.course}</span>}
                                 </button>
                                 <button
                                   type="button"
@@ -485,7 +511,7 @@ export default function CompanySchedule() {
               </div>
               <div className="flex flex-wrap gap-2 p-3">
                 {unscheduled.map((group) => {
-                  const colors = groupColors.get(group.id) || GROUP_COLORS[groupColorIndex(group)]
+                  const colors = groupColors.get(group.id) || groupColor(groupHue(group))
                   return (
                     <button
                       key={group.id}
@@ -500,7 +526,7 @@ export default function CompanySchedule() {
                       }}
                     >
                       <span>{group.name}</span>
-                      <LuPencil className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                      <LuPencil className="h-3 w-3" aria-hidden="true" />
                     </button>
                   )
                 })}
