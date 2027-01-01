@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner, ButtonSelect } from '../components/ui.jsx'
 import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert } from 'react-icons/lu'
 
 const DAYS = [
@@ -469,14 +469,15 @@ export default function CompanySchedule() {
         <form id="schedule-edit-form" onSubmit={submitScheduleEdit} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="O‘qituvchi">
-              <select
-                className="input"
+              <ButtonSelect
                 value={scheduleForm.teacherId}
                 onChange={(event) => setScheduleForm((current) => ({ ...current, teacherId: event.target.value }))}
-              >
-                <option value="">{t('O‘qituvchi tanlanmagan')}</option>
-                {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}
-              </select>
+                options={[
+                  { value: '', label: 'O‘qituvchi tanlanmagan' },
+                  ...teachers.map((teacher) => ({ value: teacher.id, label: teacher.fullName }))
+                ]}
+                ariaLabel={t('O‘qituvchi')}
+              />
             </Field>
             <Field label="Xona">
               <input
