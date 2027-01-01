@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { useLanguage, localizedPath } from '../lib/language.jsx'
+import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner } from '../components/ui.jsx'
 import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert } from 'react-icons/lu'
 
 const DAYS = [
@@ -69,18 +68,20 @@ function arrangeByDay(groups) {
 }
 
 export default function CompanySchedule() {
-  const { language, t } = useLanguage()
-  const navigate = useNavigate()
+  const { t } = useLanguage()
   const boardRef = useRef(null)
   const interactionRef = useRef(null)
   const ignoreClickUntilRef = useRef(0)
   const [groups, setGroups] = useState([])
+  const [teachers, setTeachers] = useState([])
   const [selectedRoom, setSelectedRoom] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [dragPreview, setDragPreview] = useState(null)
   const [savingGroupId, setSavingGroupId] = useState('')
   const [interactionActive, setInteractionActive] = useState(false)
+  const [editingGroup, setEditingGroup] = useState(null)
+  const [scheduleForm, setScheduleForm] = useState({ days: [], start: '', end: '', room: '', teacherId: '' })
 
   const load = async () => {
     setLoading(true)
@@ -88,6 +89,7 @@ export default function CompanySchedule() {
     try {
       const data = await api('/company/groups')
       setGroups(data.groups.filter((group) => group.status !== 'yakunlangan'))
+      setTeachers(data.teachers || [])
     } catch (err) {
       setError(handleError(err, false))
     } finally {
@@ -123,8 +125,11 @@ export default function CompanySchedule() {
       setGroups((current) => current.map((item) => item.id === group.id ? data.group : item))
       toast.success(data.message)
       if (data.telegramWarning) toast.warning(data.telegramWarning)
+      setEditingGroup(null)
+      return true
     } catch (err) {
       handleError(err, false)
+      return false
     } finally {
       setSavingGroupId('')
       setDragPreview(null)
@@ -245,10 +250,41 @@ export default function CompanySchedule() {
   const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
 
-  const editGroupPath = (group) => localizedPath(
-    `/panel/guruhlar?edit=${encodeURIComponent(group.id)}`,
-    language
-  )
+  const openScheduleEditor = (group) => {
+    const time = parseScheduleTime(group.time)
+    setEditingGroup(group)
+    setScheduleForm({
+      days: [...(group.days || [])],
+      start: time ? formatTime(time.start) : '',
+      end: time ? formatTime(time.end) : '',
+      room: group.room || '',
+      teacherId: group.teacherId || ''
+    })
+  }
+
+  const submitScheduleEdit = async (event) => {
+    event.preventDefault()
+    if (!editingGroup) return
+    if (!scheduleForm.days.length) return toast.error(t('Kamida bitta hafta kunini tanlang.'))
+    const time = parseScheduleTime(`${scheduleForm.start} - ${scheduleForm.end}`)
+    if (!time || time.start >= time.end) return toast.error(t('Boshlanish vaqti tugash vaqtidan oldin bo‘lishi kerak.'))
+    await saveSchedule({
+      ...editingGroup,
+      days: scheduleForm.days,
+      time: `${scheduleForm.start} - ${scheduleForm.end}`,
+      room: scheduleForm.room.trim(),
+      teacherId: scheduleForm.teacherId
+    })
+  }
+
+  const toggleScheduleDay = (dayCode) => {
+    setScheduleForm((current) => ({
+      ...current,
+      days: current.days.includes(dayCode)
+        ? current.days.filter((day) => day !== dayCode)
+        : [...current.days, dayCode].sort((a, b) => DAYS.findIndex((day) => day.code === a) - DAYS.findIndex((day) => day.code === b))
+    }))
+  }
 
   return (
     <div>
@@ -354,7 +390,7 @@ export default function CompanySchedule() {
                                   aria-label={`${group.name}, ${t(day.name)}, ${group.time}. ${t('Jadvalni tahrirlash')}`}
                                   onClick={() => {
                                     if (Date.now() < ignoreClickUntilRef.current) return
-                                    navigate(editGroupPath(group))
+                                    openScheduleEditor(group)
                                   }}
                                   className="h-full w-full cursor-grab overflow-hidden px-2 pb-7 pt-1.5 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
@@ -372,7 +408,7 @@ export default function CompanySchedule() {
                                   disabled={Boolean(savingGroupId)}
                                   onClick={() => {
                                     if (Date.now() < ignoreClickUntilRef.current) return
-                                    navigate(editGroupPath(group))
+                                    openScheduleEditor(group)
                                   }}
                                   onPointerDown={(event) => {
                                     event.stopPropagation()
@@ -403,16 +439,101 @@ export default function CompanySchedule() {
               </div>
               <div className="flex flex-wrap gap-2 p-3">
                 {unscheduled.map((group) => (
-                  <Link key={group.id} to={editGroupPath(group)} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50">
+                  <button key={group.id} type="button" onClick={() => openScheduleEditor(group)} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50">
                     <span>{group.name}</span>
                     <LuPencil className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                  </Link>
+                  </button>
                 ))}
               </div>
             </section>
           )}
         </>
       )}
+
+      <Modal
+        open={Boolean(editingGroup)}
+        onClose={() => setEditingGroup(null)}
+        title={editingGroup?.name || t('Jadvalni tahrirlash')}
+        description={t('Guruhning kunlari, vaqti, xonasi va o‘qituvchisini shu sahifada o‘zgartiring.')}
+        size="md"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={() => setEditingGroup(null)} disabled={Boolean(savingGroupId)}>{t('Bekor qilish')}</button>
+            <button type="submit" form="schedule-edit-form" className="btn-primary" disabled={Boolean(savingGroupId)}>
+              {savingGroupId ? <Spinner className="h-4 w-4" /> : <LuPencil className="h-4 w-4" />}
+              {t('Saqlash')}
+            </button>
+          </>
+        }
+      >
+        <form id="schedule-edit-form" onSubmit={submitScheduleEdit} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="O‘qituvchi">
+              <select
+                className="input"
+                value={scheduleForm.teacherId}
+                onChange={(event) => setScheduleForm((current) => ({ ...current, teacherId: event.target.value }))}
+              >
+                <option value="">{t('O‘qituvchi tanlanmagan')}</option>
+                {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}
+              </select>
+            </Field>
+            <Field label="Xona">
+              <input
+                className="input"
+                list="schedule-room-options"
+                value={scheduleForm.room}
+                onChange={(event) => setScheduleForm((current) => ({ ...current, room: event.target.value }))}
+                placeholder={t('Masalan: 2-xona')}
+              />
+              <datalist id="schedule-room-options">
+                {rooms.map(([room]) => <option key={room} value={room} />)}
+              </datalist>
+            </Field>
+          </div>
+          <fieldset>
+            <legend className="label">{t('Hafta kunlari')}</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {DAYS.map((day) => {
+                const selected = scheduleForm.days.includes(day.code)
+                return (
+                  <button
+                    key={day.code}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleScheduleDay(day.code)}
+                    className={`min-h-10 min-w-10 rounded-xl border px-3 text-xs font-bold transition-colors ${selected ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    {t(day.code)}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Boshlanish vaqti">
+              <input
+                className="input"
+                type="time"
+                step="900"
+                value={scheduleForm.start}
+                onChange={(event) => setScheduleForm((current) => ({ ...current, start: event.target.value }))}
+                required
+              />
+            </Field>
+            <Field label="Tugash vaqti">
+              <input
+                className="input"
+                type="time"
+                step="900"
+                value={scheduleForm.end}
+                onChange={(event) => setScheduleForm((current) => ({ ...current, end: event.target.value }))}
+                required
+              />
+            </Field>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

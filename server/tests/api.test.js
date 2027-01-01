@@ -315,6 +315,7 @@ test('group schedule conflicts block overlapping teacher or room reservations', 
 
   assert.equal(findGroupScheduleConflict(existing, candidate)?.id, 'group-1')
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', room: '201-XONA' })?.id, 'group-1')
+  assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', room: '202-xona', time: '14:30 - 15:00' }), null)
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', days: ['Se'] }), null)
   assert.equal(findGroupScheduleConflict(existing, { ...candidate, teacherId: 'teacher-2', time: '15:30 - 16:00' }), null)
   assert.equal(findGroupScheduleConflict(existing, candidate, 'group-1'), null)
