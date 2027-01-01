@@ -2038,11 +2038,6 @@ html[data-surface='app'][data-theme='dark'] .nur-popover [role='option'][aria-se
   box-shadow: none !important;
 }
 
-.page-bg .app-sidebar nav a[href*="/guruhlar"] {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
 
 .page-bg .teacher-profile-name {
   border: 0 !important;
