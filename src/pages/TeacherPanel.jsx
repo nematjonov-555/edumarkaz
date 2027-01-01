@@ -1994,7 +1994,7 @@ export default function TeacherPanel() {
                             const StatusIcon = ATTENDANCE_BUTTONS.find((item) => item.value === status)?.Icon
                             const tone = { present: 'border-emerald-100 bg-emerald-50 text-emerald-700', absent: 'border-red-100 bg-red-50 text-red-600', late: 'border-amber-100 bg-amber-50 text-amber-700', excused: 'border-slate-200 bg-slate-100 text-slate-600' }[status] || 'border-slate-200 bg-white text-slate-300'
                             return (
-                              <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${tone}`}>
+                              <span className={`teacher-status-indicator mx-auto grid h-8 w-8 place-items-center rounded-xl border ${tone}`}>
                                 {StatusIcon ? <StatusIcon className="h-4 w-4" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                                 <span className="sr-only">{t(ATTENDANCE_BUTTONS.find((item) => item.value === status)?.label || 'Belgilanmagan')}</span>
                               </span>

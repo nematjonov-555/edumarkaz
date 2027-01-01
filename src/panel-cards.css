@@ -1,66 +1,219 @@
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) {
-  background-color: #f1f3f5;
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) {
+  background-color: #f3f5f4;
   background-image: none;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .card {
-  border: 1px solid #e5e9ec;
-  border-radius: 18px;
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .card {
+  border: 1px solid #e4e9e6;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(19, 34, 45, 0.045);
+  box-shadow: 0 2px 8px rgba(23, 33, 43, 0.035);
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-card {
   position: relative;
   display: flex;
   min-height: 126px;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 16px;
   padding: 15px;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card::after {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-card::after {
   content: none;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-label {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-label {
   color: #64717b;
   line-height: 1.35;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-icon {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-icon {
   border: 0;
   background: #e5faf3;
   color: #07875f;
   box-shadow: none;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-reading {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-reading {
   position: relative;
   z-index: 1;
   border-color: #edf0f2;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-value {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-value {
   color: #17212b;
   line-height: 1.15;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-hint {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-hint {
   color: #66737d;
   line-height: 1.4;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) :is(a, button):focus-visible {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(a, button):focus-visible {
   outline: 3px solid #159b75;
   outline-offset: 3px;
 }
 
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) {
+  color: #17212b;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='bg-slate-50'], [class~='bg-slate-50/80'], [class~='bg-slate-50/70'], [class~='bg-slate-50/60']) {
+  background-color: #f5f7f6 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='bg-slate-100'], [class~='bg-slate-200']) {
+  background-color: #edf1ef !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='bg-slate-900'], [class~='bg-slate-950']) {
+  background-color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='text-slate-950'], [class~='text-slate-900'], [class~='text-slate-800']) {
+  color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='text-slate-700'], [class~='text-slate-600']) {
+  color: #46535e !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='text-slate-500'], [class~='text-slate-400']) {
+  color: #74817b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='bg-blue-50'], [class*='bg-blue-50/'], [class~='bg-blue-100'], [class~='bg-electric/10']) {
+  background-color: #e8f7f1 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='bg-blue-500'], [class~='bg-blue-600'], [class~='bg-electric']) {
+  background-color: #07875f !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='text-electric'], [class~='text-blue-600'], [class~='text-blue-700'], [class~='text-blue-800'], [class~='text-violet-600'], [class~='text-violet-700'], [class~='text-purple-600'], [class~='text-purple-700'], [class~='text-indigo-600']) {
+  color: #07875f !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='border-slate-100'], [class~='border-slate-200'], [class~='border-slate-200/80'], [class~='border-slate-200/70']) {
+  border-color: #e4e9e6 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is([class~='border-blue-100'], [class~='border-blue-200'], [class~='border-electric/20'], [class~='border-electric/30'], [class~='border-electric/40']) {
+  border-color: #b7e5d2 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.divide-slate-100, .divide-slate-200) > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e9e6 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) [class~='focus-visible:ring-electric'] {
+  --tw-ring-color: #159b75 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar {
+  border-right: 1px solid #e4e9e6 !important;
+  background: #fff !important;
+  box-shadow: 2px 0 14px rgba(23, 33, 43, 0.025);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar > .pointer-events-none {
+  display: none;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar .brand-word {
+  color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar .brand-nur {
+  color: #07875f !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar .mt-5.rounded-xl {
+  border-color: #e4e9e6 !important;
+  background: #f7f9f8 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar .mt-5.rounded-xl p:nth-child(2) {
+  color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar [class*='text-white/'] {
+  color: #74817b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar nav a:not(.nav-active) {
+  color: #53615b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar nav a:not(.nav-active):hover {
+  background: #f2f5f3 !important;
+  color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar nav .nav-active {
+  border-radius: 12px !important;
+  background: #17212b !important;
+  color: #fff !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar nav .nav-active svg {
+  color: #fff !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-sidebar .border-t {
+  border-color: #e4e9e6 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .app-topbar {
+  border-color: #e4e9e6 !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(16px);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.btn-primary, .btn-dark) {
+  border: 1px solid #17212b !important;
+  border-radius: 11px !important;
+  background: #17212b !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.btn-primary, .btn-dark):hover {
+  background: #29373f !important;
+  box-shadow: none !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .btn-light {
+  border: 1px solid #dfe5e2 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #34423b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .input {
+  border-color: #dfe5e2 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #17212b !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .input:focus {
+  border-color: #54b894 !important;
+  box-shadow: 0 0 0 3px rgba(7, 135, 95, 0.13) !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.attendance-status-button, .teacher-status-button, .teacher-status-indicator) {
+  border-radius: 9px !important;
+}
+
 @media (max-width: 639px) {
-  html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-workspace) .workspace-stat-card {
+  html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-card {
     min-height: 112px;
     padding: 13px;
   }
@@ -68,10 +221,13 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .teacher-wor
 
 @media (prefers-reduced-motion: reduce) {
   .center-workspace *,
+  .owner-workspace *,
   .teacher-workspace *,
   .center-workspace *::before,
+  .owner-workspace *::before,
   .teacher-workspace *::before,
   .center-workspace *::after,
+  .owner-workspace *::after,
   .teacher-workspace *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;

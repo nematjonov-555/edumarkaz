@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { useLanguage, localizedPath } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
@@ -27,11 +28,26 @@ function parseScheduleTime(value) {
   const end = times[1]
     ? Number(times[1][1]) * 60 + Number(times[1][2])
     : start + 90
-  if (end <= start || start >= END_HOUR * 60 || end <= START_HOUR * 60) return null
-  return {
-    start: Math.max(start, START_HOUR * 60),
-    end: Math.min(end, END_HOUR * 60)
-  }
+  return end > start ? { start, end } : null
+}
+
+function isVisibleTime(time) {
+  return time && time.start >= START_HOUR * 60 && time.start < END_HOUR * 60 && time.end <= END_HOUR * 60
+}
+
+function formatTime(minutes) {
+  const hour = Math.floor(minutes / 60)
+  const minute = minutes % 60
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+function shiftedDays(days, shift) {
+  if (!days.length || !shift) return days
+  return DAYS
+    .map(({ code }, index) => ({ code, index }))
+    .filter(({ code }) => days.includes(code))
+    .map(({ index }) => DAYS[(index + shift + DAYS.length) % DAYS.length].code)
+    .sort((a, b) => DAYS.findIndex((day) => day.code === a) - DAYS.findIndex((day) => day.code === b))
 }
 
 function arrangeByDay(groups) {
@@ -39,7 +55,7 @@ function arrangeByDay(groups) {
     const events = groups
       .filter((group) => (group.days || []).includes(code))
       .map((group) => ({ group, time: parseScheduleTime(group.time) }))
-      .filter((event) => event.time)
+      .filter((event) => isVisibleTime(event.time))
       .sort((a, b) => a.time.start - b.time.start)
     const laneEnds = []
     const placed = events.map((event) => {
@@ -54,10 +70,17 @@ function arrangeByDay(groups) {
 
 export default function CompanySchedule() {
   const { language, t } = useLanguage()
+  const navigate = useNavigate()
+  const boardRef = useRef(null)
+  const interactionRef = useRef(null)
+  const ignoreClickUntilRef = useRef(0)
   const [groups, setGroups] = useState([])
   const [selectedRoom, setSelectedRoom] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [dragPreview, setDragPreview] = useState(null)
+  const [savingGroupId, setSavingGroupId] = useState('')
+  const [interactionActive, setInteractionActive] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -76,6 +99,131 @@ export default function CompanySchedule() {
     load()
   }, [])
 
+  const saveSchedule = async (group) => {
+    setSavingGroupId(group.id)
+    try {
+      const data = await api(`/company/groups/${group.id}`, {
+        method: 'PATCH',
+        body: {
+          name: group.name,
+          course: group.course,
+          teacherId: group.teacherId || '',
+          days: group.days,
+          time: group.time,
+          room: group.room || '',
+          monthlyFee: Number(group.monthlyFee || 0),
+          telegramGroupLink: group.telegramGroupLink || '',
+          branchId: group.branchId || '',
+          capacity: Number(group.capacity || 20),
+          startDate: group.startDate || '',
+          endDate: group.endDate || '',
+          status: group.status || 'faol'
+        }
+      })
+      setGroups((current) => current.map((item) => item.id === group.id ? data.group : item))
+      toast.success(data.message)
+      if (data.telegramWarning) toast.warning(data.telegramWarning)
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSavingGroupId('')
+      setDragPreview(null)
+    }
+  }
+
+  const getDraft = (event, interaction) => {
+    const rect = boardRef.current?.getBoundingClientRect()
+    if (!rect) return interaction.group
+    const dayWidth = (rect.width - 56) / DAYS.length
+    const targetDay = Math.max(0, Math.min(DAYS.length - 1, Math.floor((event.clientX - rect.left - 56) / dayWidth)))
+    const quarterHours = Math.round(((event.clientY - interaction.startY) / HOUR_HEIGHT) * 4)
+    const delta = quarterHours * 15
+    const duration = interaction.time.end - interaction.time.start
+    const start = interaction.mode === 'resize'
+      ? interaction.time.start
+      : Math.max(START_HOUR * 60, Math.min(END_HOUR * 60 - duration, interaction.time.start + delta))
+    const end = interaction.mode === 'resize'
+      ? Math.max(start + 15, Math.min(END_HOUR * 60, interaction.time.end + delta))
+      : start + duration
+    const dayShift = interaction.mode === 'move' ? targetDay - interaction.dayIndex : 0
+    return {
+      ...interaction.group,
+      days: shiftedDays(interaction.days, dayShift),
+      time: `${formatTime(start)} - ${formatTime(end)}`
+    }
+  }
+
+  const startInteraction = (event, group, dayIndex, mode) => {
+    if (event.button !== 0 || savingGroupId || !isVisibleTime(parseScheduleTime(group.time))) return
+    interactionRef.current = {
+      group,
+      dayIndex,
+      days: [...(group.days || [])],
+      time: parseScheduleTime(group.time),
+      mode,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      didMove: false
+    }
+    setInteractionActive(true)
+  }
+
+  const moveInteraction = (event) => {
+    const interaction = interactionRef.current
+    if (!interaction || interaction.pointerId !== event.pointerId) return
+    if (Math.hypot(event.clientX - interaction.startX, event.clientY - interaction.startY) < 4) return
+    interaction.didMove = true
+    const draft = getDraft(event, interaction)
+    interaction.draft = draft
+    setDragPreview(draft)
+  }
+
+  const finishInteraction = (event) => {
+    const interaction = interactionRef.current
+    if (!interaction || interaction.pointerId !== event.pointerId) return
+    const didMove = interaction.didMove || Math.hypot(event.clientX - interaction.startX, event.clientY - interaction.startY) >= 4
+    const draft = didMove ? getDraft(event, interaction) : null
+    interactionRef.current = null
+    setInteractionActive(false)
+    if (!draft) {
+      setDragPreview(null)
+      return
+    }
+    const oldTime = parseScheduleTime(interaction.group.time)
+    const newTime = parseScheduleTime(draft.time)
+    const daysChanged = interaction.days.join(',') !== draft.days.join(',')
+    if (!oldTime || !newTime || (!daysChanged && oldTime.start === newTime.start && oldTime.end === newTime.end)) {
+      setDragPreview(null)
+      return
+    }
+    ignoreClickUntilRef.current = Date.now() + 500
+    setDragPreview(draft)
+    void saveSchedule(draft)
+  }
+
+  const cancelInteraction = (event) => {
+    if (interactionRef.current?.pointerId !== event.pointerId) return
+    interactionRef.current = null
+    setInteractionActive(false)
+    setDragPreview(null)
+  }
+
+  useEffect(() => {
+    if (!interactionActive) return undefined
+    const onMove = (event) => moveInteraction(event)
+    const onUp = (event) => finishInteraction(event)
+    const onCancel = (event) => cancelInteraction(event)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+    }
+  }, [interactionActive])
+
   const rooms = useMemo(() => {
     const counts = new Map()
     groups.forEach((group) => {
@@ -85,13 +233,16 @@ export default function CompanySchedule() {
     return [...counts].sort(([a], [b]) => a.localeCompare(b))
   }, [groups, t])
 
-  const visibleGroups = useMemo(() => groups.filter((group) => {
+  const positionedGroups = useMemo(() => dragPreview
+    ? groups.map((group) => group.id === dragPreview.id ? dragPreview : group)
+    : groups, [groups, dragPreview])
+  const visibleGroups = useMemo(() => positionedGroups.filter((group) => {
     if (!selectedRoom) return true
     const room = group.room?.trim() || t('Xona belgilanmagan')
     return room === selectedRoom
-  }), [groups, selectedRoom, t])
+  }), [positionedGroups, selectedRoom, t])
   const eventsByDay = useMemo(() => arrangeByDay(visibleGroups), [visibleGroups])
-  const unscheduled = visibleGroups.filter((group) => !parseScheduleTime(group.time) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
+  const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
 
   const editGroupPath = (group) => localizedPath(
@@ -158,7 +309,11 @@ export default function CompanySchedule() {
                       </div>
                     ))}
                   </div>
-                  <div className="grid" style={{ gridTemplateColumns: '56px repeat(7, minmax(140px, 1fr))' }}>
+                  <div
+                    ref={boardRef}
+                    className="grid"
+                    style={{ gridTemplateColumns: '56px repeat(7, minmax(140px, 1fr))' }}
+                  >
                     <div className="relative border-r border-slate-200 bg-white" style={{ height: BOARD_HEIGHT }}>
                       {Array.from({ length: END_HOUR - START_HOUR }, (_, index) => (
                         <span key={index} className="absolute right-2 -translate-y-1/2 text-[9px] font-medium text-slate-400" style={{ top: index * HOUR_HEIGHT + (index === 0 ? 8 : 0) }}>
@@ -166,7 +321,7 @@ export default function CompanySchedule() {
                         </span>
                       ))}
                     </div>
-                    {DAYS.map((day) => {
+                    {DAYS.map((day, dayIndex) => {
                       const { events, laneCount } = eventsByDay[day.code]
                       return (
                         <div
@@ -181,26 +336,53 @@ export default function CompanySchedule() {
                             const top = ((time.start - START_HOUR * 60) / 60) * HOUR_HEIGHT
                             const height = Math.max(56, ((time.end - time.start) / 60) * HOUR_HEIGHT - 4)
                             return (
-                              <Link
+                              <div
                                 key={`${group.id}-${day.code}`}
-                                to={editGroupPath(group)}
                                 title={`${group.name} · ${group.time} · ${t('Tahrirlash')}`}
-                                aria-label={`${group.name}, ${t(day.name)}, ${group.time}. ${t('Jadvalni tahrirlash')}`}
-                                className="absolute z-10 overflow-hidden rounded-xl border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-left text-emerald-950 transition-colors hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                onPointerDown={(event) => startInteraction(event, group, dayIndex, 'move')}
+                                className={`absolute z-10 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-100 ${savingGroupId === group.id ? 'opacity-70' : ''}`}
                                 style={{
                                   top: `${top + 2}px`,
                                   left: `calc(${(lane / laneCount) * 100}% + 3px)`,
                                   width: `calc(${100 / laneCount}% - 6px)`,
-                                  height: `${height}px`
+                                  height: `${height}px`,
+                                  touchAction: 'none'
                                 }}
                               >
-                                <span className="flex items-center justify-between gap-1">
-                                  <span className="truncate text-[10px] font-bold">{group.name}</span>
-                                  <LuPencil className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                </span>
-                                <span className="mt-1 flex items-center gap-1 text-[9px] font-medium text-emerald-800"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
-                                {height >= 76 && <span className="mt-1 block truncate text-[9px] text-slate-600">{group.course}</span>}
-                              </Link>
+                                <button
+                                  type="button"
+                                  aria-label={`${group.name}, ${t(day.name)}, ${group.time}. ${t('Jadvalni tahrirlash')}`}
+                                  onClick={() => {
+                                    if (Date.now() < ignoreClickUntilRef.current) return
+                                    navigate(editGroupPath(group))
+                                  }}
+                                  className="h-full w-full cursor-grab overflow-hidden px-2 pb-7 pt-1.5 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                >
+                                  <span className="flex items-center justify-between gap-1">
+                                    <span className="truncate text-[10px] font-bold">{group.name}</span>
+                                    <LuPencil className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  </span>
+                                  <span className="mt-1 flex items-center gap-1 text-[9px] font-medium text-emerald-800"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  {height >= 76 && <span className="mt-1 block truncate text-[9px] text-slate-600">{group.course}</span>}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={t('Dars vaqtini tahrirlash')}
+                                  title={t('Pastga sudrab dars vaqtini uzaytiring')}
+                                  disabled={Boolean(savingGroupId)}
+                                  onClick={() => {
+                                    if (Date.now() < ignoreClickUntilRef.current) return
+                                    navigate(editGroupPath(group))
+                                  }}
+                                  onPointerDown={(event) => {
+                                    event.stopPropagation()
+                                    startInteraction(event, group, dayIndex, 'resize')
+                                  }}
+                                  className="absolute bottom-0 left-1/2 grid h-7 w-12 -translate-x-1/2 touch-none place-items-center rounded-t-lg text-emerald-700 hover:bg-emerald-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700 disabled:cursor-wait"
+                                >
+                                  <span className="h-1 w-6 rounded-full bg-current opacity-60" aria-hidden="true" />
+                                </button>
+                              </div>
                             )
                           })}
                         </div>

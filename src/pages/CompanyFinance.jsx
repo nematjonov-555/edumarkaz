@@ -6,7 +6,7 @@ import { api } from '../lib/api.js'
 import MoneyInput from '../components/MoneyInput.jsx'
 import { handleError } from '../lib/handleError.js'
 import { money, dateUz, todayInput, PAYMENT_METHODS } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, Modal, Field, Spinner, ButtonSelect, MonthSelector, DatePicker } from '../components/ui.jsx'
 import {
   LuWallet, LuSearch, LuDownload, LuRefreshCcw, LuTrendingUp, LuUsers,
   LuCircleAlert, LuReceipt, LuBanknote, LuCreditCard, LuLandmark, LuCircleCheck, LuSend
@@ -33,6 +33,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
   const canManage = ['boshliq', 'menejer'].includes(account?.user?.role)
 
   const [payments, setPayments] = useState([])
+  const [students, setStudents] = useState([])
   const [monthlyGroups, setMonthlyGroups] = useState([])
   const [month, setMonth] = useState(todayInput().slice(0, 7))
   const [monthlyQuery, setMonthlyQuery] = useState('')
@@ -52,6 +53,7 @@ export default function CompanyFinance({ monthlyOnly = false }) {
     try {
       const data = await api(`/company/payments?month=${encodeURIComponent(month)}`)
       setPayments(data.payments)
+      setStudents(data.students || [])
       setMonthlyGroups(data.monthlyGroups || [])
     } catch (err) {
       setError(handleError(err, false))
