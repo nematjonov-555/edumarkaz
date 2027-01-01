@@ -52,7 +52,7 @@ export default function OwnerDashboard() {
       />
 
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard variant="workspace" icon={LuBuilding2} label="Jami markazlar" value={data.companies} hint={`${data.activeSubscriptions} ${t('ta faol obuna')}`} />
+        <StatCard variant="workspace" icon={LuBuilding2} label="Jami markazlar" value={data.companies} hint={`${data.activeSubscriptions} ${t('ta faol obuna')} · ${t('Muzlatilgan:')} ${data.frozenSubscriptions}`} />
         <StatCard variant="workspace" icon={LuUsers} label="Foydalanuvchilar" value={data.totalUsers} hint={`${data.totalStudents} ${t('ta o‘quvchi')}`} tone="green" />
         <StatCard variant="workspace" icon={LuClock3} label="Kutilayotgan to‘lov" value={data.pendingPayments} hint="Egasi tasdiqlashi kerak" tone="amber" />
         <StatCard variant="workspace" icon={LuWallet} label="Oylik tasdiqlangan" value={money(data.monthlyRevenue)} hint="Joriy oy bo‘yicha" tone="slate" />
@@ -92,8 +92,8 @@ export default function OwnerDashboard() {
                           <p className="break-words text-xs font-extrabold text-slate-800">{company.name}</p>
                           <p className="text-[10px] text-slate-400">{company.label}</p>
                         </div>
-                        <span className={`badge shrink-0 ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                          {t(company.subscription.active ? 'Faol' : 'Tugagan')}
+                        <span className={`badge shrink-0 ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                          {t(company.subscription.frozen ? 'Obuna muzlatilgan' : company.subscription.active ? 'Faol' : 'Tugagan')}
                         </span>
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500">
@@ -132,8 +132,8 @@ export default function OwnerDashboard() {
                           <td className="py-3.5 text-xs text-slate-600">{company.boss?.fullName || '—'}</td>
                           <td className="py-3.5 text-xs font-bold text-slate-700">{company.studentCount}</td>
                           <td className="py-3.5">
-                            <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                              {t(company.subscription.active ? 'Faol' : 'Tugagan')}
+                            <span className={`badge ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                              {t(company.subscription.frozen ? 'Obuna muzlatilgan' : company.subscription.active ? 'Faol' : 'Tugagan')}
                             </span>
                           </td>
                           <td className="py-3.5 text-right">

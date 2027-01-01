@@ -444,7 +444,9 @@ export function companySummary(db, company) {
   const today = new Date().toISOString().slice(0, 10)
   const paidThrough = company.subscription?.paidThrough || null
   const free = Boolean(company.subscription?.free || company.subscription?.planId === 'free')
-  const active = Boolean(paidThrough && paidThrough >= today)
+  const frozenAt = company.subscription?.frozenAt || null
+  const frozen = Boolean(frozenAt)
+  const active = Boolean(!frozen && paidThrough && paidThrough >= today)
   return {
     id: company.id,
     name: company.name,
@@ -471,6 +473,8 @@ export function companySummary(db, company) {
       modules: subscriptionModules(company.subscription),
       paidThrough,
       active,
+      frozen,
+      frozenAt,
       paymentDetails: company.subscription?.paymentDetails || {},
       lastPaymentAt: company.subscription?.lastPaymentAt || null
     },

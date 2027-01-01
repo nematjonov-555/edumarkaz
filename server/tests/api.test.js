@@ -28,7 +28,15 @@ const { parseImportWorkbook, buildImportTemplateBuffer } = await import('../exce
 const { buildCompanyExportWorkbook } = await import('../company-export.js')
 const XLSX = (await import('xlsx')).default
 const { applyPlanModules, companyFeatureForRequest, moduleEnabled, planModules, subscriptionModules } = await import('../features.js')
-const { addDays, canAssignGradeForAttendance, findGroupScheduleConflict, isValidGroupScheduleTime, subscriptionState } = await import('../utils.js')
+const {
+  addDays,
+  canAssignGradeForAttendance,
+  findGroupScheduleConflict,
+  freezeSubscription,
+  isValidGroupScheduleTime,
+  resumeSubscription,
+  subscriptionState
+} = await import('../utils.js')
 const { findPasswordResetAccount, isValidEmail, maskResetEmail, normalizeEmail, passwordResetCodeHash, passwordResetCodeMatches } = await import('../password-reset.js')
 const { attendanceRiskAlerts, retentionRiskAlerts } = await import('../student-insights.js')
 const { studentHistoryForMonth } = await import('../student-history.js')
@@ -89,7 +97,7 @@ const { parentDashboard } = await import('../routes/parent.js')
 const { buildOwnerReport, createDailyBackup } = await import('../daily-automation.js')
 const { tashkentMonthKey } = await import('../student-coins.js')
 const { createPaymentReceiptNo, monthlyPaymentReceiptText } = await import('../payment-receipts.js')
-const { publicUser } = await import('../db.js')
+const { companySummary, publicUser } = await import('../db.js')
 const { logActivity } = await import('../utils.js')
 const {
   decryptTelegramSecret,
@@ -115,6 +123,37 @@ test('free plan subscriptions follow their paid-through window', () => {
   assert.equal(state.active, false)
   const today = new Date().toISOString().slice(0, 10)
   assert.equal(subscriptionState({ subscription: { planId: 'free', free: true, paidThrough: addDays(today, 90) } }).active, true)
+})
+
+test('frozen subscriptions pause access and extend the paid-through date when resumed', () => {
+  const today = new Date().toISOString().slice(0, 10)
+  const subscription = { paidThrough: addDays(today, 10) }
+  const originalPaidThrough = subscription.paidThrough
+  const frozenAt = new Date().toISOString()
+
+  assert.equal(freezeSubscription(subscription, frozenAt).error, undefined)
+  const frozenState = subscriptionState({ subscription })
+  assert.equal(frozenState.frozen, true)
+  assert.equal(frozenState.frozenAt, frozenAt)
+  assert.equal(frozenState.active, false)
+  const summary = companySummary(
+    { users: [], students: [], groups: [], branches: [] },
+    { id: 'frozen-company', subscription }
+  )
+  assert.equal(summary.subscription.frozen, true)
+  assert.equal(summary.subscription.active, false)
+  assert.match(freezeSubscription(subscription, frozenAt).error, /allaqachon muzlatilgan/)
+
+  const resumedAt = new Date(Date.parse(frozenAt) + 3 * 86400000).toISOString()
+  const resumed = resumeSubscription(subscription, resumedAt)
+  assert.equal(resumed.pausedDays, 3)
+  assert.equal(subscription.paidThrough, addDays(originalPaidThrough, 3))
+  assert.equal(subscription.frozenAt, null)
+  assert.equal(subscriptionState({ subscription }).active, true)
+
+  const expiredSubscription = { paidThrough: addDays(today, -1) }
+  assert.match(freezeSubscription(expiredSubscription, frozenAt).error, /muddati amalda/)
+  assert.equal(expiredSubscription.frozenAt, undefined)
 })
 
 test('billing plans calculate monthly and yearly subscription amounts from settings', () => {

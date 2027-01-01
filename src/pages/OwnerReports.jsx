@@ -74,7 +74,8 @@ export default function OwnerReports() {
 
   const totalApproved = data.payments.filter((p) => p.status === 'approved').reduce((sum, p) => sum + Number(p.amount || 0), 0)
   const active = data.companies.filter((c) => c.subscription.active).length
-  const expired = data.companies.length - active
+  const frozen = data.companies.filter((c) => c.subscription.frozen).length
+  const expired = data.companies.filter((c) => !c.subscription.active && !c.subscription.frozen).length
   const activePercent = data.companies.length ? Math.round((active / data.companies.length) * 100) : 0
   const topCompanies = data.companies
     .map((company) => ({
@@ -90,10 +91,11 @@ export default function OwnerReports() {
     <div>
       <PageHeader eyebrow={t('Hisobot')} title={t('Platforma hisoboti')} description={t('Obunalar, tushumlar va markazlar samaradorligi bo‘yicha umumiy tahlil.')} />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: t('Jami tasdiqlangan tushum'), value: money(totalApproved), icon: LuWallet, tone: 'bg-emerald-50 text-emerald-600' },
           { label: t('Faol markazlar'), value: active, icon: LuCircleCheck, tone: 'bg-blue-50 text-electric' },
+          { label: t('Muzlatilgan obunalar'), value: frozen, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
           { label: t('Tugagan obunalar'), value: expired, icon: LuClock3, tone: 'bg-amber-50 text-amber-600' },
           { label: t('Jami o‘quvchilar'), value: data.overview.totalStudents, icon: LuUsers, tone: 'bg-violet-50 text-violet-600' }
         ].map((item) => (
@@ -187,7 +189,7 @@ export default function OwnerReports() {
                     </td>
                     <td className="px-5 py-3 text-slate-500">{company.studentCount}</td>
                     <td className="px-5 py-3">
-                      <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{company.subscription.active ? t('Faol') : t('Tugagan')}</span>
+                      <span className={`badge ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{t(company.subscription.frozen ? 'Obuna muzlatilgan' : company.subscription.active ? 'Faol' : 'Tugagan')}</span>
                     </td>
                     <td className="px-5 py-3 text-right font-extrabold text-slate-800">{money(company.revenue)}</td>
                   </tr>

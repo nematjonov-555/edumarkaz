@@ -122,9 +122,9 @@ function SidebarContent({ kind, account, pendingInquiries = 0, onNavigate }) {
           <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[10px] font-bold text-white/35"><LuClock3 className="h-3.5 w-3.5" />{t('Obuna')}</span>
-              <span className={`badge ${subscription.active ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/10 text-red-300'}`}>{t(subscription.active ? 'Faol' : 'Tugagan')}</span>
+              <span className={`badge ${subscription.frozen ? 'bg-amber-400/10 text-amber-200' : subscription.active ? 'bg-emerald-400/10 text-emerald-300' : 'bg-red-400/10 text-red-300'}`}>{t(subscription.frozen ? 'Obuna muzlatilgan' : subscription.active ? 'Faol' : 'Tugagan')}</span>
             </div>
-            <p className="mt-2 text-[11px] font-bold text-white/65">{subscription.active ? `${subscription.daysLeft} ${t('kun qoldi')}` : `${money(subscription.billingAmount ?? subscription.monthlyFee)} ${t('to‘lanishi kerak')}`}</p>
+            <p className="mt-2 text-[11px] font-bold text-white/65">{subscription.frozen ? t('Muzlatilgan') : subscription.active ? `${subscription.daysLeft} ${t('kun qoldi')}` : `${money(subscription.billingAmount ?? subscription.monthlyFee)} ${t('to‘lanishi kerak')}`}</p>
             <Link to="/tolov" className="mt-2 flex items-center gap-1 text-[10px] font-bold text-sky hover:text-white">{t('To‘lov sahifasi')} <LuChevronRight className="h-3 w-3" /></Link>
           </div>
         )}
@@ -293,9 +293,9 @@ export default function AppShell({ kind = 'company' }) {
             <div className="flex items-center gap-2">
               <LanguageSelector flagOnlyAtSmallWidth />
               {!isOwner && account?.subscription && (
-                <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.frozen ? 'bg-amber-50 text-amber-700' : account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                   {account.subscription.active ? <LuShieldCheck className="h-3.5 w-3.5" /> : <LuCircleAlert className="h-3.5 w-3.5" />}
-                  {account.subscription.active ? `${account.subscription.daysLeft} ${t('kun')}` : t('Obuna tugagan')}
+                  {account.subscription.frozen ? t('Obuna muzlatilgan') : account.subscription.active ? `${account.subscription.daysLeft} ${t('kun')}` : t('Obuna tugagan')}
                 </div>
               )}
               {!isOwner && account?.user?.role === 'boshliq' && reviewInfo?.eligible && (

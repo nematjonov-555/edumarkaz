@@ -160,7 +160,8 @@ export default function OwnerCompanies() {
         <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-500">
           <span className="badge bg-slate-100 text-slate-600">{t('Jami:')} {companies.length}</span>
           <span className="badge bg-emerald-50 text-emerald-600">{t('Faol:')} {companies.filter((c) => c.subscription.active).length}</span>
-          <span className="badge bg-red-50 text-red-600">{t('Tugagan:')} {companies.filter((c) => !c.subscription.active).length}</span>
+          <span className="badge bg-amber-50 text-amber-700">{t('Muzlatilgan:')} {companies.filter((c) => c.subscription.frozen).length}</span>
+          <span className="badge bg-red-50 text-red-600">{t('Tugagan:')} {companies.filter((c) => !c.subscription.active && !c.subscription.frozen).length}</span>
         </div>
       </div>
 
@@ -187,8 +188,8 @@ export default function OwnerCompanies() {
                     <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{company.label}</p>
                   </div>
                 </div>
-                <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                  {t(company.subscription.trial ? company.subscription.active ? 'Demo · Faol' : 'Demo tugagan' : company.subscription.active ? 'Faol' : 'Tugagan')}
+                <span className={`badge ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  {t(company.subscription.frozen ? 'Obuna muzlatilgan' : company.subscription.trial ? company.subscription.active ? 'Demo · Faol' : 'Demo tugagan' : company.subscription.active ? 'Faol' : 'Tugagan')}
                 </span>
               </div>
 
@@ -218,7 +219,7 @@ export default function OwnerCompanies() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">{t('Amal qiladi')}</span>
-                  <span className={`font-bold ${company.subscription.active ? 'text-emerald-600' : 'text-red-600'}`}>{dateUz(company.subscription.paidThrough)}</span>
+                  <span className={`font-bold ${company.subscription.frozen ? 'text-amber-700' : company.subscription.active ? 'text-emerald-600' : 'text-red-600'}`}>{dateUz(company.subscription.paidThrough)}</span>
                 </div>
               </div>
 

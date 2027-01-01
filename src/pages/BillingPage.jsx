@@ -183,19 +183,19 @@ export default function BillingPage() {
                 <div className="text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-white/35">{t('Amal qiladi')}</p>
                   <p className="mt-1 text-sm font-bold text-white/85">{sub.paidThrough ? dateUz(sub.paidThrough) : '—'}</p>
-                  <p className="mt-0.5 text-[10px] text-white/40">{sub.active ? `${Math.ceil((new Date(`${sub.paidThrough}T23:59:59Z`) - new Date()) / 86400000)} ${t('kun qoldi')}` : t('To‘lov talab qilinadi')}</p>
+                  <p className="mt-0.5 text-[10px] text-white/40">{sub.frozen ? t('Muzlatilgan') : sub.active ? `${Math.ceil((new Date(`${sub.paidThrough}T23:59:59Z`) - new Date()) / 86400000)} ${t('kun qoldi')}` : t('To‘lov talab qilinadi')}</p>
                 </div>
               </div>
               {!sub.active && (
-                <div className="mt-5 flex items-start gap-2 rounded-xl border border-red-300/25 bg-red-400/10 p-3 text-[11px] font-semibold text-red-200">
-                  <LuCircleX className="mt-0.5 h-4 w-4 shrink-0" />{t('Obuna tugagan. CRM bo‘limlari bloklangan, faqat to‘lov sahifasi ochiq.')}
+                <div className={`mt-5 flex items-start gap-2 rounded-xl border p-3 text-[11px] font-semibold ${sub.frozen ? 'border-amber-300/25 bg-amber-400/10 text-amber-100' : 'border-red-300/25 bg-red-400/10 text-red-200'}`}>
+                  <LuCircleX className="mt-0.5 h-4 w-4 shrink-0" />{t(sub.frozen ? 'Obuna muzlatilgan. CRM bo‘limlari vaqtincha bloklangan. Davom ettirish uchun platforma egasiga murojaat qiling.' : 'Obuna tugagan. CRM bo‘limlari bloklangan, faqat to‘lov sahifasi ochiq.')}
                 </div>
               )}
             </div>
             <div className="grid grid-cols-3 divide-x divide-slate-100">
               <div className="p-4 text-center"><LuWallet className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t(selectedPeriod === 'yearly' ? 'Yillik' : 'Oylik')}</p><p className="text-xs font-extrabold text-slate-800">{money(selectedAmount)}</p></div>
               <div className="p-4 text-center"><LuCalendarCheck className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t('To‘lovlar')}</p><p className="text-xs font-extrabold text-slate-800">{data.payments.length}</p></div>
-              <div className="p-4 text-center"><LuShieldCheck className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t('Holat')}</p><p className="text-xs font-extrabold text-slate-800">{t(sub.active ? 'Xavfsiz' : 'Bloklangan')}</p></div>
+              <div className="p-4 text-center"><LuShieldCheck className="mx-auto h-4 w-4 text-electric" /><p className="mt-1 text-[9px] font-bold uppercase text-slate-400">{t('Holat')}</p><p className="text-xs font-extrabold text-slate-800">{t(sub.frozen ? 'Muzlatilgan' : sub.active ? 'Xavfsiz' : 'Bloklangan')}</p></div>
             </div>
           </div>
 

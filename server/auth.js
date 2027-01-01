@@ -81,8 +81,10 @@ export function subscriptionActive(req, res, next) {
   const state = subscriptionState(req.company)
   if (!state.active) {
     return res.status(402).json({
-      error: "Obuna muddati tugagan. CRM/ERP panelidan foydalanish uchun to'lovni amalga oshiring.",
-      code: 'SUBSCRIPTION_EXPIRED',
+      error: state.frozen
+        ? 'Obuna markaz platforma egasi tomonidan muzlatilgan. Platforma egasi bilan bog‘laning.'
+        : "Obuna muddati tugagan. CRM/ERP panelidan foydalanish uchun to'lovni amalga oshiring.",
+      code: state.frozen ? 'SUBSCRIPTION_FROZEN' : 'SUBSCRIPTION_EXPIRED',
       subscription: {
         ...state,
         amountDue: state.billingAmount

@@ -30,7 +30,9 @@ import {
   nonNegativeNumberProblem,
   randomPassword,
   logActivity,
-  subscriptionState
+  subscriptionState,
+  freezeSubscription,
+  resumeSubscription
 } from '../utils.js'
 import { isValidSupportTelegramLink } from '../support-link.js'
 import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
@@ -116,8 +118,10 @@ function activeLoginTaken(db, login) {
 
 function ownerOverview(db) {
   const companies = db.companies.filter((c) => !c.deletedAt)
-  const active = companies.filter((c) => subscriptionState(c).active)
-  const expired = companies.filter((c) => !subscriptionState(c).active)
+  const statuses = companies.map((company) => subscriptionState(company))
+  const active = statuses.filter((status) => status.active)
+  const frozen = statuses.filter((status) => status.frozen)
+  const expired = statuses.filter((status) => !status.active && !status.frozen)
   const allPayments = companies.flatMap((c) => (c.payments || []).map((p) => ({ ...p, companyId: c.id, companyName: c.name })))
   const pending = allPayments.filter((p) => p.status === 'pending')
   const approved = allPayments.filter((p) => p.status === 'approved')
@@ -129,6 +133,7 @@ function ownerOverview(db) {
   return {
     companies: companies.length,
     activeSubscriptions: active.length,
+    frozenSubscriptions: frozen.length,
     expiredSubscriptions: expired.length,
     pendingPayments: pending.length,
     monthlyRevenue,
@@ -432,6 +437,57 @@ router.patch('/companies/:id/subscription', async (req, res, next) => {
   }
 })
 
+router.patch('/companies/:id/subscription/freeze', async (req, res, next) => {
+  try {
+    if (typeof req.body?.frozen !== 'boolean') {
+      return res.status(400).json({ error: 'Muzlatilgan holat true yoki false bo‘lishi kerak.' })
+    }
+    const result = await mutateDatabase((db) => {
+      const target = db.companies.find((company) => company.id === req.params.id && !company.deletedAt)
+      if (!target) {
+        const error = new Error('Markaz topilmadi.')
+        error.status = 404
+        throw error
+      }
+      if (!target.subscription) target.subscription = {}
+      const at = new Date().toISOString()
+      const transition = req.body.frozen
+        ? freezeSubscription(target.subscription, at)
+        : resumeSubscription(target.subscription, at)
+      if (transition.error) {
+        const error = new Error(transition.error)
+        error.status = transition.status || 409
+        throw error
+      }
+      const action = req.body.frozen ? 'subscription-frozen' : 'subscription-resumed'
+      target.subscription.history ||= []
+      target.subscription.history.unshift({
+        id: newId(),
+        action,
+        paidThrough: target.subscription.paidThrough || null,
+        frozenAt: target.subscription.frozenAt || null,
+        pausedDays: transition.pausedDays,
+        at,
+        by: req.user.id
+      })
+      logActivity(
+        db,
+        req.user.id,
+        'owner',
+        action,
+        `${target.name} obunasi ${req.body.frozen ? 'muzlatildi' : 'davom ettirildi'}`
+      )
+      return companySummary(db, target)
+    })
+    res.json({
+      message: req.body.frozen ? 'Obuna muzlatildi.' : 'Obuna davom ettirildi.',
+      company: result
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.delete('/companies/:id', async (req, res, next) => {
   try {
     const result = await mutateDatabase((db) => {
@@ -613,7 +669,9 @@ router.post('/payments/:id/review', async (req, res, next) => {
     })
     res.json({
       message: decision === 'approved'
-        ? "To'lov tasdiqlandi va markaz dostupi tiklandi."
+        ? result.subscription.frozen
+          ? 'To‘lov tasdiqlandi. Obuna muzlatilgan, markaz kirishi platforma egasi davom ettirgandan keyin tiklanadi.'
+          : "To'lov tasdiqlandi va markaz dostupi tiklandi."
         : "To'lov rad etildi. Sabab markazga ko'rsatiladi.",
       ...result
     })

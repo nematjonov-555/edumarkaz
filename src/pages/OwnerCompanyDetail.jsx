@@ -12,7 +12,7 @@ import { useLanguage } from '../lib/language.jsx'
 import {
   LuArrowLeft, LuBuilding2, LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuKeyRound,
   LuTrash2, LuFileText, LuCheck, LuCircleAlert, LuPhone, LuMapPin, LuSettings,
-  LuUserRound, LuClock3
+  LuUserRound, LuClock3, LuPause, LuPlay
 } from 'react-icons/lu'
 
 function nextPeriodDate(period = 'monthly') {
@@ -39,6 +39,8 @@ export default function OwnerCompanyDetail() {
   const [deleteUser, setDeleteUser] = useState(null)
   const [deleteCompany, setDeleteCompany] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [freezeConfirm, setFreezeConfirm] = useState(false)
+  const [savingFreeze, setSavingFreeze] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -121,6 +123,25 @@ export default function OwnerCompanyDetail() {
     }
   }
 
+  const toggleSubscriptionFreeze = async () => {
+    if (!data) return
+    const frozen = data.company.subscription.frozen
+    setSavingFreeze(true)
+    try {
+      await api(`/owner/companies/${id}/subscription/freeze`, {
+        method: 'PATCH',
+        body: { frozen: !frozen }
+      })
+      toast.success(t(frozen ? 'Obuna davom ettirildi' : 'Obuna muzlatildi'))
+      setFreezeConfirm(false)
+      await load()
+    } catch (err) {
+      handleError(err, false)
+    } finally {
+      setSavingFreeze(false)
+    }
+  }
+
   const resetPassword = async (user) => {
     setBusy(true)
     try {
@@ -181,11 +202,22 @@ export default function OwnerCompanyDetail() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-              {company.subscription.active
+            <span className={`badge ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+              {company.subscription.frozen
+                ? `${t('Obuna muzlatilgan')} · ${dateTimeUz(company.subscription.frozenAt)}`
+                : company.subscription.active
                 ? `${t(company.subscription.trial ? 'Demo faol' : 'Obuna faol')} · ${dateUz(company.subscription.paidThrough)}`
                 : `${t(company.subscription.trial ? 'Demo muddati tugagan' : 'Obuna tugagan')}`}
             </span>
+            {company.subscription.frozen ? (
+              <button type="button" onClick={() => setFreezeConfirm(true)} className="btn-primary text-xs">
+                <LuPlay className="h-3.5 w-3.5" />{t('Davom ettirish')}
+              </button>
+            ) : company.subscription.active ? (
+              <button type="button" onClick={() => setFreezeConfirm(true)} className="btn-light text-xs">
+                <LuPause className="h-3.5 w-3.5" />{t('Obunani muzlatish')}
+              </button>
+            ) : null}
             <button type="button" onClick={() => setDeleteCompany(true)} className="btn-danger text-xs"><LuTrash2 className="h-3.5 w-3.5" />{t('Markazni o‘chirish')}</button>
           </div>
         </div>
@@ -278,7 +310,7 @@ export default function OwnerCompanyDetail() {
             <Field label="Karta egasi"><input className="input" value={subscription.cardholderName} onChange={(e) => setSubscription({ ...subscription, cardholderName: e.target.value })} /></Field>
             <Field label="To‘lov izohi" className="sm:col-span-2"><input className="input" value={subscription.note} onChange={(e) => setSubscription({ ...subscription, note: e.target.value })} /></Field>
           </div>
-          {!company.subscription.active && (
+          {!company.subscription.active && !company.subscription.frozen && (
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">
               <LuCircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{t('Obuna tugagan: rahbar, menejer va xodimlar faqat to‘lov sahifasini ko‘ra oladi.')}
             </div>
@@ -397,7 +429,7 @@ export default function OwnerCompanyDetail() {
               <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-slate-700">{t('Joriy holat')}</p>
-                  <span className={`badge ${company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{t(company.subscription.active ? 'Faol' : 'Tugagan')}</span>
+                  <span className={`badge ${company.subscription.frozen ? 'bg-amber-100 text-amber-800' : company.subscription.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{t(company.subscription.frozen ? 'Obuna muzlatilgan' : company.subscription.active ? 'Faol' : 'Tugagan')}</span>
                 </div>
                 <p className="mt-1.5 text-[10px] text-slate-400">{t('To‘langan muddat:')} {dateUz(company.subscription.paidThrough)}</p>
               </div>
@@ -463,6 +495,35 @@ export default function OwnerCompanyDetail() {
         title={t('Markazni o‘chirish')}
         description={t('Markaz va unga tegishli barcha foydalanuvchilar o‘chiriladi. Bu amalni qaytarish mumkin emas.')}
       />
+
+      <Modal
+        open={freezeConfirm}
+        onClose={() => setFreezeConfirm(false)}
+        title={t(company.subscription.frozen ? 'Muzlatilgan obunani davom ettirish' : 'Obunani muzlatish')}
+        description={t(company.subscription.frozen ? 'Muzlatilgan obunani davom ettirmoqchimisiz?' : 'Obunani muzlatmoqchimisiz?')}
+        size="sm"
+        footer={
+          <>
+            <button type="button" className="btn-light" onClick={() => setFreezeConfirm(false)}>{t('Bekor qilish')}</button>
+            <button
+              type="button"
+              onClick={toggleSubscriptionFreeze}
+              disabled={savingFreeze}
+              className={company.subscription.frozen ? 'btn-primary' : 'btn-danger'}
+            >
+              {savingFreeze && <Spinner className="h-4 w-4" />}
+              {t(company.subscription.frozen ? 'Davom ettirish' : 'Muzlatish')}
+            </button>
+          </>
+        }
+      >
+        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+          <LuCircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+          <p>{t(company.subscription.frozen
+            ? 'Davom ettirilganda muzlatilgan kunlar to‘langan muddatga qo‘shiladi.'
+            : 'Obuna muzlatilganda markaz foydalanuvchilarining platformaga kirishi vaqtincha to‘xtaydi. Davom ettirilganda pauza kunlari to‘langan muddatga qo‘shiladi.')}</p>
+        </div>
+      </Modal>
     </div>
   )
 }

@@ -104,13 +104,58 @@ export function addDays(dateString, days) {
   return date.toISOString().slice(0, 10)
 }
 
+export function freezeSubscription(subscription, at = new Date().toISOString()) {
+  const frozenDate = String(at).slice(0, 10)
+  if (!subscription) return { error: 'Obuna topilmadi.', status: 404 }
+  if (subscription.frozenAt) return { error: 'Obuna allaqachon muzlatilgan.', status: 409 }
+  if (
+    !Number.isFinite(Date.parse(at)) ||
+    !isValidISODate(subscription.paidThrough) ||
+    !isValidISODate(frozenDate) ||
+    subscription.paidThrough < frozenDate
+  ) {
+    return { error: 'Faqat muddati amalda bo‘lgan obunani muzlatish mumkin.', status: 409 }
+  }
+  subscription.frozenAt = at
+  return { frozenAt: at, pausedDays: 0 }
+}
+
+export function resumeSubscription(subscription, at = new Date().toISOString()) {
+  if (!subscription?.frozenAt) return { error: 'Obuna muzlatilmagan.', status: 409 }
+  const frozenAt = Date.parse(subscription.frozenAt)
+  const resumedAt = Date.parse(at)
+  const frozenDate = String(subscription.frozenAt).slice(0, 10)
+  const resumedDate = String(at).slice(0, 10)
+  if (
+    !Number.isFinite(frozenAt) ||
+    !Number.isFinite(resumedAt) ||
+    resumedAt < frozenAt ||
+    !isValidISODate(subscription.paidThrough) ||
+    !isValidISODate(frozenDate) ||
+    !isValidISODate(resumedDate)
+  ) {
+    return { error: 'Obunani davom ettirish uchun muzlatish ma’lumoti noto‘g‘ri.', status: 409 }
+  }
+  const pausedDays = Math.max(0, Math.floor(
+    (Date.parse(`${resumedDate}T00:00:00.000Z`) - Date.parse(`${frozenDate}T00:00:00.000Z`)) / 86400000
+  ))
+  subscription.paidThrough = addDays(subscription.paidThrough, pausedDays)
+  subscription.frozenAt = null
+  return { pausedDays, paidThrough: subscription.paidThrough }
+}
+
 export function subscriptionState(company) {
   const paidThrough = company?.subscription?.paidThrough || null
   const today = todayISO()
+  const frozenAt = company?.subscription?.frozenAt || null
   const free = Boolean(company?.subscription?.free || company?.subscription?.planId === 'free')
-  const active = Boolean(paidThrough && paidThrough >= today)
+  const frozen = Boolean(frozenAt)
+  const referenceTime = frozen && Number.isFinite(Date.parse(frozenAt)) ? new Date(frozenAt) : new Date()
+  const active = Boolean(!frozen && paidThrough && paidThrough >= today)
   return {
     active,
+    frozen,
+    frozenAt,
     free,
     paidThrough,
     monthlyFee: Number(company?.subscription?.monthlyFee || 0),
@@ -126,7 +171,7 @@ export function subscriptionState(company) {
     studentPortal: Boolean(company?.subscription?.studentPortal),
     educoin: Boolean(company?.subscription?.educoin),
     modules: subscriptionModules(company?.subscription),
-    daysLeft: paidThrough ? Math.ceil((new Date(`${paidThrough}T23:59:59Z`) - new Date()) / 86400000) : 0,
+    daysLeft: paidThrough ? Math.ceil((new Date(`${paidThrough}T23:59:59Z`) - referenceTime) / 86400000) : 0,
     paymentDetails: company?.subscription?.paymentDetails || {}
   }
 }

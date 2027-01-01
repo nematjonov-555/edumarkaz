@@ -52,7 +52,7 @@ export default function CompanyDashboard() {
         }
       />
 
-      {subscription && !subscription.active && (
+      {subscription && !subscription.active && !subscription.frozen && (
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-red-100 text-red-600"><LuCircleAlert className="h-5 w-5" /></span>
@@ -62,6 +62,16 @@ export default function CompanyDashboard() {
             </div>
           </div>
           <Link to="/tolov" className="btn-primary shrink-0">{t('To‘lov sahifasi')} <LuArrowRight className="h-4 w-4" /></Link>
+        </div>
+      )}
+
+      {subscription?.frozen && (
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700"><LuCircleAlert className="h-5 w-5" /></span>
+          <div>
+            <p className="text-sm font-extrabold text-amber-900">{t('Obuna muzlatilgan')}</p>
+            <p className="mt-0.5 text-xs text-amber-700">{t('Obuna muzlatilgan. CRM bo‘limlari vaqtincha bloklangan. Davom ettirish uchun platforma egasiga murojaat qiling.')}</p>
+          </div>
         </div>
       )}
 
@@ -224,7 +234,7 @@ export default function CompanyDashboard() {
       </div>
 
       <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white/70 p-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />{t('Obuna')}: <span className="font-bold text-slate-800">{subscription?.active ? `${t('faol')}, ${subscription.daysLeft} ${t('kun')}` : t('tugagan')}</span> · {money(subscription?.billingAmount ?? subscription?.monthlyFee)} / {subscription?.billingPeriod === 'yearly' ? t('yil') : t('oy')}</div>
+        <div className="flex items-center gap-2 text-xs text-slate-500"><LuCreditCard className="h-4 w-4 text-electric" />{t('Obuna')}: <span className="font-bold text-slate-800">{subscription?.frozen ? t('Obuna muzlatilgan') : subscription?.active ? `${t('faol')}, ${subscription.daysLeft} ${t('kun')}` : t('tugagan')}</span> · {money(subscription?.billingAmount ?? subscription?.monthlyFee)} / {subscription?.billingPeriod === 'yearly' ? t('yil') : t('oy')}</div>
         <Link to="/tolov" className="text-xs font-bold text-electric hover:text-blue-700">{t('To‘lov va tarix')} <LuArrowRight className="inline h-3 w-3" /></Link>
       </div>
     </div>
