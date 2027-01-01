@@ -250,7 +250,7 @@ export default function AppShell({ kind = 'company' }) {
   }
 
   return (
-    <div className="page-bg min-h-screen">
+    <div className={`page-bg min-h-screen ${isOwner ? '' : 'center-workspace'}`}>
       <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[258px] overflow-hidden border-r border-white/10 bg-[#061022] lg:block">
         <div className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-electric/20 blur-3xl" />
         <div className="relative h-full">

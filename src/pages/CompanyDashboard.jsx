@@ -79,10 +79,10 @@ export default function CompanyDashboard() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={LuUsers} label={t('Faol o‘quvchilar')} value={data.activeStudents} hint={`${t('Jami')} ${data.students} ${t('ta o‘quvchi')}`} />
-        <StatCard icon={LuCalendarCheck} label={t('Guruhlar')} value={data.groups} hint={t('Faol guruhlar soni')} tone="green" />
-        <StatCard icon={LuWallet} label={t('Oylik tushum')} value={money(data.revenue)} hint={t('Joriy oy qabul qilingan')} tone="slate" />
-        <StatCard icon={LuClock3} label={t('Qarzdorlik')} value={money(data.debt)} hint={t('O‘quvchilar balansi bo‘yicha')} tone="amber" />
+        <StatCard variant="workspace" icon={LuUsers} label={t('Faol o‘quvchilar')} value={data.activeStudents} hint={`${t('Jami')} ${data.students} ${t('ta o‘quvchi')}`} />
+        <StatCard variant="workspace" icon={LuCalendarCheck} label={t('Guruhlar')} value={data.groups} hint={t('Faol guruhlar soni')} tone="green" />
+        <StatCard variant="workspace" icon={LuWallet} label={t('Oylik tushum')} value={money(data.revenue)} hint={t('Joriy oy qabul qilingan')} tone="slate" />
+        <StatCard variant="workspace" icon={LuClock3} label={t('Qarzdorlik')} value={money(data.debt)} hint={t('O‘quvchilar balansi bo‘yicha')} tone="amber" />
       </div>
 
       {data.retentionRisks?.length > 0 && (

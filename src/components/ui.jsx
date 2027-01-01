@@ -262,7 +262,7 @@ export function PageHeader({ eyebrow, title, description, action }) {
   )
 }
 
-export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
+export function StatCard({ icon: Icon, label, value, hint, tone = 'blue', variant = 'default' }) {
   const { t } = useLanguage()
   const tones = {
     blue: 'bg-blue-50 text-electric',
@@ -272,19 +272,36 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'blue' }) {
     slate: 'bg-slate-100 text-slate-600'
   }
   return (
-    <div className="card min-w-0 p-4 sm:p-5">
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t(label)}</p>
-          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
-          {hint && <p className="mt-1 text-xs font-medium text-slate-500">{t(hint)}</p>}
-        </div>
-        {Icon && (
-          <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
-            <Icon className="h-5 w-5" />
+    <div className={`card min-w-0 p-4 sm:p-5 ${variant === 'workspace' ? 'workspace-stat-card' : ''}`}>
+      {variant === 'workspace' ? (
+        <>
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <p className="workspace-stat-label min-w-0 text-xs font-bold">{t(label)}</p>
+            {Icon && (
+              <span className={`workspace-stat-icon grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${tones[tone]}`}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+            )}
           </div>
-        )}
-      </div>
+          <div className="workspace-stat-reading mt-4 border-t pt-3">
+            <p className="workspace-stat-value text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">{value}</p>
+            {hint && <p className="workspace-stat-hint mt-1 text-xs font-medium">{t(hint)}</p>}
+          </div>
+        </>
+      ) : (
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{t(label)}</p>
+            <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
+            {hint && <p className="mt-1 text-xs font-medium text-slate-500">{t(hint)}</p>}
+          </div>
+          {Icon && (
+            <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
+              <Icon className="h-5 w-5" />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

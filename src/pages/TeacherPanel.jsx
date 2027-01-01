@@ -232,11 +232,15 @@ function TeacherFinance({ payroll, loading }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-electric"><item.icon className="h-4 w-4" /></span>
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-slate-400">{t(item.label)}</p>
-          <p className="mt-1 text-lg font-extrabold text-slate-900">{item.value}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{t(item.hint)}</p>
+        <div key={item.label} className="workspace-stat-card rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="workspace-stat-icon grid h-10 w-10 place-items-center rounded-2xl bg-white text-electric"><item.icon className="h-4 w-4" aria-hidden="true" /></span>
+            <p className="workspace-stat-label text-right text-[11px] font-bold">{t(item.label)}</p>
+          </div>
+          <div className="workspace-stat-reading mt-4 border-t pt-3">
+            <p className="workspace-stat-value text-lg font-extrabold">{item.value}</p>
+            <p className="workspace-stat-hint mt-1 text-[10px]">{t(item.hint)}</p>
+          </div>
         </div>
       ))}
     </div>
@@ -1339,7 +1343,7 @@ export default function TeacherPanel() {
   }
 
   return (
-    <div className="page-bg min-h-screen">
+    <div className="page-bg min-h-screen teacher-workspace">
       <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[258px] overflow-hidden border-r border-white/10 bg-[#061022] lg:block">
         <div className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-electric/20 blur-3xl" />
         <div className="relative h-full">
