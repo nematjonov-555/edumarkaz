@@ -165,15 +165,26 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   color: var(--schedule-group-text);
 }
 
+.schedule-group-card {
+  border-left-color: var(--schedule-group-border);
+}
+
 .schedule-group-card:hover,
 .schedule-group-chip:hover {
-  border-color: var(--schedule-group-accent, var(--schedule-group-border));
+  border-color: var(--schedule-group-border);
   background-color: var(--schedule-group-hover);
 }
 
-.schedule-group-time,
-.schedule-group-resize {
+.schedule-group-time {
   color: var(--schedule-group-accent);
+  background-color: rgba(255, 255, 255, 0.58);
+}
+
+.schedule-group-resize {
+  border-top: 1px solid rgba(38, 57, 67, 0.12);
+  background-color: rgba(255, 255, 255, 0.38);
+  color: var(--schedule-group-accent);
+  cursor: ns-resize;
 }
 
 .schedule-group-course,
@@ -182,7 +193,7 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
 }
 
 .schedule-group-resize:hover {
-  background-color: var(--schedule-group-hover);
+  background-color: rgba(255, 255, 255, 0.7);
 }
 
 @media (max-width: 639px) {

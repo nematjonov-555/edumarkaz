@@ -77,11 +77,11 @@ function hslHex(hue, saturation, lightness) {
 
 function groupColor(hue) {
   return {
-    bg: hslHex(hue, 70, 74),
-    border: hslHex(hue, 70, 57),
+    bg: hslHex(hue, 52, 83),
+    border: hslHex(hue, 58, 60),
     text: '#17212b',
-    accent: '#243640',
-    hover: hslHex(hue, 70, 70)
+    accent: '#263943',
+    hover: hslHex(hue, 52, 79)
   }
 }
 
@@ -443,7 +443,7 @@ export default function CompanySchedule() {
                                 key={`${group.id}-${day.code}`}
                                 title={`${group.name} · ${group.time} · ${t('Tahrirlash')}`}
                                 onPointerDown={(event) => startInteraction(event, group, dayIndex, 'move')}
-                                className={`schedule-group-card absolute z-10 overflow-hidden rounded-xl border shadow-sm transition-colors ${savingGroupId === group.id ? 'opacity-70' : ''}`}
+                                className={`schedule-group-card absolute z-10 flex flex-col overflow-hidden rounded-xl border border-l-[3px] shadow-sm transition-colors ${savingGroupId === group.id ? 'opacity-70' : ''}`}
                                 style={{
                                   '--schedule-group-bg': colors.bg,
                                   '--schedule-group-border': colors.border,
@@ -464,14 +464,14 @@ export default function CompanySchedule() {
                                     if (Date.now() < ignoreClickUntilRef.current) return
                                     openScheduleEditor(group)
                                   }}
-                                  className="h-full w-full cursor-grab overflow-hidden px-2 pb-7 pt-1.5 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                  className="flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2 pb-0 pt-1 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
-                                  <span className="flex items-center justify-between gap-1">
-                                    <span className="truncate text-[10px] font-bold">{group.name}</span>
-                                    <LuPencil className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span className="flex min-w-0 items-center justify-between gap-1">
+                                    <span className="truncate text-[11px] font-bold leading-tight">{group.name}</span>
+                                    <LuPencil className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                                   </span>
-                                  <span className="schedule-group-time mt-1 flex items-center gap-1 text-[9px] font-medium"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
-                                  {height >= 76 && <span className="schedule-group-course mt-1 block truncate text-[9px]">{group.course}</span>}
+                                  <span className="schedule-group-time mt-0.5 flex w-fit max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-tight"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  {height >= 76 && <span className="schedule-group-course mt-1 block truncate text-[9px] leading-tight">{group.course}</span>}
                                 </button>
                                 <button
                                   type="button"
@@ -486,9 +486,9 @@ export default function CompanySchedule() {
                                     event.stopPropagation()
                                     startInteraction(event, group, dayIndex, 'resize')
                                   }}
-                                  className="schedule-group-resize absolute bottom-0 left-1/2 grid h-7 w-12 -translate-x-1/2 touch-none place-items-center rounded-t-lg focus-visible:outline focus-visible:outline-2 disabled:cursor-wait"
+                                  className="schedule-group-resize grid h-5 w-full shrink-0 touch-none place-items-center focus-visible:outline focus-visible:outline-2 disabled:cursor-wait"
                                 >
-                                  <span className="h-1 w-6 rounded-full bg-current opacity-60" aria-hidden="true" />
+                                  <span className="h-0.5 w-5 rounded-full bg-current opacity-60" aria-hidden="true" />
                                 </button>
                               </div>
                             )
