@@ -21,6 +21,16 @@ const HOUR_HEIGHT = 64
 const BOARD_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT
 const MIN_DAY_WIDTH = 146
 const EVENT_LANE_WIDTH = 146
+const GROUP_COLORS = [
+  { bg: '#eff6ff', border: '#bfdbfe', text: '#1e3a8a', accent: '#2563eb', hover: '#dbeafe' },
+  { bg: '#f5f3ff', border: '#ddd6fe', text: '#4c1d95', accent: '#7c3aed', hover: '#ede9fe' },
+  { bg: '#fff1f2', border: '#fecdd3', text: '#9f1239', accent: '#e11d48', hover: '#ffe4e6' },
+  { bg: '#fffbeb', border: '#fde68a', text: '#92400e', accent: '#d97706', hover: '#fef3c7' },
+  { bg: '#ecfeff', border: '#a5f3fc', text: '#155e75', accent: '#0891b2', hover: '#cffafe' },
+  { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', accent: '#059669', hover: '#d1fae5' },
+  { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412', accent: '#ea580c', hover: '#ffedd5' },
+  { bg: '#eef2ff', border: '#c7d2fe', text: '#3730a3', accent: '#4f46e5', hover: '#e0e7ff' }
+]
 
 function parseScheduleTime(value) {
   const times = [...String(value || '').matchAll(/(?:^|[^\d])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/g)]
@@ -49,6 +59,13 @@ function shiftedDays(days, shift) {
     .filter(({ code }) => days.includes(code))
     .map(({ index }) => DAYS[(index + shift + DAYS.length) % DAYS.length].code)
     .sort((a, b) => DAYS.findIndex((day) => day.code === a) - DAYS.findIndex((day) => day.code === b))
+}
+
+function groupColorIndex(group) {
+  const key = String(group.id || group.name || '')
+  let hash = 0
+  for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+  return hash % GROUP_COLORS.length
 }
 
 function arrangeByDay(groups) {
@@ -84,6 +101,19 @@ export default function CompanySchedule() {
   const [interactionActive, setInteractionActive] = useState(false)
   const [editingGroup, setEditingGroup] = useState(null)
   const [scheduleForm, setScheduleForm] = useState({ days: [], start: '', end: '', room: '', teacherId: '' })
+  const groupColors = useMemo(() => {
+    const assigned = new Map()
+    const used = new Set()
+    for (const group of [...groups].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+      let index = groupColorIndex(group)
+      if (used.size < GROUP_COLORS.length) {
+        while (used.has(index)) index = (index + 1) % GROUP_COLORS.length
+        used.add(index)
+      }
+      assigned.set(group.id, GROUP_COLORS[index])
+    }
+    return assigned
+  }, [groups])
 
   const load = async () => {
     setLoading(true)
@@ -381,13 +411,19 @@ export default function CompanySchedule() {
                           {events.map(({ group, time, lane }) => {
                             const top = ((time.start - START_HOUR * 60) / 60) * HOUR_HEIGHT
                             const height = Math.max(56, ((time.end - time.start) / 60) * HOUR_HEIGHT - 4)
+                            const colors = groupColors.get(group.id) || GROUP_COLORS[groupColorIndex(group)]
                             return (
                               <div
                                 key={`${group.id}-${day.code}`}
                                 title={`${group.name} · ${group.time} · ${t('Tahrirlash')}`}
                                 onPointerDown={(event) => startInteraction(event, group, dayIndex, 'move')}
-                                className={`absolute z-10 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-100 ${savingGroupId === group.id ? 'opacity-70' : ''}`}
+                                className={`schedule-group-card absolute z-10 overflow-hidden rounded-xl border shadow-sm transition-colors ${savingGroupId === group.id ? 'opacity-70' : ''}`}
                                 style={{
+                                  '--schedule-group-bg': colors.bg,
+                                  '--schedule-group-border': colors.border,
+                                  '--schedule-group-text': colors.text,
+                                  '--schedule-group-accent': colors.accent,
+                                  '--schedule-group-hover': colors.hover,
                                   top: `${top + 2}px`,
                                   left: `calc(${(lane / laneCount) * 100}% + 3px)`,
                                   width: `calc(${100 / laneCount}% - 6px)`,
@@ -408,7 +444,7 @@ export default function CompanySchedule() {
                                     <span className="truncate text-[10px] font-bold">{group.name}</span>
                                     <LuPencil className="h-3 w-3 shrink-0" aria-hidden="true" />
                                   </span>
-                                  <span className="mt-1 flex items-center gap-1 text-[9px] font-medium text-emerald-800"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  <span className="schedule-group-time mt-1 flex items-center gap-1 text-[9px] font-medium"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
                                   {height >= 76 && <span className="mt-1 block truncate text-[9px] text-slate-600">{group.course}</span>}
                                 </button>
                                 <button
@@ -424,7 +460,7 @@ export default function CompanySchedule() {
                                     event.stopPropagation()
                                     startInteraction(event, group, dayIndex, 'resize')
                                   }}
-                                  className="absolute bottom-0 left-1/2 grid h-7 w-12 -translate-x-1/2 touch-none place-items-center rounded-t-lg text-emerald-700 hover:bg-emerald-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700 disabled:cursor-wait"
+                                  className="schedule-group-resize absolute bottom-0 left-1/2 grid h-7 w-12 -translate-x-1/2 touch-none place-items-center rounded-t-lg focus-visible:outline focus-visible:outline-2 disabled:cursor-wait"
                                 >
                                   <span className="h-1 w-6 rounded-full bg-current opacity-60" aria-hidden="true" />
                                 </button>
@@ -448,12 +484,26 @@ export default function CompanySchedule() {
                 <span className="text-[10px] text-slate-500">{unscheduled.length}</span>
               </div>
               <div className="flex flex-wrap gap-2 p-3">
-                {unscheduled.map((group) => (
-                  <button key={group.id} type="button" onClick={() => openScheduleEditor(group)} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50">
-                    <span>{group.name}</span>
-                    <LuPencil className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                  </button>
-                ))}
+                {unscheduled.map((group) => {
+                  const colors = groupColors.get(group.id) || GROUP_COLORS[groupColorIndex(group)]
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      onClick={() => openScheduleEditor(group)}
+                      className="schedule-group-chip inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors"
+                      style={{
+                        '--schedule-group-bg': colors.bg,
+                        '--schedule-group-border': colors.border,
+                        '--schedule-group-text': colors.text,
+                        '--schedule-group-hover': colors.hover
+                      }}
+                    >
+                      <span>{group.name}</span>
+                      <LuPencil className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                    </button>
+                  )
+                })}
               </div>
             </section>
           )}

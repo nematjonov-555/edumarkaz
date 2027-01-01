@@ -158,6 +158,28 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   border-radius: 9px !important;
 }
 
+.schedule-group-card,
+.schedule-group-chip {
+  border-color: var(--schedule-group-border);
+  background-color: var(--schedule-group-bg);
+  color: var(--schedule-group-text);
+}
+
+.schedule-group-card:hover,
+.schedule-group-chip:hover {
+  border-color: var(--schedule-group-accent, var(--schedule-group-border));
+  background-color: var(--schedule-group-hover);
+}
+
+.schedule-group-time,
+.schedule-group-resize {
+  color: var(--schedule-group-accent);
+}
+
+.schedule-group-resize:hover {
+  background-color: var(--schedule-group-hover);
+}
+
 @media (max-width: 639px) {
   html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-card {
     min-height: 112px;
