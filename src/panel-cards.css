@@ -154,7 +154,7 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   box-shadow: 0 0 0 3px rgba(7, 135, 95, 0.13) !important;
 }
 
-html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.attendance-status-button, .teacher-status-button, .teacher-status-indicator) {
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) :is(.attendance-status-button, .teacher-status-button) {
   border-radius: 9px !important;
 }
 

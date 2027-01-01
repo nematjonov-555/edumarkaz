@@ -1982,7 +1982,7 @@ export default function TeacherPanel() {
                                 {ATTENDANCE_BUTTONS.map(({ value, label, Icon, tone }) => (
                                   <button type="button" key={value} title={`${sessionDate}: ${t(label)}`} aria-label={`${student.fullName}, ${sessionDate}: ${t(label)}`} aria-pressed={status === value}
                                     onClick={() => changeAttendance(sessionDate, student.id, value)}
-                                    className={`teacher-status-button flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                     <Icon className="h-3.5 w-3.5" />{t(label)}
                                   </button>
                                 ))}
@@ -1994,7 +1994,7 @@ export default function TeacherPanel() {
                             const StatusIcon = ATTENDANCE_BUTTONS.find((item) => item.value === status)?.Icon
                             const tone = { present: 'border-emerald-100 bg-emerald-50 text-emerald-700', absent: 'border-red-100 bg-red-50 text-red-600', late: 'border-amber-100 bg-amber-50 text-amber-700', excused: 'border-slate-200 bg-slate-100 text-slate-600' }[status] || 'border-slate-200 bg-white text-slate-300'
                             return (
-                              <span className={`teacher-status-indicator mx-auto grid h-8 w-8 place-items-center rounded-xl border ${tone}`}>
+                              <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${tone}`}>
                                 {StatusIcon ? <StatusIcon className="h-4 w-4" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                                 <span className="sr-only">{t(ATTENDANCE_BUTTONS.find((item) => item.value === status)?.label || 'Belgilanmagan')}</span>
                               </span>
