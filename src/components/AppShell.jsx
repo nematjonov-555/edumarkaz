@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'sonner'
 import Brand from './Brand.jsx'
 import { AppMobileBar } from './MobileTabBar.jsx'
-import PasswordChangeModal from './PasswordChangeModal.jsx'
 import { refreshMe, logout, setAccount } from '../store/authSlice.js'
 import { api } from '../lib/api.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
@@ -13,7 +12,7 @@ import { ROLE_LABELS, initials, money } from '../lib/format.js'
 import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
-  LuLogOut, LuMenu, LuX, LuKeyRound, LuChevronRight, LuShieldCheck, LuHeadphones,
+  LuLogOut, LuMenu, LuX, LuChevronRight, LuShieldCheck, LuHeadphones,
   LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff, LuClipboardList, LuCalendarDays
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
@@ -145,7 +144,6 @@ export default function AppShell({ kind = 'company' }) {
   const location = useLocation()
   const amountsHidden = useAmountsHidden()
   const [drawer, setDrawer] = useState(false)
-  const [passwordOpen, setPasswordOpen] = useState(false)
   const [reviewInfo, setReviewInfo] = useState(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [reviewDismissed, setReviewDismissed] = useState(false)
@@ -281,18 +279,18 @@ export default function AppShell({ kind = 'company' }) {
                 <p className="truncate text-sm font-extrabold text-slate-900">{isOwner ? t('Platforma boshqaruvi') : account?.company?.name}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{isOwner ? t('EduNur egasi paneli') : `${t(ROLE_LABELS[account?.user?.role])} · ${account?.company?.label || t('markaz')}`}</p>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={toggleAmountsHidden}
                 title={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
                 aria-label={t(amountsHidden ? 'Summalarni ko‘rsatish' : 'Summalarni yashirish')}
                 aria-pressed={amountsHidden}
-                className={`grid h-10 w-10 place-items-center rounded-xl border transition ${amountsHidden ? 'border-electric/30 bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric'}`}
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition ${amountsHidden ? 'border-electric/30 bg-blue-50 text-electric' : 'border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric'}`}
               >
                 {amountsHidden ? <LuEyeOff className="h-5 w-5" /> : <LuEye className="h-5 w-5" />}
               </button>
+            </div>
+            <div className="flex items-center gap-2">
               <LanguageSelector flagOnlyAtSmallWidth />
               {!isOwner && account?.subscription && (
                 <div className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold sm:flex ${account.subscription.active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
@@ -309,9 +307,6 @@ export default function AppShell({ kind = 'company' }) {
                   <LuStar className="h-3.5 w-3.5" />{t(reviewInfo.review ? 'Fikrni tahrirlash' : 'Baholash')}
                 </button>
               )}
-              <button type="button" onClick={() => setPasswordOpen(true)} title={t('Parolni almashtirish')} className="hidden h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-electric/30 hover:text-electric sm:grid">
-                <LuKeyRound className="h-4 w-4" />
-              </button>
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1 pr-2">
                 {!isOwner ? (
                   <>
@@ -328,10 +323,17 @@ export default function AppShell({ kind = 'company' }) {
                   <p className="truncate text-[10px] font-extrabold text-slate-800">{account?.user?.fullName}</p>
                   <p className="text-[9px] text-slate-400">{account?.user?.login}</p>
                 </div>
-                <button type="button" onClick={onLogout} title={t('Chiqish')} className="ml-1 grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-500">
-                  <LuLogOut className="h-3.5 w-3.5" />
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                title={t('Chiqish')}
+                aria-label={t('Chiqish')}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500 sm:px-2.5"
+              >
+                <LuLogOut className="h-4 w-4" />
+                <span className="hidden text-[11px] font-bold sm:inline">{t('Chiqish')}</span>
+              </button>
             </div>
           </div>
         </header>
@@ -340,7 +342,6 @@ export default function AppShell({ kind = 'company' }) {
         </main>
       </div>
       <AppMobileBar kind={kind} />
-      <PasswordChangeModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal
         open={reviewOpen}
         onClose={() => { setReviewOpen(false); setReviewDismissed(true) }}

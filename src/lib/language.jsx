@@ -3320,7 +3320,7 @@ const translations = {
     markaz: 'center',
     'Obuna tugagan': 'Subscription expired',
     'Profil rasmini o‘zgartirish': 'Change profile photo',
-    Chiqish: 'Sign out',
+    Chiqish: 'Exit',
     'EduNur’ni baholang': 'Rate EduNur',
     'Markazingizdan foydalanish tajribasi haqida qisqacha fikr qoldiring.': 'Share a brief review of your experience with the center.',
     Keyinroq: 'Later',
