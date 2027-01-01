@@ -75,7 +75,9 @@ const {
   markChatRead,
   sendChatMessage
 } = await import('../chat-service.js')
-const authRoutes = (await import('../routes/auth.js')).default
+const authRouteModule = await import('../routes/auth.js')
+const authRoutes = authRouteModule.default
+const { canCompanyUserLogin } = authRouteModule
 const { isOwnerTelegramQuietTime, OWNER_TELEGRAM_QUIET_REPLY } = await import('../owner-telegram-assistant.js')
 const { publicOwnerTelegramAccount } = await import('../owner-telegram-account.js')
 const {
@@ -154,6 +156,17 @@ test('frozen subscriptions pause access and extend the paid-through date when re
   const expiredSubscription = { paidThrough: addDays(today, -1) }
   assert.match(freezeSubscription(expiredSubscription, frozenAt).error, /muddati amalda/)
   assert.equal(expiredSubscription.frozenAt, undefined)
+})
+
+test('frozen centers cannot log in while expired centers can still reach billing', () => {
+  const today = new Date().toISOString().slice(0, 10)
+  assert.equal(canCompanyUserLogin({
+    subscription: {
+      paidThrough: addDays(today, 10),
+      frozenAt: new Date().toISOString()
+    }
+  }), false)
+  assert.equal(canCompanyUserLogin({ subscription: { paidThrough: addDays(today, -1) } }), true)
 })
 
 test('billing plans calculate monthly and yearly subscription amounts from settings', () => {

@@ -45,6 +45,10 @@ const resetRateLimits = new Map()
 const RESET_WINDOW_MS = 15 * 60 * 1000
 const RESET_MAX_REQUESTS = 5
 
+export function canCompanyUserLogin(company) {
+  return !subscriptionState(company).frozen
+}
+
 function resetSecret() {
   const secret = String(process.env.PASSWORD_RESET_SECRET || '')
   if (secret.length < 32) {
@@ -421,6 +425,12 @@ router.post('/login', async (req, res, next) => {
     }
     if (user.role !== 'owner' && user.companyId && company && company.subscription) {
       const state = subscriptionState(company)
+      if (!canCompanyUserLogin(company)) {
+        return res.status(403).json({
+          error: 'Obuna muzlatilgan. Markaz foydalanuvchilari vaqtincha tizimga kira olmaydi.',
+          code: 'SUBSCRIPTION_FROZEN'
+        })
+      }
       if (!state.active) {
         const pending = (company.payments || []).some((p) => p.status === 'pending')
         if (!pending && company.status !== 'active') {
@@ -502,6 +512,12 @@ router.post('/login/2fa', async (req, res, next) => {
       const liveOwner = db.owner && db.owner.id === challenge.userId ? db.owner : null
       const liveUser = liveOwner || db.users.find((entry) => entry.id === challenge.userId && !entry.deletedAt)
       if (!liveUser) return { error: 'Hisob faol emas.' }
+      if (liveUser.role !== 'owner' && liveUser.companyId) {
+        const company = db.companies.find((entry) => entry.id === liveUser.companyId && !entry.deletedAt)
+        if (company?.subscription && !canCompanyUserLogin(company)) {
+          return { error: 'Obuna muzlatilgan. Markaz foydalanuvchilari vaqtincha tizimga kira olmaydi.' }
+        }
+      }
       const verified = await verifyUserTwoFactorAsync(liveUser, code)
       if (!verified.ok) {
         challenge.attempts += 1
