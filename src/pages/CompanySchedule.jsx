@@ -19,6 +19,8 @@ const START_HOUR = 7
 const END_HOUR = 22
 const HOUR_HEIGHT = 64
 const BOARD_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT
+const MIN_DAY_WIDTH = 146
+const EVENT_LANE_WIDTH = 146
 
 function parseScheduleTime(value) {
   const times = [...String(value || '').matchAll(/(?:^|[^\d])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/g)]
@@ -139,8 +141,12 @@ export default function CompanySchedule() {
   const getDraft = (event, interaction) => {
     const rect = boardRef.current?.getBoundingClientRect()
     if (!rect) return interaction.group
-    const dayWidth = (rect.width - 56) / DAYS.length
-    const targetDay = Math.max(0, Math.min(DAYS.length - 1, Math.floor((event.clientX - rect.left - 56) / dayWidth)))
+    let remainingX = event.clientX - rect.left - 56
+    let targetDay = 0
+    while (targetDay < DAYS.length - 1 && remainingX >= interaction.dayWidths[targetDay]) {
+      remainingX -= interaction.dayWidths[targetDay]
+      targetDay += 1
+    }
     const quarterHours = Math.round(((event.clientY - interaction.startY) / HOUR_HEIGHT) * 4)
     const delta = quarterHours * 15
     const duration = interaction.time.end - interaction.time.start
@@ -163,6 +169,7 @@ export default function CompanySchedule() {
     interactionRef.current = {
       group,
       dayIndex,
+      dayWidths: [...dayColumnWidths],
       days: [...(group.days || [])],
       time: parseScheduleTime(group.time),
       mode,
@@ -247,6 +254,9 @@ export default function CompanySchedule() {
     return room === selectedRoom
   }), [positionedGroups, selectedRoom, t])
   const eventsByDay = useMemo(() => arrangeByDay(visibleGroups), [visibleGroups])
+  const dayColumnWidths = DAYS.map(({ code }) => Math.max(MIN_DAY_WIDTH, eventsByDay[code].laneCount * EVENT_LANE_WIDTH))
+  const boardWidth = Math.max(1040, 56 + dayColumnWidths.reduce((sum, width) => sum + width, 0))
+  const scheduleGridColumns = `56px ${dayColumnWidths.map((width) => `${width}px`).join(' ')}`
   const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
 
@@ -335,8 +345,8 @@ export default function CompanySchedule() {
                 <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-[1040px]">
-                  <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: '56px repeat(7, minmax(140px, 1fr))' }}>
+                <div className="min-w-[1040px]" style={{ width: `${boardWidth}px` }}>
+                  <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
                     <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
                     {DAYS.map((day) => (
                       <div key={day.code} className={`border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
@@ -348,7 +358,7 @@ export default function CompanySchedule() {
                   <div
                     ref={boardRef}
                     className="grid"
-                    style={{ gridTemplateColumns: '56px repeat(7, minmax(140px, 1fr))' }}
+                    style={{ gridTemplateColumns: scheduleGridColumns }}
                   >
                     <div className="relative border-r border-slate-200 bg-white" style={{ height: BOARD_HEIGHT }}>
                       {Array.from({ length: END_HOUR - START_HOUR }, (_, index) => (
