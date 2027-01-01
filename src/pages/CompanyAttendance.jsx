@@ -690,7 +690,7 @@ export default function CompanyAttendance() {
                           aria-label={`${student.fullName}: ${t(status.label)}`}
                           aria-pressed={active}
                           title={t(status.label)}
-                          className={`attendance-status-button inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[10px] font-semibold transition-colors ${active ? activeTone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
+                          className={`attendance-status-button inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[10px] font-semibold transition ${active ? `${activeTone} is-active` : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
                         >
                           <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t(status.label)}</span>

@@ -368,14 +368,14 @@ export default function CompanySchedule() {
       ) : (
         <>
           <div className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)]">
-            <section className="card h-fit overflow-hidden">
+            <section className="card schedule-room-card h-fit overflow-hidden">
               <h2 className="border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-700">{t('Xonalar')}</h2>
               <div className="space-y-1 p-2">
                 <button
                   type="button"
                   aria-pressed={!selectedRoom}
                   onClick={() => setSelectedRoom('')}
-                  className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition-colors ${!selectedRoom ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                  className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${!selectedRoom ? 'is-active bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                 >
                   <span className="flex min-w-0 items-center gap-2"><LuCalendarDays className="h-4 w-4 shrink-0" />{t('Barcha xonalar')}</span>
                   <span>{groups.length}</span>
@@ -386,7 +386,7 @@ export default function CompanySchedule() {
                     type="button"
                     aria-pressed={selectedRoom === room}
                     onClick={() => setSelectedRoom(selectedRoom === room ? '' : room)}
-                    className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition-colors ${selectedRoom === room ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${selectedRoom === room ? 'is-active bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     <span className="flex min-w-0 items-center gap-2"><LuMapPin className="h-4 w-4 shrink-0 text-emerald-600" /><span className="truncate">{room}</span></span>
                     <span>{count}</span>
@@ -395,7 +395,7 @@ export default function CompanySchedule() {
               </div>
             </section>
 
-            <section className="card min-w-0 overflow-hidden">
+            <section className="card schedule-board-card min-w-0 overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <h2 className="text-xs font-bold text-slate-700">{selectedRoom || t('Hafta jadvali')}</h2>
                 <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>

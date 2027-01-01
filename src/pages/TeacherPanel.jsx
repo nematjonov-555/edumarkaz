@@ -151,7 +151,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
 
   return (
     <>
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
+    <div className="teacher-matrix overflow-x-auto rounded-2xl border border-slate-200">
       <div className="md:min-w-max">
         <div className="sticky top-0 z-20 hidden border-b border-slate-200 bg-slate-50 text-center md:grid" style={{ gridTemplateColumns: columns }}>
           <div className="sticky left-0 z-30 flex items-center px-3 text-left text-[10px] font-bold text-slate-500">{t('O‘quvchi')}</div>
@@ -187,7 +187,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
       </div>
     </div>
     {activeStudent && anchor && createPortal(
-      <div role="dialog" aria-label={`${t('Davomat belgilash')}: ${activeStudent.fullName}`} className="nur-popover fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
+      <div role="dialog" aria-label={`${t('Davomat belgilash')}: ${activeStudent.fullName}`} className="nur-popover teacher-action-popover fixed z-[110] max-h-[calc(100vh-24px)] w-[min(320px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl"
         style={{ right: Math.max(12, window.innerWidth - anchor.right), top: Math.max(12, Math.min(anchor.top - 240, window.innerHeight - 260)) }}>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="truncate text-xs font-extrabold text-slate-800">{activeStudent.fullName}</p>
@@ -1982,7 +1982,7 @@ export default function TeacherPanel() {
                                 {ATTENDANCE_BUTTONS.map(({ value, label, Icon, tone }) => (
                                   <button type="button" key={value} title={`${sessionDate}: ${t(label)}`} aria-label={`${student.fullName}, ${sessionDate}: ${t(label)}`} aria-pressed={status === value}
                                     onClick={() => changeAttendance(sessionDate, student.id, value)}
-                                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${status === value ? tone : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
+                                    className={`teacher-status-button flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[10px] font-bold ${status === value ? `${tone} is-active` : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}>
                                     <Icon className="h-3.5 w-3.5" />{t(label)}
                                   </button>
                                 ))}
