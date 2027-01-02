@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, dateUz, STUDENT_STATUSES, initials } from '../lib/format.js'
-import { PageHeader, StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import {
   LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuTarget, LuTrendingUp, LuArrowRight, LuPlus,
@@ -41,17 +41,6 @@ export default function CompanyDashboard() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow={t('Boshqaruv')}
-        title={t('Markaz holati')}
-        description={t('O‘quvchilar, moliya va CRM ko‘rsatkichlari. Har bir raqam serverdan real vaqtda olinadi.')}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link to="/panel/oquvchilar" className="btn-primary"><LuPlus className="h-4 w-4" />{t('O‘quvchi qo‘shish')}</Link>
-          </div>
-        }
-      />
-
       {subscription && !subscription.active && !subscription.frozen && (
         <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
