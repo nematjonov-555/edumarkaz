@@ -51,6 +51,7 @@ import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts, retentionRiskAlerts } from '../student-insights.js'
 import { studentHistoryForMonth } from '../student-history.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
+import { INQUIRY_STATUSES, updateLearningCenterInquiry } from '../learning-center-inquiries.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
 import { branchName, branchTransferProblem, selectedStudentBranch } from '../branch-transfer.js'
@@ -379,7 +380,7 @@ router.put('/learning-center', bossOnly, async (req, res, next) => {
 router.patch('/learning-center-inquiries/:id', bossOnly, async (req, res, next) => {
   try {
     const status = String(req.body?.status || '')
-    if (!['yangi', 'javob berildi'].includes(status)) {
+    if (!INQUIRY_STATUSES.includes(status)) {
       return res.status(400).json({ error: 'Ariza holati noto‘g‘ri.' })
     }
     const inquiry = await mutateDatabase((db) => {
@@ -391,12 +392,25 @@ router.patch('/learning-center-inquiries/:id', bossOnly, async (req, res, next) 
         error.status = 404
         throw error
       }
+      // Convert 'keldi' or 'kelmadi' statuses which may trigger conversion
+      if (status === 'keldi' || status === 'kelmadi') {
+        const result = updateLearningCenterInquiry(db, {
+          inquiryId: entry.id,
+          status,
+          actorId: req.user?.id || '',
+          actorRole: req.user?.role || ''
+        })
+        return result.inquiry
+      }
       entry.status = status
       entry.updatedAt = new Date().toISOString()
       return entry
     })
     res.json({ message: 'Ariza holati yangilandi.', inquiry })
   } catch (error) {
+    if (error.status === 400 || error.status === 404 || error.status === 409) {
+      return res.status(error.status).json({ error: error.message || error.code || 'Ariza holati noto‘g‘ri.' })
+    }
     next(error)
   }
 })
@@ -1879,6 +1893,26 @@ router.get('/attendance', attendanceAccess, async (req, res) => {
   const date = String(req.query.date || todayISO())
   if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
   if (!groupId) return res.status(400).json({ error: 'Guruhni tanlang.' })
+  if (groupId === '__all__') {
+    if (!canManage(req)) return res.status(403).json({ error: 'Barcha o‘quvchilar bo‘yicha davomat faqat administratorga ochiq.' })
+    const students = req.db.students
+      .filter((student) => student.companyId === req.company.id && !student.deletedAt && student.status === 'faol')
+      .map((student) => ({ id: student.id, fullName: student.fullName, phone: student.phone, profilePhoto: student.profilePhoto || '' }))
+    const recordsMap = new Map()
+    for (const doc of req.db.attendance.filter((entry) => entry.companyId === req.company.id && entry.date === date)) {
+      for (const record of doc.records || []) {
+        if (!recordsMap.has(record.studentId)) recordsMap.set(record.studentId, record.status)
+      }
+    }
+    const updatedDocs = req.db.attendance.filter((entry) => entry.companyId === req.company.id && entry.date === date)
+    return res.json({
+      group: { id: '__all__', name: 'Barcha o‘quvchilar' },
+      date,
+      students,
+      records: [...recordsMap].map(([studentId, status]) => ({ studentId, status })),
+      updatedAt: updatedDocs.map((entry) => entry.updatedAt).filter(Boolean).sort().at(-1) || null
+    })
+  }
   const group = teacherGroup(req.db, req, groupId) || (canManage(req) ? req.db.groups.find((g) => g.id === groupId && g.companyId === req.company.id && !g.deletedAt) : null)
   if (!group) return res.status(404).json({ error: 'Guruh topilmadi.' })
   const students = teacherStudents(req.db, req, groupId)
@@ -1980,6 +2014,48 @@ router.post('/attendance', attendanceAccess, async (req, res, next) => {
     if (!isValidISODate(date)) return res.status(400).json({ error: "Sana noto'g'ri." })
     if (date > todayISO()) return res.status(400).json({ error: "Kelajakdagi sanaga davomat belgilab bo'lmaydi." })
     if (!records.length) return res.status(400).json({ error: "Davomat uchun o'quvchilarni belgilang." })
+    if (groupId === '__all__') {
+      if (!canManage(req)) return res.status(403).json({ error: 'Barcha o‘quvchilar bo‘yicha davomat faqat administratorga ochiq.' })
+      const result = await mutateDatabase((db) => {
+        const students = db.students.filter((student) =>
+          student.companyId === req.company.id && !student.deletedAt && student.status === 'faol'
+        )
+        const studentMap = new Map(students.map((student) => [student.id, student]))
+        const cleanRecords = []
+        for (const record of records) {
+          if (!studentMap.has(record.studentId) || !['present', 'absent', 'late', 'excused'].includes(record.status)) {
+            const error = new Error("Davomat holati yoki o'quvchi noto'g'ri.")
+            error.status = 400
+            throw error
+          }
+          cleanRecords.push({ studentId: record.studentId, status: record.status })
+        }
+        const at = new Date().toISOString()
+        const touchedGroups = new Set()
+        for (const record of cleanRecords) {
+          const student = studentMap.get(record.studentId)
+          const groupIds = studentGroupIds(student)
+          for (const studentGroupId of groupIds) {
+            const group = db.groups.find((entry) => entry.id === studentGroupId && entry.companyId === req.company.id && !entry.deletedAt)
+            if (!group) continue
+            let doc = db.attendance.find((entry) => entry.companyId === req.company.id && entry.groupId === studentGroupId && entry.date === date)
+            if (!doc) {
+              doc = { id: newId(), companyId: req.company.id, groupId: studentGroupId, date, records: [], createdAt: at, updatedAt: at, updatedBy: req.user.id }
+              db.attendance.push(doc)
+            }
+            const existing = doc.records.find((entry) => entry.studentId === record.studentId)
+            if (existing) existing.status = record.status
+            else doc.records.push({ studentId: record.studentId, status: record.status })
+            doc.updatedAt = at
+            doc.updatedBy = req.user.id
+            touchedGroups.add(group.name)
+          }
+        }
+        logActivity(db, req.user.id, req.user.role, 'attendance-saved', `Barcha o‘quvchilar — ${date} davomati saqlandi`)
+        return { updatedAt: at, touchedGroups: [...touchedGroups] }
+      })
+      return res.json({ message: 'Davomat saqlandi.', attendance: result })
+    }
     const result = await mutateDatabase((db) => {
       const group = teacherGroup(db, req, groupId) || (canManage(req) ? db.groups.find((g) => g.id === groupId && g.companyId === req.company.id && !g.deletedAt) : null)
       if (!group) {

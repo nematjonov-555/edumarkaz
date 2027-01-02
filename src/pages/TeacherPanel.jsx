@@ -116,7 +116,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
   const [anchor, setAnchor] = useState(null)
   const [isMobile, setIsMobile] = useState(false)
   const [selectedDate, setSelectedDate] = useState(autoDate)
-  const columns = `184px repeat(${dates.length}, 52px)`
+  const columns = `184px repeat(${dates.length}, 64px)`
   const activeStudent = students.find((student) => student.id === editingStudentId)
   const activeDate = isMobile ? currentDate : autoDate
 
@@ -1994,7 +1994,7 @@ export default function TeacherPanel() {
                             const StatusIcon = ATTENDANCE_BUTTONS.find((item) => item.value === status)?.Icon
                             const tone = { present: 'border-emerald-100 bg-emerald-50 text-emerald-700', absent: 'border-red-100 bg-red-50 text-red-600', late: 'border-amber-100 bg-amber-50 text-amber-700', excused: 'border-slate-200 bg-slate-100 text-slate-600' }[status] || 'border-slate-200 bg-white text-slate-300'
                             return (
-                              <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full border ${tone}`}>
+                              <span className={`teacher-attendance-cell mx-auto grid h-10 w-10 place-items-center rounded-xl border ${tone}`}>
                                 {StatusIcon ? <StatusIcon className="h-4 w-4" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                                 <span className="sr-only">{t(ATTENDANCE_BUTTONS.find((item) => item.value === status)?.label || 'Belgilanmagan')}</span>
                               </span>
@@ -2051,7 +2051,7 @@ export default function TeacherPanel() {
                             const StatusIcon = status === 'topshirildi' ? LuCheck : status === 'topshirilmadi' ? LuCircleHelp : status === 'kechikdi' ? LuClock3 : status === 'yuborildi' ? LuBookOpen : null
                             const tone = { topshirildi: 'border-emerald-200 bg-emerald-50', topshirilmadi: 'border-red-200 bg-red-50', kechikdi: 'border-amber-200 bg-amber-50', yuborildi: 'border-blue-200 bg-blue-50' }[status] || 'border-slate-200 bg-white'
                             return (
-                              <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`} title={record?.note || ''}>
+                              <div className={`teacher-homework-cell flex h-[64px] w-[64px] flex-col rounded-xl border p-1 ${tone}`} title={record?.note || ''}>
                                 <p className="text-center text-[9px] font-bold text-slate-500">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
                                 <div className="grid flex-1 place-items-center">
                                   {StatusIcon && <StatusIcon className={`h-5 w-5 ${status === 'topshirildi' ? 'text-emerald-600' : status === 'topshirilmadi' ? 'text-red-600' : status === 'kechikdi' ? 'text-amber-600' : 'text-blue-600'}`} />}
@@ -2077,7 +2077,7 @@ export default function TeacherPanel() {
                                 {GRADE_VALUES.map((value) => (
                                   <button type="button" key={value} aria-label={`${student.fullName}, ${sessionDate}: ${value} baho`} aria-pressed={grade === value}
                                     onClick={() => assignGrade(sessionDate, student.id, value)}
-                                    className={`teacher-grade-button grid h-9 w-9 place-items-center rounded-xl text-[12px] font-extrabold transition ${GRADE_BUTTON_COLORS[value - 1]} ${grade === value ? 'is-active' : ''}`}>
+                                    className={`teacher-grade-button grid h-10 w-10 place-items-center rounded-xl text-[12px] font-extrabold transition ${GRADE_BUTTON_COLORS[value - 1]} ${grade === value ? 'is-active' : ''}`}>
                                     {value}
                                   </button>
                                 ))}
@@ -2088,7 +2088,7 @@ export default function TeacherPanel() {
                             const grade = Number(grades[sessionDate]?.[student.id]?.grade || 0)
                             const tone = grade ? GRADE_COLORS[grade - 1] : 'border-slate-200 bg-white text-slate-400'
                             return (
-                              <div className={`flex h-[64px] w-[64px] flex-col rounded-lg border p-1 ${tone}`}>
+                              <div className={`teacher-grade-cell flex h-[64px] w-[64px] flex-col rounded-xl border p-1 ${tone}`}>
                                 <p className="text-center text-[9px] font-bold opacity-70">{sessionDate.slice(8, 10)}{t(".")}{sessionDate.slice(5, 7)}</p>
                                 <div className="grid flex-1 place-items-center">
                                   {grade > 0 && <span className="text-lg font-extrabold">{grade}</span>}

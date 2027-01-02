@@ -227,6 +227,85 @@ html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-action-
   box-shadow: 0 7px 0 #dce5e1, 0 20px 44px rgba(23, 33, 43, 0.16), inset 0 1px 0 #fff;
 }
 
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix .teacher-attendance-cell,
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix .teacher-homework-cell,
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix .teacher-grade-cell {
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(109, 40, 217, 0.10), 0 8px 14px rgba(23, 33, 43, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix button:hover .teacher-attendance-cell,
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix button:hover .teacher-homework-cell,
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-matrix button:hover .teacher-grade-cell {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 rgba(109, 40, 217, 0.12), 0 10px 16px rgba(23, 33, 43, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-action-popover .teacher-status-button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 13px;
+}
+
+html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-action-popover .teacher-grade-button {
+  height: 44px;
+  width: 44px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-status-button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 0 #d7e0dc, 0 8px 14px rgba(23, 33, 43, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-status-button.is-active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #cbd7d1, 0 3px 8px rgba(23, 33, 43, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-card,
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-board-card {
+  border: 1px solid #e6ebe8;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 0 #edf1ef, 0 20px 38px rgba(23, 33, 43, 0.07);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-button {
+  min-height: 44px;
+  margin: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding-inline: 12px;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-button.is-active {
+  border-color: #d8ebe3;
+  background: linear-gradient(145deg, #effaf5 0%, #dff2ea 100%);
+  box-shadow: 0 4px 0 #bad5c7, 0 8px 16px rgba(7, 135, 95, 0.08), inset 0 1px 0 #fff;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card,
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-chip {
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-left-width: 4px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--schedule-group-bg) 0%, var(--schedule-group-hover) 100%);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--schedule-group-border) 40%, #dce5e1), 0 12px 20px rgba(23, 33, 43, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card {
+  border-left-color: var(--schedule-group-border);
+}
+
 .schedule-group-card,
 .schedule-group-chip {
   border-color: var(--schedule-group-border);

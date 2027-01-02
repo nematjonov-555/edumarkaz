@@ -206,7 +206,7 @@ export default function CompanyAttendance() {
       const data = await api('/company/groups')
       const active = data.groups.filter((g) => g.status !== 'yakunlangan')
       setGroups(active)
-      if (!groupId && active.length) setGroupId(active[0].id)
+      if (!groupId && active.length) setGroupId('__all__')
     } catch (err) {
       setError(handleError(err, false))
       setLoading(false)
@@ -499,6 +499,11 @@ export default function CompanyAttendance() {
 
   const markQrAttendance = async (value) => {
     if (qrProcessingRef.current) return
+    if (groupId === '__all__') {
+      setQrStatus(t('QR davomat uchun avval bitta guruhni tanlang.'))
+      toast.error(t('QR davomat uchun guruhni tanlang.'))
+      return
+    }
     const code = String(value || '').trim()
     if (!code) return toast.error(t('QR kodni skaner qiling yoki kiriting.'))
     qrProcessingRef.current = true
@@ -579,7 +584,9 @@ export default function CompanyAttendance() {
             <ButtonSelect
               value={groupId}
               onChange={(event) => setGroupId(event.target.value)}
-              options={groups.length ? groups.map((group) => ({ value: group.id, label: `${group.name} · ${group.course}` })) : [{ value: '', label: t('Guruh mavjud emas') }]}
+              options={groups.length
+                ? [{ value: '__all__', label: t('Barcha o‘quvchilar') }, ...groups.map((group) => ({ value: group.id, label: `${group.name} · ${group.course}` }))]
+                : [{ value: '', label: t('Guruh mavjud emas') }]}
             />
           </div>
           <div className="min-w-0">
@@ -591,11 +598,15 @@ export default function CompanyAttendance() {
             </div>
           </div>
         </div>
-        {group && (
+        {(group || groupId === '__all__') && (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
-            <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{group.studentCount} {t('o‘quvchi')}</span>
-            <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || t('Vaqt kiritilmagan')}</span>
-            <span>{group.teacherName}</span>
+            {groupId === '__all__'
+              ? <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{t('Barcha faol o‘quvchilar')}</span>
+              : <>
+                  <span className="flex items-center gap-1"><LuUsers className="h-3.5 w-3.5" />{group.studentCount} {t('o‘quvchi')}</span>
+                  <span className="flex items-center gap-1"><LuClock3 className="h-3.5 w-3.5" />{group.time || t('Vaqt kiritilmagan')}</span>
+                  <span>{group.teacherName}</span>
+                </>}
             <span className="ml-auto">{dateUz(date)}</span>
           </div>
         )}
@@ -628,20 +639,6 @@ export default function CompanyAttendance() {
         <div className="mt-4"><EmptyState icon={LuUsers} title={t('Guruhda o‘quvchi yo‘q')} description={t('O‘quvchilar bo‘limidan faol o‘quvchilarni shu guruhga biriktiring.')} /></div>
       ) : (
         <>
-          <div className="card mt-4 grid grid-cols-2 divide-y divide-slate-100 overflow-hidden sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            {[
-              { label: t('Keldi'), value: counts.present, tone: 'bg-emerald-500' },
-              { label: t('Kechikdi'), value: counts.late, tone: 'bg-amber-500' },
-              { label: t('Kelmadi'), value: counts.absent, tone: 'bg-red-500' },
-              { label: t('Sababli'), value: counts.excused, tone: 'bg-slate-400' }
-            ].map((item) => (
-              <div key={item.label} className="flex items-center justify-between gap-2 px-4 py-3">
-                <span className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className={`h-2 w-2 rounded-full ${item.tone}`} />{item.label}</span>
-                <strong className="text-base text-slate-900">{item.value}</strong>
-              </div>
-            ))}
-          </div>
-
           <div className="card mt-4 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
