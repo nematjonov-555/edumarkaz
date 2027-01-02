@@ -368,10 +368,62 @@ export default function ChatPanel({ basePath = '/company', headers, own }) {
 
         <section className={`${selected ? 'flex' : 'hidden'} min-h-0 flex-col lg:flex`}>
           {!selected ? (
-            <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-              <span className="grid h-16 w-16 place-items-center rounded-3xl bg-blue-50 text-blue-600"><LuMessageCircle className="h-7 w-7" /></span>
-              <h2 className="mt-4 text-base font-black text-slate-900">{t('Kontaktni tanlang')}</h2>
-              <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">{hint}</p>
+            <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50/70 via-white to-emerald-50/30 p-4 sm:p-8">
+              <span className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-blue-100/40 blur-3xl" aria-hidden="true" />
+              <div className="relative w-full max-w-xl rounded-3xl border border-slate-200/80 bg-white/95 p-5 text-center shadow-sm sm:p-8">
+                <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+                  <LuMessageCircle className="h-7 w-7" aria-hidden="true" />
+                  <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" aria-hidden="true" />
+                </span>
+                <h2 className="mt-4 text-base font-black text-slate-900">{t('Kontaktni tanlang')}</h2>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
+                  {contactsLoading && !contacts.length
+                    ? t('Kontaktlar yuklanmoqda...')
+                    : contacts.length
+                      ? t('Suhbatni boshlash uchun chapdagi kontaktni tanlang yoki quyidagi tezkor kontaktlardan birini bosing.')
+                      : hint}
+                </p>
+                {contacts.length > 0 && (
+                  <>
+                    <div className="mt-5 grid grid-cols-2 gap-2 text-left">
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold text-slate-400">{t('Mavjud kontaktlar')}</p>
+                        <p className="mt-1 text-lg font-extrabold text-slate-800">{contacts.length}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold text-slate-400">{t('O‘qilmagan xabarlar')}</p>
+                        <p className="mt-1 text-lg font-extrabold text-slate-800">{totalUnread}</p>
+                      </div>
+                    </div>
+                    {filteredContacts.length > 0 && (
+                      <div className="mt-5">
+                        <p className="mb-2 text-left text-[10px] font-extrabold text-slate-500">{t('Tezkor tanlash')}</p>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          {filteredContacts.slice(0, 3).map((contact) => (
+                            <button
+                              key={`${contact.role}:${contact.id}`}
+                              type="button"
+                              onClick={() => selectContact(contact)}
+                              aria-label={`${t('Chat')}: ${contact.fullName || t('Foydalanuvchi')}`}
+                              className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 px-2.5 py-2 text-left transition hover:border-emerald-200 hover:bg-emerald-50/50"
+                            >
+                              <ChatAvatar
+                                person={contact}
+                                src={photos[photoKey(contact.role, contact.id, contact.profilePhoto)]}
+                                onLoadPhoto={loadPhoto}
+                                className="h-8 w-8"
+                                textClassName="text-[9px]"
+                              />
+                              <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-700">{contact.fullName || t('Foydalanuvchi')}</span>
+                              {contact.unreadCount > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">{contact.unreadCount}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           ) : (
             <>

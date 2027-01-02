@@ -274,11 +274,29 @@ function scheduledDatesInMonth(date, days = []) {
   return dates.length ? dates : [date]
 }
 
+function teacherUpcomingClasses(groups) {
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+
+  return groups
+    .map((group) => {
+      const days = Array.isArray(group.days) ? group.days : []
+      for (let offset = 0; offset < 7; offset += 1) {
+        const date = new Date(today)
+        date.setDate(today.getDate() + offset)
+        if (days.includes(WEEKDAY_CODES[date.getDay()])) return { group, date, offset }
+      }
+      return null
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.date - b.date || String(a.group.time || '').localeCompare(String(b.group.time || '')))
+}
+
 function canGradeAttendance(status) {
   return status !== 'absent' && status !== 'excused'
 }
 
-function TeacherSidebar({ account, groups, groupId, tab, onHome, onChat, onLive, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
+function TeacherSidebar({ account, groups, groupId, tab, onDashboard, onHome, onChat, onLive, onFinance, onPlans, onTests, onCertificates, onSelectGroup }) {
   const { language, t } = useLanguage()
   const supportLink = useSupportTelegramLink()
   const modules = account?.subscription?.modules || {}
@@ -298,8 +316,13 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onChat, onLive,
       </div>
       <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
         <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/20">{t("Mening bo‘limim")}</p>
+        <button type="button" onClick={onDashboard}
+          className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'dashboard' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
+          <LuActivity className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'dashboard' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
+          <span className="flex-1">{t('Boshqaruv')}</span>
+        </button>
         <button type="button" onClick={onHome}
-          className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'students' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
+          className={`group mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-bold transition-all duration-200 ${!groupId && tab === 'students' ? 'bg-gradient-to-r from-electric to-[#2f86ff] text-white shadow-lg shadow-electric/25' : 'text-white/45 hover:bg-white/[0.06] hover:text-white'}`}>
           <LuUsers className={`h-[17px] w-[17px] shrink-0 ${!groupId && tab === 'students' ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
           <span className="flex-1">{t("O‘quvchilarim")}</span>
         </button>
@@ -360,6 +383,124 @@ function TeacherSidebar({ account, groups, groupId, tab, onHome, onChat, onLive,
   )
 }
 
+function TeacherMetricGrid({ items, className = 'sm:grid-cols-2 xl:grid-cols-4' }) {
+  return (
+    <div className={`grid gap-3 ${className}`}>
+      {items.map(({ label, value, hint, icon: Icon }) => (
+        <div key={label} className="card p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-slate-500">{label}</p>
+              <p className="mt-2 break-words text-xl font-extrabold tracking-tight text-slate-900">{value}</p>
+            </div>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-electric">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          {hint && <p className="mt-2 text-[10px] font-medium text-slate-400">{hint}</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TeacherDashboard({ groups, schedule, students, todayLessons, payroll, payrollLoading, features, onSelectGroup, onSelectTab, language, t }) {
+  const stats = [
+    { label: t('Guruhlar'), value: groups.length, hint: t('Biriktirilgan guruhlar'), icon: LuGraduationCap },
+    { label: t('Faol o‘quvchilar'), value: students, hint: t('Guruhlaringizdagi faol o‘quvchilar'), icon: LuUsers },
+    { label: t('Bugungi darslar'), value: todayLessons, hint: t('Jadval bo‘yicha bugungi mashg‘ulotlar'), icon: LuCalendarCheck }
+  ]
+  if (features.payroll) {
+    stats.push({
+      label: t('Shu oydagi maoshingiz'),
+      value: payrollLoading ? t('Yuklanmoqda...') : money(payroll?.salaryAmount || 0),
+      hint: t('Joriy oy uchun'),
+      icon: LuWallet
+    })
+  }
+
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
+  const quickLinks = [
+    { id: 'students', label: 'O‘quvchilarim', icon: LuUsers, enabled: features.students },
+    { id: 'attendance', label: 'Davomat', icon: LuCalendarCheck, enabled: features.attendance },
+    { id: 'plans', label: 'Ish reja', icon: LuBookOpen, enabled: features.plans },
+    { id: 'tests', label: 'Testlar', icon: LuClipboardList, enabled: features.tests },
+    { id: 'chat', label: 'Chat', icon: LuMessagesSquare, enabled: features.chat },
+    { id: 'finance', label: 'Moliya', icon: LuWallet, enabled: features.payroll }
+  ].filter((item) => item.enabled)
+
+  return (
+    <div className="space-y-4">
+      <TeacherMetricGrid items={stats} className="sm:grid-cols-2 xl:grid-cols-4" />
+      <div className="grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
+        <section className="card p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">{t('Yaqin darslar')}</h2>
+              <p className="mt-1 text-xs text-slate-500">{t('Biriktirilgan guruhlar jadvalidagi keyingi mashg‘ulotlar.')}</p>
+            </div>
+            <LuClock3 className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
+          </div>
+          {schedule.length ? (
+            <div className="mt-4 space-y-2">
+              {schedule.slice(0, 5).map(({ group, date, offset }) => {
+                const dateLabel = offset === 0
+                  ? t('Bugun')
+                  : offset === 1
+                    ? t('Ertaga')
+                    : date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    onClick={() => onSelectGroup(group.id)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-electric/30 hover:bg-white"
+                  >
+                    <span className="grid h-10 w-[58px] shrink-0 place-items-center rounded-lg bg-blue-50 px-1 text-[10px] font-extrabold text-electric">{dateLabel}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-extrabold text-slate-800">{group.name}</span>
+                      <span className="mt-1 block truncate text-[10px] font-medium text-slate-500">{group.course}{group.currentPlan?.title ? ` · ${group.currentPlan.title}` : ''}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-[10px] font-bold text-slate-500">{group.time || t('Vaqt belgilanmagan')}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="mt-4 flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center">
+              <LuCalendarCheck className="h-6 w-6 text-slate-300" aria-hidden="true" />
+              <p className="mt-2 text-xs font-bold text-slate-600">{groups.length ? t('Dars jadvali kiritilmagan.') : t('Sizga hali guruh biriktirilmagan')}</p>
+              {!groups.length && <p className="mt-1 text-[11px] text-slate-400">{t('Markaz rahbariga murojaat qiling.')}</p>}
+            </div>
+          )}
+        </section>
+
+        <section className="card p-4 sm:p-5">
+          <h2 className="text-sm font-extrabold text-slate-900">{t('Tezkor havolalar')}</h2>
+          <p className="mt-1 text-xs text-slate-500">{t('O‘qituvchilik ishlaringiz uchun kerakli bo‘limlar.')}</p>
+          {quickLinks.length ? (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {quickLinks.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-electric/30 hover:bg-white"
+                >
+                  <item.icon className="h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
+                  <span className="truncate text-[11px] font-bold text-slate-700">{t(item.label)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{t('Hozircha qo‘shimcha bo‘limlar yo‘q.')}</p>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
 export default function TeacherPanel() {
   const { language, t } = useLanguage()
   const { account } = useSelector((state) => state.auth)
@@ -372,7 +513,7 @@ export default function TeacherPanel() {
   const [groupId, setGroupId] = useState('')
   const [groupTelegramLink, setGroupTelegramLink] = useState('')
   const [date, setDate] = useState(todayInput())
-  const [tab, setTab] = useState('students')
+  const [tab, setTab] = useState('dashboard')
   const [data, setData] = useState(emptyGroupData)
   const [plans, setPlans] = useState([])
   const [planCategories, setPlanCategories] = useState([])
@@ -426,7 +567,19 @@ export default function TeacherPanel() {
   const featureEnabled = (key) => enabledFeatures[key] ?? (key === 'educoin' ? account?.subscription?.educoin : true)
   const visibleTabs = TABS.filter((item) => featureEnabled(item.feature))
   const testsEnabled = featureEnabled('studentPortal')
+  const teacherFeatures = {
+    students: featureEnabled('students'),
+    attendance: featureEnabled('attendance'),
+    plans: featureEnabled('lessonPlans'),
+    tests: testsEnabled,
+    chat: featureEnabled('students'),
+    payroll: featureEnabled('payroll')
+  }
+  const teacherSchedule = teacherUpcomingClasses(groups)
+  const teacherStudentCount = groups.reduce((total, group) => total + Number(group.studentCount || 0), 0)
+  const teacherTodayLessons = teacherSchedule.filter((item) => item.offset === 0).length
   const mobileTabs = [
+    { id: 'dashboard', label: 'Boshqaruv', icon: LuActivity, enabled: true },
     { id: 'students', label: 'O‘quvchilar', icon: LuUsers, enabled: featureEnabled('students') },
     { id: 'chat', label: 'Chat', icon: LuMessagesSquare, enabled: featureEnabled('students') },
     { id: 'plans', label: 'Ish reja', icon: LuCalendarCheck, enabled: featureEnabled('lessonPlans') },
@@ -543,7 +696,7 @@ export default function TeacherPanel() {
   }, [featureEnabled('students')])
 
   useEffect(() => {
-    if (visibleTabs.some((item) => item.id === tab) || (tab === 'tests' && testsEnabled) || (tab === 'chat' && featureEnabled('students'))) return
+    if (tab === 'dashboard' || visibleTabs.some((item) => item.id === tab) || (tab === 'tests' && testsEnabled) || (tab === 'chat' && featureEnabled('students'))) return
     setTab(visibleTabs[0]?.id || 'students')
   }, [tab, account?.subscription?.modules, testsEnabled])
 
@@ -1366,6 +1519,7 @@ export default function TeacherPanel() {
             groups={groups}
             groupId={groupId}
             tab={tab}
+            onDashboard={() => { setGroupId(''); setTab('dashboard') }}
             onHome={() => { setGroupId(''); setTab('students') }}
             onChat={() => { setGroupId(''); setTab('chat') }}
             onLive={() => { setGroupId(''); setTab('live') }}
@@ -1388,6 +1542,7 @@ export default function TeacherPanel() {
               groups={groups}
               groupId={groupId}
               tab={tab}
+              onDashboard={() => { setGroupId(''); setTab('dashboard'); setDrawer(false) }}
               onHome={() => { setGroupId(''); setTab('students'); setDrawer(false) }}
               onChat={() => { setGroupId(''); setTab('chat'); setDrawer(false) }}
               onLive={() => { setGroupId(''); setTab('live'); setDrawer(false) }}
@@ -1409,7 +1564,7 @@ export default function TeacherPanel() {
                 <LuMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : selectedGroup?.name || 'O‘quvchilarim')}</p>
+                <p className="truncate text-sm font-extrabold text-slate-900">{t(tab === 'dashboard' ? 'Boshqaruv' : tab === 'certificates' ? 'Sertifikatlar' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : selectedGroup?.name || 'O‘quvchilarim')}</p>
                 <p className="truncate text-[10px] font-semibold text-slate-400">{account?.company?.name}{' '}{t("·")}{' '}{t('O‘qituvchilar paneli')}</p>
               </div>
             </div>
@@ -1451,8 +1606,8 @@ export default function TeacherPanel() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[.18em] text-electric">{t("O‘qituvchi paneli")}</p>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : 'O‘quvchilarim')}</h1>
-            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'live' ? t('Google Meet uslubidagi onlayn dars xonasi: kamera, mikrofon va ekran namoyishi.') : !groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : !groupId && tab === 'chat' ? t('Faqat o‘z guruhingizdagi o‘quvchilar bilan yozishmalar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{t(!groupId && tab === 'dashboard' ? 'Boshqaruv' : !groupId && tab === 'live' ? 'Jonli efir' : !groupId && tab === 'finance' ? 'Moliya' : !groupId && tab === 'plans' ? 'Ish reja' : !groupId && tab === 'tests' ? 'Testlar' : !groupId && tab === 'chat' ? 'Chat' : 'O‘quvchilarim')}</h1>
+            <p className="mt-1 text-sm text-slate-500">{!groupId && tab === 'dashboard' ? t('Guruhlaringiz, o‘quvchilaringiz va yaqin darslaringiz bo‘yicha qisqa ma’lumot.') : !groupId && tab === 'live' ? t('Google Meet uslubidagi onlayn dars xonasi: kamera, mikrofon va ekran namoyishi.') : !groupId && tab === 'finance' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlaringizning to‘lovlari va maoshingiz.')}` : !groupId && tab === 'plans' ? `${date.slice(0, 7)} ${t('oyi uchun barcha guruhlarga umumiy ish reja va mavzu holati.')}` : !groupId && tab === 'tests' ? t('Savol banki, AI testlar va o‘quvchilarga yuborilgan testlar.') : !groupId && tab === 'chat' ? t('Faqat o‘z guruhingizdagi o‘quvchilar bilan yozishmalar.') : t('Faqat o‘zingizga biriktirilgan guruhlar va o‘quvchilar ko‘rinadi.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!groupId && ['finance', 'plans'].includes(tab) && <MonthSelector value={date} language={language} onChange={setDate} t={t} />}
@@ -1475,6 +1630,23 @@ export default function TeacherPanel() {
 
         {loadingGroups ? (
           <div className="card p-6 text-sm text-slate-500">{t("Guruhlar yuklanmoqda...")}</div>
+        ) : !groupId && tab === 'dashboard' ? (
+          <TeacherDashboard
+            groups={groups}
+            schedule={teacherSchedule}
+            students={teacherStudentCount}
+            todayLessons={teacherTodayLessons}
+            payroll={payroll}
+            payrollLoading={payrollLoading}
+            features={teacherFeatures}
+            language={language}
+            t={t}
+            onSelectGroup={(id) => { setGroupId(id); setTab('students') }}
+            onSelectTab={(id) => {
+              setGroupId(id === 'attendance' ? groups[0]?.id || '' : '')
+              setTab(id)
+            }}
+          />
         ) : groups.length === 0 && !['live', 'finance', 'plans', 'tests', 'chat'].includes(tab) ? (
           <div className="card p-8 text-center">
             <LuGraduationCap className="mx-auto h-8 w-8 text-slate-300" />
@@ -1869,7 +2041,20 @@ export default function TeacherPanel() {
               </div>
             )}
 
-            {!groupId && tab !== 'live' && tab !== 'finance' && tab !== 'plans' && tab !== 'tests' && tab !== 'certificates' && tab !== 'chat' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {!groupId && tab === 'students' && groups.length > 0 && (
+              <div className="mb-4">
+                <TeacherMetricGrid
+                  className="sm:grid-cols-3"
+                  items={[
+                    { label: t('Guruhlar'), value: groups.length, hint: t('Biriktirilgan guruhlar'), icon: LuGraduationCap },
+                    { label: t('Faol o‘quvchilar'), value: teacherStudentCount, hint: t('Guruhlaringizdagi faol o‘quvchilar'), icon: LuUsers },
+                    { label: t('Bugungi darslar'), value: teacherTodayLessons, hint: t('Jadval bo‘yicha bugungi mashg‘ulotlar'), icon: LuCalendarCheck }
+                  ]}
+                />
+              </div>
+            )}
+
+            {!groupId && tab === 'students' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((group) => (
                 <button
                   type="button"
