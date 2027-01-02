@@ -202,7 +202,7 @@ function snapToNearestSide(position, width, height) {
 
 export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '', pageContext = '', display = 'launcher' }) {
   const { t, language } = useLanguage()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(display === 'inline')
   const historyKey = `edumarkaz-ai-history-${endpoint}-${cacheId || 'default'}`
   const sessionsKey = `edumarkaz-ai-sessions-${endpoint}-${cacheId || 'default'}`
   const aiBase = endpoint.replace(/\/chat$/, '')
@@ -880,7 +880,9 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       )}
 
       {open && (
-        <section className="nur-ai-panel fixed inset-0 z-[1400] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
+        <section className={display === 'inline'
+          ? 'nur-ai-panel ai-inline-panel relative z-10 flex h-[620px] min-h-[520px] w-full flex-col overflow-hidden rounded-[26px] border border-cyan-300/10 bg-[#09182f]/95 shadow-2xl'
+          : 'nur-ai-panel fixed inset-0 z-[1400] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]'}>
           <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b1a33]/95 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-gradient-to-br from-blue-500/35 to-violet-500/30 shadow-[0_0_18px_rgba(56,189,248,0.18)]"><LuSparkles className="h-5 w-5 text-cyan-100" /></span>
@@ -894,15 +896,17 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((current) => !current)}
-                aria-label={t('Chat menyusi')}
-                title={t('Chat menyusi')}
-                className={`grid h-8 w-8 place-items-center rounded-lg transition ${menuOpen ? 'bg-cyan-400/15 text-cyan-200' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
-              >
-                <LuMenu className="h-4 w-4" />
-              </button>
+              {display !== 'inline' && (
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((current) => !current)}
+                  aria-label={t('Chat menyusi')}
+                  title={t('Chat menyusi')}
+                  className={`grid h-8 w-8 place-items-center rounded-lg transition ${menuOpen ? 'bg-cyan-400/15 text-cyan-200' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+                >
+                  <LuMenu className="h-4 w-4" />
+                </button>
+              )}
               {actionsEnabled && (
                 <button
                   type="button"
@@ -927,9 +931,11 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                   <LuTrash2 className="h-4 w-4" />
                 </button>
               )}
-              <button type="button" onClick={() => setOpen(false)} aria-label={t('Yopish')} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white">
-                <LuX className="h-4 w-4" />
-              </button>
+              {display !== 'inline' && (
+                <button type="button" onClick={() => setOpen(false)} aria-label={t('Yopish')} className="grid h-8 w-8 place-items-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white">
+                  <LuX className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </header>
 
@@ -1143,7 +1149,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                     className="hidden"
                     onChange={chooseAttachment}
                   />
-                  {showCommands && (
+                  {showCommands && display !== 'inline' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1157,26 +1163,30 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
                       /
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => attachmentInputRef.current?.click()}
-                    disabled={busy}
-                    aria-label={t('Fayl yuklash')}
-                    title={t('Fayl yuklash')}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.055] text-slate-300 transition hover:bg-white/[0.10] disabled:opacity-40"
-                  >
-                    <LuPaperclip className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={startListening}
-                    disabled={busy}
-                    aria-label={t('Ovoz bilan yozish')}
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] transition disabled:opacity-40 ${listening ? 'border-red-300/30 bg-red-500/15 text-red-300' : 'bg-white/[0.055] text-slate-300 hover:bg-white/[0.10]'}`}
-                  >
-                    <LuMic className="h-4 w-4" />
-                  </button>
-                  {messages.some((message) => message.role === 'assistant' && !message.error) && (
+                  {display !== 'inline' && (
+                    <button
+                      type="button"
+                      onClick={() => attachmentInputRef.current?.click()}
+                      disabled={busy}
+                      aria-label={t('Fayl yuklash')}
+                      title={t('Fayl yuklash')}
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.055] text-slate-300 transition hover:bg-white/[0.10] disabled:opacity-40"
+                    >
+                      <LuPaperclip className="h-4 w-4" />
+                    </button>
+                  )}
+                  {display !== 'inline' && (
+                    <button
+                      type="button"
+                      onClick={startListening}
+                      disabled={busy}
+                      aria-label={t('Ovoz bilan yozish')}
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.08] transition disabled:opacity-40 ${listening ? 'border-red-300/30 bg-red-500/15 text-red-300' : 'bg-white/[0.055] text-slate-300 hover:bg-white/[0.10]'}`}
+                    >
+                      <LuMic className="h-4 w-4" />
+                    </button>
+                  )}
+                  {display !== 'inline' && messages.some((message) => message.role === 'assistant' && !message.error) && (
                     <button
                       type="button"
                       onClick={speakLastReply}

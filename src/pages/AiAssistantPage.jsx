@@ -63,8 +63,8 @@ export default function AiAssistantPage() {
             ))}
           </div>
 
-          <div className="mx-auto mt-8 max-w-2xl">
-            <AiAssistant endpoint="/public/ai/chat" display="section" />
+          <div className="mx-auto mt-8 max-w-5xl">
+            <AiAssistant endpoint="/public/ai/chat" display="inline" />
           </div>
         </div>
       </section>
