@@ -302,8 +302,10 @@ html[data-surface='app'][data-theme='light'] .teacher-workspace .teacher-action-
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-status-button {
-  min-height: 44px;
-  min-width: 44px;
+  height: 48px;
+  width: 48px;
+  min-height: 48px;
+  min-width: 48px;
   justify-content: center;
   border-radius: 13px;
   border: 1px solid rgba(255, 255, 255, 0.92);
@@ -313,6 +315,27 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-status-button.is-active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #cbd7d1, 0 3px 8px rgba(23, 33, 43, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-status-button svg {
+  height: 18px;
+  width: 18px;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-student-row {
+  margin: 6px 8px;
+  border: 1px solid #edf1ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 #edf1ef, 0 8px 16px rgba(23, 33, 43, 0.055), inset 0 1px 0 #fff;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-student-row:first-child {
+  margin-top: 8px;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .attendance-student-row:last-child {
+  margin-bottom: 8px;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-card,

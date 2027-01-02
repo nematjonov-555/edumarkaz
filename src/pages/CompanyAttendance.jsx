@@ -656,7 +656,7 @@ export default function CompanyAttendance() {
             </div>
             <div className="divide-y divide-slate-100">
               {students.map((student) => (
-                <div key={student.id} className="flex flex-col gap-2.5 px-3 py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-4">
+                <div key={student.id} className="attendance-student-row flex flex-col gap-2.5 px-3 py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-4">
                   <div className="flex items-center gap-3">
                     <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-emerald-100 text-emerald-700" />
                     <div>
@@ -687,10 +687,10 @@ export default function CompanyAttendance() {
                           aria-label={`${student.fullName}: ${t(status.label)}`}
                           aria-pressed={active}
                           title={t(status.label)}
-                          className={`attendance-status-button inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[10px] font-semibold transition ${active ? `${activeTone} is-active` : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
+                          className={`attendance-status-button grid h-12 w-12 place-items-center rounded-xl border transition ${active ? `${activeTone} is-active` : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'}`}
                         >
                           <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t(status.label)}</span>
+                          <span className="sr-only">{t(status.label)}</span>
                         </button>
                       )
                     })}
