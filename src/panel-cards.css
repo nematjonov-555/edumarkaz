@@ -595,7 +595,7 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   overflow: hidden !important;
   border: 2px solid var(--schedule-group-border) !important;
   border-radius: 8px !important;
-  background: var(--schedule-group-bg) !important;
+  background: color-mix(in srgb, var(--schedule-group-border) 16%, white) !important;
   box-shadow: none !important;
 }
 
