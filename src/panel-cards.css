@@ -593,15 +593,16 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
 /* Force the compact timetable card shape above older panel utilities. */
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card {
   overflow: hidden !important;
-  border: 1px solid var(--schedule-group-border) !important;
-  border-left: 2px solid var(--schedule-group-border) !important;
-  border-radius: 7px !important;
+  border: 2px solid var(--schedule-group-border) !important;
+  border-radius: 8px !important;
   background: var(--schedule-group-bg) !important;
   box-shadow: none !important;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card-content {
-  padding: 6px 7px 5px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 7px 8px 6px !important;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card-content > span:first-child > span:first-child {
@@ -626,6 +627,17 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--schedule-group-border);
+  pointer-events: none;
 }
 
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-course {
