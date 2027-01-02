@@ -3,9 +3,8 @@ import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
-import { dateUz, todayInput } from '../lib/format.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner, ButtonSelect } from '../components/ui.jsx'
-import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuUsers, LuUserCheck } from 'react-icons/lu'
+import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert } from 'react-icons/lu'
 
 const DAYS = [
   { code: 'Du', name: 'Dushanba' },
@@ -112,7 +111,6 @@ export default function CompanySchedule() {
   const [groups, setGroups] = useState([])
   const [teachers, setTeachers] = useState([])
   const [selectedRoom, setSelectedRoom] = useState('')
-  const [selectedTeacher, setSelectedTeacher] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [dragPreview, setDragPreview] = useState(null)
@@ -309,17 +307,14 @@ export default function CompanySchedule() {
     ? groups.map((group) => group.id === dragPreview.id ? dragPreview : group)
     : groups, [groups, dragPreview])
   const visibleGroups = useMemo(() => positionedGroups.filter((group) => {
-    const roomMatches = !selectedRoom || (group.room?.trim() || t('Xona belgilanmagan')) === selectedRoom
-    const teacherMatches = !selectedTeacher || (selectedTeacher === '__none__' ? !group.teacherId : group.teacherId === selectedTeacher)
-    return roomMatches && teacherMatches
-  }), [positionedGroups, selectedRoom, selectedTeacher, t])
+    if (!selectedRoom) return true
+    const room = group.room?.trim() || t('Xona belgilanmagan')
+    return room === selectedRoom
+  }), [positionedGroups, selectedRoom, t])
   const eventsByDay = useMemo(() => arrangeByDay(visibleGroups), [visibleGroups])
   const scheduleGridColumns = `56px ${DAYS.map(({ code }) => `minmax(${eventsByDay[code].laneCount * EVENT_LANE_WIDTH}px, ${eventsByDay[code].laneCount}fr)`).join(' ')}`
   const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
-  const timetableTeachers = selectedTeacher
-    ? (selectedTeacher === '__none__' ? [{ id: '__none__', fullName: t('O‘qituvchi belgilanmagan') }] : teachers.filter((teacher) => teacher.id === selectedTeacher))
-    : [...teachers, ...(visibleGroups.some((group) => !group.teacherId) ? [{ id: '__none__', fullName: t('O‘qituvchi belgilanmagan') }] : [])]
 
   const openScheduleEditor = (group) => {
     const time = parseScheduleTime(group.time)
@@ -374,111 +369,139 @@ export default function CompanySchedule() {
         <>
           <div className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)]">
             <section className="card schedule-room-card h-fit overflow-hidden">
-              <h2 className="border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-700">{t('O‘qituvchilar')}</h2>
+              <h2 className="border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-700">{t('Xonalar')}</h2>
               <div className="space-y-1 p-2">
                 <button
                   type="button"
-                  aria-pressed={!selectedTeacher}
-                  onClick={() => setSelectedTeacher('')}
-                  className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${!selectedTeacher ? 'is-active bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                  aria-pressed={!selectedRoom}
+                  onClick={() => setSelectedRoom('')}
+                  className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${!selectedRoom ? 'is-active bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                 >
-                  <span className="flex min-w-0 items-center gap-2"><LuUsers className="h-4 w-4 shrink-0" />{t('Barcha o‘qituvchilar')}</span>
+                  <span className="flex min-w-0 items-center gap-2"><LuCalendarDays className="h-4 w-4 shrink-0" />{t('Barcha xonalar')}</span>
                   <span>{groups.length}</span>
                 </button>
-                {teachers.map((teacher) => (
+                {rooms.map(([room, count]) => (
                   <button
-                    key={teacher.id}
+                    key={room}
                     type="button"
-                    aria-pressed={selectedTeacher === teacher.id}
-                    onClick={() => setSelectedTeacher(selectedTeacher === teacher.id ? '' : teacher.id)}
-                    className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${selectedTeacher === teacher.id ? 'is-active bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'}`}
+                    aria-pressed={selectedRoom === room}
+                    onClick={() => setSelectedRoom(selectedRoom === room ? '' : room)}
+                    className={`schedule-room-button flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition ${selectedRoom === room ? 'is-active bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
-                    <span className="flex min-w-0 items-center gap-2"><LuUserCheck className="h-4 w-4 shrink-0 text-emerald-600" /><span className="truncate">{teacher.fullName}</span></span>
-                    <span>{groups.filter((group) => group.teacherId === teacher.id).length}</span>
+                    <span className="flex min-w-0 items-center gap-2"><LuMapPin className="h-4 w-4 shrink-0 text-emerald-600" /><span className="truncate">{room}</span></span>
+                    <span>{count}</span>
                   </button>
                 ))}
               </div>
             </section>
 
-            <section className="card schedule-board-card timetable-board min-w-0 overflow-hidden">
+            <section className="card schedule-board-card min-w-0 overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-extrabold text-slate-900">{t('Jadval')}</h2>
-                  <p className="mt-0.5 text-[10px] font-medium text-slate-500">{dateUz(todayInput())}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-bold text-slate-600">{t('Hafta')}</span>
-                  <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>
-                </div>
+                <h2 className="text-xs font-bold text-slate-700">{selectedRoom || t('Hafta jadvali')}</h2>
+                <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-[1180px]">
-                  <div className="grid border-b border-slate-200 bg-slate-50/90" style={{ gridTemplateColumns: '220px repeat(8, minmax(120px, 1fr))' }}>
-                    <div className="flex items-center px-4 text-[10px] font-extrabold text-slate-500">{t('O‘qituvchi')}</div>
-                    {[8, 9, 10, 11, 12, 13, 14, 15].map((hour) => (
-                      <div key={hour} className="border-l border-slate-200 px-3 py-3 text-center">
-                        <p className="text-[10px] font-extrabold text-slate-600">{String(hour).padStart(2, '0')}:00</p>
-                        <p className="mt-0.5 text-[9px] font-semibold text-slate-400">{hour >= 12 ? 'PM' : 'AM'}</p>
+                <div className="min-w-[1040px] w-full">
+                  <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
+                    <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
+                    {DAYS.map((day) => (
+                      <div key={day.code} className={`schedule-board-day border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'is-today bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
+                        <p className="text-xs font-bold">{t(day.name)}</p>
+                        <p className="mt-0.5 text-[10px]">{t(day.code)}</p>
                       </div>
                     ))}
                   </div>
-                  {timetableTeachers.map((teacher, teacherIndex) => {
-                    const teacherGroups = visibleGroups.filter((group) =>
-                      teacher.id === '__none__' ? !group.teacherId : group.teacherId === teacher.id
-                    )
-                    return (
-                      <div
-                        key={teacher.id}
-                        className={`grid min-h-[112px] border-b border-slate-100 ${teacherIndex % 2 ? 'bg-slate-50/35' : 'bg-white'}`}
-                        style={{ gridTemplateColumns: '220px 960px' }}
-                      >
-                        <div className="flex items-center gap-3 border-r border-slate-200 px-4">
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-extrabold text-white shadow-sm">
-                            {teacher.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-extrabold text-slate-800">{teacher.fullName}</p>
-                            <p className="mt-1 text-[9px] font-semibold text-slate-400">{teacherGroups.length} {t('guruh')}</p>
-                          </div>
-                        </div>
+                  <div
+                    ref={boardRef}
+                    className="grid"
+                    style={{ gridTemplateColumns: scheduleGridColumns }}
+                  >
+                    <div className="relative border-r border-slate-200 bg-white" style={{ height: BOARD_HEIGHT }}>
+                      {Array.from({ length: END_HOUR - START_HOUR }, (_, index) => (
+                        <span key={index} className="absolute right-2 -translate-y-1/2 text-[9px] font-medium text-slate-400" style={{ top: index * HOUR_HEIGHT + (index === 0 ? 8 : 0) }}>
+                          {String(START_HOUR + index).padStart(2, '0')}:00
+                        </span>
+                      ))}
+                    </div>
+                    {DAYS.map((day, dayIndex) => {
+                      const { events, laneCount } = eventsByDay[day.code]
+                      return (
                         <div
-                          className="relative h-[112px]"
+                          key={day.code}
+                          className={`relative border-r border-slate-200 ${day.code === todayCode ? 'bg-emerald-50/20' : 'bg-white'}`}
                           style={{
-                            backgroundImage: 'repeating-linear-gradient(to right, transparent 0, transparent 119px, #edf0f2 119px, #edf0f2 120px)'
+                            height: BOARD_HEIGHT,
+                            backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 63px, #edf0f2 63px, #edf0f2 64px)'
                           }}
                         >
-                          {teacherGroups.map((group) => {
-                            const time = parseScheduleTime(group.time)
-                            if (!time) return null
-                            const left = ((time.start - 8 * 60) / 60) * 120
-                            const width = Math.max(112, ((time.end - time.start) / 60) * 120 - 8)
+                          {events.map(({ group, time, lane }) => {
+                            const top = ((time.start - START_HOUR * 60) / 60) * HOUR_HEIGHT
+                            const height = Math.max(56, ((time.end - time.start) / 60) * HOUR_HEIGHT - 4)
                             const colors = groupColors.get(group.id) || groupColor(groupHue(group))
                             return (
-                              <button
-                                key={group.id}
-                                type="button"
-                                title={`${group.name} · ${group.time} · ${group.room || t('Xona belgilanmagan')}`}
-                                onClick={() => openScheduleEditor(group)}
-                                className="timetable-group-card absolute top-[12px] z-10 flex h-[88px] flex-col overflow-hidden rounded-xl border text-left"
+                              <div
+                                key={`${group.id}-${day.code}`}
+                                title={`${group.name} · ${group.time} · ${t('Tahrirlash')}`}
+                                onPointerDown={(event) => startInteraction(event, group, dayIndex, 'move')}
+                                className={`schedule-group-card absolute z-10 flex flex-col overflow-hidden rounded-xl border border-l-[3px] shadow-sm transition-colors ${savingGroupId === group.id ? 'opacity-70' : ''}`}
                                 style={{
                                   '--schedule-group-bg': colors.bg,
                                   '--schedule-group-border': colors.border,
                                   '--schedule-group-text': colors.text,
+                                  '--schedule-group-accent': colors.accent,
                                   '--schedule-group-hover': colors.hover,
-                                  left: `${Math.max(4, left + 4)}px`,
-                                  width: `${width}px`
+                                  top: `${top + 2}px`,
+                                  left: `${lane * EVENT_LANE_WIDTH + 3}px`,
+                                  width: `${EVENT_LANE_WIDTH - 6}px`,
+                                  height: `${height}px`,
+                                  touchAction: 'none'
                                 }}
                               >
-                                <span className="block w-full truncate px-2.5 pt-2 text-[11px] font-extrabold leading-4">{group.name}</span>
-                                <span className="schedule-group-time mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[9px] font-extrabold"><LuClock3 className="h-3 w-3" />{group.time}</span>
-                                <span className="mt-auto block truncate px-2.5 pb-2 text-[9px] font-bold opacity-75">{group.room || t('Xona belgilanmagan')}</span>
-                              </button>
+                                <button
+                                  type="button"
+                                  aria-label={`${group.name}, ${t(day.name)}, ${group.time}. ${t('Jadvalni tahrirlash')}`}
+                                  onClick={() => {
+                                    if (Date.now() < ignoreClickUntilRef.current) return
+                                    openScheduleEditor(group)
+                                  }}
+                                  className="flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2.5 pb-0 pt-2 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                >
+                                  <span className="flex min-w-0 items-center justify-between gap-1">
+                                    <span className="truncate text-[12px] font-extrabold leading-[16px]">{group.name}</span>
+                                    <LuPencil className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                                  </span>
+                                  <span className="schedule-group-time mt-1 flex w-fit max-w-full items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-extrabold leading-[12px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  {height >= 76 && (
+                                    <span className="schedule-group-course mt-1.5 block min-w-0">
+                                      <span className="block truncate text-[9.5px] font-bold leading-[12px]">{group.course}</span>
+                                      {group.room && <span className="mt-0.5 block truncate text-[9px] font-semibold leading-[11px] opacity-75">{group.room}-xona</span>}
+                                    </span>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={t('Dars vaqtini tahrirlash')}
+                                  title={t('Pastga sudrab dars vaqtini uzaytiring')}
+                                  disabled={Boolean(savingGroupId)}
+                                  onClick={() => {
+                                    if (Date.now() < ignoreClickUntilRef.current) return
+                                    openScheduleEditor(group)
+                                  }}
+                                  onPointerDown={(event) => {
+                                    event.stopPropagation()
+                                    startInteraction(event, group, dayIndex, 'resize')
+                                  }}
+                                  className="schedule-group-resize grid h-5 w-full shrink-0 touch-none place-items-center focus-visible:outline focus-visible:outline-2 disabled:cursor-wait"
+                                >
+                                  <span className="h-0.5 w-5 rounded-full bg-current opacity-60" aria-hidden="true" />
+                                </button>
+                              </div>
                             )
                           })}
                         </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             </section>
