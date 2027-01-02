@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, dateUz, STUDENT_STATUSES, initials } from '../lib/format.js'
-import { StatCard, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { StatCard, PageLoader, ErrorState, EmptyState, ButtonSelect } from '../components/ui.jsx'
 import { useLanguage } from '../lib/language.jsx'
 import {
-  LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuTarget, LuTrendingUp, LuArrowRight, LuChevronDown, LuPlus,
+  LuUsers, LuCalendarCheck, LuWallet, LuCreditCard, LuTarget, LuTrendingUp, LuArrowRight, LuPlus,
   LuClock3, LuCircleAlert, LuChartNoAxesCombined, LuSparkles
 } from 'react-icons/lu'
 
@@ -158,20 +158,16 @@ export default function CompanyDashboard() {
               <p className="mt-0.5 text-xs text-slate-400">{t('Qabul qilingan o‘quvchi to‘lovlari')}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <select
-                  aria-label={t('Tushum davri')}
-                  value={revenuePeriod}
-                  onChange={(event) => {
-                    setRevenuePeriod(event.target.value)
-                    setRevenuePointIndex(null)
-                  }}
-                  className="h-9 min-w-28 appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-bold text-slate-700 shadow-sm transition focus:border-electric focus:outline-none focus:ring-2 focus:ring-electric/20"
-                >
-                  {revenuePeriodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-                <LuChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-              </div>
+              <ButtonSelect
+                className="w-32 shrink-0"
+                value={revenuePeriod}
+                onChange={(event) => {
+                  setRevenuePeriod(event.target.value)
+                  setRevenuePointIndex(null)
+                }}
+                options={revenuePeriodOptions}
+                ariaLabel={`${t('Tushum davri')}: ${revenuePeriodOptions.find((option) => option.value === revenuePeriod)?.label}`}
+              />
               <Link to="/panel/hisobotlar" className="flex items-center gap-1 text-xs font-bold text-electric">{t('Hisobot')} <LuArrowRight className="h-3 w-3" /></Link>
             </div>
           </div>
