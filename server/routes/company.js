@@ -51,6 +51,7 @@ import { companyEducoinRules, mergeEducoinRules } from '../educoin-rules.js'
 import { attendanceRiskAlerts, retentionRiskAlerts } from '../student-insights.js'
 import { studentHistoryForMonth } from '../student-history.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
+import { teacherGroupRosterSummary } from '../teacher-group-roster.js'
 import { INQUIRY_STATUSES, updateLearningCenterInquiry } from '../learning-center-inquiries.js'
 import { revenueTrendSeries } from '../revenue-series.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
@@ -3241,11 +3242,11 @@ function teacherPayrollSummary(db, companyId, teacher, month) {
 }
 
 router.get('/teacher/groups', teacherOnly, (req, res) => {
-  const students = activeStudents(req.db, req.company.id)
   const planEntries = teacherPlanEntries(req.db, req)
   const planMap = new Map(planEntries.map((plan, index) => [plan.id, { ...plan, lessonNo: index + 1 }]))
   const groups = teacherGroups(req.db, req).map((g) => {
     const currentPlan = planMap.get(g.currentPlanId) || null
+    const roster = teacherGroupRosterSummary(req.db.students, req.company.id, g.id)
     return {
       id: g.id,
       name: g.name,
@@ -3257,7 +3258,8 @@ router.get('/teacher/groups', teacherOnly, (req, res) => {
       startDate: g.startDate,
       endDate: g.endDate,
       status: g.status,
-      studentCount: students.filter((s) => studentInGroup(s, g.id) && s.status === 'faol').length,
+      studentCount: roster.studentCount,
+      topStudents: roster.topStudents,
       currentPlanId: currentPlan?.id || '',
       currentPlan,
       progress: { reached: currentPlan ? currentPlan.lessonNo : 0, total: planEntries.length }

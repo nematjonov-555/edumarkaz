@@ -19,6 +19,7 @@ import CertificateGenerator from '../components/CertificateGenerator.jsx'
 import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.jsx'
 import { isStandaloneApp } from '../lib/appEnvironment.js'
 import { useSupportTelegramLink } from '../lib/useSupportTelegramLink.js'
+import { teacherGroupClassStatus, teacherUpcomingClasses, TEACHER_WEEKDAY_CODES } from '../lib/teacherSchedule.js'
 import {
   LuArrowLeft, LuBookOpen, LuCalendarCheck, LuCheck, LuClipboardCheck, LuGraduationCap,
   LuLogOut, LuRefreshCcw, LuSave, LuUsers, LuCamera, LuTrash2, LuMenu, LuX, LuHeadphones,
@@ -90,7 +91,6 @@ const GRADE_BUTTON_COLORS = [
 const GRADE_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 const emptyGroupData = { students: [], attendance: [], homework: [], grades: [] }
-const WEEKDAY_CODES = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh']
 const ATTENDANCE_BUTTONS = [
   { value: 'present', label: 'Keldi', Icon: LuCheck, tone: 'border-emerald-200 bg-emerald-500 text-white' },
   { value: 'absent', label: 'Kelmadi', Icon: LuX, tone: 'border-red-200 bg-red-500 text-white' },
@@ -156,7 +156,7 @@ function MatrixRows({ students, dates, currentDate, renderCell, renderActions, e
         <div className="sticky top-0 z-20 hidden border-b border-slate-200 bg-slate-50 text-center md:grid" style={{ gridTemplateColumns: columns }}>
           <div className="sticky left-0 z-30 flex items-center px-3 text-left text-[10px] font-bold text-slate-500">{t('O‘quvchi')}</div>
           {dates.map((sessionDate) => {
-            const weekday = WEEKDAY_CODES[new Date(`${sessionDate}T12:00:00`).getDay()]
+            const weekday = TEACHER_WEEKDAY_CODES[new Date(`${sessionDate}T12:00:00`).getDay()]
             return (
               <div key={sessionDate} className={`grid min-h-11 content-center gap-0.5 border-l border-slate-100 text-[9px] ${sessionDate === today ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}`}>
                 <span className="font-semibold">{t(weekday)}</span>
@@ -267,29 +267,11 @@ function scheduledDatesInMonth(date, days = []) {
   const dates = Array.from({ length: dayCount }, (_, index) => {
     const day = index + 1
     const value = new Date(year, month - 1, day)
-    return WEEKDAY_CODES[value.getDay()] && days.includes(WEEKDAY_CODES[value.getDay()])
+    return TEACHER_WEEKDAY_CODES[value.getDay()] && days.includes(TEACHER_WEEKDAY_CODES[value.getDay()])
       ? `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
       : null
   }).filter(Boolean)
   return dates.length ? dates : [date]
-}
-
-function teacherUpcomingClasses(groups) {
-  const today = new Date()
-  today.setHours(12, 0, 0, 0)
-
-  return groups
-    .map((group) => {
-      const days = Array.isArray(group.days) ? group.days : []
-      for (let offset = 0; offset < 7; offset += 1) {
-        const date = new Date(today)
-        date.setDate(today.getDate() + offset)
-        if (days.includes(WEEKDAY_CODES[date.getDay()])) return { group, date, offset }
-      }
-      return null
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.date - b.date || String(a.group.time || '').localeCompare(String(b.group.time || '')))
 }
 
 function canGradeAttendance(status) {
@@ -404,98 +386,279 @@ function TeacherMetricGrid({ items, className = 'sm:grid-cols-2 xl:grid-cols-4' 
   )
 }
 
-function TeacherDashboard({ groups, schedule, students, todayLessons, payroll, payrollLoading, features, onSelectGroup, onSelectTab, language, t }) {
+function useTeacherClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), 15_000)
+    return () => window.clearInterval(interval)
+  }, [])
+  return now
+}
+
+function TeacherGroupCard({ group, now, onSelectGroup, t }) {
+  const classStatus = teacherGroupClassStatus(group, now)
+  const topStudents = Array.isArray(group.topStudents) ? group.topStudents : []
+  const studentCount = Number(group.studentCount || 0)
+  const statusLabel = classStatus === 'ongoing'
+    ? t('Dars davom etmoqda')
+    : classStatus === 'startingSoon'
+      ? t('Dars boshlanishiga oz qoldi')
+      : ''
+  const statusTone = classStatus === 'ongoing'
+    ? 'border-emerald-200 bg-emerald-100/80 text-emerald-800'
+    : 'border-amber-200 bg-amber-100/80 text-amber-800'
+  const cardTone = classStatus === 'ongoing'
+    ? '!border-emerald-300 !bg-emerald-50/70 shadow-emerald-100'
+    : classStatus === 'startingSoon'
+      ? '!border-amber-300 !bg-amber-50/70 shadow-amber-100'
+      : ''
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectGroup(group.id)}
+      className={`card group flex h-full min-h-[400px] min-w-[300px] flex-col p-5 text-left transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric ${cardTone}`}
+    >
+      <span className="flex items-start gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-electric to-sky text-white">
+          <LuGraduationCap className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-extrabold leading-5 text-slate-900">{group.name}</span>
+          <span className="mt-1 block text-xs font-semibold text-slate-500">{group.course}</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-electric">
+          {studentCount} {t("o‘quvchi")}
+        </span>
+      </span>
+
+      {statusLabel && (
+        <span className={`mt-4 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-extrabold ${statusTone}`}>
+          <span className={`h-2 w-2 rounded-full ${classStatus === 'ongoing' ? 'bg-emerald-600' : 'bg-amber-500'}`} aria-hidden="true" />
+          {statusLabel}
+        </span>
+      )}
+
+      <span className="mt-5 rounded-2xl border border-slate-100 bg-white/80 p-3.5">
+        <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <LuCalendarCheck className="h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
+          {daysLabel(group.days) || t('Dars jadvali kiritilmagan.')}
+        </span>
+        <span className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-500">
+          <LuClock3 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          {group.time || t('Vaqt belgilanmagan')}
+        </span>
+        {group.room && <span className="mt-2 block pl-6 text-[11px] font-medium text-slate-500">{t('Xona')}: {group.room}</span>}
+      </span>
+
+      <span className="mt-5 block">
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-slate-800">{t('Guruh o‘quvchilari')}</span>
+          <span className="text-[10px] font-semibold text-slate-400">{t('Jami')}: {studentCount}</span>
+        </span>
+        {topStudents.length ? (
+          <span className="mt-3 grid gap-2">
+            {topStudents.slice(0, 3).map((student) => (
+              <span key={student.id} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-white/80 px-2.5 py-2">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-extrabold text-electric">
+                  {student.fullName?.trim()?.slice(0, 1) || '—'}
+                </span>
+                <span className="min-w-0 break-words text-xs font-semibold leading-4 text-slate-700">{student.fullName}</span>
+              </span>
+            ))}
+            {studentCount > topStudents.length && (
+              <span className="pl-1 text-[10px] font-semibold text-slate-400">+{studentCount - topStudents.length} {t('yana')}</span>
+            )}
+          </span>
+        ) : (
+          <span className="mt-3 block rounded-xl bg-white/80 px-3 py-3 text-xs text-slate-400">{t('Hozircha o‘quvchi yo‘q.')}</span>
+        )}
+      </span>
+
+      <span className="mt-auto flex items-end justify-between gap-3 border-t border-slate-200/70 pt-4">
+        <span className="min-w-0">
+          <span className="block text-[10px] font-semibold text-slate-400">{t('Hozirgi mavzu')}</span>
+          <span className="mt-1 block truncate text-[11px] font-bold text-slate-700">{group.currentPlan?.title || t('Hozirgi mavzu belgilanmagan')}</span>
+        </span>
+        <LuChevronRight className="h-4 w-4 shrink-0 text-electric transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </span>
+    </button>
+  )
+}
+
+function TeacherGroupCards({ groups, onSelectGroup, t }) {
+  const now = useTeacherClock()
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {groups.map((group) => (
+        <TeacherGroupCard key={group.id} group={group} now={now} onSelectGroup={onSelectGroup} t={t} />
+      ))}
+    </div>
+  )
+}
+
+function TeacherSalaryCard({ payroll, payrollLoading, groupsCount, locale, onOpenFinance, t }) {
+  const month = payroll?.month ? new Date(`${payroll.month}-01T12:00:00`) : null
+  const monthNames = {
+    'uz-UZ': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    'ru-RU': ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    'en-US': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  }
+  const monthLabel = month && !Number.isNaN(month.getTime())
+    ? `${monthNames[locale][month.getMonth()]} ${month.getFullYear()}`
+    : t('Joriy oy uchun')
+  const collected = Number(payroll?.collectedAmount || 0)
+  const due = Number(payroll?.monthlyTuitionDue || 0)
+  const progress = due > 0 ? Math.min(100, Math.round(collected / due * 100)) : 0
+  const compensation = payroll?.compensation
+  const compensationLabel = compensation?.type === 'fixed'
+    ? `${t('Belgilangan oylik')} · ${money(compensation.value || 0)}`
+    : `${Number(compensation?.value || 0)}% ${t('yig‘ilgan to‘lovdan')}`
+
+  return (
+    <section className="relative flex h-[400px] min-h-[400px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#17264a] via-[#101b37] to-[#0b142a] p-4 text-white shadow-xl shadow-blue-950/15 sm:p-5">
+      <span className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-electric/25 blur-3xl" aria-hidden="true" />
+      <div className="relative flex flex-1 flex-col justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-extrabold">{t('Oylik daromad')}</p>
+            <p className="mt-1 text-xs font-medium text-white/55">{monthLabel}</p>
+          </div>
+          <span className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.08] text-sky-200">
+            <LuWallet className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-3">
+          <p className="text-[10px] font-semibold text-white/55">{t('Shu oydagi maoshingiz')}</p>
+          <p className="mt-0.5 break-words text-3xl font-black tracking-tight text-white">
+            {payrollLoading ? t('Yuklanmoqda...') : money(payroll?.salaryAmount || 0)}
+          </p>
+          {!payrollLoading && payroll && (
+            <p className="mt-1 truncate text-[10px] font-semibold text-sky-100/75" title={compensationLabel}>
+              {t('Hisoblash usuli')}: {compensationLabel}
+            </p>
+          )}
+        </div>
+        {!payrollLoading && payroll && (
+          <>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.045] p-3">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+                <span className="text-white/60">{t('To‘lovlar yig‘ildi')}</span>
+                <span className="text-white">{progress}%</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label={t('To‘lovlar yig‘ildi')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"
+              >
+                <span className="block h-full rounded-full bg-emerald-400 transition-[width]" style={{ width: `${progress}%` }} />
+              </div>
+              <div className="mt-2 flex justify-between gap-2 text-[10px] font-medium text-white/55">
+                <span className="truncate">{money(collected)} {t('yig‘ildi')}</span>
+                <span className="shrink-0">{t('Reja')}: {money(due)}</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-white/50">{t('Guruhlar')}</p>
+                <p className="mt-1 text-base font-extrabold text-white">{groupsCount}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
+                <p className="text-[10px] font-semibold text-white/50">{t('Faol o‘quvchilar')}</p>
+                <p className="mt-1 text-base font-extrabold text-white">{payroll.studentCount || 0}</p>
+              </div>
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={onOpenFinance}
+          className="flex w-full items-center justify-between gap-2 rounded-xl bg-emerald-400 px-3 py-2.5 text-left text-[11px] font-extrabold text-[#071529] transition hover:bg-emerald-300"
+        >
+          {t('Moliya')}
+          <LuChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function TeacherDashboard({ groups, students, todayLessons, payroll, payrollLoading, features, onSelectGroup, onSelectTab, language, t }) {
   const stats = [
     { label: t('Guruhlar'), value: groups.length, hint: t('Biriktirilgan guruhlar'), icon: LuGraduationCap },
     { label: t('Faol o‘quvchilar'), value: students, hint: t('Guruhlaringizdagi faol o‘quvchilar'), icon: LuUsers },
     { label: t('Bugungi darslar'), value: todayLessons, hint: t('Jadval bo‘yicha bugungi mashg‘ulotlar'), icon: LuCalendarCheck }
   ]
-  if (features.payroll) {
-    stats.push({
-      label: t('Shu oydagi maoshingiz'),
-      value: payrollLoading ? t('Yuklanmoqda...') : money(payroll?.salaryAmount || 0),
-      hint: t('Joriy oy uchun'),
-      icon: LuWallet
-    })
-  }
-
-  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
   const quickLinks = [
     { id: 'students', label: 'O‘quvchilarim', icon: LuUsers, enabled: features.students },
     { id: 'attendance', label: 'Davomat', icon: LuCalendarCheck, enabled: features.attendance },
     { id: 'plans', label: 'Ish reja', icon: LuBookOpen, enabled: features.plans },
     { id: 'tests', label: 'Testlar', icon: LuClipboardList, enabled: features.tests },
-    { id: 'chat', label: 'Chat', icon: LuMessagesSquare, enabled: features.chat },
-    { id: 'finance', label: 'Moliya', icon: LuWallet, enabled: features.payroll }
+    { id: 'chat', label: 'Chat', icon: LuMessagesSquare, enabled: features.chat }
   ].filter((item) => item.enabled)
+  const locale = language === 'ru' ? 'ru-RU' : language === 'en' ? 'en-US' : 'uz-UZ'
 
   return (
     <div className="space-y-4">
-      <TeacherMetricGrid items={stats} className="sm:grid-cols-2 xl:grid-cols-4" />
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
-        <section className="card p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-extrabold text-slate-900">{t('Yaqin darslar')}</h2>
-              <p className="mt-1 text-xs text-slate-500">{t('Biriktirilgan guruhlar jadvalidagi keyingi mashg‘ulotlar.')}</p>
+      <TeacherMetricGrid items={stats} className="sm:grid-cols-3" />
+      <div className={`grid items-stretch gap-4 ${features.payroll ? '2xl:grid-cols-[400px_minmax(0,1fr)]' : ''}`}>
+        {features.payroll && (
+          <TeacherSalaryCard
+            payroll={payroll}
+            payrollLoading={payrollLoading}
+            groupsCount={groups.length}
+            locale={locale}
+            onOpenFinance={() => onSelectTab('finance')}
+            t={t}
+          />
+        )}
+        <div className="space-y-4">
+          <section className="card p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">{t('Guruhlaringiz')}</h2>
+                <p className="mt-1 text-xs text-slate-500">{t('Bugungi darslar va guruhdagi o‘quvchilar.')}</p>
+              </div>
+              <LuClock3 className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
             </div>
-            <LuClock3 className="mt-0.5 h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
-          </div>
-          {schedule.length ? (
-            <div className="mt-4 space-y-2">
-              {schedule.slice(0, 5).map(({ group, date, offset }) => {
-                const dateLabel = offset === 0
-                  ? t('Bugun')
-                  : offset === 1
-                    ? t('Ertaga')
-                    : date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    onClick={() => onSelectGroup(group.id)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-electric/30 hover:bg-white"
-                  >
-                    <span className="grid h-10 w-[58px] shrink-0 place-items-center rounded-lg bg-blue-50 px-1 text-[10px] font-extrabold text-electric">{dateLabel}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-extrabold text-slate-800">{group.name}</span>
-                      <span className="mt-1 block truncate text-[10px] font-medium text-slate-500">{group.course}{group.currentPlan?.title ? ` · ${group.currentPlan.title}` : ''}</span>
-                    </span>
-                    <span className="shrink-0 text-right text-[10px] font-bold text-slate-500">{group.time || t('Vaqt belgilanmagan')}</span>
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="mt-4 flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center">
-              <LuCalendarCheck className="h-6 w-6 text-slate-300" aria-hidden="true" />
-              <p className="mt-2 text-xs font-bold text-slate-600">{groups.length ? t('Dars jadvali kiritilmagan.') : t('Sizga hali guruh biriktirilmagan')}</p>
-              {!groups.length && <p className="mt-1 text-[11px] text-slate-400">{t('Markaz rahbariga murojaat qiling.')}</p>}
-            </div>
-          )}
-        </section>
+            {groups.length ? (
+              <div className="mt-4">
+                <TeacherGroupCards groups={groups} onSelectGroup={onSelectGroup} t={t} />
+              </div>
+            ) : (
+              <div className="mt-4 flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center">
+                <LuCalendarCheck className="h-6 w-6 text-slate-300" aria-hidden="true" />
+                <p className="mt-2 text-xs font-bold text-slate-600">{t('Sizga hali guruh biriktirilmagan')}</p>
+                <p className="mt-1 text-[11px] text-slate-400">{t('Markaz rahbariga murojaat qiling.')}</p>
+              </div>
+            )}
+          </section>
 
-        <section className="card p-4 sm:p-5">
-          <h2 className="text-sm font-extrabold text-slate-900">{t('Tezkor havolalar')}</h2>
-          <p className="mt-1 text-xs text-slate-500">{t('O‘qituvchilik ishlaringiz uchun kerakli bo‘limlar.')}</p>
-          {quickLinks.length ? (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {quickLinks.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectTab(item.id)}
-                  className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-electric/30 hover:bg-white"
-                >
-                  <item.icon className="h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
-                  <span className="truncate text-[11px] font-bold text-slate-700">{t(item.label)}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{t('Hozircha qo‘shimcha bo‘limlar yo‘q.')}</p>
-          )}
-        </section>
+          <section className="card p-4 sm:p-5">
+            <h2 className="text-sm font-extrabold text-slate-900">{t('Tezkor havolalar')}</h2>
+            <p className="mt-1 text-xs text-slate-500">{t('O‘qituvchilik ishlaringiz uchun kerakli bo‘limlar.')}</p>
+            {quickLinks.length ? (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {quickLinks.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectTab(item.id)}
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-left transition hover:border-electric/30 hover:bg-white"
+                  >
+                    <item.icon className="h-4 w-4 shrink-0 text-electric" aria-hidden="true" />
+                    <span className="truncate text-[11px] font-bold text-slate-700">{t(item.label)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{t('Hozircha qo‘shimcha bo‘limlar yo‘q.')}</p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   )
@@ -519,6 +682,7 @@ export default function TeacherPanel() {
   const [planCategories, setPlanCategories] = useState([])
   const [selectedPlanCategoryId, setSelectedPlanCategoryId] = useState('')
   const [payroll, setPayroll] = useState(null)
+  const [dashboardPayroll, setDashboardPayroll] = useState(null)
   const [attendance, setAttendance] = useState({})
   const [homework, setHomework] = useState({})
   const [grades, setGrades] = useState({})
@@ -530,6 +694,7 @@ export default function TeacherPanel() {
   const [loadingGroups, setLoadingGroups] = useState(true)
   const [loadingGroup, setLoadingGroup] = useState(false)
   const [payrollLoading, setPayrollLoading] = useState(true)
+  const [dashboardPayrollLoading, setDashboardPayrollLoading] = useState(true)
   const [saving, setSaving] = useState('')
   const [savingGroupLink, setSavingGroupLink] = useState(false)
   const [error, setError] = useState('')
@@ -730,16 +895,36 @@ export default function TeacherPanel() {
       const month = date.slice(0, 7)
       const result = await api(`/company/teacher/payroll?month=${encodeURIComponent(month)}`)
       setPayroll(result.payroll)
+      if (month === todayInput().slice(0, 7)) setDashboardPayroll(result.payroll)
     } catch (err) {
       setError(handleError(err, false))
     } finally {
       setPayrollLoading(false)
+      if (date.slice(0, 7) === todayInput().slice(0, 7)) setDashboardPayrollLoading(false)
+    }
+  }
+
+  const loadDashboardPayroll = async () => {
+    setDashboardPayrollLoading(true)
+    try {
+      const month = todayInput().slice(0, 7)
+      const result = await api(`/company/teacher/payroll?month=${encodeURIComponent(month)}`)
+      setDashboardPayroll(result.payroll)
+    } catch (err) {
+      setError(handleError(err, false))
+    } finally {
+      setDashboardPayrollLoading(false)
     }
   }
 
   useEffect(() => {
     loadPayroll()
   }, [date.slice(0, 7)])
+
+  useEffect(() => {
+    if (tab !== 'dashboard' || date.slice(0, 7) === todayInput().slice(0, 7)) return
+    loadDashboardPayroll()
+  }, [tab, date.slice(0, 7)])
 
   const loadPlans = async () => {
     try {
@@ -1611,7 +1796,18 @@ export default function TeacherPanel() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!groupId && ['finance', 'plans'].includes(tab) && <MonthSelector value={date} language={language} onChange={setDate} t={t} />}
-            <button type="button" onClick={() => { loadGroups(); loadPayroll(); loadPlans(); if (groupId) loadGroup() }} disabled={loadingGroups || payrollLoading || loadingGroup} className="btn-light">
+            <button
+              type="button"
+              onClick={() => {
+                loadGroups()
+                loadPayroll()
+                if (tab === 'dashboard' && date.slice(0, 7) !== todayInput().slice(0, 7)) loadDashboardPayroll()
+                loadPlans()
+                if (groupId) loadGroup()
+              }}
+              disabled={loadingGroups || payrollLoading || dashboardPayrollLoading || loadingGroup}
+              className="btn-light"
+            >
               <LuRefreshCcw className={`h-4 w-4 ${loadingGroups ? 'animate-spin' : ''}`} />{t("Yangilash")}</button>
           </div>
         </div>
@@ -1633,11 +1829,10 @@ export default function TeacherPanel() {
         ) : !groupId && tab === 'dashboard' ? (
           <TeacherDashboard
             groups={groups}
-            schedule={teacherSchedule}
             students={teacherStudentCount}
             todayLessons={teacherTodayLessons}
-            payroll={payroll}
-            payrollLoading={payrollLoading}
+            payroll={dashboardPayroll}
+            payrollLoading={dashboardPayrollLoading}
             features={teacherFeatures}
             language={language}
             t={t}
@@ -2054,26 +2249,13 @@ export default function TeacherPanel() {
               </div>
             )}
 
-            {!groupId && tab === 'students' && groups.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {groups.map((group) => (
-                <button
-                  type="button"
-                  key={group.id}
-                  onClick={() => { setGroupId(group.id); setTab('students') }}
-                  className={`card p-4 text-left transition duration-200 hover:-translate-y-1 hover:shadow-lg ${groupId === group.id ? 'border-electric/50 ring-2 ring-electric/10' : ''}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-electric to-sky text-white"><LuGraduationCap className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-extrabold text-slate-900">{group.name}</span>
-                      <span className="mt-0.5 block text-xs font-semibold text-slate-500">{group.course}</span>
-                    </span>
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-electric">{group.studentCount}{' '}{t("o‘quvchi")}</span>
-                  </div>
-                  <span className="mt-3 block text-[11px] text-slate-400">{daysLabel(group.days)}{' '}{t("·")}{' '}{group.time || t('Vaqt belgilanmagan')}</span>
-                </button>
-              ))}
-            </div>}
+            {!groupId && tab === 'students' && groups.length > 0 && (
+              <TeacherGroupCards
+                groups={groups}
+                onSelectGroup={(id) => { setGroupId(id); setTab('students') }}
+                t={t}
+              />
+            )}
 
             {selectedGroup && tab !== 'certificates' && tab !== 'chat' && (
               <section className="card mt-5 overflow-hidden">

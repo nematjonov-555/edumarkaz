@@ -44,7 +44,9 @@ const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
+const { teacherGroupRosterSummary } = await import('../teacher-group-roster.js')
 const { revenueTrendSeries } = await import('../revenue-series.js')
+const { teacherGroupClassStatus } = await import('../../src/lib/teacherSchedule.js')
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
@@ -235,6 +237,40 @@ test('group capacity counts active students and allows excluding the student bei
   assert.match(groupCapacityProblem(db, 'company-1', 'group-1'), /to‘lgan \(2\/2\)/)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-1', 'student-1'), null)
   assert.equal(groupCapacityProblem(db, 'company-1', 'group-2'), null)
+})
+
+test('teacher group roster previews only three active students from the assigned company and group', () => {
+  const students = [
+    { id: 's1', companyId: 'c1', status: 'faol', groupIds: ['g1'], fullName: 'Ali Bir' },
+    { id: 's2', companyId: 'c1', status: 'faol', groupIds: ['g1'], fullName: 'Vali Ikki' },
+    { id: 's3', companyId: 'c1', status: 'faol', groupIds: ['g1'], fullName: 'Sami Uch' },
+    { id: 's4', companyId: 'c1', status: 'faol', groupId: 'g1', fullName: 'Lola To‘rt' },
+    { id: 'inactive', companyId: 'c1', status: 'muzlatilgan', groupIds: ['g1'], fullName: 'Frozen Student' },
+    { id: 'deleted', companyId: 'c1', status: 'faol', groupIds: ['g1'], deletedAt: '2026-01-01', fullName: 'Deleted Student' },
+    { id: 'other-group', companyId: 'c1', status: 'faol', groupIds: ['g2'], fullName: 'Other Group' },
+    { id: 'other-company', companyId: 'c2', status: 'faol', groupIds: ['g1'], fullName: 'Other Company' }
+  ]
+
+  assert.deepEqual(teacherGroupRosterSummary(students, 'c1', 'g1'), {
+    studentCount: 4,
+    topStudents: [
+      { id: 's1', fullName: 'Ali Bir' },
+      { id: 's2', fullName: 'Vali Ikki' },
+      { id: 's3', fullName: 'Sami Uch' }
+    ]
+  })
+})
+
+test('teacher group class status highlights the 15-minute window and active class only', () => {
+  const group = { days: ['Sh'], time: '09:00 - 11:00' }
+  const at = (hour, minute) => new Date(2027, 0, 2, hour, minute)
+
+  assert.equal(teacherGroupClassStatus(group, at(8, 44)), null)
+  assert.equal(teacherGroupClassStatus(group, at(8, 45)), 'startingSoon')
+  assert.equal(teacherGroupClassStatus(group, at(9, 0)), 'ongoing')
+  assert.equal(teacherGroupClassStatus(group, at(10, 59)), 'ongoing')
+  assert.equal(teacherGroupClassStatus(group, at(11, 0)), null)
+  assert.equal(teacherGroupClassStatus(group, new Date(2027, 0, 3, 9, 0)), null)
 })
 
 test('student group selection cannot span multiple branches of the same center', () => {
