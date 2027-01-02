@@ -11,10 +11,12 @@ import {
 } from 'react-icons/lu'
 
 export default function CompanyDashboard() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [revenuePeriod, setRevenuePeriod] = useState('monthly')
+  const [revenuePointIndex, setRevenuePointIndex] = useState(null)
 
   const load = async () => {
     setLoading(true)
@@ -36,8 +38,50 @@ export default function CompanyDashboard() {
   if (loading) return <PageLoader label={t('Boshqaruv paneli yuklanmoqda...')} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
-  const maxRevenue = Math.max(1, ...data.revenueSeries.map((item) => item.total))
   const subscription = data.subscription
+  const revenueSeries = data.revenueTrends?.[revenuePeriod] || []
+  const locale = { uz: 'uz-UZ', ru: 'ru-RU', en: 'en-US' }[language] || 'uz-UZ'
+  const revenuePoints = revenueSeries.map((item, index) => {
+    const pointDate = new Date(`${revenuePeriod === 'yearly' ? `${item.key}-01` : item.key}T12:00:00.000Z`)
+    const label = revenuePeriod === 'weekly'
+      ? pointDate.toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
+      : revenuePeriod === 'yearly'
+        ? pointDate.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' })
+        : String(pointDate.getUTCDate())
+    const fullLabel = pointDate.toLocaleDateString(locale, revenuePeriod === 'yearly'
+      ? { month: 'long', year: 'numeric', timeZone: 'UTC' }
+      : { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    return { ...item, index, x: 48 + (index * 656) / Math.max(1, revenueSeries.length - 1), label, fullLabel }
+  })
+  const revenueMax = Math.max(1, ...revenuePoints.map((point) => point.total))
+  const chartTop = 12
+  const chartBottom = 184
+  const chartHeight = 220
+  const chartPoints = revenuePoints.map((point) => ({
+    ...point,
+    y: chartBottom - (point.total / revenueMax) * (chartBottom - chartTop)
+  }))
+  const activePointIndex = revenuePointIndex === null ? chartPoints.length - 1 : revenuePointIndex
+  const selectedRevenuePoint = chartPoints[activePointIndex]
+  const linePath = chartPoints
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+    .join(' ')
+  const areaPath = chartPoints.length
+    ? `${linePath} L ${chartPoints.at(-1).x} ${chartBottom} L ${chartPoints[0].x} ${chartBottom} Z`
+    : ''
+  const chartTicks = Array.from({ length: 4 }, (_, index) => {
+    const fraction = index / 3
+    return {
+      value: Math.round(revenueMax * (1 - fraction)),
+      y: chartTop + fraction * (chartBottom - chartTop)
+    }
+  })
+  const revenuePeriodOptions = [
+    { value: 'weekly', label: t('Haftalik') },
+    { value: 'monthly', label: t('Oylik') },
+    { value: 'yearly', label: t('Yillik') }
+  ]
+  const monthLabelIndexes = new Set([0, 4, 9, 14, 19, 24, chartPoints.length - 1])
 
   return (
     <div>
@@ -108,22 +152,98 @@ export default function CompanyDashboard() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_.7fr]">
         <div className="card p-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">{t('Tushum dinamikasi')}</h2>
-              <p className="mt-0.5 text-xs text-slate-400">{t('Qabul qilingan o‘quvchi to‘lovlari, 6 oy')}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{t('Qabul qilingan o‘quvchi to‘lovlari')}</p>
             </div>
-            <Link to="/panel/hisobotlar" className="flex items-center gap-1 text-xs font-bold text-electric">{t('Hisobot')} <LuArrowRight className="h-3 w-3" /></Link>
-          </div>
-          <div className="mt-6 flex h-52 items-end gap-2 sm:gap-4">
-            {data.revenueSeries.map((item) => (
-              <div key={item.key} className="group flex flex-1 flex-col items-center justify-end gap-2" style={{ height: '100%' }}>
-                <span className="text-[9px] font-bold text-slate-400 opacity-0 transition group-hover:opacity-100">{compact(item.total)}</span>
-                <div className="w-full rounded-t-lg bg-gradient-to-t from-electric to-sky transition group-hover:from-blue-700" style={{ height: `${Math.max(4, (item.total / maxRevenue) * 100)}%` }} />
-                <span className="text-[10px] font-bold text-slate-400">{item.month}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label={t('Tushum davri')}>
+                {revenuePeriodOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={revenuePeriod === option.value}
+                    onClick={() => {
+                      setRevenuePeriod(option.value)
+                      setRevenuePointIndex(null)
+                    }}
+                    className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition ${revenuePeriod === option.value ? 'bg-white text-electric shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
-            ))}
+              <Link to="/panel/hisobotlar" className="flex items-center gap-1 text-xs font-bold text-electric">{t('Hisobot')} <LuArrowRight className="h-3 w-3" /></Link>
+            </div>
           </div>
+          {chartPoints.length > 0 ? (
+            <>
+              <div className="relative mt-5 h-44 sm:h-52">
+                <svg
+                  viewBox={`0 0 720 ${chartHeight}`}
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 h-full w-full overflow-visible text-electric"
+                  role="group"
+                  aria-label={`${t('Tushum dinamikasi')}: ${revenuePeriodOptions.find((option) => option.value === revenuePeriod)?.label}`}
+                >
+                  <defs>
+                    <linearGradient id="revenue-area-gradient" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.2" />
+                      <stop offset="100%" stopColor="currentColor" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  {chartTicks.map((tick) => (
+                    <line key={tick.y} x1="48" x2="704" y1={tick.y} y2={tick.y} stroke="currentColor" strokeDasharray="3 5" strokeOpacity="0.14" vectorEffect="non-scaling-stroke" />
+                  ))}
+                  {areaPath && <path d={areaPath} fill="url(#revenue-area-gradient)" className="text-electric" />}
+                  {linePath && <path d={linePath} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="text-electric" />}
+                  {chartPoints.map((point) => (
+                    <circle
+                      key={point.key}
+                      cx={point.x}
+                      cy={point.y}
+                      r={point.index === activePointIndex ? 4 : 2.5}
+                      fill="white"
+                      stroke="currentColor"
+                      strokeWidth={point.index === activePointIndex ? 2.5 : 1.5}
+                      vectorEffect="non-scaling-stroke"
+                      className="cursor-pointer text-electric"
+                      tabIndex={0}
+                      role="img"
+                      aria-label={`${point.fullLabel}: ${money(point.total)}`}
+                      onMouseEnter={() => setRevenuePointIndex(point.index)}
+                      onFocus={() => setRevenuePointIndex(point.index)}
+                    >
+                      <title>{`${point.fullLabel}: ${money(point.total)}`}</title>
+                    </circle>
+                  ))}
+                </svg>
+                {chartTicks.map((tick) => (
+                  <span key={tick.y} className="absolute left-0 -translate-y-1/2 pr-1 text-[9px] font-medium text-slate-400" style={{ top: `${(tick.y / chartHeight) * 100}%` }}>
+                    {compact(tick.value)}
+                  </span>
+                ))}
+                {selectedRevenuePoint && (
+                  <div className="absolute right-0 top-0 rounded-lg border border-slate-100 bg-white/95 px-2.5 py-1.5 text-right shadow-sm" aria-live="polite">
+                    <p className="text-[9px] font-medium text-slate-400">{selectedRevenuePoint.fullLabel}</p>
+                    <p className="text-xs font-extrabold text-slate-800">{money(selectedRevenuePoint.total)}</p>
+                  </div>
+                )}
+              </div>
+              <div className="relative ml-[6.67%] mr-[2.22%] mt-1 h-4">
+                {chartPoints
+                  .filter((point) => revenuePeriod !== 'monthly' || monthLabelIndexes.has(point.index))
+                  .map((point) => (
+                    <span key={point.key} className="absolute -translate-x-1/2 whitespace-nowrap text-[9px] font-semibold text-slate-400" style={{ left: `${((point.x - 48) / 656) * 100}%` }}>
+                      {point.label}
+                    </span>
+                  ))}
+              </div>
+            </>
+          ) : (
+            <div className="mt-5 flex h-44 items-center justify-center text-sm text-slate-400">{t('Daromad ma’lumotlari mavjud emas')}</div>
+          )}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-slate-50 p-3">
               <p className="text-[9px] font-bold uppercase text-slate-400">{t('Faol lidlar')}</p>

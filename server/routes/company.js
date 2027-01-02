@@ -52,6 +52,7 @@ import { attendanceRiskAlerts, retentionRiskAlerts } from '../student-insights.j
 import { studentHistoryForMonth } from '../student-history.js'
 import { groupCapacityProblem, groupStudentCount } from '../group-capacity.js'
 import { INQUIRY_STATUSES, updateLearningCenterInquiry } from '../learning-center-inquiries.js'
+import { revenueTrendSeries } from '../revenue-series.js'
 import { WAITLIST_STATUSES, waitlistCounts, waitlistDuplicate, waitlistStatus } from '../waitlist.js'
 import { addStudentMovement, studentMovementsFor } from '../student-movements.js'
 import { branchName, branchTransferProblem, selectedStudentBranch } from '../branch-transfer.js'
@@ -982,6 +983,7 @@ router.get('/overview', async (req, res) => {
         ? Math.round((leads.filter((l) => l.status === 'yozildi').length / leads.length) * 100)
         : 0,
       revenueSeries: reportsEnabled ? dailyRevenueSeries(payments) : [],
+      revenueTrends: reportsEnabled ? revenueTrendSeries(payments) : { weekly: [], monthly: [], yearly: [] },
       recentStudents: studentsEnabled ? recentStudents.map((s) => ({
         ...s,
         groupIds: studentGroupIds(s),

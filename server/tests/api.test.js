@@ -44,6 +44,7 @@ const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
+const { revenueTrendSeries } = await import('../revenue-series.js')
 const { waitlistCounts, waitlistDuplicate, waitlistStatus } = await import('../waitlist.js')
 const { addStudentMovement, studentMovementsFor } = await import('../student-movements.js')
 const { branchIdsForGroups, branchName, branchTransferProblem, selectedStudentBranch } = await import('../branch-transfer.js')
@@ -113,6 +114,24 @@ const {
   telegramPhoneProblem,
   telegramTeacherContact
 } = await import('../telegram-account.js')
+
+test('revenue trends include seven days, leap-month days, and all twelve months', () => {
+  const trends = revenueTrendSeries([
+    { paidAt: '2024-02-06', amount: 100 },
+    { paidAt: '2024-02-12T10:00:00.000Z', amount: 200 },
+    { paidAt: '2024-01-31', amount: 500 }
+  ], new Date('2024-02-12T12:00:00.000Z'))
+
+  assert.equal(trends.weekly.length, 7)
+  assert.equal(trends.weekly[0].key, '2024-02-06')
+  assert.equal(trends.weekly.at(-1).total, 200)
+  assert.equal(trends.monthly.length, 29)
+  assert.equal(trends.monthly[5].total, 100)
+  assert.equal(trends.monthly.at(-1).key, '2024-02-29')
+  assert.equal(trends.yearly.length, 12)
+  assert.equal(trends.yearly[0].total, 500)
+  assert.equal(trends.yearly[1].total, 300)
+})
 
 test('demo subscriptions receive a 14-day date and are tracked as trials', () => {
   assert.equal(addDays('2026-12-02', 14), '2026-12-16')
