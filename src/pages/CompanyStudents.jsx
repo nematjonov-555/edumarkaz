@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
@@ -49,6 +50,7 @@ function movementDescription(entry, t) {
 
 export default function CompanyStudents() {
   const { t } = useLanguage()
+  const navigate = useNavigate()
   const { account } = useSelector((state) => state.auth)
   const [students, setStudents] = useState([])
   const [groups, setGroups] = useState([])
@@ -317,7 +319,21 @@ export default function CompanyStudents() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((student) => (
-                  <tr key={student.id} className={`student-debt-row group text-xs transition ${Number(student.balance) > 0 ? 'bg-red-50/80 hover:bg-red-100/80' : 'hover:bg-blue-50/30'}`}>
+                  <tr
+                    key={student.id}
+                    role={Number(student.balance) > 0 ? 'button' : undefined}
+                    tabIndex={Number(student.balance) > 0 ? 0 : undefined}
+                    onClick={() => {
+                      if (Number(student.balance) > 0) navigate('/panel/oylik-tolov')
+                    }}
+                    onKeyDown={(event) => {
+                      if (Number(student.balance) > 0 && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault()
+                        navigate('/panel/oylik-tolov')
+                      }
+                    }}
+                    className={`student-debt-row group text-xs transition ${Number(student.balance) > 0 ? 'cursor-pointer bg-red-50/80 hover:bg-red-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500' : 'hover:bg-blue-50/30'}`}
+                  >
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
                         <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
@@ -341,7 +357,7 @@ export default function CompanyStudents() {
                       <span className={`font-extrabold ${Number(student.balance) > 0 ? 'text-red-600' : 'text-slate-700'}`}>{money(student.balance)}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="flex justify-end gap-1">
+                      <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
                         <label title={t('Profil rasmini yuklash')} className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-electric/30 hover:text-electric">
                           <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" disabled={uploadingPhoto === student.id} onChange={(event) => uploadStudentPhoto(student.id, event)} />
                           {uploadingPhoto === student.id ? <Spinner className="h-3.5 w-3.5" /> : <LuCamera className="h-3.5 w-3.5" />}
