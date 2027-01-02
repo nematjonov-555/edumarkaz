@@ -5,7 +5,7 @@ import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner, ButtonSelect } from '../components/ui.jsx'
 import { buildScheduleGroupColors, scheduleGroupColor } from '../lib/schedule-colors.js'
-import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuUserRound, LuCheck } from 'react-icons/lu'
+import { LuCalendarDays, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuCheck } from 'react-icons/lu'
 
 const DAYS = [
   { code: 'Du', name: 'Dushanba' },
@@ -438,13 +438,9 @@ export default function CompanySchedule() {
                                   }}
                                   className="schedule-group-card-content flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2.5 pb-2 pt-2 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
-                                  <span className="flex min-w-0 items-center justify-between gap-1">
-                                    <span className="truncate text-[11px] font-extrabold leading-[14px]">{group.name}</span>
-                                    <LuPencil className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />
-                                  </span>
-                                  <span className="mt-1 block truncate text-[9.5px] font-bold leading-[12px] opacity-80">{group.course || t('Kurs belgilanmagan')}</span>
-                                  <span className="mt-1 flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold leading-[11px] opacity-75"><LuUserRound className="h-3 w-3 shrink-0" aria-hidden="true" />{group.teacherName || t('O‘qituvchi biriktirilmagan')}</span>
-                                  <span className="schedule-group-time mt-auto flex w-fit max-w-full items-center gap-1 text-[9px] font-bold leading-[11px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  <span className="block truncate text-[12px] font-extrabold leading-[14px]">{group.name}</span>
+                                  <span className="schedule-group-time mt-1 block max-w-full truncate text-[11px] font-bold leading-[13px]">{group.time}</span>
+                                  <span className="mt-1 block max-w-full truncate text-[10px] font-semibold leading-[12px]">{group.teacherName || t('O‘qituvchi biriktirilmagan')}</span>
                                 </button>
                               </div>
                             )

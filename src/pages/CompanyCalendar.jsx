@@ -196,7 +196,7 @@ export default function CompanyCalendar() {
                           return (
                             <span
                               key={group.id}
-                              className="calendar-event block truncate rounded-md border px-1.5 py-1 text-[10px] font-bold"
+                              className="calendar-event block truncate rounded-xl border px-2 py-1 text-[10px] font-bold"
                               style={{
                                 '--schedule-group-bg': colors.bg,
                                 '--schedule-group-border': colors.border,
