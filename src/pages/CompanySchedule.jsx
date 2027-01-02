@@ -442,7 +442,18 @@ export default function CompanySchedule() {
                               <div
                                 key={`${group.id}-${day.code}`}
                                 title={`${group.name} · ${group.time} · ${t('Tahrirlash')}`}
-                                onPointerDown={(event) => startInteraction(event, group, dayIndex, 'move')}
+                                onPointerMove={(event) => {
+                                  const rect = event.currentTarget.getBoundingClientRect()
+                                  event.currentTarget.style.cursor = event.clientY >= rect.bottom - 10 ? 'ns-resize' : 'grab'
+                                }}
+                                onPointerLeave={(event) => {
+                                  event.currentTarget.style.cursor = ''
+                                }}
+                                onPointerDown={(event) => {
+                                  const rect = event.currentTarget.getBoundingClientRect()
+                                  const mode = event.clientY >= rect.bottom - 10 ? 'resize' : 'move'
+                                  startInteraction(event, group, dayIndex, mode)
+                                }}
                                 className={`schedule-group-card absolute z-10 flex flex-col overflow-hidden rounded-xl border border-l-[3px] shadow-sm transition-colors ${savingGroupId === group.id ? 'opacity-70' : ''}`}
                                 style={{
                                   '--schedule-group-bg': colors.bg,
