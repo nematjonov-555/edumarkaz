@@ -464,36 +464,14 @@ export default function CompanySchedule() {
                                     if (Date.now() < ignoreClickUntilRef.current) return
                                     openScheduleEditor(group)
                                   }}
-                                  className="flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2.5 pb-0 pt-2 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                  className="schedule-group-card-content flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2.5 pb-2 pt-2 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
                                   <span className="flex min-w-0 items-center justify-between gap-1">
-                                    <span className="truncate text-[12px] font-extrabold leading-[16px]">{group.name}</span>
-                                    <LuPencil className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                                    <span className="truncate text-[11px] font-extrabold leading-[14px]">{group.name}</span>
+                                    <LuPencil className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />
                                   </span>
-                                  <span className="schedule-group-time mt-1 flex w-fit max-w-full items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-extrabold leading-[12px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
-                                  {height >= 76 && (
-                                    <span className="schedule-group-course mt-1.5 block min-w-0">
-                                      <span className="block truncate text-[9.5px] font-bold leading-[12px]">{group.course}</span>
-                                      {group.room && <span className="mt-0.5 block truncate text-[9px] font-semibold leading-[11px] opacity-75">{group.room}-xona</span>}
-                                    </span>
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label={t('Dars vaqtini tahrirlash')}
-                                  title={t('Pastga sudrab dars vaqtini uzaytiring')}
-                                  disabled={Boolean(savingGroupId)}
-                                  onClick={() => {
-                                    if (Date.now() < ignoreClickUntilRef.current) return
-                                    openScheduleEditor(group)
-                                  }}
-                                  onPointerDown={(event) => {
-                                    event.stopPropagation()
-                                    startInteraction(event, group, dayIndex, 'resize')
-                                  }}
-                                  className="schedule-group-resize grid h-5 w-full shrink-0 touch-none place-items-center focus-visible:outline focus-visible:outline-2 disabled:cursor-wait"
-                                >
-                                  <span className="h-0.5 w-5 rounded-full bg-current opacity-60" aria-hidden="true" />
+                                  <span className="mt-1 block truncate text-[9.5px] font-bold leading-[12px] opacity-80">{group.course || t('Kurs belgilanmagan')}</span>
+                                  <span className="schedule-group-time mt-auto flex w-fit max-w-full items-center gap-1 text-[9px] font-bold leading-[11px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
                                 </button>
                               </div>
                             )
