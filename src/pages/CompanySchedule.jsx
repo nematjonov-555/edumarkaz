@@ -77,11 +77,11 @@ function hslHex(hue, saturation, lightness) {
 
 function groupColor(hue) {
   return {
-    bg: hslHex(hue, 52, 79),
-    border: hslHex(hue, 58, 56),
+    bg: hslHex(hue, 48, 84),
+    border: hslHex(hue, 62, 48),
     text: '#17212b',
-    accent: '#263943',
-    hover: hslHex(hue, 52, 75)
+    accent: hslHex(hue, 64, 42),
+    hover: hslHex(hue, 50, 78)
   }
 }
 
@@ -405,7 +405,7 @@ export default function CompanySchedule() {
                   <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
                     <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
                     {DAYS.map((day) => (
-                      <div key={day.code} className={`border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
+                      <div key={day.code} className={`schedule-board-day border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'is-today bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
                         <p className="text-xs font-bold">{t(day.name)}</p>
                         <p className="mt-0.5 text-[10px]">{t(day.code)}</p>
                       </div>
@@ -464,14 +464,19 @@ export default function CompanySchedule() {
                                     if (Date.now() < ignoreClickUntilRef.current) return
                                     openScheduleEditor(group)
                                   }}
-                                  className="flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2 pb-0 pt-1 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+                                  className="flex min-h-0 w-full flex-1 cursor-grab flex-col overflow-hidden px-2.5 pb-0 pt-2 text-left active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
                                   <span className="flex min-w-0 items-center justify-between gap-1">
-                                    <span className="truncate text-[11px] font-bold leading-tight">{group.name}</span>
+                                    <span className="truncate text-[12px] font-extrabold leading-[16px]">{group.name}</span>
                                     <LuPencil className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                                   </span>
-                                  <span className="schedule-group-time mt-0.5 flex w-fit max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-tight"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
-                                  {height >= 76 && <span className="schedule-group-course mt-1 block truncate text-[9px] leading-tight">{group.course}</span>}
+                                  <span className="schedule-group-time mt-1 flex w-fit max-w-full items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-extrabold leading-[12px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
+                                  {height >= 76 && (
+                                    <span className="schedule-group-course mt-1.5 block min-w-0">
+                                      <span className="block truncate text-[9.5px] font-bold leading-[12px]">{group.course}</span>
+                                      {group.room && <span className="mt-0.5 block truncate text-[9px] font-semibold leading-[11px] opacity-75">{group.room}-xona</span>}
+                                    </span>
+                                  )}
                                 </button>
                                 <button
                                   type="button"
