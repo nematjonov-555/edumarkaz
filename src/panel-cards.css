@@ -338,6 +338,10 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   margin-bottom: 8px;
 }
 
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) tr.student-debt-row td:first-child {
+  box-shadow: inset 4px 0 #ef4444;
+}
+
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-card,
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-board-card {
   border: 1px solid #e6ebe8;

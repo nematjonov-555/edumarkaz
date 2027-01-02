@@ -242,12 +242,14 @@ export default function CompanyFinance({ monthlyOnly = false }) {
           <div className="p-5"><EmptyState icon={LuUsers} title="O‘quvchi topilmadi" description={monthlyQuery ? 'Boshqa ism-familiya bilan qidirib ko‘ring.' : 'Tanlangan oyda oylik to‘lov biriktirilgan guruh va o‘quvchilar yo‘q.'} /></div>
         ) : (
           <div className="space-y-3 p-4 sm:p-5">
-            {monthlyStudents.map((student) => (
-              <section key={student.id} className="overflow-hidden rounded-xl border border-slate-100">
-                <div className="flex items-center gap-2 bg-slate-50 px-4 py-3">
-                  <LuUsers className="h-3.5 w-3.5 text-slate-400" />
-                  <h3 className="text-xs font-extrabold text-slate-700">{student.fullName}</h3>
-                  <span className="badge bg-white text-slate-500">{student.groups.length} {t('guruh')}</span>
+            {monthlyStudents.map((student) => {
+              const isDebtor = student.groups.some(({ payment }) => payment.status === 'overdue' || (payment.remaining > 0 && payment.status !== 'not_set'))
+              return (
+              <section key={student.id} className={`overflow-hidden rounded-2xl border ${isDebtor ? 'border-red-200 bg-red-50/60 shadow-[0_4px_0_rgba(220,38,38,0.08)]' : 'border-slate-100 bg-white'}`}>
+                <div className={`flex items-center gap-2 px-4 py-3 ${isDebtor ? 'border-b border-red-100 bg-red-100/70' : 'bg-slate-50'}`}>
+                  <LuUsers className={`h-3.5 w-3.5 ${isDebtor ? 'text-red-600' : 'text-slate-400'}`} />
+                  <h3 className={`text-xs font-extrabold ${isDebtor ? 'text-red-800' : 'text-slate-700'}`}>{student.fullName}</h3>
+                  <span className={`badge ${isDebtor ? 'border border-red-200 bg-white text-red-700' : 'bg-white text-slate-500'}`}>{student.groups.length} {t('guruh')}</span>
                 </div>
                 <div className="divide-y divide-slate-100">
                   {student.groups.map(({ group, payment }) => {
@@ -258,10 +260,10 @@ export default function CompanyFinance({ monthlyOnly = false }) {
                       not_set: { label: t('Summa belgilanmagan'), tone: 'bg-slate-100 text-slate-600' }
                     }[payment.status]
                     return (
-                      <div key={group.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                      <div key={group.id} className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center ${payment.remaining > 0 ? 'bg-red-50/70' : ''}`}>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-slate-800">{group.name}</p>
-                          <p className="mt-1 text-[10px] text-slate-500">{t('Oylik')}: {money(payment.fee)} · {t('To‘langan')}: {money(payment.paid)} · {t('Qoldi')}: {money(payment.remaining)}</p>
+                          <p className={`mt-1 text-[10px] ${payment.remaining > 0 ? 'font-bold text-red-600' : 'text-slate-500'}`}>{t('Oylik')}: {money(payment.fee)} · {t('To‘langan')}: {money(payment.paid)} · {t('Qoldi')}: {money(payment.remaining)}</p>
                         </div>
                         <span className={`badge w-fit ${status.tone}`}>{status.label}</span>
                         {canManage && payment.remaining > 0 && payment.fee > 0 && (
@@ -274,7 +276,8 @@ export default function CompanyFinance({ monthlyOnly = false }) {
                   })}
                 </div>
               </section>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>}

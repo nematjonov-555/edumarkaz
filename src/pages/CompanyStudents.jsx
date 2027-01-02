@@ -317,12 +317,12 @@ export default function CompanyStudents() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((student) => (
-                  <tr key={student.id} className="group text-xs transition hover:bg-blue-50/30">
+                  <tr key={student.id} className={`student-debt-row group text-xs transition ${Number(student.balance) > 0 ? 'bg-red-50/80 hover:bg-red-100/80' : 'hover:bg-blue-50/30'}`}>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
                         <ProfileAvatar photo={student.profilePhoto} name={student.fullName} className="h-9 w-9" fallbackClassName="bg-gradient-to-br from-electric to-sky text-white" />
                         <div>
-                          <p className="font-bold text-slate-800">{student.fullName}</p>
+                          <p className={`font-bold ${Number(student.balance) > 0 ? 'text-red-700' : 'text-slate-800'}`}>{student.fullName}</p>
                           <p className="mt-0.5 text-[10px] text-slate-400">{t('Qabul')}: {dateUz(student.joinedAt)}</p>
                         </div>
                       </div>
