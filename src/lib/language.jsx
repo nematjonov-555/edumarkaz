@@ -4881,7 +4881,11 @@ const featureTranslations = {
     'Uy vazifasi': 'Домашнее задание',
     'Qarzdorlik': 'Задолженность',
     'Vazifa xodimga biriktirildi.': 'Задача назначена сотруднику.',
-    'Vazifa holati yangilandi.': 'Статус задачи обновлён.'
+    'Vazifa holati yangilandi.': 'Статус задачи обновлён.',
+    'dars shu oyda': 'занятий в этом месяце',
+    'kunlik jadval': 'дней в расписании',
+    'soat ko‘rsatilgan': 'часов показано',
+    'Ko‘chirilgan darslar avtomatik saqlanadi': 'Перемещённые занятия сохраняются автоматически'
   },
   en: {
     'Sinov darsiga yozilish': 'Book a trial lesson',
@@ -4958,7 +4962,11 @@ const featureTranslations = {
     'Uy vazifasi': 'Homework',
     'Qarzdorlik': 'Outstanding balance',
     'Vazifa xodimga biriktirildi.': 'Task assigned to staff member.',
-    'Vazifa holati yangilandi.': 'Task status updated.'
+    'Vazifa holati yangilandi.': 'Task status updated.',
+    'dars shu oyda': 'lessons this month',
+    'kunlik jadval': 'days in the schedule',
+    'soat ko‘rsatilgan': 'hours shown',
+    'Ko‘chirilgan darslar avtomatik saqlanadi': 'Moved lessons save automatically'
   }
 }
 

@@ -671,6 +671,31 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   background-color: rgba(255, 255, 255, 0.7);
 }
 
+.calendar-event {
+  border-color: color-mix(in srgb, var(--schedule-group-border) 55%, white);
+  border-left: 2px solid var(--schedule-group-border);
+  background: color-mix(in srgb, var(--schedule-group-border) 12%, white);
+  color: var(--schedule-group-text);
+}
+
+.calendar-detail-card {
+  border-color: color-mix(in srgb, var(--schedule-group-border) 45%, white);
+  border-left: 3px solid var(--schedule-group-border);
+  background: color-mix(in srgb, var(--schedule-group-border) 8%, white);
+}
+
+.schedule-board-card {
+  box-shadow: 0 2px 8px rgba(23, 33, 43, 0.06) !important;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-room-button.is-active {
+  border-color: #202124 !important;
+  background: #202124 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
 @media (max-width: 639px) {
   html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace, .teacher-workspace) .workspace-stat-card {
     min-height: 112px;

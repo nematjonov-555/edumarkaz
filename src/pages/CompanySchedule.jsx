@@ -4,7 +4,8 @@ import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner, ButtonSelect } from '../components/ui.jsx'
-import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuUserRound } from 'react-icons/lu'
+import { buildScheduleGroupColors, scheduleGroupColor } from '../lib/schedule-colors.js'
+import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuUserRound, LuCheck } from 'react-icons/lu'
 
 const DAYS = [
   { code: 'Du', name: 'Dushanba' },
@@ -16,9 +17,9 @@ const DAYS = [
   { code: 'Ya', name: 'Yakshanba' }
 ]
 const START_HOUR = 7
-const END_HOUR = 22
-const HOUR_HEIGHT = 64
-const BOARD_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT
+const DEFAULT_END_HOUR = 16
+const MAX_END_HOUR = 22
+const HOUR_HEIGHT = 68
 const MIN_DAY_WIDTH = 146
 const EVENT_LANE_WIDTH = 146
 
@@ -33,7 +34,7 @@ function parseScheduleTime(value) {
 }
 
 function isVisibleTime(time) {
-  return time && time.start >= START_HOUR * 60 && time.start < END_HOUR * 60 && time.end <= END_HOUR * 60
+  return time && time.start >= START_HOUR * 60 && time.start < MAX_END_HOUR * 60 && time.end <= MAX_END_HOUR * 60
 }
 
 function formatTime(minutes) {
@@ -42,56 +43,23 @@ function formatTime(minutes) {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
 
-function shiftedDays(days, shift) {
+function shiftedDays(days, shift, scheduleDays) {
   if (!days.length || !shift) return days
-  return DAYS
-    .map(({ code }, index) => ({ code, index }))
+  const codes = scheduleDays.map(({ code }) => code)
+  return codes
+    .map((code, index) => ({ code, index }))
     .filter(({ code }) => days.includes(code))
-    .map(({ index }) => DAYS[(index + shift + DAYS.length) % DAYS.length].code)
-    .sort((a, b) => DAYS.findIndex((day) => day.code === a) - DAYS.findIndex((day) => day.code === b))
+    .map(({ index }) => codes[(index + shift + codes.length) % codes.length])
+    .sort((a, b) => codes.indexOf(a) - codes.indexOf(b))
 }
 
-function groupHue(group) {
-  const key = String(group.id || group.name || '')
-  let hash = 0
-  for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
-  return hash % 360
-}
-
-function hslHex(hue, saturation, lightness) {
-  const normalizedHue = ((hue % 360) + 360) % 360
-  const s = saturation / 100
-  const l = lightness / 100
-  const chroma = (1 - Math.abs(2 * l - 1)) * s
-  const x = chroma * (1 - Math.abs((normalizedHue / 60) % 2 - 1))
-  const segment = Math.floor(normalizedHue / 60)
-  const rgb = segment === 0 ? [chroma, x, 0]
-    : segment === 1 ? [x, chroma, 0]
-      : segment === 2 ? [0, chroma, x]
-        : segment === 3 ? [0, x, chroma]
-          : segment === 4 ? [x, 0, chroma]
-            : [chroma, 0, x]
-  const match = l - chroma / 2
-  return `#${rgb.map((value) => Math.round((value + match) * 255).toString(16).padStart(2, '0')).join('')}`
-}
-
-function groupColor(hue) {
-  return {
-    bg: hslHex(hue, 48, 84),
-    border: hslHex(hue, 62, 48),
-    text: '#17212b',
-    accent: hslHex(hue, 64, 42),
-    hover: hslHex(hue, 50, 78)
-  }
-}
-
-function arrangeByDay(groups) {
-  return Object.fromEntries(DAYS.map(({ code }) => {
+function arrangeByDay(groups, scheduleDays) {
+  return Object.fromEntries(scheduleDays.map(({ code }) => {
     const events = groups
       .filter((group) => (group.days || []).includes(code))
       .map((group) => ({ group, time: parseScheduleTime(group.time) }))
       .filter((event) => isVisibleTime(event.time))
-      .sort((a, b) => a.time.start - b.time.start)
+      .sort((a, b) => a.time.start - b.time.start || a.time.end - b.time.end || String(a.group.name).localeCompare(String(b.group.name)))
     const laneEnds = []
     const placed = events.map((event) => {
       let lane = laneEnds.findIndex((end) => end <= event.time.start)
@@ -118,28 +86,7 @@ export default function CompanySchedule() {
   const [interactionActive, setInteractionActive] = useState(false)
   const [editingGroup, setEditingGroup] = useState(null)
   const [scheduleForm, setScheduleForm] = useState({ days: [], start: '', end: '', room: '', teacherId: '' })
-  const groupColors = useMemo(() => {
-    const assigned = new Map()
-    const assignedHues = []
-    const minimumHueGap = Math.min(18, 270 / Math.max(groups.length, 1))
-    for (const group of [...groups].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
-      let hue = groupHue(group)
-      let attempts = 0
-      while (
-        attempts < 360 &&
-        assignedHues.some((existingHue) => {
-          const distance = Math.abs(existingHue - hue)
-          return Math.min(distance, 360 - distance) < minimumHueGap
-        })
-      ) {
-        hue = (hue + 137.508) % 360
-        attempts += 1
-      }
-      assignedHues.push(hue)
-      assigned.set(group.id, groupColor(hue))
-    }
-    return assigned
-  }, [groups])
+  const groupColors = useMemo(() => buildScheduleGroupColors(groups), [groups])
 
   const load = async () => {
     setLoading(true)
@@ -199,7 +146,7 @@ export default function CompanySchedule() {
     if (!rect) return interaction.group
     let remainingX = event.clientX - rect.left - 56
     let targetDay = 0
-    while (targetDay < DAYS.length - 1 && remainingX >= interaction.dayWidths[targetDay]) {
+    while (targetDay < interaction.scheduleDays.length - 1 && remainingX >= interaction.dayWidths[targetDay]) {
       remainingX -= interaction.dayWidths[targetDay]
       targetDay += 1
     }
@@ -208,14 +155,14 @@ export default function CompanySchedule() {
     const duration = interaction.time.end - interaction.time.start
     const start = interaction.mode === 'resize'
       ? interaction.time.start
-      : Math.max(START_HOUR * 60, Math.min(END_HOUR * 60 - duration, interaction.time.start + delta))
+      : Math.max(START_HOUR * 60, Math.min(MAX_END_HOUR * 60 - duration, interaction.time.start + delta))
     const end = interaction.mode === 'resize'
-      ? Math.max(start + 15, Math.min(END_HOUR * 60, interaction.time.end + delta))
+      ? Math.max(start + 15, Math.min(MAX_END_HOUR * 60, interaction.time.end + delta))
       : start + duration
     const dayShift = interaction.mode === 'move' ? targetDay - interaction.dayIndex : 0
     return {
       ...interaction.group,
-      days: shiftedDays(interaction.days, dayShift),
+      days: shiftedDays(interaction.days, dayShift, interaction.scheduleDays),
       time: `${formatTime(start)} - ${formatTime(end)}`
     }
   }
@@ -229,6 +176,7 @@ export default function CompanySchedule() {
         .slice(1)
         .map((column) => column.getBoundingClientRect().width),
       days: [...(group.days || [])],
+      scheduleDays,
       time: parseScheduleTime(group.time),
       mode,
       pointerId: event.pointerId,
@@ -300,7 +248,7 @@ export default function CompanySchedule() {
       const room = group.room?.trim() || t('Xona belgilanmagan')
       counts.set(room, (counts.get(room) || 0) + 1)
     })
-    return [...counts].sort(([a], [b]) => a.localeCompare(b))
+    return [...counts].sort(([roomA, countA], [roomB, countB]) => countB - countA || roomA.localeCompare(roomB))
   }, [groups, t])
 
   const positionedGroups = useMemo(() => dragPreview
@@ -311,9 +259,16 @@ export default function CompanySchedule() {
     const room = group.room?.trim() || t('Xona belgilanmagan')
     return room === selectedRoom
   }), [positionedGroups, selectedRoom, t])
-  const eventsByDay = useMemo(() => arrangeByDay(visibleGroups), [visibleGroups])
-  const scheduleGridColumns = `56px ${DAYS.map(({ code }) => `minmax(${eventsByDay[code].laneCount * EVENT_LANE_WIDTH}px, ${eventsByDay[code].laneCount}fr)`).join(' ')}`
-  const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => DAYS.some(({ code }) => code === day)))
+  const scheduleDays = useMemo(() => groups.some((group) => (group.days || []).includes('Ya')) ? DAYS : DAYS.slice(0, 6), [groups])
+  const eventsByDay = useMemo(() => arrangeByDay(visibleGroups, scheduleDays), [visibleGroups, scheduleDays])
+  const latestScheduledEnd = visibleGroups.reduce((latest, group) => {
+    const time = parseScheduleTime(group.time)
+    return isVisibleTime(time) ? Math.max(latest, time.end) : latest
+  }, START_HOUR * 60)
+  const gridEndHour = Math.min(MAX_END_HOUR, Math.max(DEFAULT_END_HOUR, Math.ceil(latestScheduledEnd / 60)))
+  const boardHeight = (gridEndHour - START_HOUR) * HOUR_HEIGHT
+  const scheduleGridColumns = `56px ${scheduleDays.map(({ code }) => `minmax(${eventsByDay[code].laneCount * EVENT_LANE_WIDTH}px, ${eventsByDay[code].laneCount}fr)`).join(' ')}`
+  const unscheduled = visibleGroups.filter((group) => !isVisibleTime(parseScheduleTime(group.time)) || !(group.days || []).some((day) => scheduleDays.some(({ code }) => code === day)))
   const todayCode = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][new Date().getDay()]
 
   const openScheduleEditor = (group) => {
@@ -367,9 +322,12 @@ export default function CompanySchedule() {
         <EmptyState icon={LuCalendarDays} title="Guruh topilmadi" description="Jadvalni ko‘rish uchun avval guruh yarating." />
       ) : (
         <>
-          <div className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)]">
+          <div className="grid gap-3 xl:grid-cols-[240px_minmax(0,1fr)]">
             <section className="card schedule-room-card h-fit overflow-hidden">
-              <h2 className="border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-700">{t('Xonalar')}</h2>
+              <h2 className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-700">
+                {t('Xonalar')}
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">{rooms.length}</span>
+              </h2>
               <div className="space-y-1 p-2">
                 <button
                   type="button"
@@ -401,10 +359,10 @@ export default function CompanySchedule() {
                 <span className="text-[10px] font-medium text-slate-500">{visibleGroups.length} {t('guruh')}</span>
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-[1040px] w-full">
+                <div className="min-w-[960px] w-full">
                   <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
                     <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
-                    {DAYS.map((day) => {
+                    {scheduleDays.map((day) => {
                       const eventCount = eventsByDay[day.code].events.length
                       return (
                         <div key={day.code} className={`schedule-board-day border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'is-today bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
@@ -419,28 +377,28 @@ export default function CompanySchedule() {
                     className="grid"
                     style={{ gridTemplateColumns: scheduleGridColumns }}
                   >
-                    <div className="relative border-r border-slate-200 bg-white" style={{ height: BOARD_HEIGHT }}>
-                      {Array.from({ length: END_HOUR - START_HOUR }, (_, index) => (
-                        <span key={index} className="absolute right-2 -translate-y-1/2 text-[9px] font-medium text-slate-400" style={{ top: index * HOUR_HEIGHT + (index === 0 ? 8 : 0) }}>
+                    <div className="relative border-r border-slate-200 bg-white" style={{ height: boardHeight }}>
+                      {Array.from({ length: gridEndHour - START_HOUR + 1 }, (_, index) => (
+                        <span key={index} className="absolute right-2 -translate-y-1/2 text-[9px] font-medium text-slate-400" style={{ top: Math.min(index * HOUR_HEIGHT + (index === 0 ? 8 : 0), boardHeight - 8) }}>
                           {String(START_HOUR + index).padStart(2, '0')}:00
                         </span>
                       ))}
                     </div>
-                    {DAYS.map((day, dayIndex) => {
+                    {scheduleDays.map((day, dayIndex) => {
                       const { events, laneCount } = eventsByDay[day.code]
                       return (
                         <div
                           key={day.code}
                           className={`relative border-r border-slate-200 ${day.code === todayCode ? 'bg-emerald-50/20' : 'bg-white'}`}
                           style={{
-                            height: BOARD_HEIGHT,
-                            backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0, transparent 63px, #edf0f2 63px, #edf0f2 64px)'
+                            height: boardHeight,
+                            backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_HEIGHT - 1}px, #edf0f2 ${HOUR_HEIGHT - 1}px, #edf0f2 ${HOUR_HEIGHT}px)`
                           }}
                         >
                           {events.map(({ group, time, lane }) => {
                             const top = ((time.start - START_HOUR * 60) / 60) * HOUR_HEIGHT
                             const height = Math.max(56, ((time.end - time.start) / 60) * HOUR_HEIGHT - 4)
-                            const colors = groupColors.get(group.id) || groupColor(groupHue(group))
+                            const colors = groupColors.get(group.id) || scheduleGroupColor(group)
                             return (
                               <div
                                 key={`${group.id}-${day.code}`}
@@ -497,6 +455,10 @@ export default function CompanySchedule() {
                   </div>
                 </div>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-[10px] text-slate-500">
+                <span>{scheduleDays.length} {t('kunlik jadval')} · {gridEndHour - START_HOUR} {t('soat ko‘rsatilgan')}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700"><LuCheck className="h-3.5 w-3.5" aria-hidden="true" />{t('Ko‘chirilgan darslar avtomatik saqlanadi')}</span>
+              </div>
             </section>
           </div>
 
@@ -509,7 +471,7 @@ export default function CompanySchedule() {
               </div>
               <div className="flex flex-wrap gap-2 p-3">
                 {unscheduled.map((group) => {
-                  const colors = groupColors.get(group.id) || groupColor(groupHue(group))
+                  const colors = groupColors.get(group.id) || scheduleGroupColor(group)
                   return (
                     <button
                       key={group.id}
