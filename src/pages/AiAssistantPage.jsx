@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LuGraduationCap, LuShieldCheck, LuSparkles, LuUsers } from 'react-icons/lu'
+import { LuArrowLeft, LuGraduationCap, LuShieldCheck, LuSparkles, LuUsers } from 'react-icons/lu'
 import AiAssistant from '../components/AiAssistant.jsx'
 import Brand from '../components/Brand.jsx'
 import { LanguageSelector, useLanguage } from '../lib/language.jsx'
@@ -32,6 +32,10 @@ export default function AiAssistantPage() {
           <div className="flex items-center gap-2">
             <LanguageSelector dark />
             <Link to="/kirish" className="btn-ghost h-10 px-4 text-xs">{t('Kirish')}</Link>
+            <Link to="/" className="btn-primary h-10 px-4 text-xs">
+              <LuArrowLeft className="h-4 w-4" />
+              {t('Chiqish')}
+            </Link>
           </div>
         </div>
       </header>
