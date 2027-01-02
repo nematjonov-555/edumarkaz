@@ -82,6 +82,8 @@ export default function CompanyDashboard() {
     { value: 'yearly', label: t('Yillik') }
   ]
   const monthLabelIndexes = new Set([0, 4, 9, 14, 19, 24, chartPoints.length - 1])
+  const attendanceRisks = data.attendanceRisks || []
+  const canShowAttendanceWatch = Boolean(data.subscription?.modules?.students && data.subscription?.modules?.attendance)
 
   return (
     <div>
@@ -270,6 +272,48 @@ export default function CompanyDashboard() {
               ))}
             </div>
           </div>
+          {canShowAttendanceWatch && (
+            <section className={`rounded-2xl border p-5 ${attendanceRisks.length ? 'border-amber-200 bg-amber-50/80' : 'border-emerald-100 bg-emerald-50/70'}`}>
+              <div className="flex items-start gap-3">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${attendanceRisks.length ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  {attendanceRisks.length ? <LuCircleAlert className="h-5 w-5" aria-hidden="true" /> : <LuCalendarCheck className="h-5 w-5" aria-hidden="true" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className={`text-sm font-extrabold ${attendanceRisks.length ? 'text-amber-950' : 'text-emerald-950'}`}>{t('Davomat kuzatuvi')}</h2>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-extrabold ${attendanceRisks.length ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                      {attendanceRisks.length}
+                    </span>
+                  </div>
+                  <p className={`mt-1 text-[11px] leading-5 ${attendanceRisks.length ? 'text-amber-800' : 'text-emerald-800'}`}>
+                    {attendanceRisks.length
+                      ? t('Oxirgi 14 kunda 3 yoki undan ko‘p dars qoldirgan o‘quvchilar.')
+                      : t('Oxirgi 14 kunda ketma-ket ko‘p dars qoldirgan o‘quvchi aniqlanmadi.')}
+                  </p>
+                  {attendanceRisks.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      {attendanceRisks.slice(0, 3).map((student) => (
+                        <Link
+                          key={student.id}
+                          to="/panel/oquvchilar"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-white/80 px-3 py-2 text-[11px] font-bold text-amber-950 transition hover:border-amber-300"
+                        >
+                          <span className="min-w-0 truncate">{student.fullName}</span>
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[10px]">{student.absenceCount} {t('marta')}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <Link
+                    to="/panel/davomat"
+                    className={`mt-3 inline-flex items-center gap-1 text-[11px] font-extrabold ${attendanceRisks.length ? 'text-amber-900' : 'text-emerald-900'}`}
+                  >
+                    {t('Davomatni ko‘rish')} <LuArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </div>
 
