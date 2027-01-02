@@ -247,7 +247,9 @@ export default function CompanyFinance({ monthlyOnly = false }) {
               return (
               <section key={student.id} className={`overflow-hidden rounded-2xl border ${isDebtor ? 'border-red-200 bg-red-50/60 shadow-[0_4px_0_rgba(220,38,38,0.08)]' : 'border-slate-100 bg-white'}`}>
                 <div className={`flex items-center gap-2 px-4 py-3 ${isDebtor ? 'border-b border-red-100 bg-red-100/70' : 'bg-slate-50'}`}>
-                  <LuUsers className={`h-3.5 w-3.5 ${isDebtor ? 'text-red-600' : 'text-slate-400'}`} />
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-extrabold ${isDebtor ? 'bg-white text-red-700 shadow-sm' : 'bg-white text-slate-600 shadow-sm'}`}>
+                    {student.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                  </span>
                   <h3 className={`text-xs font-extrabold ${isDebtor ? 'text-red-800' : 'text-slate-700'}`}>{student.fullName}</h3>
                   <span className={`badge ${isDebtor ? 'border border-red-200 bg-white text-red-700' : 'bg-white text-slate-500'}`}>{student.groups.length} {t('guruh')}</span>
                 </div>
@@ -260,14 +262,28 @@ export default function CompanyFinance({ monthlyOnly = false }) {
                       not_set: { label: t('Summa belgilanmagan'), tone: 'bg-slate-100 text-slate-600' }
                     }[payment.status]
                     return (
-                      <div key={group.id} className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center ${payment.remaining > 0 ? 'bg-red-50/70' : ''}`}>
+                      <div
+                        key={group.id}
+                        role={payment.remaining > 0 && payment.fee > 0 ? 'button' : undefined}
+                        tabIndex={payment.remaining > 0 && payment.fee > 0 ? 0 : undefined}
+                        onClick={() => {
+                          if (canManage && payment.remaining > 0 && payment.fee > 0) openMonthlyPayment(payment, group)
+                        }}
+                        onKeyDown={(event) => {
+                          if ((event.key === 'Enter' || event.key === ' ') && canManage && payment.remaining > 0 && payment.fee > 0) {
+                            event.preventDefault()
+                            openMonthlyPayment(payment, group)
+                          }
+                        }}
+                        className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center transition ${payment.remaining > 0 ? 'cursor-pointer bg-red-50/70 hover:bg-red-100/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500' : 'hover:bg-slate-50'}`}
+                      >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-slate-800">{group.name}</p>
                           <p className={`mt-1 text-[10px] ${payment.remaining > 0 ? 'font-bold text-red-600' : 'text-slate-500'}`}>{t('Oylik')}: {money(payment.fee)} · {t('To‘langan')}: {money(payment.paid)} · {t('Qoldi')}: {money(payment.remaining)}</p>
                         </div>
                         <span className={`badge w-fit ${status.tone}`}>{status.label}</span>
                         {canManage && payment.remaining > 0 && payment.fee > 0 && (
-                          <button type="button" onClick={() => openMonthlyPayment(payment, group)} className="btn-primary shrink-0 px-3 py-2 text-[11px]">
+                          <button type="button" onClick={(event) => { event.stopPropagation(); openMonthlyPayment(payment, group) }} className="btn-primary shrink-0 px-3 py-2 text-[11px]">
                             <LuCircleCheck className="h-4 w-4" />{t('To‘lov qabul qilish')}
                           </button>
                         )}
