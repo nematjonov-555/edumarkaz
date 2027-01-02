@@ -374,6 +374,34 @@ html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-works
   box-shadow: inset 0 -3px 0 #83c7a8;
 }
 
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .timetable-board {
+  border: 1px solid #dde7e2;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 0 #edf1ef, 0 18px 34px rgba(23, 33, 43, 0.07);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .timetable-group-card {
+  border: 1px solid var(--schedule-group-border);
+  border-left-width: 5px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--schedule-group-bg) 0%, var(--schedule-group-hover) 100%);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--schedule-group-border) 38%, #dce5e1), 0 9px 16px rgba(23, 33, 43, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  color: var(--schedule-group-text);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .timetable-group-card:hover {
+  z-index: 20;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--schedule-group-border) 38%, #dce5e1), 0 12px 20px rgba(23, 33, 43, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .timetable-group-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--schedule-group-border) 38%, #dce5e1), 0 4px 8px rgba(23, 33, 43, 0.09);
+}
+
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-card,
 html[data-surface='app'][data-theme='light'] :is(.center-workspace, .owner-workspace) .schedule-group-chip {
   border: 1px solid rgba(255, 255, 255, 0.92);
