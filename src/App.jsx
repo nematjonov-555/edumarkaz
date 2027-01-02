@@ -11,6 +11,7 @@ import AppShell from './components/AppShell.jsx'
 import AiAssistant from './components/AiAssistant.jsx'
 import AppLockGate from './components/AppLockGate.jsx'
 import LandingPage from './pages/LandingPage.jsx'
+import AiAssistantPage from './pages/AiAssistantPage.jsx'
 import PricingPage from './pages/PricingPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
 import ReviewsPage from './pages/ReviewsPage.jsx'
@@ -156,6 +157,7 @@ export default function App() {
         <Route path="/:locale?" element={<Outlet />}>
         <Route index element={standaloneApp ? <Navigate to="/kirish" replace /> : <LandingPage />} />
         <Route path="narxlar" element={<PricingPage />} />
+        <Route path="ai-yordamchi" element={<AiAssistantPage />} />
         <Route path="boglanish" element={<ContactPage />} />
         <Route path="xarita" element={<Suspense fallback={<BootScreen />}><LearningCenterMap /></Suspense>} />
         <Route path="fikrlar" element={<ReviewsPage />} />
@@ -226,6 +228,7 @@ export default function App() {
           endpoint={assistantEndpoint}
           cacheId={account?.user?.id || 'visitor'}
           pageContext={location.pathname}
+          display={withoutLocale(location.pathname) === '/' ? 'launcher' : 'none'}
         />
       )}
       <AppLockGate />

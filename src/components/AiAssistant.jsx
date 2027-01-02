@@ -200,7 +200,7 @@ function snapToNearestSide(position, width, height) {
   }
 }
 
-export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '', pageContext = '' }) {
+export default function AiAssistant({ endpoint, headers, extraBody, ready = true, cacheId = '', pageContext = '', display = 'launcher' }) {
   const { t, language } = useLanguage()
   const [open, setOpen] = useState(false)
   const historyKey = `edumarkaz-ai-history-${endpoint}-${cacheId || 'default'}`
@@ -333,8 +333,8 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       if (!movedRef.current && Math.hypot(dx, dy) < 5) return
       movedRef.current = true
       const rect = buttonRef.current?.getBoundingClientRect()
-      const width = rect?.width || 76
-      const height = rect?.height || 44
+      const width = rect?.width || 64
+      const height = rect?.height || 36
       const next = {
         x: clampValue(drag.originX + dx, 0, window.innerWidth - width),
         y: clampValue(drag.originY + dy, 0, window.innerHeight - height)
@@ -347,7 +347,7 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
       dragRef.current = null
       if (movedRef.current) {
         const rect = buttonRef.current?.getBoundingClientRect()
-        const next = snapToNearestSide(posRef.current, rect?.width || 76, rect?.height || 44)
+        const next = snapToNearestSide(posRef.current, rect?.width || 64, rect?.height || 36)
         posRef.current = next
         setButtonPos(next)
         saveButtonPos(next)
@@ -367,8 +367,8 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
     if (!buttonPos) return undefined
     const clampToViewport = () => {
       const rect = buttonRef.current?.getBoundingClientRect()
-      const width = rect?.width || 76
-      const height = rect?.height || 44
+      const width = rect?.width || 64
+      const height = rect?.height || 36
       const next = snapToNearestSide(positionOr(posRef.current), width, height)
       if (!posRef.current || next.x !== posRef.current.x || next.y !== posRef.current.y) {
         posRef.current = next
@@ -849,24 +849,38 @@ export default function AiAssistant({ endpoint, headers, extraBody, ready = true
 
   return (
     <>
-      {!open && (
+      {!open && display === 'launcher' && (
         <button
           ref={buttonRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t('AI yordamchi')}
-          className={`ai-launcher group fixed z-[80] flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-extrabold transition-all duration-200 focus-visible:outline-none md:gap-3 md:px-4 md:py-3 md:text-base ${isPublic ? 'bottom-6 right-6' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6'}`}
+          className={`ai-launcher group fixed z-[1500] flex cursor-pointer items-center gap-1.5 px-2.5 py-2 text-xs font-extrabold transition-all duration-200 focus-visible:outline-none md:gap-2 md:px-3 md:py-2 md:text-sm ${isPublic ? 'bottom-6 right-6' : 'bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6'}`}
         >
-          <span className="ai-launcher-icon grid h-9 w-9 shrink-0 place-items-center rounded-xl">
-            <LuSparkles className="h-[18px] w-[18px] transition-transform duration-200 group-hover:rotate-[12deg] group-hover:scale-110" />
+          <span className="ai-launcher-icon grid h-7 w-7 shrink-0 place-items-center rounded-lg">
+            <LuSparkles className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-[12deg] group-hover:scale-110" />
           </span>
           <span>{t('AI yordamchi')}</span>
-          <LuArrowRight className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5" />
+          <LuArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+        </button>
+      )}
+
+      {!open && display === 'section' && (
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t('AI yordamchi bilan boshlash')}
+          className="group flex w-full items-center gap-2 rounded-xl border border-sky/20 bg-[#071122] px-3 py-2.5 text-left text-[10px] font-medium text-white/35 transition hover:border-sky/35 hover:text-white/70"
+        >
+          <span className="h-2 w-2 rounded-full bg-sky/80" />
+          <span>{t('Savolingizni yozing...')}</span>
+          <LuArrowRight className="ml-auto h-3.5 w-3.5 text-white/30 transition-transform group-hover:translate-x-0.5" />
         </button>
       )}
 
       {open && (
-        <section className="nur-ai-panel fixed inset-0 z-[70] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
+        <section className="nur-ai-panel fixed inset-0 z-[1400] flex w-full flex-col overflow-hidden border-l border-cyan-300/10 bg-[#09182f]/95 shadow-[-24px_0_70px_rgba(2,8,23,0.48)] backdrop-blur-xl md:inset-y-0 md:left-auto md:w-[40vw] md:min-w-[360px] md:max-w-[620px]">
           <header className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0b1a33]/95 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-gradient-to-br from-blue-500/35 to-violet-500/30 shadow-[0_0_18px_rgba(56,189,248,0.18)]"><LuSparkles className="h-5 w-5 text-cyan-100" /></span>
