@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useLanguage } from '../lib/language.jsx'
@@ -126,6 +126,7 @@ export default function CompanyGroups() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
+  const individualCreateHandled = useRef(false)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [branchFilter, setBranchFilter] = useState('all')
@@ -199,9 +200,19 @@ export default function CompanyGroups() {
 
   const openCreate = () => {
     setEditing(null)
-    setForm({ ...emptyForm, startDate: todayInput() })
+    setForm({
+      ...emptyForm,
+      capacity: searchParams.get('individual') === '1' ? 1 : emptyForm.capacity,
+      startDate: todayInput()
+    })
     setFormOpen(true)
   }
+
+  useEffect(() => {
+    if (loading || individualCreateHandled.current || searchParams.get('individual') !== '1') return
+    individualCreateHandled.current = true
+    openCreate()
+  }, [loading, searchParams])
 
   const openEdit = (group) => {
     setEditing(group)
@@ -439,6 +450,7 @@ export default function CompanyGroups() {
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900">{group.name}</h3>
                       <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{group.course}</p>
+                      {Number(group.capacity) === 1 && <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[9px] font-extrabold text-violet-700">{t('Yakka tartib')}</span>}
                       {group.branchName && <p className="mt-0.5 text-[10px] font-bold text-violet-500">{group.branchName}</p>}
                     </div>
                   </div>
@@ -490,7 +502,7 @@ export default function CompanyGroups() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editing ? 'Guruhni tahrirlash' : 'Yangi guruh yaratish'}
+        title={editing ? 'Guruhni tahrirlash' : searchParams.get('individual') === '1' ? 'Individual dars yaratish' : 'Yangi guruh yaratish'}
         size="lg"
         footer={
           <>

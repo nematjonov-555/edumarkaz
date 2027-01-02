@@ -4,7 +4,7 @@ import { useLanguage } from '../lib/language.jsx'
 import { api } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { PageHeader, PageLoader, ErrorState, EmptyState, Field, Modal, Spinner, ButtonSelect } from '../components/ui.jsx'
-import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert } from 'react-icons/lu'
+import { LuCalendarDays, LuClock3, LuMapPin, LuPencil, LuRefreshCcw, LuTriangleAlert, LuUserRound } from 'react-icons/lu'
 
 const DAYS = [
   { code: 'Du', name: 'Dushanba' },
@@ -404,12 +404,15 @@ export default function CompanySchedule() {
                 <div className="min-w-[1040px] w-full">
                   <div className="grid border-b border-slate-200 bg-slate-50/80" style={{ gridTemplateColumns: scheduleGridColumns }}>
                     <div className="flex items-center justify-center text-[10px] font-semibold text-slate-400">{t('Vaqt')}</div>
-                    {DAYS.map((day) => (
-                      <div key={day.code} className={`schedule-board-day border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'is-today bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
-                        <p className="text-xs font-bold">{t(day.name)}</p>
-                        <p className="mt-0.5 text-[10px]">{t(day.code)}</p>
-                      </div>
-                    ))}
+                    {DAYS.map((day) => {
+                      const eventCount = eventsByDay[day.code].events.length
+                      return (
+                        <div key={day.code} className={`schedule-board-day border-l border-slate-200 px-3 py-2 ${day.code === todayCode ? 'is-today bg-emerald-50 text-emerald-800' : 'text-slate-600'}`}>
+                          <p className="flex items-center gap-2 text-xs"><strong className="font-extrabold">{t(day.code)}</strong><span className="truncate font-semibold">{t(day.name)}</span></p>
+                          <p className="mt-0.5 text-[10px]">{eventCount} {t('dars')}</p>
+                        </div>
+                      )
+                    })}
                   </div>
                   <div
                     ref={boardRef}
@@ -482,6 +485,7 @@ export default function CompanySchedule() {
                                     <LuPencil className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />
                                   </span>
                                   <span className="mt-1 block truncate text-[9.5px] font-bold leading-[12px] opacity-80">{group.course || t('Kurs belgilanmagan')}</span>
+                                  <span className="mt-1 flex min-w-0 items-center gap-1 truncate text-[9px] font-semibold leading-[11px] opacity-75"><LuUserRound className="h-3 w-3 shrink-0" aria-hidden="true" />{group.teacherName || t('O‘qituvchi biriktirilmagan')}</span>
                                   <span className="schedule-group-time mt-auto flex w-fit max-w-full items-center gap-1 text-[9px] font-bold leading-[11px]"><LuClock3 className="h-3 w-3 shrink-0" />{group.time}</span>
                                 </button>
                               </div>

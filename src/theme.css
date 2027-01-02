@@ -468,6 +468,39 @@ html[data-surface='app'][data-theme='light'] .page-bg {
   outline-offset: 2px;
 }
 
+.app-sidebar.mobile-drawer {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(340px, calc(100vw - 24px));
+  height: 100dvh;
+  border-radius: 0 24px 24px 0;
+}
+
+.app-sidebar.mobile-drawer nav section > button {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.app-sidebar.mobile-drawer nav a {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.app-sidebar.mobile-drawer nav a:not(.nav-active):hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+
+.app-sidebar.mobile-drawer .nav-active {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
 /* app topbar */
 html[data-surface='app'][data-theme='light'] .app-topbar {
   top: 12px;

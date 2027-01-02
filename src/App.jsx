@@ -37,6 +37,8 @@ import CompanySettings from './pages/CompanySettings.jsx'
 import CompanyBranches from './pages/CompanyBranches.jsx'
 import CompanyAttendance from './pages/CompanyAttendance.jsx'
 import CompanySchedule from './pages/CompanySchedule.jsx'
+import CompanyCalendar from './pages/CompanyCalendar.jsx'
+import CompanyIndividual from './pages/CompanyIndividual.jsx'
 import CompanyStudentStore from './pages/CompanyStudentStore.jsx'
 import CompanyCertificates from './pages/CompanyCertificates.jsx'
 import TeacherPanel from './pages/TeacherPanel.jsx'
@@ -198,6 +200,10 @@ export default function App() {
               <Route path="panel" element={<CompanyDashboard />} />
               <Route path="panel/oquvchilar" element={<CompanyStudents />} />
               <Route path="panel/guruhlar" element={<CompanyGroups />} />
+              <Route element={<RequireCompanyBoss />}>
+                <Route path="panel/individual" element={<CompanyIndividual />} />
+                <Route path="panel/kalendar" element={<CompanyCalendar />} />
+              </Route>
               <Route path="panel/lidlar" element={<CompanyLeads />} />
               <Route path="panel/moliya" element={<CompanyFinance />} />
               <Route path="panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />

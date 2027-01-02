@@ -44,6 +44,7 @@ const { isValidSupportTelegramLink } = await import('../support-link.js')
 const { isLearningCenterPhotoFilename, normalizeCenterProfile, validateCenterInquiry } = await import('../learning-centers.js')
 const { billingPlanAmount, billingPlansForCompany } = await import('../billing-plans.js')
 const { groupCapacityProblem, groupStudentCount } = await import('../group-capacity.js')
+const { seedDemoCenter } = await import('../demo-center-seed.js')
 const { teacherGroupRosterSummary } = await import('../teacher-group-roster.js')
 const { revenueTrendSeries } = await import('../revenue-series.js')
 const { teacherGroupClassStatus } = await import('../../src/lib/teacherSchedule.js')
@@ -146,6 +147,35 @@ test('free plan subscriptions follow their paid-through window', () => {
   assert.equal(state.active, false)
   const today = new Date().toISOString().slice(0, 10)
   assert.equal(subscriptionState({ subscription: { planId: 'free', free: true, paidThrough: addDays(today, 90) } }).active, true)
+})
+
+test('demo center seed adds varied revenue history and one-to-one schedule data', () => {
+  const db = { groups: [], students: [], payments: [], attendance: [], leads: [] }
+  const company = { id: 'demo-company' }
+  const boss = { id: 'demo-boss' }
+  seedDemoCenter(db, company, boss, new Date().toISOString())
+
+  assert.equal(db.groups.length, 3)
+  assert.equal(db.students.length, 6)
+  assert.equal(db.groups.find((group) => group.capacity === 1).name, 'Individual IELTS')
+  assert.ok(db.groups.every((group) => group.companyId === company.id))
+  assert.ok(db.students.every((student) => student.companyId === company.id))
+  assert.ok(db.attendance.length > 3)
+  assert.equal(db.leads.length, 3)
+  assert.ok(db.payments.length >= 15)
+
+  const weeklyRevenue = revenueTrendSeries(db.payments).weekly.map((entry) => entry.total)
+  assert.equal(weeklyRevenue.length, 7)
+  assert.ok(weeklyRevenue.some((total) => total > 0))
+  assert.ok(new Set(weeklyRevenue).size > 1)
+
+  const monthlyRevenue = new Map()
+  for (const payment of db.payments) {
+    const month = payment.paidAt.slice(0, 7)
+    monthlyRevenue.set(month, (monthlyRevenue.get(month) || 0) + payment.amount)
+  }
+  assert.ok(monthlyRevenue.size >= 6)
+  assert.ok(new Set(monthlyRevenue.values()).size > 1)
 })
 
 test('frozen subscriptions pause access and extend the paid-through date when resumed', () => {

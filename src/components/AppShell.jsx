@@ -12,7 +12,7 @@ import { ROLE_LABELS, initials, money } from '../lib/format.js'
 import {
   LuLayoutDashboard, LuUsers, LuCalendarCheck, LuTarget, LuWallet,
   LuChartNoAxesCombined, LuSettings, LuCreditCard, LuBuilding2, LuMessagesSquare,
-  LuLogOut, LuMenu, LuX, LuChevronRight, LuShieldCheck, LuHeadphones,
+  LuLogOut, LuMenu, LuX, LuChevronRight, LuChevronDown, LuShieldCheck, LuHeadphones,
   LuClock3, LuCircleAlert, LuStar, LuCamera, LuScanFace, LuShoppingBag, LuAward, LuMapPin, LuEye, LuEyeOff, LuClipboardList, LuCalendarDays
 } from 'react-icons/lu'
 import { Modal, Spinner } from './ui.jsx'
@@ -20,77 +20,176 @@ import { LanguageSelector, localizedPath, useLanguage } from '../lib/language.js
 import { isStandaloneApp } from '../lib/appEnvironment.js'
 import { toggleAmountsHidden, useAmountsHidden } from '../lib/amountVisibility.js'
 
-const companyNav = [
-  { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
-  { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers, feature: 'students' },
-  { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck, feature: 'students' },
-  { to: '/panel/jadval', label: 'Haftalik jadval', icon: LuCalendarDays, feature: 'students', bossOnly: true },
-  { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace, feature: 'attendance' },
-  { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
-  { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' },
-  { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget, feature: 'leads' },
-  { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard, feature: 'finance' },
-  { to: '/panel/moliya', label: 'Moliya', icon: LuWallet, feature: 'finance' },
-  { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck, feature: 'team' },
-  { to: '/panel/vazifalar', label: 'Xodimlar vazifalari', icon: LuClipboardList, feature: 'team' },
-  { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2, feature: 'branches' },
-  { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined, feature: 'reports' },
-  { to: '/panel/xarita', label: 'Xarita', icon: LuMapPin, feature: 'learningCenterMap' },
-  { to: '/panel/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin, feature: 'learningCenterMap' },
-  { to: '/panel/sozlamalar', label: 'Sozlamalar', icon: LuSettings },
-  { to: '/tolov', label: 'Obuna va to‘lov', icon: LuCreditCard }
+const companyNavGroups = [
+  {
+    id: 'workspace',
+    label: 'Ish maydoni',
+    icon: LuLayoutDashboard,
+    items: [
+      { to: '/panel', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
+      { to: '/panel/kalendar', label: 'Kalendar', icon: LuCalendarDays, feature: 'students', bossOnly: true },
+      { to: '/panel/jadval', label: 'Haftalik jadval', icon: LuCalendarDays, feature: 'students', bossOnly: true }
+    ]
+  },
+  {
+    id: 'learning',
+    label: 'O‘quv jarayoni',
+    icon: LuCalendarCheck,
+    items: [
+      { to: '/panel/oquvchilar', label: "O'quvchilar", icon: LuUsers, feature: 'students' },
+      { to: '/panel/guruhlar', label: 'Guruhlar', icon: LuCalendarCheck, feature: 'students' },
+      { to: '/panel/individual', label: 'Individual darslar', icon: LuUsers, feature: 'students', bossOnly: true },
+      { to: '/panel/davomat', label: 'Davomat', icon: LuScanFace, feature: 'attendance' },
+      { to: '/panel/educoin-dokon', label: 'EduCoin do‘koni', icon: LuShoppingBag, feature: 'educoin' },
+      { to: '/panel/sertifikatlar', label: 'Sertifikatlar', icon: LuAward, feature: 'certificates' }
+    ]
+  },
+  {
+    id: 'finance',
+    label: 'Moliya va hisobot',
+    icon: LuWallet,
+    items: [
+      { to: '/panel/oylik-tolov', label: 'Oylik to‘lov', icon: LuCreditCard, feature: 'finance' },
+      { to: '/panel/moliya', label: 'Moliya', icon: LuWallet, feature: 'finance' },
+      { to: '/panel/hisobotlar', label: 'Hisobotlar', icon: LuChartNoAxesCombined, feature: 'reports' }
+    ]
+  },
+  {
+    id: 'growth',
+    label: 'Markaz rivoji',
+    icon: LuTarget,
+    items: [
+      { to: '/panel/lidlar', label: 'Lidlar', icon: LuTarget, feature: 'leads' },
+      { to: '/panel/xarita', label: 'Xarita', icon: LuMapPin, feature: 'learningCenterMap' },
+      { to: '/panel/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin, feature: 'learningCenterMap' }
+    ]
+  },
+  {
+    id: 'team',
+    label: 'Jamoa va filiallar',
+    icon: LuShieldCheck,
+    items: [
+      { to: '/panel/jamoa', label: 'Jamoa', icon: LuShieldCheck, feature: 'team' },
+      { to: '/panel/vazifalar', label: 'Xodimlar vazifalari', icon: LuClipboardList, feature: 'team' },
+      { to: '/panel/filiallar', label: 'Filiallar', icon: LuBuilding2, feature: 'branches' }
+    ]
+  },
+  {
+    id: 'account',
+    label: 'Hisob va sozlamalar',
+    icon: LuSettings,
+    items: [
+      { to: '/panel/sozlamalar', label: 'Sozlamalar', icon: LuSettings },
+      { to: '/tolov', label: 'Obuna va to‘lov', icon: LuCreditCard }
+    ]
+  }
 ]
 
-const ownerNav = [
-  { to: '/owner', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true },
-  { to: '/owner/markazlar', label: 'Markazlar', icon: LuBuilding2 },
-  { to: '/owner/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin },
-  { to: '/owner/tolovlar', label: "To'lovlar", icon: LuCreditCard },
-  { to: '/owner/xabarlar', label: 'Xabarlar', icon: LuMessagesSquare },
-  { to: '/owner/hisobot', label: 'Hisobot', icon: LuChartNoAxesCombined },
-  { to: '/owner/sozlamalar', label: 'Sayt sozlamalari', icon: LuSettings }
+const ownerNavGroups = [
+  {
+    id: 'overview',
+    label: 'Platforma',
+    icon: LuLayoutDashboard,
+    items: [{ to: '/owner', label: 'Boshqaruv', icon: LuLayoutDashboard, end: true }]
+  },
+  {
+    id: 'centers',
+    label: 'Markazlar',
+    icon: LuBuilding2,
+    items: [
+      { to: '/owner/markazlar', label: 'Markazlar', icon: LuBuilding2 },
+      { to: '/owner/xarita-arizalar', label: 'Xarita arizalari', icon: LuMapPin }
+    ]
+  },
+  {
+    id: 'operations',
+    label: 'Moliya va aloqa',
+    icon: LuCreditCard,
+    items: [
+      { to: '/owner/tolovlar', label: "To'lovlar", icon: LuCreditCard },
+      { to: '/owner/xabarlar', label: 'Xabarlar', icon: LuMessagesSquare },
+      { to: '/owner/hisobot', label: 'Hisobot', icon: LuChartNoAxesCombined }
+    ]
+  },
+  {
+    id: 'settings',
+    label: 'Sozlamalar',
+    icon: LuSettings,
+    items: [{ to: '/owner/sozlamalar', label: 'Sayt sozlamalari', icon: LuSettings }]
+  }
 ]
 
 function SidebarNav({ kind, userRole, subscription, pendingInquiries = 0, onNavigate }) {
   const { language, t } = useLanguage()
+  const [collapsed, setCollapsed] = useState({})
   const inquiryPath = kind === 'owner' ? '/owner/xarita-arizalar' : '/panel/xarita-arizalar'
-  const items = kind === 'owner'
-    ? ownerNav
-    : userRole === 'xodim' || !subscription?.active
-      ? companyNav.filter((item) => item.to === '/tolov')
-      : companyNav.filter((item) => (!item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature])) &&
-        (item.feature !== 'learningCenterMap' || userRole === 'boshliq') &&
-        (!item.bossOnly || userRole === 'boshliq'))
+  const groups = kind === 'owner' ? ownerNavGroups : companyNavGroups
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => kind === 'owner'
+        ? true
+        : userRole === 'xodim' || !subscription?.active
+          ? item.to === '/tolov'
+          : (!item.feature || Boolean(subscription?.modules?.[item.feature] ?? subscription?.[item.feature])) &&
+            (item.feature !== 'learningCenterMap' || userRole === 'boshliq') &&
+            (!item.bossOnly || userRole === 'boshliq'))
+    }))
+    .filter((group) => group.items.length > 0)
   return (
-    <nav className="space-y-1">
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={localizedPath(item.to, language)}
-          end={item.end}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold transition-all duration-200 ${
-              isActive
-                ? 'nav-active'
-                : 'text-white/45 hover:bg-white/[0.06] hover:text-white'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <item.icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} />
-              <span className="flex-1">{t(item.label)}</span>
-              {item.to === inquiryPath && pendingInquiries > 0 && (
-                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-sm" aria-label={`${pendingInquiries} ${t('yangi ariza')}`}>
-                  {pendingInquiries > 99 ? '99+' : pendingInquiries}
-                </span>
-              )}
-              {isActive && <LuChevronRight className="h-3.5 w-3.5 text-white/60" />}
-            </>
-          )}
-        </NavLink>
-      ))}
+    <nav className="space-y-2">
+      {visibleGroups.map((group) => {
+        const isCollapsed = Boolean(collapsed[group.id])
+        const groupId = `sidebar-${kind}-${group.id}`
+        return (
+          <section key={group.id} className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-1.5">
+            <button
+              type="button"
+              aria-expanded={!isCollapsed}
+              aria-controls={groupId}
+              onClick={() => setCollapsed((current) => ({ ...current, [group.id]: !current[group.id] }))}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[10px] font-extrabold text-white/55 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky"
+            >
+              <group.icon className="h-3.5 w-3.5 shrink-0 text-sky/80" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{t(group.label)}</span>
+              <span className="grid h-5 min-w-5 place-items-center rounded-md bg-white/[0.07] px-1 text-[9px] font-bold text-white/40">{group.items.length}</span>
+              <LuChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} aria-hidden="true" />
+            </button>
+            {!isCollapsed && (
+              <div id={groupId} className="mt-1 space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={localizedPath(item.to, language)}
+                    end={item.end}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      `group flex items-center gap-3 rounded-lg px-2.5 py-2 text-[12px] font-bold transition-all duration-200 ${
+                        isActive
+                          ? 'nav-active'
+                          : 'text-white/45 hover:bg-white/[0.06] hover:text-white'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-white/35 group-hover:text-sky'}`} aria-hidden="true" />
+                        <span className="flex-1">{t(item.label)}</span>
+                        {item.to === inquiryPath && pendingInquiries > 0 && (
+                          <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-sm" aria-label={`${pendingInquiries} ${t('yangi ariza')}`}>
+                            {pendingInquiries > 99 ? '99+' : pendingInquiries}
+                          </span>
+                        )}
+                        {isActive && <LuChevronRight className="h-3.5 w-3.5 text-white/60" aria-hidden="true" />}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
     </nav>
   )
 }
@@ -261,7 +360,7 @@ export default function AppShell({ kind = 'company' }) {
       {drawer && (
         <div className="fixed inset-0 z-[90] lg:hidden">
           <button type="button" aria-label={t('Yopish')} className="absolute inset-0 bg-[#020817]/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-          <div className="app-sidebar absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
+          <div className="app-sidebar mobile-drawer absolute inset-y-0 left-0 w-[280px] bg-[#061022] shadow-2xl">
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/70"><LuX className="h-4 w-4" /></button>
             <SidebarContent kind={kind} account={account} pendingInquiries={pendingInquiries} onNavigate={() => setDrawer(false)} />
           </div>

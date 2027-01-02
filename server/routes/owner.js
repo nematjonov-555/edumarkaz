@@ -37,6 +37,7 @@ import {
 import { isValidSupportTelegramLink } from '../support-link.js'
 import { billingPeriod as normalizeBillingPeriod, billingPlanAmount, findBillingPlan } from '../billing-plans.js'
 import { isValidEmail, normalizeEmail } from '../password-reset.js'
+import { seedDemoCenter } from '../demo-center-seed.js'
 import {
   disconnectOwnerTelegramAccount,
   publicOwnerTelegramAccount,
@@ -288,6 +289,7 @@ router.post('/companies', async (req, res, next) => {
       }
       db.companies.push(company)
       db.users.push(boss)
+      if (subscriptionType === 'demo') seedDemoCenter(db, company, boss, createdAt)
       logActivity(db, req.user.id, 'owner', 'company-created', `${companyName} markazi va ${bossFullName} rahbari yaratildi`)
       return { company: companySummary(db, company), credentials: { login, password } }
     })
