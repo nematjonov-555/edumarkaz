@@ -200,10 +200,6 @@ export default function App() {
               <Route path="panel" element={<CompanyDashboard />} />
               <Route path="panel/oquvchilar" element={<CompanyStudents />} />
               <Route path="panel/guruhlar" element={<CompanyGroups />} />
-              <Route element={<RequireCompanyBoss />}>
-                <Route path="panel/individual" element={<CompanyIndividual />} />
-                <Route path="panel/kalendar" element={<CompanyCalendar />} />
-              </Route>
               <Route path="panel/lidlar" element={<CompanyLeads />} />
               <Route path="panel/moliya" element={<CompanyFinance />} />
               <Route path="panel/oylik-tolov" element={<CompanyFinance monthlyOnly />} />
@@ -216,6 +212,8 @@ export default function App() {
               <Route path="panel/hisobotlar" element={<CompanyReports />} />
               <Route path="panel/sozlamalar" element={<CompanySettings />} />
               <Route element={<RequireCompanyBoss />}>
+                <Route path="panel/individual" element={<CompanyIndividual />} />
+                <Route path="panel/kalendar" element={<CompanyCalendar />} />
                 <Route path="panel/jadval" element={<CompanySchedule />} />
                 <Route path="panel/xarita" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="map" /></Suspense>} />
                 <Route path="panel/xarita-arizalar" element={<Suspense fallback={<BootScreen />}><CompanyLearningCenterSettings view="inquiries" /></Suspense>} />

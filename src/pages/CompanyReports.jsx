@@ -4,10 +4,11 @@ import { useLanguage } from '../lib/language.jsx'
 import { api, apiBlob } from '../lib/api.js'
 import { handleError } from '../lib/handleError.js'
 import { money, compact, LEAD_STATUSES, STUDENT_STATUSES, todayInput } from '../lib/format.js'
-import { PageHeader, PageLoader, ErrorState, EmptyState } from '../components/ui.jsx'
+import { PageHeader, PageLoader, ErrorState, EmptyState, ButtonSelect } from '../components/ui.jsx'
 import {
   LuChartNoAxesCombined, LuTrendingUp, LuUsers, LuCalendarCheck, LuTarget,
-  LuWallet, LuDownload, LuRefreshCcw, LuCircleAlert, LuPrinter
+  LuWallet, LuDownload, LuRefreshCcw, LuCircleAlert, LuPrinter, LuBookOpen,
+  LuStar, LuClipboardCheck, LuGraduationCap
 } from 'react-icons/lu'
 
 function LeadPerformance({ title, items = [], t }) {
@@ -91,6 +92,15 @@ export default function CompanyReports() {
 
   const maxRevenue = Math.max(1, ...(reports?.revenueSeries || []).map((item) => item.total))
   const maxFunnel = Math.max(1, ...(reports?.leadFunnel || []).map((item) => item.count))
+  const attendanceProgress = studentReport?.attendance.rate === null || studentReport?.attendance.rate === undefined
+    ? 0
+    : Math.max(0, Math.min(100, studentReport.attendance.rate))
+  const gradeProgress = studentReport?.grades.average === null || studentReport?.grades.average === undefined
+    ? 0
+    : Math.max(0, Math.min(100, studentReport.grades.average * 10))
+  const homeworkProgress = studentReport?.homework.total
+    ? Math.max(0, Math.min(100, Math.round((studentReport.homework.completed / studentReport.homework.total) * 100)))
+    : 0
 
   const totalLeads = useMemo(() => (reports?.leadFunnel || []).reduce((sum, item) => sum + item.count, 0), [reports])
 
@@ -226,8 +236,28 @@ export default function CompanyReports() {
       </div>
 
       <section id="student-progress-report" className="card mt-4 p-5">
-        <style>{`@media print { body * { visibility: hidden !important; } #student-progress-report, #student-progress-report * { visibility: visible !important; } #student-progress-report { position: absolute; inset: 0; width: 100%; box-shadow: none; } .progress-report-controls { display: none !important; } }`}</style>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <style>{`
+          @page { size: A4 portrait; margin: 12mm; }
+          @media print {
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+            body * { visibility: hidden !important; }
+            #student-progress-report, #student-progress-report * { visibility: visible !important; }
+            #student-progress-report {
+              position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important;
+              min-height: 270mm !important; margin: 0 !important; padding: 0 !important;
+              border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+              background: #fff !important; overflow: visible !important;
+            }
+            #student-progress-report .progress-report-controls { display: none !important; }
+            #student-progress-report .progress-report-sheet {
+              width: 100% !important; max-width: none !important; min-height: 270mm !important;
+              margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+              box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+            }
+            #student-progress-report .progress-report-keep-together { break-inside: avoid; page-break-inside: avoid; }
+          }
+        `}</style>
+        <div className="progress-report-controls flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">{t('O‘quvchi rivojlanish hisoboti')}</h2>
             <p className="mt-1 text-xs text-slate-500">{t('Davomat, baholar va uy vazifalari bo‘yicha ota-onaga beriladigan oylik hisobot.')}</p>
@@ -237,9 +267,16 @@ export default function CompanyReports() {
         <div className="progress-report-controls mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="label">{t('O‘quvchi')}</span>
-            <select className="input" value={studentId} onChange={(event) => setStudentId(event.target.value)} disabled={!reports.studentOptions?.length}>
-              {(reports.studentOptions || []).map((student) => <option key={student.id} value={student.id}>{student.fullName}{student.groupName ? ` · ${student.groupName}` : ''}</option>)}
-            </select>
+            <ButtonSelect
+              value={studentId}
+              onChange={(event) => setStudentId(event.target.value)}
+              options={(reports.studentOptions || []).map((student) => ({
+                value: student.id,
+                label: `${student.fullName}${student.groupName ? ` · ${student.groupName}` : ''}`
+              }))}
+              disabled={!reports.studentOptions?.length}
+              ariaLabel={t('O‘quvchi')}
+            />
           </label>
           <label className="block">
             <span className="label">{t('Hisobot oyi')}</span>
@@ -251,27 +288,121 @@ export default function CompanyReports() {
         ) : studentReportError ? (
           <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{studentReportError}</p>
         ) : studentReport ? (
-          <>
-            <div className="mt-4 border-b border-slate-200 pb-3">
-              <p className="text-lg font-extrabold text-slate-900">{studentReport.student.fullName}</p>
-              <p className="text-xs text-slate-500">{studentReport.student.groupName} · {studentReport.month}</p>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('Davomat')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.attendance.rate === null ? '—' : `${studentReport.attendance.rate}%`}</p><p className="text-[10px] text-slate-500">{studentReport.attendance.attended}/{studentReport.attendance.total} {t('dars')}</p></div>
-              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('O‘rtacha baho')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.grades.average === null ? '—' : `${studentReport.grades.average}/10`}</p><p className="text-[10px] text-slate-500">{studentReport.grades.change === null ? t('Taqqoslash uchun oldingi oy ma’lumoti yo‘q.') : `${studentReport.grades.change > 0 ? '+' : ''}${studentReport.grades.change} ${t('oldingi oyga nisbatan')}`}</p></div>
-              <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500">{t('Uy vazifalari')}</p><p className="mt-1 text-lg font-extrabold text-slate-900">{studentReport.homework.completed}/{studentReport.homework.total}</p><p className="text-[10px] text-slate-500">{studentReport.homework.missed} {t('topshirilmagan')}</p></div>
-            </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              <div>
-                <h3 className="mb-2 text-xs font-extrabold text-slate-700">{t('O‘tilgan mavzular')}</h3>
-                {studentReport.topics.length ? <ul className="space-y-1">{studentReport.topics.slice(0, 8).map((topic, index) => <li key={`${topic.date}-${index}`} className="flex justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="min-w-0 truncate font-semibold text-slate-700">{topic.title || t('Mavzu nomi kiritilmagan')}</span><span className="shrink-0 text-slate-500">{topic.date} · {t(topic.status)}</span></li>)}</ul> : <p className="text-xs text-slate-400">{t('Bu oy uchun uy vazifasi yoki mavzu ma’lumoti yo‘q.')}</p>}
+          <article id="progress-report-sheet" className="progress-report-sheet mx-auto mt-5 flex min-h-[620px] max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-violet-700 bg-white px-5 py-5 text-slate-900 sm:px-8">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl border border-violet-200 bg-violet-50 text-lg font-black text-violet-700">E</span>
+                <div>
+                  <p className="text-lg font-black leading-5">EduNur</p>
+                  <p className="mt-1 text-[10px] font-semibold text-slate-500">{t('O‘quv markazi')}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="mb-2 text-xs font-extrabold text-slate-700">{t('So‘nggi baholar')}</h3>
-                {studentReport.recentGrades.length ? <ul className="space-y-1">{studentReport.recentGrades.slice(0, 8).map((grade, index) => <li key={`${grade.date}-${index}`} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px]"><span className="text-slate-500">{grade.date}{grade.note ? ` · ${grade.note}` : ''}</span><span className="font-extrabold text-slate-800">{grade.grade}/10</span></li>)}</ul> : <p className="text-xs text-slate-400">{t('Bu oy uchun baho kiritilmagan.')}</p>}
+              <div className="sm:text-right">
+                <p className="text-xs font-bold text-violet-700">{t('O‘quvchi rivojlanish hisoboti')}</p>
+                <p className="mt-1 text-sm font-extrabold text-slate-900">{studentReport.month}</p>
+              </div>
+            </header>
+
+            <div className="flex flex-1 flex-col p-5 sm:p-8">
+              <div className="progress-report-keep-together flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-violet-600">{t('O‘quvchi')}</p>
+                  <h3 className="mt-1 text-2xl font-black tracking-tight text-slate-900">{studentReport.student.fullName}</h3>
+                  <p className="mt-1 text-sm font-semibold text-slate-500">{studentReport.student.groupName || t('Guruhsiz')}</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-extrabold text-emerald-700">
+                  <LuGraduationCap className="h-4 w-4" aria-hidden="true" />
+                  {t('Oylik natija')}
+                </span>
+              </div>
+
+              <div className="progress-report-keep-together mt-5 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-600">{t('Davomat')}</p>
+                    <LuCalendarCheck className="h-4 w-4 text-sky-700" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{studentReport.attendance.rate === null ? '—' : `${studentReport.attendance.rate}%`}</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white">
+                    <div className="h-full rounded-full bg-sky-600" style={{ width: `${attendanceProgress}%` }} />
+                  </div>
+                  <p className="mt-2 text-[10px] font-semibold text-slate-500">{studentReport.attendance.attended}/{studentReport.attendance.total} {t('dars')}</p>
+                </div>
+
+                <div className="rounded-xl border border-violet-100 bg-violet-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-600">{t('O‘rtacha baho')}</p>
+                    <LuStar className="h-4 w-4 text-violet-700" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{studentReport.grades.average === null ? '—' : `${studentReport.grades.average}/10`}</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white">
+                    <div className="h-full rounded-full bg-violet-600" style={{ width: `${gradeProgress}%` }} />
+                  </div>
+                  <p className="mt-2 text-[10px] font-semibold text-slate-500">{studentReport.grades.change === null ? t('Taqqoslash uchun oldingi oy ma’lumoti yo‘q.') : `${studentReport.grades.change > 0 ? '+' : ''}${studentReport.grades.change} ${t('oldingi oyga nisbatan')}`}</p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-600">{t('Uy vazifalari')}</p>
+                    <LuClipboardCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 text-3xl font-black tracking-tight text-slate-900">{studentReport.homework.completed}<span className="text-lg font-bold text-slate-400">/{studentReport.homework.total}</span></p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white">
+                    <div className="h-full rounded-full bg-emerald-600" style={{ width: `${homeworkProgress}%` }} />
+                  </div>
+                  <p className="mt-2 text-[10px] font-semibold text-slate-500">{studentReport.homework.missed} {t('topshirilmagan')}</p>
+                </div>
+              </div>
+
+              <div className="mt-7 grid gap-6 lg:grid-cols-2">
+                <section className="min-w-0">
+                  <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
+                    <LuBookOpen className="h-4 w-4 text-violet-700" aria-hidden="true" />
+                    <h4 className="text-sm font-extrabold text-slate-800">{t('O‘tilgan mavzular')}</h4>
+                  </div>
+                  {studentReport.topics.length ? (
+                    <ul className="divide-y divide-slate-100">
+                      {studentReport.topics.slice(0, 8).map((topic, index) => (
+                        <li key={`${topic.date}-${index}`} className="flex items-start gap-3 py-2.5 text-xs">
+                          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{topic.date}</span>
+                          <span className="min-w-0 flex-1 font-semibold text-slate-700">{topic.title || t('Mavzu nomi kiritilmagan')}</span>
+                          <span className="shrink-0 text-[10px] font-semibold text-slate-500">{t(topic.status)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-400">{t('Bu oy uchun uy vazifasi yoki mavzu ma’lumoti yo‘q.')}</p>}
+                </section>
+
+                <section className="min-w-0">
+                  <div className="mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
+                    <LuStar className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    <h4 className="text-sm font-extrabold text-slate-800">{t('So‘nggi baholar')}</h4>
+                  </div>
+                  {studentReport.recentGrades.length ? (
+                    <ul className="divide-y divide-slate-100">
+                      {studentReport.recentGrades.slice(0, 8).map((grade, index) => (
+                        <li key={`${grade.date}-${index}`} className="flex items-center gap-3 py-2.5 text-xs">
+                          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{grade.date}</span>
+                          <span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{grade.note || t('Dars ishtiroki')}</span>
+                          <span className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1 font-black text-amber-800">{grade.grade}/10</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-400">{t('Bu oy uchun baho kiritilmagan.')}</p>}
+                </section>
+              </div>
+
+              <div className="progress-report-keep-together mt-auto grid gap-8 pt-9 sm:grid-cols-2">
+                <div className="border-t border-slate-300 pt-2 text-[10px] font-semibold text-slate-500">{t('Ota-ona imzosi')}</div>
+                <div className="border-t border-slate-300 pt-2 text-[10px] font-semibold text-slate-500">{t('O‘qituvchi imzosi')}</div>
               </div>
             </div>
-          </>
+
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3 text-[9px] font-semibold text-slate-400 sm:px-8">
+              <span>{t('EduNur — O‘quv markazlari uchun CRM/ERP')}</span>
+              <span>{t('Hisobot oyi')}: {studentReport.month}</span>
+            </footer>
+          </article>
         ) : (
           <EmptyState icon={LuUsers} title={t('O‘quvchi tanlanmagan')} description={t('Hisobot yaratish uchun avval o‘quvchi qo‘shing.')} />
         )}
